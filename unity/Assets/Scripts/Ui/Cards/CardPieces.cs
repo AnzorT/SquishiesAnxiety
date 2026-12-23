@@ -77,7 +77,7 @@ namespace SquishSquad.Ui.Cards
                     }
                     _pieces[l] = e;
                     e.piece.Transform = l.Transform;
-                    e.piece.Opacity = l.Opacity;
+                    e.piece.Opacity = l.Opacity; e.piece.Sweep = l.Sweep;
                     e.piece.Visible = l.Visible;
                     e.piece.Order = _order + i++;
                     e.piece.Apply();

@@ -535,7 +535,7 @@ public static partial class Program
                 var f = Pic(p.Picture);
                 body = f == null ? $"<rect width=\"{F(p.W)}\" height=\"{F(p.H)}\" fill=\"#f0f\"/>" : $"<image href=\"file://{f}\" width=\"{F(p.W)}\" height=\"{F(p.H)}\" preserveAspectRatio=\"none\"/>";
             }
-            else body = p.Svg.Replace("id=\"", "id=\"" + pre).Replace("href=\"#", "href=\"#" + pre).Replace("url(#", "url(#" + pre);
+            else body = (p.Sweep?.Now(p.W, p.H) ?? p.Svg).Replace("id=\"", "id=\"" + pre).Replace("href=\"#", "href=\"#" + pre).Replace("url(#", "url(#" + pre);
             // a picture named inside markup (the yard model's coin, rays): the app finds it in Resources
             if (p.Picture == null) body = System.Text.RegularExpressions.Regex.Replace(body, "href=\"(?!#|file:|data:|http)([^\"]+)\"", mm => Pic(mm.Groups[1].Value) is string f2 ? $"href=\"file://{f2}\"" : mm.Value);
             if (p.Clip != null)

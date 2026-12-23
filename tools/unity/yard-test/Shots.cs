@@ -90,7 +90,7 @@ static partial class Program
         double k = DPR;   // dp -> px
         sb.Append($"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{PW}\" height=\"{PH}\" viewBox=\"0 0 {PW} {PH}\">");
         sb.Append($"<image href=\"Yard/page/bg\" x=\"0\" y=\"0\" width=\"{PW}\" height=\"{PH}\" preserveAspectRatio=\"none\"/>");
-        void Draw(YardDraw d) => sb.Append($"<g transform=\"scale({F(k)}) {M(d.M)}\" opacity=\"{F(d.Opacity)}\">{Nest(d.Svg, $"width=\"{F(d.W * g.K)}\" height=\"{F(d.H * g.K)}\" overflow=\"visible\"")}</g>");
+        void Draw(YardDraw d) => sb.Append($"<g transform=\"scale({F(k)}) {M(d.M)}\" opacity=\"{F(d.Opacity)}\">{Nest(d.Sweep?.Now((float)(d.W * g.K), (float)(d.H * g.K)) ?? d.Svg, $"width=\"{F(d.W * g.K)}\" height=\"{F(d.H * g.K)}\" overflow=\"visible\"")}</g>");
         Draw(model.Frame(u.Phase == "intro" && !model.Popup ? "#24103e" : "#eaf7ff"));
         // the game's stage, cut to the frame
         var st = g.Stage;

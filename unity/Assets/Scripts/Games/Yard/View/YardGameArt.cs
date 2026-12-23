@@ -59,6 +59,7 @@ namespace SquishSquad.Games.Yard.View
         public string Key, Svg;
         public double W, H, Margin, Opacity;
         public Affine M;
+        public Sweep Sweep;   // (a countdown border: Ui/Sweep)
     }
 
     public sealed class YardGameModel
@@ -1196,8 +1197,8 @@ namespace SquishSquad.Games.Yard.View
                 }
                 return s;
             }, 40, op_, card));
-            // the ×2 on top, a piece of its own (the card isn't drawn again for it): the button with its countdown border (drawn
-            // again ~15 times a second as it drains), and its TV rocking slowly side to side (±9°, 2.6 s: only turned); as it
+            // the ×2 on top, a piece of its own (the card isn't drawn again for it): the button, its countdown border (drawn
+            // once, its spent part the shader's: Ui/Sweep, 2026-12-23), and its TV rocking slowly side to side (±9°, 2.6 s: only turned); as it
             // goes, faded and shrunk into its slot's middle
             for (int i = 0; i < labels.Count; i++)
             {
@@ -1205,8 +1206,13 @@ namespace SquishSquad.Games.Yard.View
                 double aw = A.w[i], ah = A.fz * Cq + 2 * 2.6 * Cq + 2 * b, cxb = x + hitX[i] + bws[i] / 2, cyb = y + yRow + bh / 2;
                 double ax = cxb - aw / 2, ay = cyb - ah / 2, fade = op_ * (1 - ge) * (R.Ad == 2 ? 0.55 : 1);
                 var around = card * Press("res:ad", cxb, cyb) * About(cxb, cyb, 1 - 0.4 * ge);
-                int step = (int)Math.Round(Math.Max(0, Math.Min(1, left)) * 90);
-                o.Add(Svg("resad|" + step + "|" + F(aw), ax, ay, aw, ah, s => { AdBtn(s, 0, 0, aw, ah, at, adIcon, step / 90.0); return s; }, 8, fade, around));
+                o.Add(Svg("resad|" + F(aw), ax, ay, aw, ah, s => { AdBtn(s, 0, 0, aw, ah, at, adIcon); return s; }, 8, fade, around));
+                // (the border in its picture's dp, as Svg draws it: K times the card's units)
+                double bw2 = Math.Max(B85, 0.9 * Cq), dk = G.K;
+                _adSweep.Set((float)(aw * dk), (float)(ah * dk), (float)(bw2 / 2 * dk), (float)(bw2 * dk));
+                _adSweep.Left = (float)Math.Max(0, Math.Min(1, left));
+                var ring = Svg("resring|" + F(aw), ax, ay, aw, ah, s => s.Raw($"<g transform=\"scale({F(1 / dk)})\">{Inner(_adSweep.Ring((float)(aw * dk), (float)(ah * dk)))}</g>"), 2, fade, around);
+                ring.Sweep = _adSweep; o.Add(ring);
                 var (tvx, tvy) = AdTvAt(0, 0, aw, ah, at, adIcon);
                 double tx0 = ax + tvx, ty0 = ay + tvy, icon = adIcon;
                 double ang = 9 * Math.Sin(now / 1000 * 2 * Math.PI / 2.6);
@@ -1220,6 +1226,7 @@ namespace SquishSquad.Games.Yard.View
         /// coins even before he watched the ad"): it was live from the card's first frame, still unseen, low in the middle where
         /// a game is played, so a tap meant for the game took it: doubled at once where there are no ads (Remove Ads, the editor).</summary>
         public const double AdTapMs = 800;
+        readonly Sweep _adSweep = new Sweep();
         double _adCard = double.NaN, _adGoneAt = -1, _resNow = double.NaN; bool _adShown; int _resFrames;
         // the buttons' row: one size each (the widest's; with the ×2 the words smaller till it fits `widest`)
         (double fz, double gap, double icon, TextStyle at, List<double> w) RowLayout(List<string> labels, bool ad, double widest)
@@ -1247,7 +1254,7 @@ namespace SquishSquad.Games.Yard.View
             return t;
         }
         // the ×2 button: a pill in the coin's gold (the user, 2026-12-14; green and purple weren't liked) (the results' button shape) with "×2" and a little TV with a play mark: watch an ad
-        void AdBtn(UiSvg s, double x, double y, double w, double h, TextStyle t, double icon, double left = 1)
+        void AdBtn(UiSvg s, double x, double y, double w, double h, TextStyle t, double icon)
         {
             const string ring = "#8a4a00";
             s.Box((float)x, (float)y, (float)w, (float)h, new BoxStyle
@@ -1257,13 +1264,7 @@ namespace SquishSquad.Games.Yard.View
                 Shadows = new[] { new Shadow(ring, 0, 0, 0, (float)(0.75 * Cq)), new Shadow(ring, 0, (float)(1.3 * Cq), 0, (float)(0.75 * Cq)) },
             });
             double b = B85, iw = w - 2 * b, ih = h - 2 * b;
-            // the border is the countdown: white, running round from the top's middle, draining as the time goes (its spent
-            // part a deeper gold)
-            double bw2 = Math.Max(b, 0.9 * Cq), r = (h - bw2) / 2, x0 = x + bw2 / 2, y0 = y + bw2 / 2, x1 = x + w - bw2 / 2, y1 = y + h - bw2 / 2, mx = x + w / 2;
-            double per = 2 * (x1 - x0 - 2 * r) + 2 * Math.PI * r;
-            string pill = $"M{F(mx)} {F(y0)} H{F(x1 - r)} A{F(r)} {F(r)} 0 0 1 {F(x1 - r)} {F(y1)} H{F(x0 + r)} A{F(r)} {F(r)} 0 0 1 {F(x0 + r)} {F(y0)} H{F(mx)}";   // (its last stretch drawn, not closed: a close isn't dashed)
-            s.Raw($"<path d=\"{pill}\" fill=\"none\" stroke=\"#c27a12\" stroke-width=\"{F(bw2)}\"/>");
-            if (left > 0.002) s.Raw($"<path d=\"{pill}\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"{F(bw2)}\" stroke-linecap=\"round\" stroke-dasharray=\"{F(per * left)} {F(per + 10)}\"/>");
+            // (its border is the countdown, a piece of its own over it: Result)
             s.Box((float)(x + b + iw * 0.1), (float)(y + b + 0.5 * Cq), (float)(iw * 0.8), (float)(ih * 0.4), new BoxStyle { Background = "rgba(255,255,255,0.4)", Radius = 999 });
             double tw = UiSvg.BoxWidth("×2", t), tx = x + (w - (tw + 1.2 * Cq + icon)) / 2 + icon + 1.2 * Cq;   // (the TV, then "×2", in the middle)
             s.Text("×2", (float)tx, (float)(y + b + (ih - Lh(t)) / 2), t);

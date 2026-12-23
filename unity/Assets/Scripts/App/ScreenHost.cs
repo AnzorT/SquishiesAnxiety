@@ -210,6 +210,7 @@ namespace SquishSquad.App
                 piece.SetSvg(p.Svg, p.W, p.H, p.Margin);
                 piece.Transform = p.Transform;
                 piece.Opacity = p.Opacity;
+                piece.Sweep = p.Sweep;
                 piece.Visible = !Hold;
                 if (p.Clip != null) piece.ClipDp(p.Clip[0], p.Clip[1], p.Clip[2], p.Clip[3], p.Clip[4]); else piece.ClipRadius = -1;
                 piece.Apply();

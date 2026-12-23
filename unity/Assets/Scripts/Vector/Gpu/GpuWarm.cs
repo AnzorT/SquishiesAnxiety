@@ -69,6 +69,7 @@ namespace SquishSquad.Vector.Gpu
             catch (System.Exception e) { Debug.LogException(e); _at = Steps.Length; }   // (only a warm-up: the app goes on without it)
             if (++_at < Steps.Length) return;
             if (PerfLab.Log) Debug.Log($"[Perf] gpu warm-up done: {_sum:0} ms over {Steps.Length} frames, {SystemInfo.graphicsDeviceType}");
+            try { SquishSquad.Ui.UiPiece.WarmSweep(_rt); } catch (System.Exception e) { Debug.LogException(e); }   // (the ×2's countdown border)
             Destroy(gameObject);
         }
 

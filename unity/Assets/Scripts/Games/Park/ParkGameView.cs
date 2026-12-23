@@ -347,7 +347,7 @@ namespace SquishSquad.Games.Park
             if (!_mine.TryGetValue(pid, out var p)) _mine[pid] = p = new ScreenPiece { Id = pid };
             p.Svg = d.Svg; p.Picture = null;
             p.W = (float)(d.W * G.K); p.H = (float)(d.H * G.K); p.Margin = (float)(d.Margin * G.K);
-            p.Transform = d.M; p.Opacity = (float)d.Opacity; p.Clip = null;
+            p.Transform = d.M; p.Opacity = (float)d.Opacity; p.Clip = null; p.Sweep = d.Sweep;
             _out.Add(p);
         }
 

@@ -209,6 +209,7 @@ namespace SquishSquad.Games.Yard.View
             Draw(p, d.Svg, (float)(d.W * _gm.G.K), (float)(d.H * _gm.G.K), (float)(d.Margin * _gm.G.K));
             p.Transform = d.M;
             p.Opacity = (float)d.Opacity;
+            p.Sweep = d.Sweep;
         }
 
         // ---------- a game ----------

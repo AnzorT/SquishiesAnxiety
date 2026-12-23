@@ -453,6 +453,11 @@ came from that.
   steps when the x2 offer ends, and each step redrew the whole card (15–43 ms). Its box, its content and its buttons
   are three pictures now (`YardGameArt.Result`): only the box is redrawn at the new width. Key a cached picture by
   what's in it, not by the size of what's around it.
+- [ ] **A border that runs out is the shader's, not redrawn** (2026-12-23): the ×2's countdown border was drawn again in 90
+  steps over 6 s: ~15 pictures a second, and still ~10 px a jump ("very laggy", the user). `Ui/Sweep` draws the border
+  once and `VectorShow`'s `SHOW_SWEEP` colours what's gone every frame (`UiPiece.Sweep`, `CardLayer.Sweep`,
+  `ScreenPiece.Sweep`, `YardDraw.Sweep`; warmed in `GpuWarm`). Use it for any countdown round a pill. Not measured on a
+  phone yet.
 - [ ] **A cover shown again is kept, not freed** (round 5): freeing the yard's loading cover when it was done saved 9.6 MB,
   but every PLAY then made it again and redrew its pictures in the game's opening frames (Hoop 100 → 150–283 ms);
   reverted. Free a big picture when its screen closes, not between two showings of it.

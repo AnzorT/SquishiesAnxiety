@@ -73,8 +73,37 @@ namespace SquishSquad.Ui
         public float Width => _w;
         public float Height => _h;
 
-        static Material _show, _showClip;
-        bool _clipMat;
+        /// <summary>Not null: this piece is a countdown border (Ui/Sweep): what's gone of it is coloured by the shader, so it's
+        /// drawn once and moves every frame (its Left is read at each Apply).</summary>
+        public Sweep Sweep;
+        string _sweepCss; Color _sweepBack;
+
+        static Material _show, _showClip, _showSweep;
+        Material _matNow;
+        static Material SweepMat()
+        {
+            if (_showSweep == null) { _showSweep = new Material(Resources.Load<Shader>("VectorShaders/VectorShow")) { hideFlags = HideFlags.HideAndDontSave }; _showSweep.EnableKeyword("SHOW_SWEEP"); }
+            return _showSweep;
+        }
+        /// <summary>The countdown border's shader used once, into a small target (GpuWarm, under the launch screen), so a results
+        /// card isn't its first use (a new shader's first use: 72-105 ms of the Galaxy A16's render thread, YardStamps).</summary>
+        public static void WarmSweep(RenderTexture rt)
+        {
+            var m = new Mesh { hideFlags = HideFlags.HideAndDontSave };
+            m.SetVertices(new[] { new Vector3(-1, 1, 0), new Vector3(1, 1, 0), new Vector3(1, -1, 0), new Vector3(-1, -1, 0) });
+            m.SetUVs(0, new[] { new Vector2(0, 1), new Vector2(1, 1), new Vector2(1, 0), new Vector2(0, 0) });
+            m.SetTriangles(new[] { 0, 1, 2, 0, 2, 3 }, 0);
+            var props = new MaterialPropertyBlock();
+            props.SetTexture("_MainTex", Texture2D.whiteTexture); props.SetFloat("_Opacity", 1);
+            using (var cb = new UnityEngine.Rendering.CommandBuffer { name = "sweep warm-up" })
+            {
+                cb.SetRenderTarget(rt);
+                cb.SetViewProjectionMatrices(Matrix4x4.identity, Matrix4x4.identity);
+                cb.DrawMesh(m, Matrix4x4.identity, SweepMat(), 0, 0, props);
+                Graphics.ExecuteCommandBuffer(cb);
+            }
+            UnityEngine.Object.Destroy(m);
+        }
 
         public static UiPiece Create(Transform parent, string name, int order)
         {
@@ -84,7 +113,7 @@ namespace SquishSquad.Ui
             p._mf = go.AddComponent<MeshFilter>();
             p._mr = go.AddComponent<MeshRenderer>();
             if (_show == null) _show = new Material(Resources.Load<Shader>("VectorShaders/VectorShow")) { hideFlags = HideFlags.HideAndDontSave };
-            p._mr.sharedMaterial = _show;
+            p._mr.sharedMaterial = p._matNow = _show;
             p._mr.sortingOrder = SafeOrder(order, name);
             p._props = new MaterialPropertyBlock();
             return p;
@@ -677,7 +706,7 @@ namespace SquishSquad.Ui
         //   - the same values again in the same frame (the owner's Apply, then this LateUpdate's) send nothing;
         //   - a hidden piece (Visible false) or one at opacity 0 sends nothing: it isn't drawn (made visible again, or
         //     its opacity back above 0, it sends all of it on its next Apply)
-        Affine _aM; float _aO = -1, _aK, _aqx, _aqy, _aqw, _aqh, _aClipR = -1; Vector4 _aClip; Texture _aTex; bool _aStraight, _aDone;
+        Affine _aM; float _aO = -1, _aLeft = -1, _aK, _aqx, _aqy, _aqw, _aqh, _aClipR = -1; Vector4 _aClip; Texture _aTex; bool _aStraight, _aDone;
         int _aFrame = -1;
 
         /// <summary>Puts the quad where Transform says (every frame; CI screenshots call it directly). Its four corners
@@ -693,8 +722,8 @@ namespace SquishSquad.Ui
             int frame = Time.frameCount;
             transform.localPosition = Vector3.zero; transform.localRotation = Quaternion.identity; transform.localScale = Vector3.one;
             if (_aDone && (SquishSquad.App.PerfLab.ApplyCache || frame == _aFrame) && m.A == _aM.A && m.B == _aM.B && m.C == _aM.C && m.D == _aM.D && m.E == _aM.E && m.F == _aM.F && Opacity == _aO && k == _aK
-                && _tex == _aTex && _straight == _aStraight && _qx == _aqx && _qy == _aqy && _qw == _aqw && _qh == _aqh && ClipRadius == _aClipR && ClipRect == _aClip) return;
-            _aDone = true; _aFrame = frame; _aM = m; _aO = Opacity; _aK = k; _aTex = _tex; _aStraight = _straight; _aqx = _qx; _aqy = _qy; _aqw = _qw; _aqh = _qh; _aClipR = ClipRadius; _aClip = ClipRect;
+                && _tex == _aTex && _straight == _aStraight && _qx == _aqx && _qy == _aqy && _qw == _aqw && _qh == _aqh && ClipRadius == _aClipR && ClipRect == _aClip && (Sweep == null ? -1 : Sweep.Left) == _aLeft) return;
+            _aDone = true; _aFrame = frame; _aM = m; _aO = Opacity; _aK = k; _aTex = _tex; _aStraight = _straight; _aqx = _qx; _aqy = _qy; _aqw = _qw; _aqh = _qh; _aClipR = ClipRadius; _aClip = ClipRect; _aLeft = Sweep == null ? -1 : Sweep.Left;
             Vector3 Map(float x, float y) => new Vector3((float)(m.A * x + m.C * y + m.E) * k, -(float)(m.B * x + m.D * y + m.F) * k, 0);
             if (_tiles == null)
             {
@@ -716,11 +745,17 @@ namespace SquishSquad.Ui
             _props.SetFloat("_Opacity", Mathf.Clamp01(Opacity));
             _props.SetFloat("_Straight", _straight ? 1 : 0);
             bool clipped = ClipRadius >= 0;
-            if (clipped != _clipMat)
+            if (clipped && _showClip == null) { _showClip = new Material(_show) { hideFlags = HideFlags.HideAndDontSave }; _showClip.EnableKeyword("SHOW_CLIP"); }
+            var mat = clipped ? _showClip : Sweep != null ? SweepMat() : _show;
+            if (_matNow != mat) { _matNow = mat; _mr.sharedMaterial = mat; }
+            if (mat == _showSweep && Sweep != null)
             {
-                _clipMat = clipped;
-                if (clipped && _showClip == null) { _showClip = new Material(_show) { hideFlags = HideFlags.HideAndDontSave }; _showClip.EnableKeyword("SHOW_CLIP"); }
-                _mr.sharedMaterial = clipped ? _showClip : _show;
+                if (_sweepCss != Sweep.Back) { _sweepCss = Sweep.Back; ColorUtility.TryParseHtmlString(_sweepCss, out _sweepBack); }
+                _props.SetVector("_SwQuad", new Vector4(_qx, _qy, _qw, _qh));
+                _props.SetVector("_SwPill", new Vector4(Sweep.X, Sweep.Y, Sweep.Straight, Sweep.Radius));
+                // (how far round it's still white, half the stroke, the screen's px in one of its dp: the end's edge is a pixel)
+                _props.SetVector("_SwEnd", new Vector4(Sweep.Reach, Sweep.Half, k * Mathf.Sqrt(Mathf.Abs((float)(m.A * m.D - m.B * m.C))), 0));
+                _props.SetVector("_SwBack", _sweepBack);   // (a vector, not a colour: as it is, in the texture's own space)
             }
             if (clipped) { _props.SetFloat("_ClipR", ClipRadius); _props.SetVector("_Clip", ClipRect); }
             _mr.SetPropertyBlock(_props);

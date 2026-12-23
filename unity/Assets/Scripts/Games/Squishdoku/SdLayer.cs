@@ -22,6 +22,8 @@ namespace SquishSquad.Games.Squishdoku
         public Affine Transform = Affine.Identity;
         public float Opacity = 1;
         public bool Visible = true;
+        /// <summary>Not null: a countdown border, coloured round at each frame (Ui/Sweep); the markup is the whole border.</summary>
+        public SquishSquad.Ui.Sweep Sweep;
         /// <summary>Cut to a rounded box (screen dp: x, y, w, h, its corners' radius): a bone's shine. Null: not.</summary>
         public float[] Clip;
         /// <summary>A card's live character (the result card's three, the fail card's sad one: CardLayer.Creature): the host
@@ -65,7 +67,7 @@ namespace SquishSquad.Games.Squishdoku
             if (!cache.TryGetValue(c, out var l)) cache[c] = l = new SdLayer(c.Name);
             if (c.Solid != null) l.SetSolid(c.Solid, c.Markup, c.W, c.H); else l.Set(c.Markup, c.W, c.H, c.Margin);
             l.Transform = c.Transform; l.Opacity = c.Opacity; l.Visible = c.Visible;
-            l.Creature = c.Creature;
+            l.Creature = c.Creature; l.Sweep = c.Sweep;
             return l;
         }
     }
