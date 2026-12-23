@@ -733,6 +733,7 @@ s_468 = CallT(P_46, V.Undef, GetC(b_132, "x", ref _ic469[56]), GetC(b_132, "y", 
 Invoke(ctx_41, "burst", s_468.Get(0), s_468.Get(1), ((V)("spark")), ((V)(5D)), Lit(ref _sh[49], _ln[49], ((V)(70D)), ((V)(0.35))));
 if (((rally_134 > 1D) && ((rally_134 % 5D) == 0D))) {
 InvokeC(ctx_41, "toast", ref _mc470[21], ((V)(JsStrBuf.Begin().S("Rally ").N(rally_134).S("!").End())), ((V)((ToNum(W_44) / 2D))), ((V)((ToNum(H_45) * 0.3))), ((V)("#ffe36e")));
+if (Truthy(Get(YG_16, "pay"))) Invoke(Get(YG_16, "pay"), "hit", ((V)(1D)), ((V)((ToNum(W_44) / 2D))), ((V)((ToNum(H_45) * 0.3 + 26D))));
 }
 return default;
 }, 1, "hitByMe", false);
@@ -776,6 +777,7 @@ best_135 = Max(best_135, rally_134);
 Call(say_148, V.Undef);
 if (Truthy(win_493)) {
 Invoke(ctx_41, "add", ((V)(10D)), ((V)((ToNum(W_44) / 2D))), ((V)((ToNum(H_45) * 0.42))), (why_494 is var _t495 && Truthy(_t495) ? _t495 : ((V)("Point!"))), ((V)("#ffe36e")));
+if (Truthy(Get(YG_16, "pay"))) Invoke(Get(YG_16, "pay"), "hit", ((V)(0D)), ((V)((ToNum(W_44) / 2D))), ((V)((ToNum(H_45) * 0.42 + 26D))));   // (2026-12-23, the user: 2 coins each)
 InvokeC(SFX_23, "score", ref _mc496[28]);
 InvokeC(me_95, "play", ref _mc496[29], ((V)("happy")));
 InvokeC(opp_94, "play", ref _mc496[30], CRY_74);
@@ -1207,6 +1209,7 @@ oxT_130 = ((V)(0D));
 ov_131 = 0D;
 b_132 = V.Null;
 pts_133 = Arr(((V)(0D)), ((V)(0D)));
+if (Truthy(Get(YG_16, "pay"))) Invoke(Get(YG_16, "pay"), "start", ctx_41, Arr(Arr(((V)("point")), ((V)("points")), ((V)(2D))), Arr(((V)("long rally")), ((V)("long rallies")), ((V)(4D)))));
 rally_134 = 0D;
 best_135 = 0D;
 serve_136 = ((V)(0D));
@@ -1234,6 +1237,7 @@ IC[] _ic865 = _ic;
 if (_self858.IsNullish) _self858 = GlobalV;
 SetC(api_156, "_done", (false ? V.True : V.False), ref _ic865[148]);
 pts_133 = Arr(((V)(0D)), ((V)(0D)));
+if (Truthy(Get(YG_16, "pay"))) Invoke(Get(YG_16, "pay"), "start", ctx_41, Arr(Arr(((V)("point")), ((V)("points")), ((V)(2D))), Arr(((V)("long rally")), ((V)("long rallies")), ((V)(4D)))));
 rally_134 = 0D;
 best_135 = 0D;
 serveN_137 = 0D;

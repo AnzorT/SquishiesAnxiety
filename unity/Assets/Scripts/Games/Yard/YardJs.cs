@@ -40,7 +40,11 @@ namespace SquishSquad.Games.Yard
             public string Heading; public bool HowBtn;
             public List<string> How = new List<string>(); public List<(string label, bool on, string need)> Opts = new List<(string, bool, string)>(), Lens = new List<(string, bool, string)>(); public string Best = "", Color = ""; }
         public Intro IntroSheet;
-        public sealed class Result { public string Title = "", Score = "", Sub = "", Coins = ""; public int Bonus, Best;   // (the combo's coins as the card shows them and its longest streak)
+        public sealed class Result { public string Title = "", Score = "", Sub = "", Coins = "";
+        /// <summary>(2026-12-23, the user: "very simple to understand in terms of the amount of coins i get") what paid what, a line each
+        /// ("11 hugs × 2", 22); the round's own coins, all the lines together; whether the ×2 is in.</summary>
+        public readonly List<(string label, int coins)> Lines = new List<(string, int)>(); public int Own; public bool Doubled;
+        public int Bonus, Best;   // (the combo's coins as the card shows them and its longest streak)
         public int Stars;   // (Stars -1: the card has no stars row: Bounce Dunk, Hoop Climb pay coins only)
         public List<string> Buttons = new List<string>();
         /// <summary>The ×2 button by the coins (watch an ad, the coins doubled; the user, 2026-12-14): 0 none, 1 offered, 2 offered
@@ -52,9 +56,17 @@ namespace SquishSquad.Games.Yard
         /// <summary>The card as Unity shows it once paid (2026-12-14): its coins ("+12", doubled once the ×2's ad is
         /// watched) and the ×2's state (see Ad).</summary>
         /// (No stars on it either, the user, 2026-12-14: the score, the coins and the buttons, as the park games' card.)
-        public void Paid(int coins, bool doubled, bool adReady, int bonus = 0) { Coins = "+" + (doubled ? 2 * coins : coins); Bonus = doubled ? 2 * bonus : bonus; Ad = coins + bonus <= 0 ? 0 : doubled ? 3 : adReady ? 1 : 2; Stars = -1; }
+        public void Paid(int coins, bool doubled, bool adReady, int bonus = 0) { Own = coins; Bonus = bonus; Doubled = doubled; Ad = coins + bonus <= 0 ? 0 : doubled ? 3 : adReady ? 1 : 2; Stars = -1; }
         }
         public Result Res;
+        /// <summary>The card's lines out of (how many, one, many, coins each); those with none left out, the first kept if all are.</summary>
+        public static List<(string, int)> Lines(params (int n, string one, string many, int each)[] kinds)
+        {
+            var o = new List<(string, int)>();
+            foreach (var k in kinds) if (k.n > 0) o.Add(($"{k.n} {(k.n == 1 ? k.one : k.many)} × {k.each}", k.n * k.each));
+            if (o.Count == 0) o.Add(($"0 {kinds[0].many} × {kinds[0].each}", 0));
+            return o;
+        }
     }
 
     public static class YardJs
@@ -283,6 +295,7 @@ namespace SquishSquad.Games.Yard
             if (r.O is JsObject)
             {
                 var res = new YardUi.Result { Title = S(r, "title"), Score = S(r, "score"), Sub = S(r, "sub"), Coins = S(r, "coins"), Stars = (int)N(r, "stars"), Best = u.ComboBest };
+                foreach (var l in Each(r, "lines")) res.Lines.Add((Rt.ToStr(Rt.GetIdx(l, 0)), (int)Rt.ToNum(Rt.GetIdx(l, 1))));
                 foreach (var b in Each(r, "buttons")) res.Buttons.Add(Rt.ToStr(b));
                 u.Res = res;
             }

@@ -158,7 +158,7 @@
         if (b.y > cam + VH + 60) die(); }
       function land(o) { fly = false; o.sway = 1;
         if (o === cur || o.y > cur.y) { cur = o; newMarker(); return; }   // back into its own hoop: go again
-        const sx = X(o.x), sy = Yy(o.y); coins += COIN; climbed++; cur = o; cheerT = t;
+        const sx = X(o.x), sy = Yy(o.y); coins += COIN; climbed++; if (YG.pay) YG.pay.hit(0, sx, sy - 34); cur = o; cheerT = t;
         /* (no word and no swishes counted: both paid the same 2 coins - the user, 2026-12-23, as Hoop Shot) */ ctx.burst(sx, sy, 'star', 8, { v: 100, life: 0.5, g: 160 }); spawnCoins(sx, sy, COIN);
         SFX.swish(); setTimeout(SFX.score, 80);
         const keep = hoops.filter(h => h.y <= o.y + 40); hoops.filter(h => !keep.includes(h)).forEach(dropHoop); hoops = keep;
@@ -211,7 +211,7 @@
         base = h0; g0 = { x: KXc, y: KY }; cur = g0; phase = 'dribble'; kst = 'dribble'; kt = 0; dribU = 0; wind = null; b.x = rigAt(86, 0)[0]; b.y = KY - RB;
         newMarker(); view(0); }
       const api = {
-        start() { live = true; reset(); pill(); ctx.hint('Tap anywhere to stop the target in the hoop!'); },   // (it dribbles; the tap throws into the first hoop)
+        start() { live = true; reset(); if (YG.pay) YG.pay.start(ctx, [['hoop', 'hoops', 2]]); pill(); ctx.hint('Tap anywhere to stop the target in the hoop!'); },   // (it dribbles; the tap throws into the first hoop)
         update(dt) { t += dt; kt += dt; if (kst === 'throw' && kt > 0.45) kst = 'watch';
           if (phase === 'dribble' || phase === 'windup') dribble(dt);
           if (live) { mk.t += dt;

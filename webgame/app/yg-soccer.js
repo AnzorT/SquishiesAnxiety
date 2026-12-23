@@ -42,7 +42,7 @@
     '<path d="M12 70H108" stroke="#fff" stroke-width="2"/><circle cx="60" cy="68" r="9" fill="#fff" stroke="#3a3a44" stroke-width="1.2"/><path d="M60 63L64 66L62.5 71H57.5L56 66Z" fill="#3a3a44"/></svg>';
   YG.add({ id: 'soccer', land: true, noScore: true, name: 'Penalty Kick', item: 'Soccer Goal', color: '#5cc2ff', icon: ICON, stars: [250, 450, 700], coinK: 0.06,
     hint: 'Pull back to aim · the dots show the shot · let go to kick',
-    how: ['Pull back from anywhere, like a slingshot. Farther = higher (too far flies over the bar); to the side = aim the other way.', 'The dotted path shows where the ball will go. Let go and your creature runs up and kicks, but the keeper can still save it!', 'You have 3 hearts: a save or a miss costs one. Corners and top shots score bonus points.'],
+    how: ['Pull back from anywhere, like a slingshot. Farther = higher (too far flies over the bar); to the side = aim the other way.', 'The dotted path shows where the ball will go. Let go and your creature runs up and kicks, but the keeper can still save it!', 'You have 3 hearts: a save or a miss costs one. A goal is 2 coins, in a corner or up high 4.'],
     make(ctx) {
       const { bg, fg, W, H } = ctx, CAM = [4, 0.984, 144, 198], P = YG.cam(...CAM), G = 9.8, GZ = 7, GW = 1.9, GH = 1.9, BR = 0.11, B0 = [0, BR, 1.0], KZ = GZ - 0.45, SM = YG.SM;
       const toW = (sx, sy, z) => { const k = CAM[0] / (CAM[0] + z) * CAM[3]; return [(sx - W / 2) / k, CAM[1] - (sy - CAM[2]) / k]; };   // screen -> world on the plane z
@@ -157,11 +157,11 @@
       function settle(goal, txt, col) { if (outcome) return; outcome = goal ? 'goal' : 'miss'; res[shot] = goal ? 1 : 0; drawDots(); phase = 'after'; ph0 = tNow;
         ctx.timer(String(res.filter(Boolean).length), 'goal'); if (!goal) ctx.hearts(Math.max(0, (ctx.heartsLeft == null ? 3 : ctx.heartsLeft) - 1));
         if (goal) { let pts = 100; const corner = Math.abs(ball.x) > 1.2, top = ball.y > 1.25; if (corner) pts += 50; if (top) pts += 50; const g = P(ball.x, ball.y, GZ);
-          ctx.add(pts); ctx.toast('Goal!', W / 2, H * 0.42, '#ffe36e', true); /* (no points on show: the user, 2026-12-15; nor the coins pill, noScore - the goals pill counts, the coins are still paid at the end) */ ctx.burst(g[0], g[1], 'confetti', 22, { v: 170, layer: fxG }); SFX.score(); kick.play('idle'); keeper.play('surprised'); }
+          if (YG.pay) YG.pay.hit(corner || top ? 1 : 0, W / 2, H * 0.42 + 40); ctx.add(pts); ctx.toast('Goal!', W / 2, H * 0.42, '#ffe36e', true); /* (no points on show: the user, 2026-12-15; nor the coins pill, noScore - the goals pill counts, the coins are still paid at the end) */ ctx.burst(g[0], g[1], 'confetti', 22, { v: 170, layer: fxG }); SFX.score(); kick.play('idle'); keeper.play('surprised'); }
         else { ctx.toast(txt, W / 2, H * 0.42, col || '#ffffff', true); SFX.miss(); if (txt === 'Saved!') keeper.play('happy'); kick.play('idle'); } }
       const kickKey = (k, a) => { if (phase === 'aim') release(k, a); return true; };
       const api = {
-        start() { shot = 0; res.length = 0; ctx.setScore(0); ctx.hearts(3); aim = null; resetShot(); },
+        start() { shot = 0; res.length = 0; if (YG.pay) YG.pay.start(ctx, [['goal', 'goals', 2], ['corner or top goal', 'corner or top goals', 4]]); ctx.setScore(0); ctx.hearts(3); aim = null; resetShot(); },
         down(p) { if (phase === 'aim') aim = { x0: p.x, y0: p.y, x: p.x, y: p.y, p: null, S: null }; },
         move(p) { if (aim) { aim.x = p.x; aim.y = p.y; } },
         up(p) { if (!aim) return; if (p) { aim.x = p.x; aim.y = p.y; } const pp = aim.force || pullOf({ x: aim.x - aim.x0, y: aim.y - aim.y0 }), S0 = aim.S; if (!pp || phase !== 'aim') { aim = null; drawPath(null); return; } release(pp.k, pp.a, S0); },

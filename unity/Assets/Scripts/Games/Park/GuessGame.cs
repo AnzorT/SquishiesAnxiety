@@ -11,6 +11,7 @@
 // round's creature is mounted ahead, hidden, in a second slot, so it's there the moment the glass falls. Plain C#.
 using System;
 using System.Collections.Generic;
+using SquishSquad.Games.Yard;
 using SquishSquad.Ui;
 using SquishSquad.Ui.Screens;
 using SquishSquad.Vector;
@@ -40,6 +41,9 @@ namespace SquishSquad.Games.Park
         };
         // (the user, 2026-12-13) no points: the counter is the coins won, 2 a right guess, 4 behind the curtains
         public string CountUnit => "coins";
+        int _curtains;
+        public string CardCount => _right + " right";
+        public List<(string, int)> CardLines() => YardUi.Lines((_right - _curtains, "right", "right", 2), (_curtains, "behind the curtains", "behind the curtains", 4));
         public long Counter => _right;
         public string CounterIcon => "right";
         public int CoinsFor(long count) => (int)Math.Min(int.MaxValue, count);
@@ -115,7 +119,7 @@ namespace SquishSquad.Games.Park
 
         public void Begin(ParkRun run)
         {
-            R = run; R.Combo = new ParkCombo(); _round = 0; _right = 0; _introduced = 1; _recent.Clear(); _nextKey = null; _comboMet = false;
+            R = run; R.Combo = new ParkCombo(); _round = 0; _right = 0; _curtains = 0; _introduced = 1; _recent.Clear(); _nextKey = null; _comboMet = false;
             Next();
         }
 
@@ -185,6 +189,7 @@ namespace SquishSquad.Games.Park
             if (i == ri)
             {
                 _wasRight = true; _right++;
+                if (_cur.Has("sliver")) _curtains++;
                 int got = _cur.Has("sliver") ? 4 : 2;   // the coins: 2, 4 behind the curtains
                 R.AddRaw(got);
                 R.Sfx("sd_nodePop"); R.Sfx("sd_star1"); R.Sfx("coin");

@@ -398,6 +398,7 @@ gotStars_90 = 0D;
 bounces_92 = 0D;
 InvokeC(ctx_37, "hearts", ref _mc219[30], ((V)(3D)));
 InvokeC(ctx_37, "timer", ref _mc219[31], ((V)("0")), ((V)("bounce")));
+if (Truthy(Get(YG_16, "pay"))) Invoke(Get(YG_16, "pay"), "start", ctx_37, Arr(Arr(((V)("good bounce")), ((V)("good bounces")), ((V)(2D))), Arr(((V)("twirl")), ((V)("twirls")), ((V)(4D))), Arr(((V)("star")), ((V)("stars")), ((V)(2D)))));
 if (Truthy(Get(YG_16, "combo"))) Invoke(Get(YG_16, "combo"), "start", ctx_37, Arr(Arr(((V)(3D)), ((V)(2D))), Arr(((V)(6D)), ((V)(4D))), Arr(((V)(10D)), ((V)(8D)))));
 Call(seedStars_70, V.Undef);
 started_89 = (true ? V.True : V.False);
@@ -506,6 +507,7 @@ Tup p_290 = default;
 p_290 = CallT(PX_46, V.Undef, ((V)(0D)), ((V)(MY_44)), ((V)(cam_76)));
 InvokeC(ctx_37, "toast", ref _mc280[42], ((V)(j_288.Str)), Add(p_290.Get(0), ((V)(70D))), ((V)((ToNum(p_290.Get(1)) - 30D))), ((V)((string.Equals(j_288.Str, "Perfect!") ? "#ffe36e" : "#8fe0ff"))));
 InvokeC(SFX_21, "pop", ref _mc280[43]);
+if (Truthy(Get(YG_16, "pay"))) Invoke(Get(YG_16, "pay"), "hit", ((V)(0D)), Add(p_290.Get(0), ((V)(70D))), ((V)((ToNum(p_290.Get(1)) - 6D))));   // (2026-12-23, the user: 2 coins each, a special one 4)
 if (Truthy(Get(YG_16, "combo"))) {
 // (2026-12-23, the user: as Hoop Shot) the well-timed landings in a row are the combo (yard-host.js YardGames.combo): its counter, its coins
 Tup p_c = CallT(PX_46, V.Undef, ((V)(0D)), ((V)(MY_44)), ((V)(cam_76)));
@@ -563,6 +565,7 @@ Tup p_299 = default;
 SetC(s_298, "taken", ((V)(1D)), ref _ic281[39]);
 gotStars_90++;
 p_299 = CallT(PX_46, V.Undef, GetC(s_298, "x", ref _ic281[40]), GetC(s_298, "y", ref _ic281[41]), ((V)(cam_76)));
+if (Truthy(Get(YG_16, "pay"))) Invoke(Get(YG_16, "pay"), "hit", ((V)(2D)), Add(p_299.Get(0), ((V)(40D))), p_299.Get(1));
 Invoke(ctx_37, "add", ((V)((Truthy(GetC(s_298, "gold", ref _ic281[42])) ? 30D : 10D))), Add(p_299.Get(0), ((V)(40D))), p_299.Get(1), V.Null, ((V)((Truthy(GetC(s_298, "gold", ref _ic281[44])) ? "#ffcf3a" : "#ffffff"))));
 Invoke(ctx_37, "burst", p_299.Get(0), p_299.Get(1), ((V)("star")), ((V)(8D)), Lit(ref _sh[30], _ln[30], ((V)(110D)), ((V)(0.6)), ((V)(0D))));
 InvokeC(SFX_21, "pop", ref _mc280[53]);
@@ -581,6 +584,7 @@ twirls_82++;
 pts_301 = (15D + Min(30D, (combo_83 * 3D)));
 p_302 = CallT(PX_46, V.Undef, ((V)(0D)), ((V)((cy_74 + 0.6))), ((V)(cam_76)));
 Invoke(ctx_37, "add", ((V)(pts_301)), ((V)((ToNum(p_302.Get(0)) - 80D))), p_302.Get(1), ((V)("Twirl!")), ((V)("#ff8fc8")));
+if (Truthy(Get(YG_16, "pay"))) Invoke(Get(YG_16, "pay"), "hit", ((V)(1D)), ((V)((ToNum(p_302.Get(0)) - 80D))), ((V)((ToNum(p_302.Get(1)) + 24D))));
 if (Truthy(GetC(tw_81, "q", ref _ic281[49]))) {
 tw_81 = Lit(ref _sh[31], _ln[31], t_273, ((V)(520D)));
 } else {

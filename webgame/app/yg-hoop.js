@@ -52,7 +52,7 @@
     '<circle cx="34" cy="40" r="9" fill="#f07a2e"/><path d="M25 40H43M34 31V49M27.5 33.5Q34 40 27.5 46.5M40.5 33.5Q34 40 40.5 46.5" stroke="#7a3410" stroke-width="1.2" fill="none"/></svg>';
   YG.add({ id: 'hoop', land: true, noScore: true, name: 'Hoop Shot', item: 'Basketball Hoop', color: '#ff9a4a', icon: ICON, stars: [30, 60, 100], coinK: 0.35,   // (no clock since 2026-12-15, the user: 3 hearts, a miss costs one; the top right counts the baskets made with a hoop icon, no coins pill)
     hint: 'Tap when the target turns green',
-    how: ['A red and white target slides across the hoop. It turns GREEN when a shot would go in.', 'Tap anywhere while it\'s green: the ball flies to it! It keeps sliding, so keep shooting.', 'Every ball in is a basket. You have 3 hearts: a miss costs one. Three in a row = on fire, and a long combo wins extra coins!', 'Every 3 baskets you move to a new spot. From 20 points the hoop moves too: keep shooting!'],
+    how: ['A red and white target slides across the hoop. It turns GREEN when a shot would go in.', 'Tap anywhere while it\'s green: the ball flies to it! It keeps sliding, so keep shooting.', 'Every basket is 2 coins. You have 3 hearts: a miss costs one. Three in a row = on fire, and a long combo wins extra coins!', 'Every 3 baskets you move to a new spot. From 20 points the hoop moves too: keep shooting!'],
     make(ctx) {
       const { bg, W, H } = ctx, P0 = YG.cam(2.4, 1.9, 166, 112), G = 9.8, BR = 0.12, RR = 0.23, RT = 0.018, RY = 3.05, RZ = 5.0, BZ = 5.38, PZ = 5.72, BT = 4.0, SQY = BT - 1.07 * 0.5235, GZ = 7.6, DW = 4.2;
       // v4: the camera stands behind you and looks at the hoop from whichever spot round it you shoot from. toC turns a world point (x, z) into the
@@ -308,8 +308,9 @@
         // to continue moving'): the target keeps sliding (a little pop where you tapped) and the next ball is in your paws right after the throw
         tg.st = tNow; }
       function launch() { const b = held; held = null; b.S = thr.S; b.tl = thr.tL; b.fired = 0; b.fire = fire > 0 ? 1 : 0; b.missed = 0; balls.push(b); lastThrow = { tL: thr.tL, k: thr.k }; thr = null; nextAt = tNow + NEXT; }
-      function basket(b) { made++; ctx.timer(String(made), 'hoop'); if (++atSpot >= 3) wantMove = true; const sw = b.S.swish; streak++; if (streak >= 3 && !fire) { fire = 1; ctx.toast('On fire!', W / 2, H * 0.34, '#ffb03a', true); SFX.win(); }
-        const pts = (sw ? 3 : 2) * (fire ? 2 : 1), c = P(hx, RY, RZ); ctx.add(pts);
+      function basket(b) { if (!ctx.playing) { netSw = 1; netAt = tNow; SFX.swish(); return; }   // (2026-12-23: in the air when the last heart went: the card's baskets are counted by then)
+        made++; ctx.timer(String(made), 'hoop'); if (++atSpot >= 3) wantMove = true; const sw = b.S.swish; streak++; if (streak >= 3 && !fire) { fire = 1; ctx.toast('On fire!', W / 2, H * 0.34, '#ffb03a', true); SFX.win(); }
+        const pts = (sw ? 3 : 2) * (fire ? 2 : 1), c = P(hx, RY, RZ); ctx.add(pts); if (YG.pay) YG.pay.hit(0, c[0], c[1] - 34);   // (2026-12-23, the user: every basket 2 coins, said so; the points only steer the game)
         { const w = YG.combo ? YG.combo.hit(c[0], c[1]) : 0; if (w) { ctx.toast('Combo! +' + w, W * 0.8, H * 0.27, '#ffd84a'); if (streak !== 3) SFX.win(); } }   // (v9: the streak's own coins, Unity's host)
         ctx.burst(c[0], c[1] + 8, 'confetti', 14, { v: 120, life: 0.9 }); netSw = 1; netAt = tNow; cheerT = tNow; SFX.swish(); setTimeout(SFX.score, 80);
         }
@@ -358,7 +359,7 @@
         return [w[0], (p0[1] - sy) / p0[2] + BR * 0.3, w[1]]; }
       // ---------- input + loop ----------
       const api = {
-        start() { ctx.hearts(3); ctx.timer('0', 'hoop'); if (YG.combo) YG.combo.start(ctx, [[3, 2], [6, 4], [10, 8]]); goSpot(0); if (!held) held = mkBall(); balls.forEach(b => { b.g.remove(); b.sh.remove(); }); balls = []; streak = 0; fire = 0; made = 0; M.t1 = M.t2 = Infinity; hx = 0; lastHx = null; thr = null; tg.u = -0.6; tg.dir = 1; tg.lt = -1; tg.ok = 0; tg.tL = -1; tg.stop = 0; tg.st = -9999; },
+        start() { ctx.hearts(3); ctx.timer('0', 'hoop'); if (YG.combo) YG.combo.start(ctx, [[3, 2], [6, 4], [10, 8]]); if (YG.pay) YG.pay.start(ctx, [['basket', 'baskets', 2]]); goSpot(0); if (!held) held = mkBall(); balls.forEach(b => { b.g.remove(); b.sh.remove(); }); balls = []; streak = 0; fire = 0; made = 0; M.t1 = M.t2 = Infinity; hx = 0; lastHx = null; thr = null; tg.u = -0.6; tg.dir = 1; tg.lt = -1; tg.ok = 0; tg.tL = -1; tg.stop = 0; tg.st = -9999; },
         down() { if (mv || !ctx.playing) return; shoot(); },   // a tap anywhere throws at the target
         key(k, dn) { if (dn && (k === ' ' || k === 'ArrowUp')) { if (ctx.playing) shoot(); return true; } },
         // for automated tests: throw now; where the target is (world x, off the hoop's middle, green); put it u off the middle; a throw at offset d from now: in? swish?

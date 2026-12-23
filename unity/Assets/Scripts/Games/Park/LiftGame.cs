@@ -2,8 +2,8 @@
 // (living room, kitchen, bathroom, bedroom, dance club). Squishies turn up on the floors with a bubble: the floor they
 // want, ringed by their patience. Tap a floor (its plaque, or keys 1-5) to send the lift; with the doors open, riders for
 // this floor hop out and a tap hops a waiting one in. The lift holds 6 (they weigh 1-3). Patience gone: it stomps off
-// grumpy, a heart. Coins, no points (the user, 2026-12-13; the counter is the coins): a delivery pays 2, +1 for a quick
-// trip (Speedy!), +1 while the combo is 3 or more (deliveries < 3.2 s apart).
+// grumpy, a heart. Coins, no points (the user, 2026-12-13; the counter is the coins): a delivery pays 2, 4 for a quick
+// trip (Speedy!); deliveries < 3.2 s apart are the combo, with coins of its own (ParkCombo).
 // Levels: every 6 deliveries. Twists: level 3 heavy squishies (weight 3), level 5 in a hurry (some come with half the
 // patience, a lightning bolt on their bubble). The building (sky, floors, shaft) is one picture made ahead
 // (Park/games/lift-bg, tools/unity/park-games); the lift, its cables, the plaques and the squishies move on it.
@@ -13,6 +13,7 @@
 // in tears when their patience is gone. At most MaxPax about at once (they're rigs now). Plain C#.
 using System;
 using System.Collections.Generic;
+using SquishSquad.Games.Yard;
 using SquishSquad.House;
 using SquishSquad.Ui;
 using SquishSquad.Ui.Screens;
@@ -45,9 +46,12 @@ namespace SquishSquad.Games.Park
         {
             "Tap a floor's number to send the lift there.",
             "Doors open: tap squishies to hop them in. The lift holds 6 (big ones weigh more).",
-            "Drop each one at the floor in its bubble: 2 coins, more for quick trips and combos. Patience gone: they stomp off, a heart.",
+            "Drop each one at the floor in its bubble: 2 coins, 4 for a speedy ride, and close together they win extra coins. Patience gone: they stomp off, a heart.",
         };
         public string CountUnit => "coins";
+        int _speedy;
+        public string CardCount => _delivered == 1 ? "1 ride" : _delivered + " rides";
+        public List<(string, int)> CardLines() => YardUi.Lines((_delivered - _speedy, "ride", "rides", 2), (_speedy, "speedy ride", "speedy rides", 4));
         public long Counter => _delivered;
         public string CounterIcon => "helped";
         public int CoinsFor(long count) => (int)Math.Min(int.MaxValue, count);
@@ -72,7 +76,7 @@ namespace SquishSquad.Games.Park
         public string OverTitle => "Lift closed!";
         public string Inside => "#8fd3ff";
         public string Hint => _delivered == 0 && _boarded == 0 ? "Tap a floor's number to send the lift. Then tap squishies to hop them in!" : null;
-        public string Stats => $"{_delivered} delivered · best combo x{Math.Max(1, _bestCombo)}";
+        public string Stats => $"{_delivered} delivered · best combo x{Math.Max(1, R?.Combo?.Best ?? 1)}";
         public static readonly string[] POOL = { "mochi", "boba", "mittens", "teddy", "dunkie", "berri", "pip", "bao", "puddi", "mallow", "floof", "kiwi", "peachy", "sealy", "bunbun", "poppy", "bubbly", "hana", "leo", "duchess", "cakey", "choco", "gumdrop", "drako", "lemmy", "nimbo", "biscuit", "octo" };
         public IEnumerable<string> Pictures
         {
@@ -100,7 +104,7 @@ namespace SquishSquad.Games.Park
         // the closed floor (-1: none) till when, and the next closing; _hold: nothing turns up by itself (tests)
         int _closed = -1; double _closedTill, _closedAt = -9, _closeIn = 14; bool _hold;
         string _state = "open";
-        int _queued = -1, _delivered, _combo, _bestCombo, _boarded;
+        int _queued = -1, _delivered, _boarded;
 
         public void Demo(ParkRun run)
         {
@@ -116,7 +120,7 @@ namespace SquishSquad.Games.Park
         {
             _pax.Clear(); _riders.Clear(); _later.Clear();
             _t = 0; _f = 0; _from = 0; _to = 0; _state = "open"; _door = 1; _next = 1.2; _busy = 0; _queued = -1;
-            _delivered = 0; _combo = 0; _bestCombo = 0; _boarded = 0; _lastDel = -9;
+            _delivered = 0; _speedy = 0; R.Combo = new ParkCombo(); _boarded = 0; _lastDel = -9;
             _closed = -1; _closeIn = 14; _hold = false;
         }
 
@@ -243,15 +247,18 @@ namespace SquishSquad.Games.Park
             double fy = FeetY(f);
             Tween(p, L ? 470 : 810, fy, 0.35, 46, () => Tween(p, (L ? EDGE_L - 60 : EDGE_R + 60), fy, 1.2, 0, () => p.Mode = "gone"));
             double quick = Math.Max(0, Math.Round(20 - p.Age * 0.8));
-            _combo = _t - _lastDel < 3.2 ? _combo + 1 : 1; _lastDel = _t; _bestCombo = Math.Max(_bestCombo, _combo);
-            int got = 2 + (quick >= 14 ? 1 : 0) + (_combo >= 3 ? 1 : 0);   // the coins: 2, +1 quick, +1 in a combo
+            // (2026-12-23, the user: 2 coins each, 4 for a special one) a speedy ride pays 4; the rides close together are the combo, with its
+            // counter by the top pill and coins of its own (it was +1 a ride and a "COMBO x3")
+            if (_t - _lastDel >= 3.2) R.Combo.Miss(); _lastDel = _t;
+            if (quick >= 14) _speedy++;
+            int got = quick >= 14 ? 4 : 2;
             R.AddRaw(got);
             _delivered++;
             R.Float($"+{got} coins", p.X + (L ? -60 : 60), fy - p.H - 30, "#c27a00");
             R.Burst("heart", p.X, fy - p.H * 0.6, 6, 70, 22);
             R.Sfx("coin", 1, 0.5); R.Sfx("sd_squeak", 1.1 + R.Rand(0, 0.3), 0.5);
-            if (_combo >= 3) R.Float("COMBO x" + _combo, 640, 230, "#8e1580", true);
-            else if (quick >= 14) R.Float("Speedy!", 640, fy - 140, "#16a86a");
+            R.ComboHit(p.X, fy - p.H * 0.6, (int)R.Score);
+            if (quick >= 14) R.Float("Speedy!", 640, fy - 205, "#16a86a");
             R.Success();
         }
         void Grump(Pax p, bool hurt = true)
@@ -265,7 +272,7 @@ namespace SquishSquad.Games.Park
             double fy = riding ? FeetY(Math.Round(_f)) : p.Y;
             if (riding) Tween(p, L ? 470 : 810, fy, 0.35, 50, () => Tween(p, L ? EDGE_L - 60 : EDGE_R + 60, fy, 1.0, 0, () => p.Mode = "gone"));
             else After(0.5, () => Tween(p, L ? EDGE_L - 60 : EDGE_R + 60, fy, 1.0, 0, () => p.Mode = "gone"));
-            _combo = 0;
+            R.Combo.Miss();
             if (hurt) R.Hurt();
             // its friend goes with it (one heart for the pair)
             if (p.Pal != null && (p.Pal.Mode == "wait" || p.Pal.Mode == "walk" || p.Pal.Mode == "ride")) Grump(p.Pal, false);

@@ -30,17 +30,17 @@ namespace SquishSquad.Games.Park
                 case "seesaw": return new[]
                 {
                     new[] { new HowToStep("Sleepy squishies drift down", SeeDrift), new HowToStep("Tap a sleeper: it hops across", SeeHop), new HowToStep("Keep the ball in the green", SeeBalance) },
-                    new[] { new HowToStep("Big ones weigh 2, small ones 1", SeeWeights), new HowToStep("Tilt too long and they fall: a heart", SeeFall), new HowToStep("Rested? They leave happy: coins!", SeeRested) },
+                    new[] { new HowToStep("Big ones weigh 2, small ones 1", SeeWeights), new HowToStep("Tilt too long and they fall: a heart", SeeFall), new HowToStep("Rested? They leave happy: 2 coins!", SeeRested) },
                 };
                 case "lift": return new[]
                 {
                     new[] { new HowToStep("Tap a floor's number to go there", LiftFloors), new HowToStep("Doors open: tap squishies to hop in", LiftHopIn), new HowToStep("Drop each at the floor in its bubble", LiftDeliver) },
-                    new[] { new HowToStep("The lift holds 6: big ones weigh more", LiftLoad), new HowToStep("Too slow? They stomp off: a heart", LiftStomp), new HowToStep("Quick trips and combos pay more", LiftPaid) },
+                    new[] { new HowToStep("The lift holds 6: big ones weigh more", LiftLoad), new HowToStep("Too slow? They stomp off: a heart", LiftStomp), new HowToStep("Speedy ride: 4 coins, not 2", LiftPaid) },
                 };
                 case "squeeze": return new[]
                 {
                     new[] { new HowToStep("A wall is coming: match its hole!", SqWall), new HowToStep("Swipe up: tall and thin", SqTall), new HowToStep("Swipe down: flat and wide", SqFlat) },
-                    new[] { new HowToStep("Tap: tiny", SqTiny), new HowToStep("Wrong shape? Bonk! A heart", SqBonk), new HowToStep("Gold: 3 coins. In a row: extra!", SqGolden) },
+                    new[] { new HowToStep("Tap: tiny", SqTiny), new HowToStep("Wrong shape? Bonk! A heart", SqBonk), new HowToStep("2 coins a wall, 4 for a gold one", SqGolden) },
                 };
             }
             return null;
@@ -373,7 +373,7 @@ namespace SquishSquad.Games.Park
             HowToArt.Pose(s, "peachy-happy", 60, Floor, 38);
             HowToArt.Pose(s, "biscuit-happy", 116, Floor, 38);
             Coins(s, 88, 24, 8);
-            HowToArt.Chip(s, 146, 26, "COMBO", 10, "#c02bd9");
+            HowToArt.Chip(s, 146, 26, "+4", 12, "#c02bd9");
         });
 
         // ---- Squeeze Through ---------------------------------------------------------------------------------------------
@@ -434,7 +434,7 @@ namespace SquishSquad.Games.Park
         {
             Wall(s, 118, 46, 141, 18, 18, true);
             HowToArt.Pose(s, "pina-happy", 62, Floor, 34);
-            HowToArt.Chip(s, 141, 24, "+3", 13, "#e09a12"); Coins(s, 62, 30, 8);
+            HowToArt.Chip(s, 141, 24, "+4", 13, "#e09a12"); Coins(s, 62, 30, 8);
             HowToArt.Sparkle(s, 104, 20, 6); HowToArt.Sparkle(s, 160, 52, 5);
         });
     }

@@ -123,6 +123,13 @@ public static partial class Program
         Shot(v, dir, id + "-result-x2");
         if (doubled != coins) { Console.WriteLine($"  {id}: the ×2 paid {doubled}, not {coins}"); bad++; }
         Console.WriteLine($"{id}: {frames / 60.0:0}s, level {v.Run.Level}, score {v.Run.Score}, hearts {v.Run.Hearts}, coins {coins}, slowest frame {maxMs:0.0} ms (off the phone)");
+        // (2026-12-23) the card's lines, with the combo's, add up to the coins paid
+        if (game is IParkCounted pcl)
+        {
+            int sum = v.Run.Combo?.Coins ?? 0; var ls = new List<string>(); foreach (var (label, n) in pcl.CardLines()) { sum += n; ls.Add(label + " = " + n); }
+            Console.WriteLine($"  {id}: {pcl.CardCount} | {string.Join(", ", ls)}, combo {v.Run.Combo?.Coins ?? 0}: {sum}");
+            if (sum != coins) { Console.WriteLine($"  {id}: its lines say {sum}, it paid {coins}"); bad++; }
+        }
         if (v.Phase != "result") { Console.WriteLine($"  {id}: no results card"); bad++; }
         if (v.Run.Level < 3) { Console.WriteLine($"  {id}: the bot didn't reach level 3"); bad++; }
         return bad;

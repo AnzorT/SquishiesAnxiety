@@ -89,6 +89,10 @@ namespace SquishSquad.Games.Park
         string CountUnit { get; }
         /// <summary>The coins a run pays for `count`.</summary>
         int CoinsFor(long count);
+        /// <summary>The end card (2026-12-23, the user: "very simple to understand"): its big number ("11 hugs"), and what each thing
+        /// paid, a line each ("11 hugs × 2", 22), adding up to CoinsFor.</summary>
+        string CardCount { get; }
+        System.Collections.Generic.List<(string, int)> CardLines();
         /// <summary>The last level (0: no end).</summary>
         int MaxLevel { get; }
     }

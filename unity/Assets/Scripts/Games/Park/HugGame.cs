@@ -14,6 +14,7 @@
 // The score is the hugs (the top counter; 2 coins each: IParkCounted); 40 levels, the pace eased over them (Pace). Plain C#.
 using System;
 using System.Collections.Generic;
+using SquishSquad.Games.Yard;
 using SquishSquad.House;
 using SquishSquad.Ui.Screens;
 using SquishSquad.Vector;
@@ -31,6 +32,8 @@ namespace SquishSquad.Games.Park
         // (the user, 2026-12-13) the counter is the hugs, each pays 2 coins; 40 levels, a friend more every 2 levels; at level
         // 5 picky ones who only take a hug from one friend (its face in a bubble by the cloud, a heart over that friend)
         public string CountUnit => "hugs";
+        public string CardCount => _hugs == 1 ? "1 hug" : _hugs + " hugs";
+        public List<(string, int)> CardLines() => YardUi.Lines((_hugs, "hug", "hugs", 2));
         // (the user, 2026-12-15: the counter is the hugs given, with a hug's icon)
         public long Counter => _hugs;
         public string CounterIcon => "hug";
@@ -230,7 +233,7 @@ namespace SquishSquad.Games.Park
             _hugs++;
             bool late = w > 0.75;
             R.AddRaw(1);   // the score is the hugs
-            R.Float("+1 hug", mx, my - 10, late ? "#d1307a" : "#c02bd9");
+            R.Float("+2 coins", mx, my - 10, late ? "#d1307a" : "#c02bd9");
             if (late) R.Float("Just in time!", mx, my - 70, "#8e1580");
             // (2026-12-23, the user: as Hoop Shot) quick hugs in a row: the counter by the top pill, and coins; it was a "COMBO x3" that paid nothing
             if (w > QuickWorry) R.Combo.Miss(); else R.ComboHit(mx, my, CoinsFor(R.Score));

@@ -178,7 +178,7 @@ namespace SquishSquad.Games.Park
             foreach (var t in tw) lv.Add(t.Level.ToString(CultureInfo.InvariantCulture));
             string at = lv.Count == 0 ? "" : lv.Count == 1 ? " A twist joins at level " + lv[0] + "!" : " New twists join at levels " + string.Join(", ", lv.GetRange(0, lv.Count - 1)) + " and " + lv[lv.Count - 1] + "!";
             if (Game is IParkCounted pc && pc.MaxLevel > 0)
-                return $"Every {Game.PerLevel} {Game.Unit} is a level up, {pc.MaxLevel} levels: more friends and faster worries.{at} Each {pc.CountUnit.TrimEnd('s')} pays {pc.CoinsFor(1)} coins.";
+                return $"Every {Game.PerLevel} {Game.Unit} is a level up, {pc.MaxLevel} levels: more friends and faster worries.{at} Each {pc.CountUnit.TrimEnd('s')} pays 2 coins.";
             if (Game is IParkCounted) return $"Every {Game.PerLevel} {Game.Unit} is a level up: it gets faster.{at}";
             return $"Every {Game.PerLevel} {Game.Unit} is a level up: it gets faster and points count more.{at}";
         }
@@ -329,8 +329,9 @@ namespace SquishSquad.Games.Park
             Snd.Play(_newBest && Run.Score > 0 ? "sd_confetti" : "sd_timeUp");
             _ui.Phase = "result";
             _ui.Toasts.Clear(); _toastLife.Clear();
-            string sub = $"Level {lv} · {Game.Stats}" + (_newBest && Run.Score > 0 ? " · New best!" : "");
-            _ui.Res = new YardUi.Result { Title = _quit ? "Your coins" : Game.OverTitle, Score = ScoreText(Run.Score), Sub = sub, Coins = "+" + own, Bonus = _bonus, Best = Run.Combo?.Best ?? 0, Stars = -1 };
+            string sub = $"Level {lv}" + (Game is IParkCounted ? "" : " · " + Game.Stats) + (_newBest && Run.Score > 0 ? " · New best!" : "");
+            _ui.Res = new YardUi.Result { Title = _quit ? "Your coins" : Game.OverTitle, Score = Game is IParkCounted pn ? pn.CardCount : ScoreText(Run.Score), Sub = sub, Own = own, Bonus = _bonus, Best = Run.Combo?.Best ?? 0, Stars = -1 };
+            if (Game is IParkCounted pl) _ui.Res.Lines.AddRange(pl.CardLines());
             _ui.Res.Buttons.Add("Park games"); _ui.Res.Buttons.Add("Play again");   // ("Park games", as the yard's "Yard games": the user, 2026-12-14)
         }
 
@@ -625,7 +626,7 @@ namespace SquishSquad.Games.Park
             if (_doubled || Phase != "result" || _ui.Res == null) return;
             _doubled = true;
             Doubled?.Invoke(_coins);
-            _ui.Res.Coins = "+" + 2 * (_coins - _bonus); _ui.Res.Bonus = 2 * _bonus;
+            _ui.Res.Doubled = true;
             Snd.Play("sd_confetti");
         }
         /// <summary>(tests) the ×2 on the results.</summary>

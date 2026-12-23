@@ -21,15 +21,16 @@ static partial class Program
         UiFont.ReadJson = n => File.ReadAllText(Res("Fonts/" + n + ".json"));
         UiFont.ParseJson = j => JsonSerializer.Deserialize<UiFontData>(j, new JsonSerializerOptions { IncludeFields = true });
         SvgText.Install();
+        if (Environment.GetEnvironmentVariable("BANNER") == "1") AdHook.BannerAllowed = () => true;   // (the card kept clear of the banner ad)
         if (dir != null) Directory.CreateDirectory(dir);
         int bad = 0;
         // (the words are the games' own: a game that changes its line must change yard-host.js COUNTS too)
         var lines = new (string id, string sub, string text, string rest, int n)[]
         {
             ("hoop", "12 baskets", "12 baskets", "", 12), ("climb", "1 hoop", "1 hoop", "", 1), ("soccer", "5 goals vs Peachy", "5 goals", "vs Peachy", 5),
-            ("hop", "3 laps · 17 perfect", "3 laps", "17 perfect", 3), ("tramp", "Highest 4.2 m · 31 bounces · 5 twirls", "31 bounces", "Highest 4.2 m · 5 twirls", 31),
-            ("corn", "3 in the hole · 2 on the board", "3 in the hole", "2 on the board", 3), ("slide", "Hit the pool at 88 km/h · top 95 · 4 boosts", "88 km/h", "Top speed 95 · 4 boosts", 88),
-            ("pong", "You 7 – 4 · best rally 9", "7 – 4", "Longest rally 9", 9), ("dunk", "8 hoops · best run 5", null, null, 0),
+            ("hop", "3 laps · 17 perfect", "3 laps", "", 3), ("tramp", "Highest 4.2 m · 31 bounces · 5 twirls", "31 bounces", "Highest 4.2 m", 31),
+            ("corn", "3 in the hole · 2 on the board", "3 in the hole", "", 3), ("slide", "Hit the pool at 88 km/h · top 95 · 4 boosts", "88 km/h", "Top speed 95 · 4 boosts", 88),
+            ("pong", "You 7 – 4 · best rally 9", "7 – 4", "Longest rally 9", 9), ("dunk", "8 hoops · best run 5", "8 hoops", "", 100),
         };
         foreach (var l in lines)
         {
@@ -38,16 +39,18 @@ static partial class Program
                 YardJs.Open(l.id, "mittens"); for (int i = 0; i < 20; i++) RigHost.Frame(16);
                 YardJs.Click("play"); for (int i = 0; i < 20; i++) RigHost.Frame(16);
                 Rt.Invoke(CurOf("ctx"), "setScore", 100.0);
+                // (what paid: two of the first kind, one of the second, as the game itself says them: 2 coins, 4 a special one)
+                var pay = Rt.Get(Rt.G("YardGames"), "pay"); Rt.Invoke(pay, "hit", 0.0); Rt.Invoke(pay, "hit", 0.0); if (l.id != "hoop" && l.id != "climb") Rt.Invoke(pay, "hit", 1.0);
                 Rt.Invoke(CurOf("ctx"), "finish", Rt.Invoke(Rt.G("JSON"), "parse", "{\"delay\":0,\"sub\":\"" + sub + "\"}"));
                 for (int i = 0; i < 60; i++) RigHost.Frame(16);
-                var u = YardJs.Ui(); string o = u.Res == null ? "no card" : u.Res.Score + " | " + u.Res.Sub; YardJs.Close(); return o;
+                var u = YardJs.Ui(); string o = u.Res == null ? "no card" : u.Res.Score + " | " + u.Res.Sub; _lines = Lines(u.Res); if (l.id != "slide" && !_lines.EndsWith(l.id == "hoop" || l.id == "climb" ? "= 4" : "= 8")) { bad++; Console.WriteLine("  FAIL its coins: " + _lines); } YardJs.Close(); return o;
             }
-            string a = Round(l.sub), b = Round(l.sub.Replace(l.n + "", "0"));
+            string a = Round(l.sub), got = _lines; string b = Round(l.sub.Replace(l.n + "", "0"));
             string dot = string.IsNullOrEmpty(l.rest) ? "" : l.rest + " · ";
             var save = YardSave.Parse(YardJs.Saved());
-            bool ok = l.text == null ? a == "100 | " + l.sub + " · New best!" && save.BestOf(l.id) == 100 : a == l.text + " | " + dot + "New best!" && b.EndsWith("Best " + l.n) && save.BestOf(l.id) == l.n && save.Best[l.id] == 100;
+            bool ok = a == l.text + " | " + dot + "New best!" && (b.EndsWith("Best " + l.n) || l.id == "dunk" && b.EndsWith("Best 100 coins")) && save.BestOf(l.id) == l.n && save.Best[l.id] == 100;
             if (!ok) bad++;
-            Console.WriteLine($"{(ok ? "ok  " : "FAIL")} {l.id}: {a}   then   {b}   (sign {save.BestOf(l.id)}, the achievements' {save.Best[l.id]})");
+            Console.WriteLine($"{(ok ? "ok  " : "FAIL")} {l.id}: {a}   then   {b}   (sign {save.BestOf(l.id)}, the achievements' {save.Best[l.id]}); {got}");
         }
         // Hoop Climb's old best (its coins, 2 a hoop), and a points best from before: not shown
         var old = YardSave.Parse("{\"best\":{\"climb\":14,\"hoop\":260,\"dunk\":44},\"plays\":{\"hoop\":3}}");
@@ -58,6 +61,15 @@ static partial class Program
         bad += Streak("tramp", dir, new[] { (3, 2), (6, 4), (10, 8) }, 17);
         Console.WriteLine(bad == 0 ? "all good" : bad + " wrong");
         return bad == 0 ? 0 : 1;
+    }
+
+    static string _lines = "";
+    // the card's lines, and the coins it pays: they must add up
+    static string Lines(YardUi.Result r)
+    {
+        int sum = 0; var o = new List<string>(); foreach (var (label, c) in r.Lines) { sum += c; o.Add(label + " = " + c); }
+        int own = YardUi.Result.CoinsOf(r.Coins);
+        return string.Join(", ", o) + (sum == own ? "" : " DON'T ADD UP") + " = " + own;
     }
 
     static int Streak(string id, string dir, (int at, int pay)[] steps, int upTo)
@@ -97,8 +109,10 @@ static partial class Program
         }
         for (int i = 0; i < 50; i++) Step();
         int own = YardUi.Result.CoinsOf(u.Res.Coins); u.Res.Paid(own, false, true, u.ComboCoins); model.Draw(u, now); Save(id + "-card");
+        if (Lines(u.Res).Contains("DON'T")) bad++;
+        Console.WriteLine("  " + Lines(u.Res));
         if (best < steps[^1].at || u.ComboCoins > own || lastId < 3 || u.Res.Best != best) bad++;
-        foreach (var t in toasts) if (System.Text.RegularExpressions.Regex.IsMatch(t, @"x\d|^\+\d|Twirl! \+")) { bad++; Console.WriteLine("  FAIL: still says " + t); }
+        foreach (var t in toasts) if (System.Text.RegularExpressions.Regex.IsMatch(t, @"x\d|^\+(?![24] coins$)|Twirl! \+")) { bad++; Console.WriteLine("  FAIL: still says " + t); }
         Console.WriteLine($"{(bad == 0 ? "ok  " : "FAIL")} {id}: \"{u.Res.Score}\" \"{u.Res.Sub}\" +{own}, combo ×{u.Res.Best} +{u.ComboCoins}; words: {string.Join(", ", toasts)}");
         YardJs.Close();
         return bad;

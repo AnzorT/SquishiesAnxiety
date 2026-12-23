@@ -14,6 +14,7 @@
 // the hole's coloured rim and its badge are drawn on top. Plain C#.
 using System;
 using System.Collections.Generic;
+using SquishSquad.Games.Yard;
 using SquishSquad.House;
 using SquishSquad.Ui.Screens;
 using SquishSquad.Vector;
@@ -22,13 +23,15 @@ namespace SquishSquad.Games.Park
 {
     public sealed class SqueezeGame : IParkGame, IParkEnding, IParkCounted, IParkCounter, IParkLevelNews
     {
-        // (2026-12-23, the user: no numbers that aren't the coins) no points: the run counts its walls, each pays 1 coin, a golden
-        // one 3 (they were points, 150 of them a coin); the walls in a row are the combo, with its own coins
+        // (2026-12-23, the user: no numbers that aren't the coins) no points: the run counts its walls, each pays 2 coins, a golden
+        // one 4 (they were points, 150 of them a coin); the walls in a row are the combo, with its own coins
         public string CountUnit => "walls";
         public int CoinsFor(long count) => _coins;
         public int MaxLevel => 0;
-        const int WallCoins = 1;
-        int _coins;
+        const int WallCoins = 2;
+        int _coins, _gold;
+        public string CardCount => R == null ? "" : R.Score == 1 ? "1 wall" : R.Score + " walls";
+        public List<(string, int)> CardLines() => YardUi.Lines(((int)(R?.Score ?? 0) - _gold, "wall", "walls", 2), (_gold, "golden wall", "golden walls", 4));
         /// <summary>How long a move holds its shape (s).</summary>
         public const double HoldS = 1.0;
         const double GY = 600, RX = 300, PW = 340, TOPY = 118, WH = GY - TOPY, Gy = GY - TOPY, LAWN_Y = 392, STRIPE = 293.2;
@@ -157,7 +160,7 @@ namespace SquishSquad.Games.Park
         }
         void Reset()
         {
-            _walls.Clear(); _t = 0; _speed = 340; _spawnIn = 1.4; _pairNext = 0; _trainLeft = 0; _passed = 0; _spawned = 0; _coins = 0; R.Combo = new ParkCombo(new[] { 5, 10, 20 }, new[] { 2, 4, 8 }, 10);   // (walls come quicker than hugs or guesses)
+            _walls.Clear(); _t = 0; _speed = 340; _spawnIn = 1.4; _pairNext = 0; _trainLeft = 0; _passed = 0; _spawned = 0; _coins = 0; _gold = 0; R.Combo = new ParkCombo(new[] { 5, 10, 20 }, new[] { 2, 4, 8 }, 10);   // (walls come quicker than hugs or guesses)
             _shape = "normal"; _lastShape = null; _shapeT = -9; _resolveT = -9; _sx = 1; _sy = 1; _vx = 0; _vy = 0; _freeze = 0; _crashAt = -1; _peeled = false; _landed = false;
             _popWall = null; _blinkWall = null; _behind = false; _depth = 1; _bonkSquash = 0; _scroll = 0; _run = 0;
         }
@@ -206,7 +209,7 @@ namespace SquishSquad.Games.Park
             {
                 _passed++;
                 bool late = _t - _shapeT < 0.4;
-                int got = w.Gold ? 3 * WallCoins : WallCoins;
+                int got = w.Gold ? 2 * WallCoins : WallCoins; if (w.Gold) _gold++;
                 _coins += got; R.AddRaw(1);   // (the score is the walls)
                 R.Sfx("st_cushion", R.Rand(0.95, 1.15));
                 // (2026-12-14, the user: "it doesn't go through the doors") it steps into the hole now, framed by it, and stays
@@ -215,8 +218,8 @@ namespace SquishSquad.Games.Park
                 _behind = true; _vx -= 2.2; _vy -= 2.2;
                 _popWall = w;
                 R.Float(w.Gold ? GotGold : Got, RX, headY - 20, w.Gold ? "#b86200" : Ink(w.Shape));
-                if (w.Gold) { R.Float("GOLDEN! x3", 640, 250, "#b86200", true); R.Sfx("coin"); R.Burst("star", RX, GY - 120, 10, 120); }
-                else if (late) R.Float("Close one!", RX + 60, headY - 70, "#45107a");
+                if (w.Gold) { R.Float("GOLDEN!", 640, 250, "#b86200", true); R.Sfx("coin"); R.Burst("star", RX, GY - 120, 10, 120); }
+                else if (late) R.Float("Close one!", RX + 60, headY - 92, "#45107a");
                 R.ComboHit(RX, headY, _coins);
                 R.Success();
             }
@@ -242,7 +245,7 @@ namespace SquishSquad.Games.Park
             }
         }
 
-        static readonly string Got = "+" + WallCoins + " coin", GotGold = "+" + 3 * WallCoins + " coins";
+        static readonly string Got = "+" + WallCoins + " coins", GotGold = "+" + 2 * WallCoins + " coins";
         /// <summary>The last wall was passed (it hops and smiles).</summary>
         bool Clean => R?.Combo != null && R.Combo.N > 0;
 

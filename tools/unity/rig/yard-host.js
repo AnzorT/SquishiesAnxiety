@@ -31,12 +31,17 @@
 //                      the game's own line for the card: count(id, sub) = { n, text: "12 baskets", sub: the rest of the line }, or
 //                      null for a game whose number is its coins (Bounce Dunk). yard-games.js's results show it and keep its best
 //                      in the save's `counts` (`best` stays the points': the achievements read it). countBest(save, id): that best
+//   YardGames.pay      (2026-12-23, the user: "2 coins for each game", the card "very simple to understand") a round's coins, apart from
+//                      its points: start(ctx, kinds) at a game's reset, kinds: [[one, many, coins each], ...]; hit(i, x, y) one more of
+//                      kind i, with "+2 coins" over (x, y) (left out: no words); set(i, n) its number as it is now (Cornhole's bags can
+//                      still move). A plain success pays 2, a special one 4. earned(id): the round's coins (null: a game without kinds,
+//                      Slide & Splash: its points x coinK, as before). ui()'s result.lines: the card's lines, [["12 baskets \u00d7 2", 24], ...]
 // The saved bests come in before yard-games.js reads them: Unity hands them over as the file 'local/yardgames.v1'.
 // Plain ES2017.
 (function (G) {
   'use strict';
   try { var s0 = G.__readFile && G.__readFile('local/yardgames.v1'); if (s0) G.localStorage.setItem('yardgames.v1', s0); } catch (e) { /* none yet */ }
-  var root = null, app = null, closed = true, sfx = [], hooked = false, tid = 0, LOCKS = {}, cur = null, LENS = {}, lenI = -1, cb = null;
+  var root = null, app = null, closed = true, sfx = [], hooked = false, tid = 0, LOCKS = {}, cur = null, LENS = {}, lenI = -1, cb = null, pd = null;
   var f0 = function () {};
   function Y() { return G.YardGames; }
   // (2026-11-28) an element found by a single class is kept and given again while it's still under the root and still has
@@ -73,12 +78,26 @@
     hit: function (x, y) {
       if (!cb || !cb.ctx.playing) return 0;
       cb.n++; if (cb.n > cb.best) cb.best = cb.n;
-      var c = cb.ctx, own = Math.round(c.score * (c.G.coinK || 1)), won = Math.max(0, Math.min(comboPays(cb.n), own - cb.coins));
+      var c = cb.ctx, own = pd && pd.ctx === c ? paid() : Math.round(c.score * (c.G.coinK || 1)), won = Math.max(0, Math.min(comboPays(cb.n), own - cb.coins));
       if (won > 0) { cb.coins += won; cb.won = won; cb.id++; cb.x = x; cb.y = y; }
       return won;
     },
     miss: function () { if (cb) cb.n = 0; },
   };
+  function paid() { var s = 0; for (var i = 0; i < pd.kinds.length; i++) s += pd.n[i] * pd.kinds[i][2]; return s; }
+  var PAY = {
+    start: function (ctx, kinds) { pd = { ctx: ctx, kinds: kinds, n: kinds.map(function () { return 0; }) }; },
+    hit: function (i, x, y) { if (!pd || !pd.ctx.playing) return; pd.n[i]++; if (x != null) pd.ctx.toast('+' + pd.kinds[i][2] + ' coins', x, y, '#ffd84a'); },
+    set: function (i, n) { if (!pd || pd.n[i] === n) return false; pd.n[i] = n; return true; },
+  };
+  function earned(id) { return pd && pd.ctx.G.id === id ? paid() : null; }
+  function lines(id, coins) {
+    if (!pd || pd.ctx.G.id !== id) return [[id === 'slide' ? 'Big splash' : 'Coins', coins]];
+    var o = [];
+    for (var i = 0; i < pd.kinds.length; i++) { var n = pd.n[i], k = pd.kinds[i]; if (n > 0) o.push([n + ' ' + (n === 1 ? k[0] : k[1]) + ' \u00d7 ' + k[2], n * k[2]]); }
+    if (!o.length) o.push(['0 ' + pd.kinds[0][1] + ' \u00d7 ' + pd.kinds[0][2], 0]);
+    return o;
+  }
   // each game's line for the card (its finish's sub) and the count in it: [what to find, one, many]; Ping-Pong's is its best rally,
   // with the match's points as the number shown
   var COUNTS = {
@@ -91,6 +110,9 @@
     var n = +m[1], rest = sub.replace(m[0], '').replace(/^ · /, '').replace(/ ·  · /, ' · ').replace(/ · $/, '').trim(), text = n + (n === 1 ? c[1] : c[2]);
     if (id === 'pong') { var p = /You (\d+) – (\d+)/.exec(sub); text = p ? p[1] + ' – ' + p[2] : ''; rest = 'Longest rally ' + n; }
     if (id === 'slide') rest = rest.replace(/^top /, 'Top speed ');
+    // (what the card's lines count isn't said twice: 2026-12-23)
+    if (id === 'tramp') rest = rest.replace(/ · \d+ twirls$/, '');
+    if (id === 'corn' || id === 'hop') rest = '';
     return { n: n, text: text, sub: rest };
   }
   // (Hoop Climb's old best was its coins, 2 a hoop: so its hoops are known)
@@ -113,7 +135,7 @@
   // the synth sounds as names (the stand-in has no AudioContext: the page's would be silent)
   function hook() {
     var y = Y(); if (!y || hooked) return; hooked = true;
-    y.combo = COMBO; y.count = count; y.countBest = countBest;
+    y.combo = COMBO; y.count = count; y.countBest = countBest; y.pay = PAY; y.earned = earned;
     Object.keys(y.SFX).forEach(function (k) { y.SFX[k] = function () { sfx.push(k); }; });
     // (2026-12-19) the page's own hub (its picker and cards) is never on screen here, but it was drawn at each game's
     // opening and closing with the player's live creature on it, and the next opening's mount forgot that one, still
@@ -147,7 +169,7 @@
       var ln = LENS[id]; lenI = -1; g._len = null;
       if (ln) { for (var j = ln.length - 1; j >= 0; j--) if (!ln[j].lock) { lenI = j; g._len = ln[j].len; break; } }
       if (!root) { root = document.createElement('div'); root.className = 'sq-yard-host'; document.body.appendChild(root); }
-      sfx = []; cb = null;
+      sfx = []; cb = null; pd = null;
       app = y.mount(root);
       // the player: the menu's creature, picked on the hub's strip as main-menu.js does (when it's one the yard takes)
       var SQ = G.SquishSquad, c = SQ && SQ.ROSTER ? SQ.ROSTER.filter(function (x) { return x && x.key === key; })[0] : null;
@@ -227,6 +249,9 @@
         // (the title: its text, before or after the app's lettering took it over)
         var te2 = qo('.yg-res-t'), svgT = te2 && te2.querySelector('svg');
         o.result = { title: svgT ? svgT.getAttribute('aria-label') : txt(te2), stars: st, score: txt(qo('.yg-res-score')), sub: txt(qo('.yg-res-sub')), coins: txt(qo('.yg-res-coins')), buttons: labels };
+        o.result.lines = lines(cur ? cur.id : '', +(/\d+/.exec(o.result.coins) || [0])[0]);
+        // (Bounce Dunk's number is its coins, which the lines count: its hoops are the big number, its best said to be coins)
+        if (cur && cur.id === 'dunk') { var hp = /(\d+) hoops?/.exec(o.result.sub); if (hp) { o.result.score = hp[0]; o.result.sub = /New best/.test(o.result.sub) ? 'New best!' : o.result.sub.replace(/^.*Best (\d+)$/, 'Best $1 coins'); } }
       }
       return JSON.stringify(o);
     },
