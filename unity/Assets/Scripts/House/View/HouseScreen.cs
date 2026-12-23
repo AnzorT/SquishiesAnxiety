@@ -668,7 +668,7 @@ namespace SquishSquad.House.View
                 case SquishSquad.House.HouseClub.Beat:
                 {
                     var s = SquishSquad.Games.Club.Beat.BeatScreen.Create(transform.parent, squad, NameOf);
-                    s.Played = keys => { Tired(keys, 1); Care("dance", keys); SquishSquad.Backend.GemJar.Played("beat"); };   // (the dance floor: "Get N friends dancing") s.Coins = n => Earn?.Invoke(n);
+                    s.Played = keys => { Tired(keys, 1); Care("dance", keys); SquishSquad.Backend.GemJar.Played("beat"); }; s.Coins = n => Earn?.Invoke(n);   // (the dance floor: "Get N friends dancing")
                     _clubGameClose = s.Close; s.OnExit = Back; break;
                 }
                 case SquishSquad.House.HouseClub.Machine:
