@@ -46,7 +46,7 @@ namespace SquishSquad.Games.Park
         public bool AdsFree;
         public Func<bool> AdReady = () => AdHook.Ready();
         public Action<Action> ShowAd = back => AdHook.Show(back);
-        int _coins; bool _doubled;
+        int _coins, _bonus; bool _doubled;   // (what the run paid, and how much of it was the combo's)
         /// <summary>The bests kept for this game (score, level).</summary>
         public Func<(long score, int level)> Best;
         /// <summary>Seeds runs (tests give a fixed one).</summary>
@@ -238,6 +238,10 @@ namespace SquishSquad.Games.Park
             _ui.Title = sheet ? Game.Title : "Level " + Run.Level.ToString(CultureInfo.InvariantCulture);
             _ui.Chip = sheet ? "" : Game.Title.ToUpperInvariant();
             _ui.Hint = Phase == "play" && !Paused ? Game.Hint : null;
+            // the combo's counter by the top pill (2026-12-23: as Hoop Shot's; the stage it flies its coins over is the yard's 780 x 360)
+            var cb = Run.Combo;
+            if (cb == null) _ui.ComboN = -1;
+            else { _ui.ComboN = cb.N; _ui.ComboBest = cb.Best; _ui.ComboCoins = cb.Coins; _ui.ComboId = cb.Id; _ui.ComboWon = cb.Won; _ui.ComboFrom = cb.From; _ui.ComboTo = cb.To; _ui.ComboX = cb.X * 0.5 + 70; _ui.ComboY = cb.Y * 0.5; }
             if (_ui.Res != null) _ui.Res.Ad = _coins <= 0 ? 0 : _doubled ? 3 : AdsFree || AdReady() ? 1 : 2;
             var draws = _gm.Draw(_ui, now);
             bool hud = Phase == "play" || Phase == "end" || (Phase == "intro" && Sheetless);
@@ -315,7 +319,9 @@ namespace SquishSquad.Games.Park
             Phase = "result";
             int lv = Run.Level;
             _newBest = Run.Score > _shownBest || lv > _shownBestLv;
-            int coins = Game is IParkCounted pc ? pc.CoinsFor(Run.Score) : Coins(Run.Score, lv), xp = Xp(lv);
+            int own = Game is IParkCounted pc ? pc.CoinsFor(Run.Score) : Coins(Run.Score, lv), xp = Xp(lv);
+            _bonus = Run.Combo?.Coins ?? 0;   // (the combo's coins, paid with the run's: a line of their own on the card)
+            int coins = own + _bonus;
             Finished?.Invoke(Run.Score, lv, coins, xp);
             _coins = coins; _doubled = false;
             if (Run.Score > _shownBest) _shownBest = Run.Score;
@@ -324,7 +330,7 @@ namespace SquishSquad.Games.Park
             _ui.Phase = "result";
             _ui.Toasts.Clear(); _toastLife.Clear();
             string sub = $"Level {lv} · {Game.Stats}" + (_newBest && Run.Score > 0 ? " · New best!" : "");
-            _ui.Res = new YardUi.Result { Title = _quit ? "Your coins" : Game.OverTitle, Score = ScoreText(Run.Score), Sub = sub, Coins = "+" + coins, Stars = -1 };
+            _ui.Res = new YardUi.Result { Title = _quit ? "Your coins" : Game.OverTitle, Score = ScoreText(Run.Score), Sub = sub, Coins = "+" + own, Bonus = _bonus, Best = Run.Combo?.Best ?? 0, Stars = -1 };
             _ui.Res.Buttons.Add("Park games"); _ui.Res.Buttons.Add("Play again");   // ("Park games", as the yard's "Yard games": the user, 2026-12-14)
         }
 
@@ -619,7 +625,7 @@ namespace SquishSquad.Games.Park
             if (_doubled || Phase != "result" || _ui.Res == null) return;
             _doubled = true;
             Doubled?.Invoke(_coins);
-            _ui.Res.Coins = "+" + 2 * _coins;
+            _ui.Res.Coins = "+" + 2 * (_coins - _bonus); _ui.Res.Bonus = 2 * _bonus;
             Snd.Play("sd_confetti");
         }
         /// <summary>(tests) the ×2 on the results.</summary>

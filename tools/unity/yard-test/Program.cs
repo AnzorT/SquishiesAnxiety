@@ -97,6 +97,7 @@ static partial class Program
             "slideend" => SlideEnd(args.Length > 1 ? double.Parse(args[1], System.Globalization.CultureInfo.InvariantCulture) : 105, args.Length > 2 ? args[2] : null),
             "sprites" => SpritesSim(args.Length > 1 ? double.Parse(args[1], System.Globalization.CultureInfo.InvariantCulture) : 85, args.Length > 2 ? int.Parse(args[2]) : 2400, args.Length <= 3 || args[3] != "0"),
             "god" => God(args.Length > 1 ? args[1..] : new[] { "hoop", "soccer", "hop" }),
+            "counts" => Counts(args.Length > 1 ? args[1] : null),
             "plays" => Plays(args.Length > 1 ? args[1..] : new[] { "hoop", "dunk", "climb", "soccer", "hop", "tramp", "slide", "corn", "pong" }),
             "styles" => Styles(),
             "climbshots" => ClimbShots(args[1]),

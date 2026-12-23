@@ -34,7 +34,7 @@ namespace SquishSquad.Games.Yard
                 case "climb": return new[]
                 {
                     new[] { Step("A target sweeps by the next hoop", id, 1, ClimbTarget), Step("Tap: the ball comes down there", id, 2, ClimbTap), Step("Every hoop: 2 coins", id, 3, ClimbCoins) },
-                    new[] { Step("Middle: swish. Near the rim: it bounces", id, 4, ClimbRim), Step("The target speeds up as you climb", id, 5, ClimbFast), Step("From 10, hoops slide: aim ahead!", id, 6, ClimbSlide) },
+                    new[] { Step("Middle: in! Near the rim: it bounces", id, 4, ClimbRim), Step("The target speeds up as you climb", id, 5, ClimbFast), Step("From 10, hoops slide: aim ahead!", id, 6, ClimbSlide) },
                 };
                 case "soccer": return new[]
                 {
@@ -44,12 +44,12 @@ namespace SquishSquad.Games.Yard
                 case "hop": return new[]
                 {
                     new[] { Step("Press the move as the ring closes", id, 1, HopRing), Step("Pink Hop: one square", id, 2, HopHop), Step("Blue Split: the double squares", id, 3, HopSplit) },
-                    new[] { Step("Yellow Leap: over the stone", id, 4, HopLeap), Step("Wrong move: a heart gone", id, 5, HopMiss), Step("The beat speeds up each lap", id, 6, HopLap) },
+                    new[] { Step("Yellow Leap: over the stone", id, 4, HopLeap), Step("In a row: extra coins! A miss: a heart", id, 5, HopMiss), Step("The beat speeds up each lap", id, 6, HopLap) },
                 };
                 case "tramp": return new[]
                 {
-                    new[] { Step("Tap just as you land on the mat", id, 1, TrampLand), Step("Good taps: higher bounces", id, 2, TrampHigh), Step("No tap: the bounces get smaller", id, 3, TrampLow) },
-                    new[] { Step("Tap in the air: twirl for points", id, 4, TrampTwirl), Step("Finish the twirl before you land", id, 5, TrampFinish), Step("No tap or a wobble: a heart", id, 6, TrampMiss) },
+                    new[] { Step("Tap just as you land on the mat", id, 1, TrampLand), Step("Good taps: higher, and extra coins!", id, 2, TrampHigh), Step("No tap: the bounces get smaller", id, 3, TrampLow) },
+                    new[] { Step("Tap in the air: twirl for coins", id, 4, TrampTwirl), Step("Finish the twirl before you land", id, 5, TrampFinish), Step("No tap or a wobble: a heart", id, 6, TrampMiss) },
                 };
                 case "slide": return new[]
                 {
@@ -58,13 +58,13 @@ namespace SquishSquad.Games.Yard
                 };
                 case "corn": return new[]
                 {
-                    new[] { Step("Pull back and let go to toss", id, 1, CornPull), Step("Further: farther. Sideways: aim", id, 2, CornAim), Step("On the board: 1 point", id, 3, CornBoard) },
-                    new[] { Step("In the hole: 3 points!", id, 4, CornHole), Step("8 bags a round", id, 5, CornBags), Step("Watch the wind flag!", id, 6, CornWind) },
+                    new[] { Step("Pull back and let go to toss", id, 1, CornPull), Step("Further: farther. Sideways: aim", id, 2, CornAim), Step("On the board: 2 coins", id, 3, CornBoard) },
+                    new[] { Step("In the hole: 6 coins!", id, 4, CornHole), Step("8 bags a round", id, 5, CornBags), Step("Watch the wind flag!", id, 6, CornWind) },
                 };
                 case "pong": return new[]
                 {
                     new[] { Step("Slide your finger: run left and right", id, 1, PongRun), Step("Your squishy swings by itself", id, 2, PongSwing), Step("Hit with the edge to angle it", id, 3, PongEdge) },
-                    new[] { Step("Miss the ball: they score", id, 4, PongMiss), Step("First to 7 wins!", id, 5, PongWin), Step("Long rallies score extra", id, 6, PongRally) },
+                    new[] { Step("Miss the ball: they score", id, 4, PongMiss), Step("First to 7 wins!", id, 5, PongWin), Step("Long rallies pay extra coins", id, 6, PongRally) },
                 };
             }
             return null;
@@ -217,8 +217,8 @@ namespace SquishSquad.Games.Yard
             HowToArt.Arrow(s, 70, 80, 50, 70, HowToArt.Orange, false, 2.4f);
             HowToArt.Arrow(s, 74, 80, 94, 72, HowToArt.Orange, false, 2.4f);
         }
-        static void CornBoard(UiSvg s) => HowToArt.Chip(s, 92, 44, "+1", 13, HowToArt.Orange);
-        static void CornHole(UiSvg s) { HowToArt.Arrow(s, 74, 30, 88, 52, HowToArt.Green, true, 2.4f); HowToArt.Chip(s, 122, 30, "+3", 13, HowToArt.Green); }
+        static void CornBoard(UiSvg s) => HowToArt.Chip(s, 92, 44, "+2", 13, HowToArt.Orange);
+        static void CornHole(UiSvg s) { HowToArt.Arrow(s, 74, 30, 88, 52, HowToArt.Green, true, 2.4f); HowToArt.Chip(s, 122, 30, "+6", 13, HowToArt.Green); }
         static void CornBags(UiSvg s) => HowToArt.Chip(s, 136, 40, "8 BAGS", 11, HowToArt.Orange);
         static void CornWind(UiSvg s) { HowToArt.Lines(s, 150, 34, 180, 14, 3, "#ffffff", 6); HowToArt.Arrow(s, 160, 52, 132, 52, "#2f8ff0", true, 2.2f); }
 

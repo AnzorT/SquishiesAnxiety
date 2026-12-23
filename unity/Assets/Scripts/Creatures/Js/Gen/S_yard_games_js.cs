@@ -302,10 +302,22 @@ if (_self148.IsNullish) _self148 = GlobalV;
 if (!(Truthy(alive_126))) {
 return default;
 }
+V cntB_c = Truthy(Get(YG_12, "countBest")) ? Invoke(YG_12, "countBest", SAVE_23, Get(G_107, "id")) : V.Null;   // (before this round's points are kept: Hoop Climb's old best comes from them)
 best_156 = (GetK(GetC(SAVE_23, "best", ref _ic161[20]), GetC(G_107, "id", ref _ic161[21])) is var _t162 && Truthy(_t162) ? _t162 : ((V)(0D)));
 nb_157 = (Gt(score_128, best_156) ? V.True : V.False);
 if (Truthy(nb_157)) {
 SetK(GetC(SAVE_23, "best", ref _ic161[22]), GetC(G_107, "id", ref _ic161[23]), score_128);
+}
+// (2026-12-23, the user) the card's number and its best are what was done ("12 baskets": yard-host.js YardGames.count), not the
+// points, which the player never sees; the points' best stays in `best` (the achievements read it), the counts' in `counts`
+V cnt_c = Truthy(Get(YG_12, "count")) ? Invoke(YG_12, "count", Get(G_107, "id"), Get(extra_155, "sub")) : V.Null;
+if (Truthy(cnt_c)) {
+if (!Truthy(Get(SAVE_23, "counts"))) SetK(SAVE_23, ((V)("counts")), NewObj(0).V);
+best_156 = cntB_c;
+nb_157 = (Gt(Get(cnt_c, "n"), best_156) ? V.True : V.False);
+if (Truthy(nb_157)) SetK(Get(SAVE_23, "counts"), Get(G_107, "id"), Get(cnt_c, "n"));
+extra_155 = Object_assign(NewObj(0).V, extra_155);
+SetK(extra_155, ((V)("sub")), Get(cnt_c, "sub"));
 }
 SetK(GetC(SAVE_23, "plays", ref _ic161[26]), GetC(G_107, "id", ref _ic161[27]), Add((GetK(GetC(SAVE_23, "plays", ref _ic161[24]), GetC(G_107, "id", ref _ic161[25])) is var _t163 && Truthy(_t163) ? _t163 : ((V)(0D))), ((V)(1D))));
 Call(save_24, V.Undef);
@@ -332,7 +344,7 @@ i_176++;
 }
 }
 }
-Call(D_14, V.Undef, ((V)("div")), Lit(ref _sh[4], _ln[4], ((V)("yg-res-score"))), card_159, ((V)(ToStrS(score_128))));
+Call(D_14, V.Undef, ((V)("div")), Lit(ref _sh[4], _ln[4], ((V)("yg-res-score"))), card_159, (Truthy(cnt_c) ? Get(cnt_c, "text") : ((V)(ToStrS(score_128)))));
 Call(D_14, V.Undef, ((V)("div")), Lit(ref _sh[5], _ln[5], ((V)("yg-res-sub"))), card_159, ((V)(string.Concat((Truthy(GetC(extra_155, "sub", ref _ic161[35])) ? JsStrBuf.Begin().V(GetC(extra_155, "sub", ref _ic161[34])).S(" \u00b7 ").End() : ""), (Truthy(nb_157) ? "New best!" : JsStrBuf.Begin().S("Best ").V(best_156).End())))));
 Call(D_14, V.Undef, ((V)("div")), Lit(ref _sh[6], _ln[6], ((V)("yg-res-coins"))), card_159, ((V)(JsStrBuf.Begin().S("+").N(Max(1D, Round((ToNum(score_128) * ToNum((GetC(G_107, "coinK", ref _ic161[36]) is var _t178 && Truthy(_t178) ? _t178 : ((V)(1D)))))))).S(" coins (preview)").End())));
 row_160 = Call(D_14, V.Undef, ((V)("div")), Lit(ref _sh[7], _ln[7], ((V)("yg-row"))), card_159);

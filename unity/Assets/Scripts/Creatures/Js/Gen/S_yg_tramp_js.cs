@@ -84,7 +84,7 @@ r2_20 = _t28; }
 { V _t29 = Get(_t24, "SFX");
 SFX_21 = _t29; } }
 ICON_22 = ((V)(string.Concat("<svg viewBox=\"0 0 120 84\" aria-hidden=\"true\"><rect width=\"120\" height=\"84\" fill=\"#cfeaff\"/><rect y=\"66\" width=\"120\" height=\"18\" fill=\"#9fdc6e\"/>", "<path d=\"M30 58L36 74M60 60V76M90 58L84 74\" stroke=\"#2c2f38\" stroke-width=\"3\" stroke-linecap=\"round\"/><ellipse cx=\"60\" cy=\"56\" rx=\"38\" ry=\"8\" fill=\"#9aa3b2\"/><ellipse cx=\"60\" cy=\"55\" rx=\"31\" ry=\"5.5\" fill=\"#2f3340\"/><path d=\"M29 55Q60 64 91 55\" fill=\"none\" stroke=\"#454a59\" stroke-width=\"2\"/>", "<path d=\"M55 12L57.4 18.6L64 21L57.4 23.4L55 30L52.6 23.4L46 21L52.6 18.6Z\" fill=\"#ffd84a\"/><path d=\"M76 26L77.4 29.6L81 31L77.4 32.4L76 36L74.6 32.4L71 31L74.6 29.6Z\" fill=\"#ff8fc8\"/><path d=\"M40 34Q60 26 60 44\" stroke=\"#fff\" stroke-width=\"2\" stroke-dasharray=\"2 4\" fill=\"none\"/></svg>")));
-InvokeC(YG_16, "add", ref _mc341[73], NewObj(13).Put("id", ((V)("tramp"))).Put("land", (true ? V.True : V.False)).Put("noScore", (true ? V.True : V.False)).Put("name", ((V)("Bounce Up"))).Put("item", ((V)("Trampolines"))).Put("color", ((V)("#7d8cff"))).Put("icon", ICON_22).Put("stars", Arr(((V)(200D)), ((V)(450D)), ((V)(800D)))).Put("coinK", ((V)(0.08))).Put("hint", ((V)("Tap as you land = higher \u00b7 tap in the air = twirl"))).Put("how", Arr(((V)("Tap just as your creature lands on the mat to bounce higher.")), ((V)("No tap and the bounces get smaller.")), ((V)("Tap in the air to twirl for points; finish it before you land!")), ((V)("You have 3 hearts: a landing with no tap, or a wobble, costs one.")))).Put("options", Arr(Lit(ref _sh[0], _ln[0], ((V)("sport")), ((V)("Sport Trampoline"))), Lit(ref _sh[1], _ln[1], ((V)("old")), ((V)("Old Trampoline"))))).Put("make", Fn((V _self30, int _argc31, V ctx_37, V _a34, V _a35, V _a36, V[] _rest32) => {
+InvokeC(YG_16, "add", ref _mc341[73], NewObj(13).Put("id", ((V)("tramp"))).Put("land", (true ? V.True : V.False)).Put("noScore", (true ? V.True : V.False)).Put("name", ((V)("Bounce Up"))).Put("item", ((V)("Trampolines"))).Put("color", ((V)("#7d8cff"))).Put("icon", ICON_22).Put("stars", Arr(((V)(200D)), ((V)(450D)), ((V)(800D)))).Put("coinK", ((V)(0.08))).Put("hint", ((V)("Tap as you land = higher \u00b7 tap in the air = twirl"))).Put("how", Arr(((V)("Tap just as your creature lands on the mat to bounce higher.")), ((V)("No tap and the bounces get smaller.")), ((V)("Tap in the air to twirl for coins; finish it before you land!")), ((V)("You have 3 hearts: a landing with no tap, or a wobble, costs one.")))).Put("options", Arr(Lit(ref _sh[0], _ln[0], ((V)("sport")), ((V)("Sport Trampoline"))), Lit(ref _sh[1], _ln[1], ((V)("old")), ((V)("Old Trampoline"))))).Put("make", Fn((V _self30, int _argc31, V ctx_37, V _a34, V _a35, V _a36, V[] _rest32) => {
 MC[] _mc173 = _mc;
 IC[] _ic172 = _ic;
 V bg_38 = default;
@@ -398,6 +398,7 @@ gotStars_90 = 0D;
 bounces_92 = 0D;
 InvokeC(ctx_37, "hearts", ref _mc219[30], ((V)(3D)));
 InvokeC(ctx_37, "timer", ref _mc219[31], ((V)("0")), ((V)("bounce")));
+if (Truthy(Get(YG_16, "combo"))) Invoke(Get(YG_16, "combo"), "start", ctx_37, Arr(Arr(((V)(3D)), ((V)(2D))), Arr(((V)(6D)), ((V)(4D))), Arr(((V)(10D)), ((V)(8D)))));
 Call(seedStars_70, V.Undef);
 started_89 = (true ? V.True : V.False);
 look_59 = (GetC(GetC(ctx_37, "G", ref _ic220[31]), "_opt", ref _ic220[32]) is var _t221 && Truthy(_t221) ? _t221 : ((V)("sport")));
@@ -503,9 +504,19 @@ combo_83 = 0D;
 if (Truthy((((V)(j_288.Str)) is var _t289 && !Truthy(_t289) ? _t289 : (!string.Equals(j_288.Str, "wobble") ? V.True : V.False)))) {
 Tup p_290 = default;
 p_290 = CallT(PX_46, V.Undef, ((V)(0D)), ((V)(MY_44)), ((V)(cam_76)));
-InvokeC(ctx_37, "toast", ref _mc280[42], ((V)(string.Concat(j_288.Str, ((combo_83 >= 3D) ? JsStrBuf.Begin().S(" x").N(combo_83).End() : "")))), Add(p_290.Get(0), ((V)(70D))), ((V)((ToNum(p_290.Get(1)) - 30D))), ((V)((string.Equals(j_288.Str, "Perfect!") ? "#ffe36e" : "#8fe0ff"))));
+InvokeC(ctx_37, "toast", ref _mc280[42], ((V)(j_288.Str)), Add(p_290.Get(0), ((V)(70D))), ((V)((ToNum(p_290.Get(1)) - 30D))), ((V)((string.Equals(j_288.Str, "Perfect!") ? "#ffe36e" : "#8fe0ff"))));
 InvokeC(SFX_21, "pop", ref _mc280[43]);
+if (Truthy(Get(YG_16, "combo"))) {
+// (2026-12-23, the user: as Hoop Shot) the well-timed landings in a row are the combo (yard-host.js YardGames.combo): its counter, its coins
+Tup p_c = CallT(PX_46, V.Undef, ((V)(0D)), ((V)(MY_44)), ((V)(cam_76)));
+V won_c = Invoke(Get(YG_16, "combo"), "hit", p_c.Get(0), p_c.Get(1));
+if (Truthy(won_c)) {
+Invoke(ctx_37, "toast", ((V)(JsStrBuf.Begin().S("Combo! +").V(won_c).End())), ((V)((ToNum(W_40) * 0.8))), ((V)((ToNum(H_41) * 0.27))), ((V)("#ffd84a")));
+Invoke(SFX_21, "win");
 }
+}
+}
+if (combo_83 == 0D && Truthy(Get(YG_16, "combo"))) Invoke(Get(YG_16, "combo"), "miss");
 lastJ_91 = (((V)(j_288.Str)) is var _t291 && Truthy(_t291) ? _t291 : ((V)("none")));
 vy_75 = Min(VCAP_61, Max(4.3, ((vin_78 * e_286) + boost_287)));
 contact_77 = ((V)((-1D)));
@@ -552,7 +563,7 @@ Tup p_299 = default;
 SetC(s_298, "taken", ((V)(1D)), ref _ic281[39]);
 gotStars_90++;
 p_299 = CallT(PX_46, V.Undef, GetC(s_298, "x", ref _ic281[40]), GetC(s_298, "y", ref _ic281[41]), ((V)(cam_76)));
-Invoke(ctx_37, "add", ((V)((Truthy(GetC(s_298, "gold", ref _ic281[42])) ? 30D : 10D))), Add(p_299.Get(0), ((V)(40D))), p_299.Get(1), ((V)((Truthy(GetC(s_298, "gold", ref _ic281[43])) ? "+30" : "+10"))), ((V)((Truthy(GetC(s_298, "gold", ref _ic281[44])) ? "#ffcf3a" : "#ffffff"))));
+Invoke(ctx_37, "add", ((V)((Truthy(GetC(s_298, "gold", ref _ic281[42])) ? 30D : 10D))), Add(p_299.Get(0), ((V)(40D))), p_299.Get(1), V.Null, ((V)((Truthy(GetC(s_298, "gold", ref _ic281[44])) ? "#ffcf3a" : "#ffffff"))));
 Invoke(ctx_37, "burst", p_299.Get(0), p_299.Get(1), ((V)("star")), ((V)(8D)), Lit(ref _sh[30], _ln[30], ((V)(110D)), ((V)(0.6)), ((V)(0D))));
 InvokeC(SFX_21, "pop", ref _mc280[53]);
 InvokeC(GetC(s_298, "g", ref _ic281[45]), "setAttribute", ref _mc280[54], ((V)("opacity")), ((V)(0D)));
@@ -569,7 +580,7 @@ Tup p_302 = default;
 twirls_82++;
 pts_301 = (15D + Min(30D, (combo_83 * 3D)));
 p_302 = CallT(PX_46, V.Undef, ((V)(0D)), ((V)((cy_74 + 0.6))), ((V)(cam_76)));
-Invoke(ctx_37, "add", ((V)(pts_301)), ((V)((ToNum(p_302.Get(0)) - 80D))), p_302.Get(1), ((V)(JsStrBuf.Begin().S("Twirl! +").N(pts_301).End())), ((V)("#ff8fc8")));
+Invoke(ctx_37, "add", ((V)(pts_301)), ((V)((ToNum(p_302.Get(0)) - 80D))), p_302.Get(1), ((V)("Twirl!")), ((V)("#ff8fc8")));
 if (Truthy(GetC(tw_81, "q", ref _ic281[49]))) {
 tw_81 = Lit(ref _sh[31], _ln[31], t_273, ((V)(520D)));
 } else {

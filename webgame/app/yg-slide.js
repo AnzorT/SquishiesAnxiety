@@ -833,7 +833,7 @@
             if (reach > 0 && CV < 1) for (let j = 0, n = Math.round(5 + 16 * reach); j < n; j++) { const Tj = T * (0.92 + Rq() * 0.16), ex = tx + (Rq() - 0.5) * 50, ey = ty + (Rq() - 0.5) * 50, vx = ex / Tj, vy = (ey - 0.5 * 900 * Tj * Tj) / Tj; spawn(LX + Math.sign(tx) * 14, WY - 8, vx, vy, 3 + Rq() * (2 + 4 * k), WY + ey + 4, 1); }
             fr.hitAt = t + HSTOP * 1000 + (fr.in ? 120 : CV >= 1 ? (CR1 - 0.06) * 1000 : T * 1000); fr.knock = fr.in ? k >= 0.5 : k >= 0.7; fr.wetOn = fr.in || k >= 0.3;
             setTimeout(() => { if (fr.wetOn && fr.knock && !fr.in) SFX.thud(); }, Math.max(0, fr.hitAt - t)); });
-                    setTimeout(() => { ctx.toast(tr[1], W / 2, 70, tr[2], true); ctx.add(pts, W / 2, 124, '+' + pts, tr[2]); if (k > 0.55) SFX.score(); }, 520); } }
+                    setTimeout(() => { ctx.toast(tr[1], W / 2, 70, tr[2], true); ctx.add(pts, W / 2, 124, '+' + Math.max(1, Math.round(pts * ctx.G.coinK)) + ' coins', tr[2]);   /* (the coins it pays, as the pill counts them, not the points: the user, 2026-12-23) */ if (k > 0.55) SFX.score(); }, 520); } }
       // ---------- camera: holds you up left, shakes a little at speed, never zooms ----------
       function camera(dt, t) { const fly = st.phase === 'fly', fk = cl((st.v - VB) / 70, 0, 1);
         st.z = Z0;   // (one scale the whole ride: the user, 2026-12-19, doesn't like the camera zooming out at each boost; it pulled back up to 10 % with the speed and 9 % more on a boost, and the whole hill was drawn again each time)

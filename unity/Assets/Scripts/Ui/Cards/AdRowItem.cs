@@ -86,6 +86,9 @@ namespace SquishSquad.Ui.Cards
         public override IEnumerable<CardButton> Buttons => _row;
 
         bool Live => double.IsNaN(_goneAt) && !_offer.Used;
+        // (2026-12-23) it takes no tap till its row is in (inAt): the card finds a button by its place alone, so a tap still meant
+        // for the game hit the ×2 before it could be seen, and with Remove Ads the coins were doubled at once (as YardGameArt.AdTapMs)
+        bool In => !double.IsNaN(_t0) && Ticker.Default.Now >= _t0 - Wait;
 
         public override void Measure(float colW)
         {
@@ -166,7 +169,7 @@ namespace SquishSquad.Ui.Cards
 
         void Press()
         {
-            if (!Live) return;
+            if (!Live || !In) return;
             if (!_free && !AdOffer.NoAds && !AdOffer.Ready()) return;
             Action earned = () =>
             {

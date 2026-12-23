@@ -34,7 +34,7 @@ public static partial class Program
         ParkRoster.Ar = ParkRoster.ParseAr(File.ReadAllText(Res("Squishdoku/bodies.json")));
         ParkRoster.Walk = new SquishSquad.House.HouseWalk(File.ReadAllText(Res("House/walk.json"))) { Rand = () => 0.5 };
         string dir = args.Length > 1 ? args[1] : "park-shots";
-        if (args.Length > 0 && args[0] == "alloc") { Alloc("null"); foreach (var id in ParkGames.Ids) Alloc(id); return 0; }
+        if (args.Length > 0 && args[0] == "alloc") { if (args.Length > 2) { foreach (var id in args.Skip(2)) Alloc(id); return 0; } Alloc("null"); foreach (var id in ParkGames.Ids) Alloc(id); return 0; }   // alloc x [game ...]
         // strip <dir> <game> <from frame> <frames> <every>: the world alone, a few frames in a row (to look at motion)
         if (args.Length > 5 && args[0] == "strip") { Directory.CreateDirectory(dir); Strip(args[2], dir, int.Parse(args[3]), int.Parse(args[4]), int.Parse(args[5])); return 0; }
         // video <dir> <game> <seconds>: 30 frames a second of the whole screen (how-to, then a bot playing), for ffmpeg
@@ -64,6 +64,8 @@ public static partial class Program
     static double _now;
     static AllocSampler _sampler;
 
+    // (GOODS=n: the bot plays well for n seconds, not 5 minutes)
+    static readonly int GoodS = int.TryParse(Environment.GetEnvironmentVariable("GOODS"), out int gs) ? gs : 300;
     static int Play(string id, string dir)
     {
         int bad = 0;
@@ -87,19 +89,22 @@ public static partial class Program
         v.Play();
         if (v.Phase != "play") { Console.WriteLine($"  {id}: GOT IT! left it in {v.Phase}"); bad++; }
         var rng = new Random(3);
-        var seen = new HashSet<int>(); int frames = 0; bool twistShot = false, lv2 = false;
+        var seen = new HashSet<int>(); int frames = 0, comboAt = -1; bool twistShot = false, lv2 = false;
         double maxMs = 0;
         var sw = new System.Diagnostics.Stopwatch();
         int stores = 0; if (Environment.GetEnvironmentVariable("SLOW") == "1") ParkCanvas.DebugStore = k => { if (++stores % 1500 == 0) Console.WriteLine($"  {stores} drawings made (frame {frames})"); };
         // the bot plays well for a while (the levels and their twists), then stops (the hearts go)
         while (v.Phase != "result" && frames < 60 * 60 * 8)
         {
-            bool good = frames < 60 * 60 * 5;
+            bool good = frames < 60 * GoodS;
             if (v.Phase == "play" && !v.TwistUp) Bot(id, game, v, rng, frames, good);
             if (v.TwistUp && !twistShot && v.Run.Level >= 2) { Frames(v, 30); Shot(v, dir, id + "-twist"); twistShot = true; }
             sw.Restart(); Frames(v, 1); sw.Stop(); if (sw.Elapsed.TotalMilliseconds > 30 && Environment.GetEnvironmentVariable("SLOW") == "1") Console.WriteLine($"  slow frame {frames}: {sw.Elapsed.TotalMilliseconds:0} ms, level {v.Run.Level}, twist card {v.TwistUp}"); maxMs = Math.Max(maxMs, sw.Elapsed.TotalMilliseconds);
             frames++;
             seen.Add(v.Run.Level);
+            // (the combo's second win, its coins on their way to the counter)
+            if (v.Run.Combo != null && v.Run.Combo.Id == 2 && comboAt < 0) comboAt = frames;
+            if (comboAt > 0 && frames == comboAt + 22) Shot(v, dir, id + "-combo");
             if (frames == 60 * 12) { Shot(v, dir, id + "-play"); v.Back(); Frames(v, 40); Shot(v, dir, id + "-leave"); v.Back(); Frames(v, 30); }
             if (!lv2 && v.Run.Level >= 3 && !v.TwistUp) { Frames(v, 90); Shot(v, dir, id + "-level3"); lv2 = true; }
         }
@@ -137,10 +142,11 @@ public static partial class Program
         long a0 = GC.GetAllocatedBytesForCurrentThread();
         bool onlyDraw = Environment.GetEnvironmentVariable("DRAWONLY") == "1";
         if (onlyDraw) Measured.Sample = on => _sampler.On = on; else _sampler.On = true;
-        for (int f = 0; f < 600; f++) { if (!v.TwistUp) Bot(id, inner, v, rng, f, true); Frames(v, 1); }
+        var each = new List<long>(600);
+        for (int f = 0; f < 600; f++) { if (!v.TwistUp) Bot(id, inner, v, rng, f, true); long f0 = GC.GetAllocatedBytesForCurrentThread(); Frames(v, 1); each.Add(GC.GetAllocatedBytesForCurrentThread() - f0); }
         _sampler.On = false;
         long a1 = GC.GetAllocatedBytesForCurrentThread();
-        Console.WriteLine($"{id}: {(a1 - a0) / 600.0 / 1024:0.0} KB of garbage a frame (its step {game.StepBytes / 600.0 / 1024:0.0}, its draw {game.DrawBytes / 600.0 / 1024:0.0})");
+        Console.WriteLine($"{id}: {(a1 - a0) / 600.0 / 1024:0.0} KB of garbage a frame (its step {game.StepBytes / 600.0 / 1024:0.0}, its draw {game.DrawBytes / 600.0 / 1024:0.0}); a usual frame {each.OrderBy(x => x).ElementAt(300) / 1024.0:0.0}, the biggest {each.Max() / 1024.0:0}");
         if (Environment.GetEnvironmentVariable("TYPES") == "1") _sampler.Print();
         if (Environment.GetEnvironmentVariable("STORES") == "1")
         {

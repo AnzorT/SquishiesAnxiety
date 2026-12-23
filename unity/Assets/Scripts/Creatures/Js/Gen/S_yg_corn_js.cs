@@ -78,7 +78,7 @@ track_22 = _t32; }
 { V _t33 = Get(_t26, "SFX");
 SFX_23 = _t33; } }
 ICON_24 = ((V)(string.Concat("<svg viewBox=\"0 0 120 84\" aria-hidden=\"true\"><rect width=\"120\" height=\"84\" fill=\"#cfeaff\"/><rect y=\"34\" width=\"120\" height=\"50\" fill=\"#9fdc6e\"/>", "<path d=\"M38 72L50 30H70L82 72Z\" fill=\"#3b7fe0\"/><path d=\"M38 72H82V77H38Z\" fill=\"#2a5fb0\"/><path d=\"M44 52H76\" stroke=\"#fff\" stroke-width=\"3\" opacity=\"0.8\"/><ellipse cx=\"60\" cy=\"38\" rx=\"6\" ry=\"2.6\" fill=\"#1b2a44\"/>", "<rect x=\"51\" y=\"58\" width=\"12\" height=\"9\" rx=\"3\" fill=\"#e8483c\" transform=\"rotate(-8 57 62)\"/><rect x=\"88\" y=\"16\" width=\"12\" height=\"9\" rx=\"3\" fill=\"#e8483c\" transform=\"rotate(20 94 20)\"/><path d=\"M92 28Q80 30 72 40\" stroke=\"#fff\" stroke-width=\"1.6\" stroke-dasharray=\"2 3\" fill=\"none\"/></svg>")));
-InvokeC(YG_16, "add", ref _mc446[55], NewObj(11).Put("id", ((V)("corn"))).Put("land", (true ? V.True : V.False)).Put("name", ((V)("Cornhole"))).Put("item", ((V)("Cornhole Boards"))).Put("color", ((V)("#4f8fff"))).Put("icon", ICON_24).Put("stars", Arr(((V)(8D)), ((V)(13D)), ((V)(18D)))).Put("coinK", ((V)(2D))).Put("hint", ((V)("Pull back and let go to toss \u00b7 mind the wind"))).Put("how", Arr(((V)("Pull back from anywhere and let go to toss your bean bag.")), ((V)("Pull further to throw farther; pull to one side to aim the other way.")), ((V)("8 bags. On the board = 1, in the hole = 3. Watch the wind flag!")))).Put("make", Fn((V _self34, int _argc35, V ctx_41, V _a38, V _a39, V _a40, V[] _rest36) => {
+InvokeC(YG_16, "add", ref _mc446[55], NewObj(11).Put("id", ((V)("corn"))).Put("land", (true ? V.True : V.False)).Put("name", ((V)("Cornhole"))).Put("item", ((V)("Cornhole Boards"))).Put("color", ((V)("#4f8fff"))).Put("icon", ICON_24).Put("stars", Arr(((V)(8D)), ((V)(13D)), ((V)(18D)))).Put("coinK", ((V)(2D))).Put("hint", ((V)("Pull back and let go to toss \u00b7 mind the wind"))).Put("how", Arr(((V)("Pull back from anywhere and let go to toss your bean bag.")), ((V)("Pull further to throw farther; pull to one side to aim the other way.")), ((V)("8 bags. On the board: 2 coins, in the hole: 6 coins. Watch the wind flag!")))).Put("make", Fn((V _self34, int _argc35, V ctx_41, V _a38, V _a39, V _a40, V[] _rest36) => {
 MC[] _mc160 = _mc;
 IC[] _ic210 = _ic;
 V bg_42 = default;
@@ -424,7 +424,7 @@ SetC(b_325, "ht", t_320, ref _ic330[52]);
 InvokeC(SFX_23, "swish", ref _mc333[26]);
 Call(GV("setTimeout", ref _ic330[55]), V.Undef, GetC(SFX_23, "score", ref _ic330[54]), ((V)(60D)));
 s_332 = CallT(P_46, V.Undef, ((V)(0D)), ((V)(YB_52)), ((V)(HZ_53)));
-InvokeC(ctx_41, "toast", ref _mc333[27], ((V)("Airmail! +3")), s_332.Get(0), ((V)((ToNum(s_332.Get(1)) - 40D))), ((V)("#ffe36e")));
+InvokeC(ctx_41, "toast", ref _mc333[27], ((V)("Airmail!")), s_332.Get(0), ((V)((ToNum(s_332.Get(1)) - 40D))), ((V)("#ffe36e")));
 InvokeC(ctx_41, "burst", ref _mc333[28], s_332.Get(0), s_332.Get(1), ((V)("confetti")), ((V)(14D)));
 } else {
 double hs_334 = 0;
@@ -465,7 +465,7 @@ SetC(b_325, "ht", t_320, ref _ic330[97]);
 InvokeC(SFX_23, "swish", ref _mc333[31]);
 Call(GV("setTimeout", ref _ic330[100]), V.Undef, GetC(SFX_23, "score", ref _ic330[99]), ((V)(60D)));
 s_338 = CallT(P_46, V.Undef, ((V)(0D)), ((V)(YB_52)), ((V)(HZ_53)));
-InvokeC(ctx_41, "toast", ref _mc333[32], ((V)("In the hole! +3")), s_338.Get(0), ((V)((ToNum(s_338.Get(1)) - 40D))), ((V)("#ffe36e")));
+InvokeC(ctx_41, "toast", ref _mc333[32], ((V)("In the hole!")), s_338.Get(0), ((V)((ToNum(s_338.Get(1)) - 40D))), ((V)("#ffe36e")));
 InvokeC(ctx_41, "burst", ref _mc333[33], s_338.Get(0), s_338.Get(1), ((V)("confetti")), ((V)(12D)));
 }
 {
@@ -521,7 +521,7 @@ phase_81.Set("wait");
 settleT_80 = t_320;
 last_355 = GetIdx(bags_73, (ToNum(GetLen(bags_73)) - 1D));
 if (SEqS(GetC(last_355, "st8", ref _ic330[139]), "board")) {
-InvokeC(ctx_41, "toast", ref _mc333[36], ((V)("On the board +1")), ((V)((ToNum(W_44) / 2D))), ((V)((ToNum(H_45) * 0.36))), ((V)("#ffffff")));
+InvokeC(ctx_41, "toast", ref _mc333[36], ((V)("On the board!")), ((V)((ToNum(W_44) / 2D))), ((V)((ToNum(H_45) * 0.36))), ((V)("#ffffff")));
 } else {
 if (SEqS(GetC(last_355, "st8", ref _ic330[140]), "grass")) {
 InvokeC(ctx_41, "toast", ref _mc333[37], ((V)((LtN(GetC(last_355, "z", ref _ic330[141]), ZF_49) ? "Short" : "Missed"))), ((V)((ToNum(W_44) / 2D))), ((V)((ToNum(H_45) * 0.36))), ((V)("#ffffff")));

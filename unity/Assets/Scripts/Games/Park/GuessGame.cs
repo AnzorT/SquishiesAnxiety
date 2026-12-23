@@ -35,7 +35,7 @@ namespace SquishSquad.Games.Park
         public IList<string> How { get; } = new[]
         {
             "Someone is squashed under the glass. Who is it?",
-            "Tap their face before the glass lifts. Each right guess wins 2 coins, 4 behind the curtains!",
+            "Tap their face before the glass lifts. Each right guess wins 2 coins, 4 behind the curtains, and right ones in a row win extra coins!",
             "A wrong guess or running out of time costs a heart. You have three.",
         };
         // (the user, 2026-12-13) no points: the counter is the coins won, 2 a right guess, 4 behind the curtains
@@ -70,7 +70,7 @@ namespace SquishSquad.Games.Park
         public string OverTitle => "Game over";
         public string Inside => "#3a1a5a";
         public string Hint => null;
-        public string Stats => $"{_right} right · best streak {_bestStreak}";
+        public string Stats => $"{_right} right · best streak {R?.Combo?.Best ?? 0}";
         public IEnumerable<string> Pictures
         {
             get { yield return ParkRoster.Room("kitchen-base"); yield return ParkRoster.Room("kitchen-over-day"); }
@@ -86,7 +86,7 @@ namespace SquishSquad.Games.Park
         Round _cur;
         string _phase = "idle";     // slam | guess | reveal | wait
         double _t, _ang, _liftFrom, _sliverOff, _waitT, _ansAt = -9;
-        int _round, _right, _streak, _bestStreak, _picked = -1, _shown = -1;
+        int _round, _right, _picked = -1, _shown = -1;
         bool _late, _wasRight;
         readonly List<string> _recent = new List<string>();
         int _introduced = 1;        // the newest variant the player has met (1: flat)
@@ -110,12 +110,12 @@ namespace SquishSquad.Games.Park
             R = run;
             _cur = new Round { Key = "mochi", Variant = "flat", Dur = 6, Opts = new string[0] };
             Slot(_cs, "mochi");
-            _phase = "guess"; _t = 0.9; _round = 0; _streak = 0; _right = 0;
+            _phase = "guess"; _t = 0.9; _round = 0; _right = 0;
         }
 
         public void Begin(ParkRun run)
         {
-            R = run; _round = 0; _right = 0; _streak = 0; _bestStreak = 0; _introduced = 1; _recent.Clear(); _nextKey = null; _comboMet = false;
+            R = run; R.Combo = new ParkCombo(); _round = 0; _right = 0; _introduced = 1; _recent.Clear(); _nextKey = null; _comboMet = false;
             Next();
         }
 
@@ -184,14 +184,15 @@ namespace SquishSquad.Games.Park
             _phase = "reveal"; _t = 0;
             if (i == ri)
             {
-                _wasRight = true; _right++; _streak++; _bestStreak = Math.Max(_bestStreak, _streak);
+                _wasRight = true; _right++;
                 int got = _cur.Has("sliver") ? 4 : 2;   // the coins: 2, 4 behind the curtains
                 R.AddRaw(got);
                 R.Sfx("sd_nodePop"); R.Sfx("sd_star1"); R.Sfx("coin");
                 R.Burst("star", 640, 300, 12, 180);
                 R.Float($"+{got} coins", 640, 230, "#c27a00");
                 if (p < 0.3) R.Float("SUPER QUICK!", 640, 330, "#c02bd9", true);
-                else if (_streak >= 3 && _streak % 3 == 0) R.Float("STREAK x" + _streak, 640, 330, "#c02bd9", true);
+                // (2026-12-23, the user: as Hoop Shot) right in a row: the counter by the top pill, and coins; it was a STREAK that paid nothing
+                R.ComboHit(640, 230, CoinsFor(R.Score));
                 _waitT = R.At(0.95, 0.55);
                 R.Success();
             }
@@ -199,7 +200,7 @@ namespace SquishSquad.Games.Park
         }
         void Miss(int i)
         {
-            _wasRight = false; _streak = 0;
+            _wasRight = false; R.Combo.Miss();
             R.Hurt();
             if (i >= 0) R.Sfx("sd_wrong"); else { R.Float("TOO SLOW!", 640, 330, "#8e1550", true); R.Sfx("sd_timeUp"); }
             _late = true; _shown = -1;
@@ -435,28 +436,8 @@ namespace SquishSquad.Games.Park
 
         void DrawChips(ParkCanvas c)
         {
-            int streak = _streak;
-            // (2026-12-14, the user: their textures the HUD's and "below the squish-o-matic machine": the hub's wooden
-            // plaque, one line each ("FOUND 3"), side by side under the machine's base, where its timer bar was)
-            const double CW = 146, CH = 36, CY = 483;
-            // (their colours the machine's, the user's pick, 2026-12-14: FOUND its pink sign, STREAK its purple posts; a dark lip,
-            // a white ring, white words)
-            Func<UiSvg, string, int, string[], string, UiSvg> wood = (s, label, n, cols, lip) =>
-            {
-                float h = (float)CH - 3, r = h / 2;
-                s.Box(0, 3, (float)CW, h, new BoxStyle { Background = lip, Radius = r });
-                s.Box(0, 0, (float)CW, h, new BoxStyle { Gradient = cols, GradientStops = new[] { 0f, 0.55f, 1f }, Radius = r, BorderWidth = 2.5f, BorderColor = "#ffffff" });
-                s.Box(r * 0.8f, 4, (float)CW - r * 1.6f, 3, new BoxStyle { Background = "rgba(255,255,255,0.45)", Radius = 2 });
-                var lt = ParkArt.Text(13, "#ffffff", ParkArt.Nun); lt.LetterSpacing = 0.6f; lt.Opacity = 0.92f;
-                var nt = ParkArt.Text(19, "#ffffff"); nt.Shadows = new[] { new Shadow(lip, 0, 1.2f, 0) };
-                string v = n.ToString();
-                float lw = UiSvg.BoxWidth(label, lt), vw = UiSvg.BoxWidth(v, nt), x0 = (float)(CW - lw - 8 - vw) / 2;
-                s.Text(label, x0, (h - UiSvg.LineBox(lt)) / 2 + 1, lt); s.Text(v, x0 + lw + 8, (h - UiSvg.LineBox(nt)) / 2, nt);
-                return s;
-            };
-            // (2026-12-19, the user: no FOUND; the STREAK alone, in the middle of the machine)
+            // (2026-12-23: the machine's STREAK sign went: the combo's counter by the top pill counts it now, with its coins)
             if (ParkCanvas.Poster) return;
-            c.Ui("streak", ParkCanvas.K("gstreak", streak), CW, CH, streak, (s, n) => wood(s, "STREAK", n, new[] { "#d2a8ff", "#9a4ce8", "#6f2bc0" }, "#3f1680"), ParkCanvas.At(640 - CW / 2, CY), 1, 4);
             if (_cur != null && _cur.Opts.Length > 0 && (_cur.Variant != "flat" || _cur.Extra != null || _cur.Alike || _cur.Shuffle))
             {
                 string label = _cur.Label;

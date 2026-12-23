@@ -69,7 +69,7 @@
           : k === 'split' ? '<svg viewBox="0 0 24 24"><ellipse cx="6.5" cy="14" rx="3.6" ry="5.6" fill="currentColor"/><ellipse cx="17.5" cy="14" rx="3.6" ry="5.6" fill="currentColor"/><circle cx="5" cy="6.2" r="1.3" fill="currentColor"/><circle cx="8" cy="5.6" r="1.3" fill="currentColor"/><circle cx="16" cy="5.6" r="1.3" fill="currentColor"/><circle cx="19" cy="6.2" r="1.3" fill="currentColor"/></svg>'
           : '<svg viewBox="0 0 24 24"><path d="M3 19Q12 -2 21 19" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M17.5 16.5L21 19.5L22 15" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="12" cy="20" rx="4" ry="2" fill="#8a8f99"/></svg>';
         D('div', {}, b, ACT[k].t); b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); press(k); b.style.transform = 'translateY(3px)'; setTimeout(() => b.style.transform = '', 90); }); btn[k] = b; });
-      let leg = 0, lastHop = null, lap = 0, beat = 760, hearts = 3, moves = [], mi = 0, t0 = 0, tNow = 0, cur = { z: 0.2, row: -1 }, hopA = null, phase = 'idle', ph0 = 0, stone = 0, combo = 0, stumbles = 0, perfect = 0;
+      let leg = 0, lastHop = null, lap = 0, beat = 760, hearts = 3, moves = [], mi = 0, t0 = 0, tNow = 0, cur = { z: 0.2, row: -1 }, hopA = null, phase = 'idle', ph0 = 0, stone = 0, stumbles = 0, perfect = 0;
       const STONES = [6, 4, 2, 1, 0];   // (the first lap's stone near the end: no Leap first; each lap it comes earlier)
       // (2026-12-15, the user: 'start easy and then boost up the difficulty'): slower at first, faster each lap than before, the timing
       //  windows wide at first and tighter each lap: lap 1 a hop every 950 ms (Perfect 110 / Good 200 / late 280), lap 6 every 474 (70 / 140 / 205)
@@ -78,15 +78,18 @@
         beat = Math.max(420, 950 * Math.pow(0.87, lap)); t0 = tNow + beat * 2; moves.forEach((m, i) => m.due = t0 + beat * i); mi = 0; drawStone(); ctx.hearts(hearts); ctx.timer(String(lap), 'hop'); }
       function drawStone() { stoneG.innerHTML = ''; const c = cells[stone][0], s = P(c.x, 0, c.z), k = s[2] / 245.7; S('ellipse', { cx: r2(s[0]), cy: r2(s[1] + 2 * k), rx: r2(11 * k), ry: r2(4.2 * k), fill: '#6f7480' }, stoneG); S('ellipse', { cx: r2(s[0]), cy: r2(s[1]), rx: r2(10 * k), ry: r2(4.6 * k), fill: '#9aa0ab' }, stoneG); S('ellipse', { cx: r2(s[0] - 3 * k), cy: r2(s[1] - 1.4 * k), rx: r2(4 * k), ry: r2(1.6 * k), fill: '#c9ced6' }, stoneG); }
       function judge(m, act, dt) { m.done = 1; mi++; const ok = act === m.act, a = Math.abs(dt);
-        let txt, col, pts = 0; if (!ok) { txt = act ? 'Oops!' : 'Miss!'; col = '#ff7a8a'; if (!window.__ygGod) hearts--; combo = 0; stumbles = 1; SFX.miss(); } else if (a < WIN().pf) { txt = 'Perfect!'; col = '#ffe36e'; pts = 30; perfect++; } else if (a < WIN().gd) { txt = 'Good'; col = '#8fe0ff'; pts = 15; } else { txt = 'OK'; col = '#ffffff'; pts = 5; }
-        if (ok) { combo++; pts += Math.min(20, Math.floor(combo / 4) * 5); SFX.pop(); } react(ok ? 'cheer' : 'gulp', tNow); if (pts) ctx.add(pts); ctx.toast(txt + (ok && combo >= 8 ? ' x' + combo : ''), JX, JY, col);   
+        let txt, col, pts = 0; if (!ok) { txt = act ? 'Oops!' : 'Miss!'; col = '#ff7a8a'; if (!window.__ygGod) hearts--; stumbles = 1; SFX.miss(); } else if (a < WIN().pf) { txt = 'Perfect!'; col = '#ffe36e'; pts = 30; perfect++; } else if (a < WIN().gd) { txt = 'Good'; col = '#8fe0ff'; pts = 15; } else { txt = 'OK'; col = '#ffffff'; pts = 5; }
+        if (ok) SFX.pop(); react(ok ? 'cheer' : 'gulp', tNow); if (pts) ctx.add(pts); ctx.toast(txt, JX, JY, col);
+        // (2026-12-23, the user: as Hoop Shot) the good hops in a row are a combo with its own counter and coins (YG.combo, yard-host.js); they
+        //  were hidden points and an 'x8' after the word
+        if (YG.combo) { if (ok) { const w = YG.combo.hit(JX, JY); if (w) { ctx.toast('Combo! +' + w, W * 0.8, H * 0.27, '#ffd84a'); SFX.win(); } } else YG.combo.miss(); }
         ctx.hearts(Math.max(0, hearts));
         // the hop itself
         hopA = { from: cur.z, to: cells[m.row][0].z, row: m.row, fromRow: cur.row, act: m.act, t0: tNow, dur: Math.min(420, beat * 0.7) * (m.act === 'leap' ? 1.2 : 1), bad: !ok }; cur.row = m.row;
         if (hearts <= 0) { phase = 'over'; ph0 = tNow; } }
       function press(k) { if (!ctx.playing || phase !== 'run') return; const m = moves[mi]; if (!m) return; const dt = tNow - m.due; if (dt < -WIN().late) { SFX.tap(); return; } judge(m, k, dt); }
       const api = {
-        start() { api._sad = api._sob = api._fin = 0; leg = Math.random() < 0.5 ? 1 : 0; fans.forEach(f => { f.on = 0; f.re = null; f.c.hide(true); f.sh.setAttribute('cx', -99); }); lap = 0; hearts = 3; combo = 0; perfect = 0; cur = { z: 0.2, row: -1 }; hopA = null; phase = 'run'; plan(); me.yaw(180); },
+        start() { api._sad = api._sob = api._fin = 0; leg = Math.random() < 0.5 ? 1 : 0; fans.forEach(f => { f.on = 0; f.re = null; f.c.hide(true); f.sh.setAttribute('cx', -99); }); lap = 0; hearts = 3; perfect = 0; if (YG.combo) YG.combo.start(ctx, [[5, 4], [10, 6], [15, 8]]); cur = { z: 0.2, row: -1 }; hopA = null; phase = 'run'; plan(); me.yaw(180); },
         key(k, dn) { if (!dn) return; for (const a in ACT) if (ACT[a].k.includes(k)) { press(a); return true; } },
         down() {}, _press: press, _state: () => ({ lap, hearts, mi, phase, due: moves[mi] && Math.round(moves[mi].due - tNow), act: moves[mi] && moves[mi].act, fy: fans.filter(f => f.on).map(f => Math.round(f.yaw)) }),
         celebrate(st) { me.yaw(0); me.play(st >= 2 ? 'happy' : 'idle'); },

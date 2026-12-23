@@ -24,6 +24,9 @@ namespace SquishSquad.Games.Park
     {
         static readonly string[] POOL = { "mochi", "boba", "mittens", "teddy", "dunkie", "berri", "pip", "bao", "puddi", "mallow", "floof", "kiwi", "peachy", "sealy", "bunbun", "poppy", "bubbly", "hana", "leo", "duchess", "cakey", "choco", "gumdrop", "drako" };
         const double FX0 = 30, FX1 = 1250, FY0 = 450, FY1 = 700, H0 = 160;
+        /// <summary>(2026-12-23) A hug is quick while the worry is under this (its cloud not yet half full, no sweat or rain): quick hugs
+        /// in a row are the combo, a late one or tears end it. (It was hugs under 3 s apart, but worries come 5 s apart at first.)</summary>
+        const double QuickWorry = 0.5;
         public const int RainLevel = 3, PickyLevel = 5, PanicLevel = 8, Levels = 40;
         // (the user, 2026-12-13) the counter is the hugs, each pays 2 coins; 40 levels, a friend more every 2 levels; at level
         // 5 picky ones who only take a hug from one friend (its face in a bubble by the cloud, a heart over that friend)
@@ -40,7 +43,7 @@ namespace SquishSquad.Games.Park
         {
             "A worried squishy gets a storm cloud over its head.",
             "Drag a calm squishy onto a worried one to hug it better. Huggers glow and soothe others.",
-            "Too much worry and they burst into tears: you lose a heart. Quick hugs in a row make combos.",
+            "Too much worry and they burst into tears: you lose a heart. Quick hugs in a row win extra coins.",
         };
         public int PerLevel => 5;
         /// <summary>(2026-12-20, the user) 5 hugs a level, 7 from level 10, 9 from level 20.</summary>
@@ -68,7 +71,7 @@ namespace SquishSquad.Games.Park
         static int Friends(int level) => Math.Min(MaxSq, 4 + (Math.Max(1, level) - 1) / 2);
 
         public string Hint => _hinted ? null : "Drag a calm squishy onto the worried one!";
-        public string Stats => $"{_hugs} hugs · best combo x{Math.Max(1, _bestCombo)}";
+        public string Stats => $"{_hugs} hugs · best combo x{Math.Max(1, R?.Combo?.Best ?? 1)}";
         public IEnumerable<string> Pictures
         {
             get
@@ -110,8 +113,8 @@ namespace SquishSquad.Games.Park
         }
         ParkRun R;
         readonly List<Sq> _sqs = new List<Sq>();
-        int _hugs, _combo, _bestCombo;
-        double _lastHug = -99, _nextWorry, _enterIn;
+        int _hugs;
+        double _nextWorry, _enterIn;
         bool _hinted;
         Sq _drag, _target; double _ddx, _ddy;
 
@@ -171,7 +174,7 @@ namespace SquishSquad.Games.Park
         public void Begin(ParkRun run)
         {
             R = run; _sqs.Clear(); Array.Clear(_fx, 0, FxN);
-            _hugs = 0; _combo = 0; _bestCombo = 0; _lastHug = -99; _nextWorry = 1.6; _enterIn = 0; _drag = null; _target = null; _hinted = false;
+            R.Combo = new ParkCombo(); _hugs = 0; _nextWorry = 1.6; _enterIn = 0; _drag = null; _target = null; _hinted = false;
             IList<string> keys = (IList<string>)_only ?? R.Shuffle(POOL);
             for (int i = 0; i < 4; i++) { var s = Make(keys[i], 170 + i * 310 + R.Rand(-40, 40), R.Rand(FY0 + 20, FY1 - 20)); s.Mode = "idle"; s.Wait = R.Rand(0.2, 1.5); }
         }
@@ -201,7 +204,7 @@ namespace SquishSquad.Games.Park
             Bubble(s, "sad");
             R.Hurt();
             R.Sfx("st_ouch"); R.Sfx("fail");
-            _combo = 0;
+            R.Combo?.Miss();
             if (R.Level >= PanicLevel)
                 foreach (var o in _sqs)
                     if (o != s && Calm(o) && o.Glow <= 0 && Dist(o, s) < 190 && o.Mode != "hug") o.Worry = Math.Max(o.Worry, 0.22);
@@ -224,12 +227,14 @@ namespace SquishSquad.Games.Park
             double mx = (a.X + b.X) / 2, my = Math.Min(HeadY(a), HeadY(b));
             R.Burst("heart", mx, my + 30, 6, 110, 28);
             R.Sfx("sd_squeak"); R.Sfx("fs_heart");
-            _combo = R.T - _lastHug < 3 ? _combo + 1 : 1; _lastHug = R.T; _bestCombo = Math.Max(_bestCombo, _combo); _hugs++;
+            _hugs++;
             bool late = w > 0.75;
             R.AddRaw(1);   // the score is the hugs
             R.Float("+1 hug", mx, my - 10, late ? "#d1307a" : "#c02bd9");
             if (late) R.Float("Just in time!", mx, my - 70, "#8e1580");
-            if (_combo >= 2) { R.Float("COMBO x" + _combo, 640, 250, "#c02bd9", true); R.Sfx("sd_star1", 1 + _combo * 0.08); }
+            // (2026-12-23, the user: as Hoop Shot) quick hugs in a row: the counter by the top pill, and coins; it was a "COMBO x3" that paid nothing
+            if (w > QuickWorry) R.Combo.Miss(); else R.ComboHit(mx, my, CoinsFor(R.Score));
+            if (R.Combo.N >= 2) R.Sfx("sd_star1", 1 + Math.Min(R.Combo.N, 12) * 0.08);
             Bubble(a, "happy"); Bubble(b, "happy");
             _hinted = true;
             R.Success();

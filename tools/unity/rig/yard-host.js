@@ -27,6 +27,10 @@
 //                      in a row, 4 more at 6, 8 more at 10, then the last step's again every 5. The coins won stay won after a
 //                      miss; all together never more than the round's own coins. ui() gives it as o.combo (Unity draws the
 //                      counter: YardGameArt.Combo, and pays the coins: YardScreen.ResultCoins). A game that never starts one has none
+//   YardGames.count    (2026-12-23, the user: the card's big number was the points, which no game shows) what a round did, out of
+//                      the game's own line for the card: count(id, sub) = { n, text: "12 baskets", sub: the rest of the line }, or
+//                      null for a game whose number is its coins (Bounce Dunk). yard-games.js's results show it and keep its best
+//                      in the save's `counts` (`best` stays the points': the achievements read it). countBest(save, id): that best
 // The saved bests come in before yard-games.js reads them: Unity hands them over as the file 'local/yardgames.v1'.
 // Plain ES2017.
 (function (G) {
@@ -75,6 +79,22 @@
     },
     miss: function () { if (cb) cb.n = 0; },
   };
+  // each game's line for the card (its finish's sub) and the count in it: [what to find, one, many]; Ping-Pong's is its best rally,
+  // with the match's points as the number shown
+  var COUNTS = {
+    hoop: [/(\d+) baskets?/, ' basket', ' baskets'], climb: [/(\d+) hoops?/, ' hoop', ' hoops'], soccer: [/(\d+) goals?/, ' goal', ' goals'],
+    hop: [/(\d+) laps?/, ' lap', ' laps'], tramp: [/(\d+) bounces?/, ' bounce', ' bounces'], corn: [/(\d+) in the hole/, ' in the hole', ' in the hole'],
+    slide: [/Hit the pool at (\d+) km\/h/, ' km/h', ' km/h'], pong: [/best rally (\d+)/, '', ''],
+  };
+  function count(id, sub) {
+    var c = HOP.call(COUNTS, id) ? COUNTS[id] : null, m = c && c[0].exec(sub || ''); if (!m) return null;
+    var n = +m[1], rest = sub.replace(m[0], '').replace(/^ · /, '').replace(/ ·  · /, ' · ').replace(/ · $/, '').trim(), text = n + (n === 1 ? c[1] : c[2]);
+    if (id === 'pong') { var p = /You (\d+) – (\d+)/.exec(sub); text = p ? p[1] + ' – ' + p[2] : ''; rest = 'Longest rally ' + n; }
+    if (id === 'slide') rest = rest.replace(/^top /, 'Top speed ');
+    return { n: n, text: text, sub: rest };
+  }
+  // (Hoop Climb's old best was its coins, 2 a hoop: so its hoops are known)
+  function countBest(save, id) { var n = save.counts && save.counts[id]; return n || (id === 'climb' && save.best && save.best.climb ? Math.floor(save.best.climb / 2) : 0); }
   function ev(type, x, y) { return { type: type, clientX: x || 0, clientY: y || 0, pointerId: 1, button: 0, preventDefault: f0, stopPropagation: f0 }; }
   function txt(el) { return el ? el.textContent : ''; }
   // Slide & Splash's lane pad (yg-slide.js: a .ygs-pad on the stage, its two .ygs-btn arrows, 2026-12-07), looked for among
@@ -93,7 +113,7 @@
   // the synth sounds as names (the stand-in has no AudioContext: the page's would be silent)
   function hook() {
     var y = Y(); if (!y || hooked) return; hooked = true;
-    y.combo = COMBO;
+    y.combo = COMBO; y.count = count; y.countBest = countBest;
     Object.keys(y.SFX).forEach(function (k) { y.SFX[k] = function () { sfx.push(k); }; });
     // (2026-12-19) the page's own hub (its picker and cards) is never on screen here, but it was drawn at each game's
     // opening and closing with the player's live creature on it, and the next opening's mount forgot that one, still

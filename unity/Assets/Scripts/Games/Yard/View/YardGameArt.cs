@@ -449,7 +449,7 @@ namespace SquishSquad.Games.Yard.View
         // some, a coin and how many. Up from 2 in a row (or once it has coins). A win's coins fly to it from the hoop. Each
         // part drawn once per change (a basket, a miss, coins landing) and only moved or faded between (OPTIMIZATION.md)
         const double FlyMs = 620, FlyGap = 70; const int FlyMax = 8;
-        int _cbN, _cbId, _cbHad, _cbKN = -1, _cbKC, _cbKF; bool _cbUp; double _cbAt = -1e9, _cbHit = -1e9, _cbWon = -1e9, _cbLand = -1e9, _cbCut = -1e9; string _cbKey;
+        int _cbN, _cbId, _cbHad, _cbKN = -1, _cbKC, _cbKF; bool _cbUp; double _cbAt = -1e9, _cbHit = -1e9, _cbWon = -1e9, _cbLand = -1e9, _cbCut = -1e9; string _cbKey, _cbS; int _cbSN = -1; double _cbSW;
         static readonly string[] FlyKeys = { "cbfly0", "cbfly1", "cbfly2", "cbfly3", "cbfly4", "cbfly5", "cbfly6", "cbfly7" };
         double Combo(List<YardDraw> o, YardUi u, double now, double pr, double y, double ph)
         {
@@ -472,8 +472,10 @@ namespace SquishSquad.Games.Yard.View
             bool on = u.ComboN > 0, money = u.ComboCoins > 0;
             if (_cbKey == null || _cbKN != u.ComboN || _cbKC != (money ? coins : -1) || _cbKF != u.ComboFrom) { _cbKN = u.ComboN; _cbKC = money ? coins : -1; _cbKF = u.ComboFrom; _cbKey = "combo|" + _cbKN + "|" + _cbKC + "|" + _cbKF; }
             const double TX = 44, TW = 44, CX = TX + TW + 8, CS = 24;   // dp: the words' left and width, the coin's left and size
-            string cs = money ? coins.ToString(CultureInfo.InvariantCulture) : null;
-            double cw = money ? CS + 4 + Math.Max(12, UiSvg.BoxWidth(cs, WoodText)) + 14 : 6, dw = CX + cw, w = dw * kd, x = pr - w;
+            // (its number and width made once a change, not every frame)
+            if (money && _cbSN != coins) { _cbSN = coins; _cbS = coins.ToString(CultureInfo.InvariantCulture); _cbSW = UiSvg.BoxWidth(_cbS, WoodText); }
+            string cs = money ? _cbS : null;
+            double cw = money ? CS + 4 + Math.Max(12, _cbSW) + 14 : 6, dw = CX + cw, w = dw * kd, x = pr - w;
             // (a miss: a little shake as the streak goes)
             double ct = now - _cbCut, sh = ct < 400 ? Math.Sin(ct / 26) * 0.9 * Cq * (1 - ct / 400) : 0;
             var M = Affine.Translate(sh, 0) * About(x + w / 2, y + ph / 2, 0.7 + 0.3 * EaseOut(show));

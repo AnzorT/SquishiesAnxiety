@@ -20,8 +20,15 @@ using SquishSquad.Vector;
 
 namespace SquishSquad.Games.Park
 {
-    public sealed class SqueezeGame : IParkGame, IParkEnding, IParkCounter, IParkLevelNews
+    public sealed class SqueezeGame : IParkGame, IParkEnding, IParkCounted, IParkCounter, IParkLevelNews
     {
+        // (2026-12-23, the user: no numbers that aren't the coins) no points: the run counts its walls, each pays 1 coin, a golden
+        // one 3 (they were points, 150 of them a coin); the walls in a row are the combo, with its own coins
+        public string CountUnit => "walls";
+        public int CoinsFor(long count) => _coins;
+        public int MaxLevel => 0;
+        const int WallCoins = 1;
+        int _coins;
         /// <summary>How long a move holds its shape (s).</summary>
         public const double HoldS = 1.0;
         const double GY = 600, RX = 300, PW = 340, TOPY = 118, WH = GY - TOPY, Gy = GY - TOPY, LAWN_Y = 392, STRIPE = 293.2;
@@ -51,7 +58,7 @@ namespace SquishSquad.Games.Park
         {
             "Walls are coming! Squish into the shape of the hole to get through. A shape only lasts a moment: time it!",
             "Swipe up: tall and thin (blue). Swipe down: flat and wide (pink). Tap: tiny (gold).",
-            "Wrong shape? Bonk! That's a heart. Golden walls are worth triple.",
+            "Wrong shape? Bonk! That's a heart. Every wall pays a coin, a golden one 3, and walls in a row win extra coins.",
         };
         public int PerLevel => 8;
 
@@ -82,7 +89,7 @@ namespace SquishSquad.Games.Park
         public string OverTitle => "Bonk!";
         public string Inside => "#5aa83f";
         public string Hint => null;
-        public string Stats => $"{_passed} walls · best streak {_bestCombo}";
+        public string Stats => $"best streak {R?.Combo?.Best ?? 0}";
         public IEnumerable<string> Pictures
         {
             get
@@ -101,7 +108,7 @@ namespace SquishSquad.Games.Park
         string _runner = "mittens", _shape = "normal", _lastShape;
         int _trainLeft; double _t, _speed = 340, _spawnIn, _pairNext, _shapeT = -9, _resolveT = -9, _sx = 1, _sy = 1, _vx, _vy, _freeze, _bonkSquash, _scroll, _run, _dizzyAt = -9, _crashAt = -1;
         Wall _popWall, _blinkWall;
-        int _passed, _spawned, _combo, _bestCombo;
+        int _passed, _spawned;
         // (the user, 2026-12-15: the counter is the gates squeezed through, with a gate's icon)
         public long Counter => _passed;
         public string CounterIcon => "gate";
@@ -150,7 +157,7 @@ namespace SquishSquad.Games.Park
         }
         void Reset()
         {
-            _walls.Clear(); _t = 0; _speed = 340; _spawnIn = 1.4; _pairNext = 0; _trainLeft = 0; _passed = 0; _spawned = 0; _combo = 0; _bestCombo = 0;
+            _walls.Clear(); _t = 0; _speed = 340; _spawnIn = 1.4; _pairNext = 0; _trainLeft = 0; _passed = 0; _spawned = 0; _coins = 0; R.Combo = new ParkCombo(new[] { 5, 10, 20 }, new[] { 2, 4, 8 }, 10);   // (walls come quicker than hugs or guesses)
             _shape = "normal"; _lastShape = null; _shapeT = -9; _resolveT = -9; _sx = 1; _sy = 1; _vx = 0; _vy = 0; _freeze = 0; _crashAt = -1; _peeled = false; _landed = false;
             _popWall = null; _blinkWall = null; _behind = false; _depth = 1; _bonkSquash = 0; _scroll = 0; _run = 0;
         }
@@ -197,26 +204,25 @@ namespace SquishSquad.Games.Park
             double headY = GY - 170 * Shape(_shape).sy - 10;
             if (ok)
             {
-                _passed++; _combo++; _bestCombo = Math.Max(_bestCombo, _combo);
+                _passed++;
                 bool late = _t - _shapeT < 0.4;
-                double pts = 10 + Math.Min(20, (_combo - 1) * 2) + (late ? 5 : 0);
-                if (w.Gold) pts *= 3;
-                long got = R.Add(pts);
+                int got = w.Gold ? 3 * WallCoins : WallCoins;
+                _coins += got; R.AddRaw(1);   // (the score is the walls)
                 R.Sfx("st_cushion", R.Rand(0.95, 1.15));
                 // (2026-12-14, the user: "it doesn't go through the doors") it steps into the hole now, framed by it, and stays
                 // behind that wall until the wall has gone by: seen through the hole, then hidden by the fence, then out the
                 // other side (it was behind it only a moment at the wall's middle, in front of the fence before and after)
                 _behind = true; _vx -= 2.2; _vy -= 2.2;
                 _popWall = w;
-                R.Points(got, RX, headY - 20, w.Gold ? "#b86200" : Ink(w.Shape));
+                R.Float(w.Gold ? GotGold : Got, RX, headY - 20, w.Gold ? "#b86200" : Ink(w.Shape));
                 if (w.Gold) { R.Float("GOLDEN! x3", 640, 250, "#b86200", true); R.Sfx("coin"); R.Burst("star", RX, GY - 120, 10, 120); }
                 else if (late) R.Float("Close one!", RX + 60, headY - 70, "#45107a");
-                if (_combo % 10 == 0) { R.Float("STREAK " + _combo + "!", 640, 250, "#8e1580", true); R.Sfx("sd_star3"); }
+                R.ComboHit(RX, headY, _coins);
                 R.Success();
             }
             else
             {
-                _combo = 0;
+                R.Combo.Miss();
                 R.Sfx("bonk"); R.Sfx("st_ouch", 1, 0.6);
                 _freeze = 0.8; _vx += 9; _vy -= 7; _shape = "normal"; _shapeT = _t; _bonkSquash = 0.55;
                 R.Burst("star", RX + 40, GY - 90, 6, 90);
@@ -235,6 +241,10 @@ namespace SquishSquad.Games.Park
                 }
             }
         }
+
+        static readonly string Got = "+" + WallCoins + " coin", GotGold = "+" + 3 * WallCoins + " coins";
+        /// <summary>The last wall was passed (it hops and smiles).</summary>
+        bool Clean => R?.Combo != null && R.Combo.N > 0;
 
         /// <summary>The last bonk: flat against the wall this long (s), then it peels off and sits dizzy.</summary>
         const double SplatS = 0.95;
@@ -386,13 +396,8 @@ namespace SquishSquad.Games.Park
             DrawRunner(c, t);
             if (_popWall != null) DrawWall(c, _popWall, t);
             for (int i = 0; i < _tufts.Count; i++) { var tf = _tufts[i]; if (tf.Front) DrawTuft(c, i, tf); }
-            // the streak, and how to move
+            // how to move
             if (ParkCanvas.Poster) return;
-            if (_combo > 1)
-            {
-                int n = _combo;
-                c.Ui("streak", ParkCanvas.K("sqstreak", n), 150, 46, n, (s, k) => ParkArt.Chip(s, 150, 46, "STREAK", k.ToString()), ParkCanvas.At(22, 654), 1, 4);
-            }
             double lx = 1258;
             for (int i = 2; i >= 0; i--)
             {
@@ -486,7 +491,7 @@ namespace SquishSquad.Games.Park
             bool frozen = _freeze > 0;
             double lean = frozen ? 0 : 4, kb = 0, lift = 0, sx = _sx, sy = _sy;
             // a happy hop through each hole; knocked back, tilting, after a bonk
-            if (!frozen && _popWall == null && _combo > 0) { var hp = ParkArt.Hop((_t - _resolveT) / 0.42, 22); lift += hp.lift; sx *= 1 + hp.sq; sy *= 1 - hp.sq; }
+            if (!frozen && _popWall == null && Clean) { var hp = ParkArt.Hop((_t - _resolveT) / 0.42, 22); lift += hp.lift; sx *= 1 + hp.sq; sy *= 1 - hp.sq; }
             if (frozen) { double q = _freeze / 0.8; kb = -26 * q * q; lean = -16 * q + Math.Sin((1 - q) * 18) * 5 * q; }
             if (_crashAt >= 0)
             {
@@ -596,7 +601,7 @@ namespace SquishSquad.Games.Park
                 double q = _freeze / 0.8;
                 Add(E, "wide", q); Add(E, "open", 0.6 * q); Add(E, "frown", 0.9); Add(E, "smile", -0.6); Add(E, "teary", 1 - q);
             }
-            else if (_t - _resolveT < 0.5 && _combo > 0 && _popWall == null) { Add(E, "hap", 1); Add(E, "smile", 0.8); }
+            else if (_t - _resolveT < 0.5 && Clean && _popWall == null) { Add(E, "hap", 1); Add(E, "smile", 0.8); }
             if (mv != _mv) { _mv = mv; _rig.Play(mv); }
             bool ch = false;
             foreach (var kv in E) { double v = Math.Round(kv.Value * 100) / 100; if (!_sent.TryGetValue(kv.Key, out var o) || Math.Abs(v - o) > 0.0049) { ch = true; break; } }

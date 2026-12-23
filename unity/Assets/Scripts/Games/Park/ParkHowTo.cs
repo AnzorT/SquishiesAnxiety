@@ -20,12 +20,12 @@ namespace SquishSquad.Games.Park
                 case "hug": return new[]
                 {
                     new[] { new HowToStep("A worried squishy gets a storm cloud", HugWorried), new HowToStep("Drag a calm friend onto it", HugDrag), new HowToStep("They hug and the worry pops!", HugHug) },
-                    new[] { new HowToStep("Too much worry: tears! A heart lost", HugTears), new HowToStep("Quick hugs in a row make combos", HugCombo), new HowToStep("Every hug pays 2 coins", HugCoins) },
+                    new[] { new HowToStep("Too much worry: tears! A heart lost", HugTears), new HowToStep("Quick hugs in a row: extra coins!", HugCombo), new HowToStep("Every hug pays 2 coins", HugCoins) },
                 };
                 case "guess": return new[]
                 {
                     new[] { new HowToStep("Someone is squished under the glass", GuessGlass), new HowToStep("Tap their face before it lifts", GuessTap), new HowToStep("Right! 2 coins", GuessRight) },
-                    new[] { new HowToStep("Wrong or too slow: a heart gone", GuessWrong), new HowToStep("Behind the curtains: 4 coins!", GuessCurtains), new HowToStep("Right in a row: a streak", GuessStreak) },
+                    new[] { new HowToStep("Wrong or too slow: a heart gone", GuessWrong), new HowToStep("Behind the curtains: 4 coins!", GuessCurtains), new HowToStep("Right in a row: extra coins!", GuessStreak) },
                 };
                 case "seesaw": return new[]
                 {
@@ -40,7 +40,7 @@ namespace SquishSquad.Games.Park
                 case "squeeze": return new[]
                 {
                     new[] { new HowToStep("A wall is coming: match its hole!", SqWall), new HowToStep("Swipe up: tall and thin", SqTall), new HowToStep("Swipe down: flat and wide", SqFlat) },
-                    new[] { new HowToStep("Tap: tiny", SqTiny), new HowToStep("Wrong shape? Bonk! A heart", SqBonk), new HowToStep("Golden walls pay triple", SqGolden) },
+                    new[] { new HowToStep("Tap: tiny", SqTiny), new HowToStep("Wrong shape? Bonk! A heart", SqBonk), new HowToStep("Gold: 3 coins. In a row: extra!", SqGolden) },
                 };
             }
             return null;
@@ -173,7 +173,7 @@ namespace SquishSquad.Games.Park
             HowToArt.Pose(s, "peachy-hug", 71, Floor, 36);
             HowToArt.Pose(s, "biscuit-happy", 128, Floor, 38);
             Heart(s, 56, 40, 11);
-            HowToArt.Chip(s, 128, 24, "COMBO x2", 11, "#c02bd9");
+            HowToArt.Chip(s, 128, 24, "COMBO x3", 11, "#c02bd9"); Coins(s, 128, 46, 8);
         });
         static string HugCoins(float w, float h) => Room(w, h, s =>
         {
@@ -239,7 +239,7 @@ namespace SquishSquad.Games.Park
         {
             HowToArt.Pose(s, "pina-happy", 62, Floor, 34);
             HowToArt.Pose(s, "mallow-happy", 116, Floor, 42);
-            HowToArt.Chip(s, 90, 22, "STREAK 3", 11, "#7a45d0");
+            HowToArt.Chip(s, 90, 22, "3 IN A ROW", 11, "#7a45d0"); Coins(s, 90, 42, 8);
             HowToArt.Badge(s, 30, 60, true, 7); HowToArt.Badge(s, 150, 58, true, 7);
         });
 
@@ -434,7 +434,7 @@ namespace SquishSquad.Games.Park
         {
             Wall(s, 118, 46, 141, 18, 18, true);
             HowToArt.Pose(s, "pina-happy", 62, Floor, 34);
-            HowToArt.Chip(s, 141, 24, "x3", 13, "#e09a12");
+            HowToArt.Chip(s, 141, 24, "+3", 13, "#e09a12"); Coins(s, 62, 30, 8);
             HowToArt.Sparkle(s, 104, 20, 6); HowToArt.Sparkle(s, 160, 52, 5);
         });
     }

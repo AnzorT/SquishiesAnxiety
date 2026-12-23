@@ -1329,7 +1329,7 @@ namespace SquishSquad.Games.Yard.View
             _page = new YardPageModel(YardPageModel.Without(_layout, _hidden), _w, _h)
             {
                 Open = id => SquishSquad.App.PerfLab.YardAll || _open == null || _open(id),   // (PerfLab yardall=1: all open, to measure)
-                Best = id => _save.Best.TryGetValue(id, out var b) ? b : 0,
+                Best = id => _save.BestOf(id),
             };
             _page.Scroll = Math.Max(0, Math.Min(_page.ScrollMax, _pageScroll));   // (fewer cards than last time: still in the row)
             _pv = new CharactersPageView(YardPageLayout.Root, _root, O);
