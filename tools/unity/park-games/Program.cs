@@ -309,7 +309,7 @@ public static partial class Program
     {
         _now = 1000;
         var game = ParkGames.Make(id);
-        var v = new ParkGameView(game, W, H, () => _now) { Seed = () => 2024 };
+        var v = new ParkGameView(game, W, H, () => _now) { Seed = () => 2024, AdReady = () => true, ShowAd = back => back() };
         // (the HOW TO PLAY card's motions run on Ticker.Default, as Play's do: without it the card never came in)
         _tk = new SquishSquad.Anim.Ticker(_now); SquishSquad.Anim.Ticker.Default = _tk;
         v.Open();
@@ -363,6 +363,9 @@ public static partial class Program
             if (f % every == 0) Out();
             if (v.Phase == "result") break;
         }
+        // VEND=1: then the results card, 2.5 s of it, its ×2's ad watched, 3.5 s more
+        if (Environment.GetEnvironmentVariable("VEND") == "1" && v.Phase == "result")
+            for (int f = 0; f < 360; f++) { if (f == 150) v.TestDouble(); Frames(v, 1); if (f % every == 0) Out(); }
         Console.WriteLine($"{id}: {n} frames, level {v.Run.Level}, score {v.Run.Score}");
     }
 
