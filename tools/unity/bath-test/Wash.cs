@@ -73,7 +73,8 @@ static partial class Program
         Check(b.Till(() => b.V.Now == BathFlowView.Page.Result), "All clean! comes up");
 
         // 2. three in the tub, washed at once: each in its own seat, all the way
-        b = new Bather(Owned, new Dictionary<string, double>(Cl), 3); p = b.G; b.Start("mittens", "biscuit", "duchess"); b.Till(() => p.TestAll().Count == 3); b.Run(300);
+        b = new Bather(Owned, new Dictionary<string, double>(Cl), 3); p = b.G; b.Start("mittens", "biscuit", "duchess");
+        { bool early = false; b.Till(() => { if (Enumerable.Range(0, 6).Count(i => p.TestSeat(i) != null) > p.TestAll().Count) early = true; return p.TestAll().Count == 3; }); Check(!early && b.V.Pieces().Count(x => x.Id.StartsWith("bs wash mark") && x.Opacity > 0) <= 3, "only the ones in the tub can be picked"); } b.Run(300);
         var at = p.TestAll().ToDictionary(a => a.key, a => a.x); bool moved = false; int busy = 0, mostPc = 0;
         b.Each = _ => { foreach (var a in p.TestAll()) if (Math.Abs(a.x - at[a.key]) > 0.01) moved = true; busy = Math.Max(busy, p.TestAll().Count(a => a.wash >= 0)); mostPc = Math.Max(mostPc, p.TestPieces); };
         b.PickOne(1); string k1 = p.TestKey; b.PickOne(2); Check(p.TestKey != k1 && p.Choosing, $"changed your mind before starting: {k1} -> {p.TestKey}");
@@ -106,8 +107,11 @@ static partial class Program
         // 2b. the biggest tub, all six at once, as fast as a finger can
         b = new Bather(Owned, new Dictionary<string, double>(Cl), 6); p = b.G; b.Start(Owned.Take(6).ToArray()); b.Till(() => p.TestAll().Count == 6); busy = mostPc = 0;
         b.Each = _ => { p.TestTemp(80); busy = Math.Max(busy, p.TestAll().Count(a => a.wash >= 0)); mostPc = Math.Max(mostPc, p.TestPieces); };
+        double low = 1; var each = b.Each; b.Each = ps => { each(ps); foreach (var a in p.TestAll()) if (a.key == "pip") low = Math.Min(low, a.meter); };
         for (int round = 0; round < 400 && b.V.Now == BathFlowView.Page.Play; round++) { if (p.Choosing) b.Press(p.TestDone(0) ? 1 : 0); else if (p.TestSeat(-1) != null) b.PickOne(); else if (p.TestAll().Any(a => a.wash >= 0)) b.Run(300); else if (p.TestRinse) b.Rinse(40000); else b.Run(500); }
         Check(b.Till(() => b.V.Now == BathFlowView.Page.Result, 20000) && Owned.Take(6).All(x => b.Cl[x] == 100), $"six in the tub all bathed ({busy} at once, {mostPc} suds at most of 290): " + string.Join(", ", b.Cl.Take(6).Select(x => x.Key + " " + x.Value)));
+
+        Check(low >= 0.955, $"one that starts at 96 % never goes down ({low:0.00})");
 
         // 3. left in the middle of it: what was washed is kept
         b = new Bather(Owned, new Dictionary<string, double>(Cl), 1); p = b.G; b.Start("biscuit"); b.PickOne(); b.Wash(0); b.V.Back(); b.Run(500);
@@ -182,6 +186,16 @@ static partial class Program
         }
         foreach (var k in tot) Console.WriteLine($"  {k.Key,-9} {k.Value[0],4} frames, {k.Value[1] / 1024.0 / k.Value[0]:0.00} KB a frame (most {k.Value[2] / 1024.0:0.0}, {k.Value[4]} frames over 2 KB), {k.Value[3]} pieces drawn again in all ({(double)k.Value[3] / k.Value[0]:0.00} a frame)");
         return 0;
+    }
+
+    // the biggest tub, all six washed at once, drawn every 1.5 s: <dir>/s-NN.svg (to look at)
+    static int WashCrowd(string dir)
+    {
+        BootRig(); Card.LoadXml = n => File.ReadAllText(Path.Combine(Res, "Cards", n + ".xml")); Directory.CreateDirectory(dir);
+        var b = new Bather(Owned, new Dictionary<string, double>(Cl), 6); var g = b.G; b.Start(Owned.Take(6).ToArray()); b.Till(() => g.TestAll().Count == 6); double last = b.Now; int n = 0;
+        b.Each = ps => { if (b.Now - last < 1500) return; last = b.Now; File.WriteAllText(Path.Combine(dir, $"s-{n++:00}.svg"), Compose(ps, W, H)); };
+        b.Till(() => { g.TestTemp(80); if (g.Choosing) b.Press(g.TestDone(0) ? 1 : 0); else if (g.TestSeat(-1) != null) b.PickOne(); return g.TestAll().All(a => a.rinse); }, 60000);
+        Console.WriteLine(n + " pictures"); return 0;
     }
 
     // the game card's scene (2026-12-24, the user: "update the style of the card ... to match what we currently have, no

@@ -48,6 +48,7 @@ static partial class Program
             case "wash": return RigThread.Run(() => WashTest());   // (Wash.cs)
             case "washalloc": return RigThread.Run(() => WashAlloc());
             case "card": return RigThread.Run(() => WashCard(args[1], args.Length > 2 ? D(args[2]) : 6.95, args.Length > 3 ? D(args[3]) : 4.4, args.Length > 4 ? D(args[4]) : 4.95));   // (the game card's scene)
+            case "washcrowd": return RigThread.Run(() => WashCrowd(args[1]));
             case "washall": return RigThread.Run(() => WashAll(args[1].Split(',')));
             case "washstrip": return RigThread.Run(() => WashStrip(args[1], args.Length > 2 ? args[2] : "mittens", args.Length > 3 ? int.Parse(args[3]) : 3));
             case "howto": return RigThread.Run(() => HowToShots(args[1]));

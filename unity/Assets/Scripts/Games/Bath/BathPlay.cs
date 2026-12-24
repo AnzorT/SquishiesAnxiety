@@ -459,15 +459,17 @@ namespace SquishSquad.Games.Bath
             Big("ALL CLEAN!", 1.4, "#9fe0f8"); Snd(BathSounds.CleanF);
         }
 
-        /// <summary>One's clean meter now (from where it started to 90 % as it's scrubbed and shampooed, the rinse the rest).</summary>
+        /// <summary>One's clean meter now (from where it started to 90 % as it's scrubbed and shampooed, the rinse the rest;
+        /// one cleaner than that to begin with stays there: it never goes down).</summary>
         double MeterOf(Cr c)
         {
             if (c == null) return 0;
             if (c.Fin) return 1;
-            if (c.Rinse) return Lerp(0.9, 1, Clamp(1 - FoamLeft(c) / c.Rinse0, 0, 1));
+            double from = Math.Max(1 - c.Dirt, MeterOfKey(c.Key)), top = Math.Max(0.9, from);   // (even the cleanest gets a little dirt)
+            if (c.Rinse) return Lerp(top, 1, Clamp(1 - FoamLeft(c) / c.Rinse0, 0, 1));
             double prog = 0;
             for (int i = 0; i < 2; i++) prog += c.Did[i] ? 0.5 : c.Wash == i ? 0.5 * Clamp(c.Wt / WashLen[i], 0, 1) : 0;
-            return Lerp(1 - c.Dirt, 0.9, prog);
+            return Lerp(from, top, prog);
         }
 
         // ---- your finger (stage px) ------------------------------------------------------------------------------------------
@@ -914,7 +916,7 @@ namespace SquishSquad.Games.Bath
                     if (_temp < 35 && _t > _shiverAt)
                     {
                         _shiverAt = _t + 4; bool said = false;
-                        foreach (var c in _seat) { if (c == null || c.H != null || c.Fin) continue; Face(c, wide: 0.6, frown: 0.4); if (!said) { said = true; Snd(BathSounds.ShiverF); Pop("Brrr!", c.X + 90, 190, 24, "#bfe9fa"); } }
+                        foreach (var c in _seat) { if (c == null || !c.InTub || c.H != null || c.Fin) continue; Face(c, wide: 0.6, frown: 0.4); if (!said) { said = true; Snd(BathSounds.ShiverF); Pop("Brrr!", c.X + 90, 190, 24, "#bfe9fa"); } }
                     }
                 }
                 foreach (var c in _seat) if (c != null) { StepWash(c, dt); StepSoak(c); }

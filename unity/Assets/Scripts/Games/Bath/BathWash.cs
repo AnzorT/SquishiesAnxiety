@@ -33,7 +33,7 @@ namespace SquishSquad.Games.Bath
         static bool Begun(Cr c) => c.Wash >= 0 || c.Rinse || c.Did[Scrub] || c.Did[Shampoo];
         bool Washing() { foreach (var c in _seat) if (c != null && c.Wash >= 0) return true; return false; }
         // in its seat with nothing being done to it: it can be picked
-        static bool Free(Cr c) => c != null && c.Seat >= 0 && c.H == null && c.Wash < 0 && !c.Rinse && !c.Fin;
+        static bool Free(Cr c) => c != null && c.Seat >= 0 && c.InTub && c.H == null && c.Wash < 0 && !c.Rinse && !c.Fin;
         // whose name and meter the HUD shows: the last one picked, else one begun
         Cr Focus()
         {
@@ -64,7 +64,7 @@ namespace SquishSquad.Games.Bath
             Cr hit = null; double best = 1e9;
             foreach (var c in _seat)
             {
-                if (c == null || c.H != null) continue;
+                if (c == null || !c.InTub || c.H != null) continue;
                 double d = Hyp(x - c.X, (y - (c.Y - 0.55 * c.S)) * 0.8);
                 if (d < c.S * 0.45 && d < best) { best = d; hit = c; }
             }
@@ -156,7 +156,7 @@ namespace SquishSquad.Games.Bath
             // the other one still to do: picked again by itself if you've nobody else picked
             if (!c.Did[Scrub] || !c.Did[Shampoo]) { if (_pick == null) Pick(c); return; }
             c.Rinse = true; c.Rinse0 = Math.Max(1, FoamLeft(c));
-            Say(c, "Now rinse!", -128, 188, 32, "#9fe0f8");
+            if (TubN == 1) Say(c, "Now rinse!", -128, 188, 32, "#9fe0f8");   // (with others in the tub the shower and the line under it say so)
         }
 
         // ---- the scrub ----
@@ -428,7 +428,7 @@ namespace SquishSquad.Games.Bath
         public System.Collections.Generic.List<(int seat, string key, double x, int wash, double meter, bool rinse)> TestAll()
         {
             var o = new System.Collections.Generic.List<(int, string, double, int, double, bool)>();
-            foreach (var c in _seat) if (c != null && c.H == null) o.Add((c.Seat, c.Key, c.X, c.Wash, MeterOf(c), c.Rinse));
+            foreach (var c in _seat) if (c != null && c.InTub && c.H == null) o.Add((c.Seat, c.Key, c.X, c.Wash, MeterOf(c), c.Rinse));
             return o;
         }
         /// <summary>The dirt on it (stage px, 100 .. 0 left of it).</summary>
