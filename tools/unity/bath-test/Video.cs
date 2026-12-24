@@ -1,6 +1,6 @@
 // `minute <dir> [seconds]`: Bubble Scrub from the press on its card, a frame every 1/30 s (f00000.svg...): BATHROOM GAMES at
 // rest 1 s, the press, WHO NEEDS A BATH?, HOW TO PLAY as on its first time, BATH TIME, and a player's own touches
-// (BathFlowView.Down / Move / Up): a squishy tapped, SCRUB, SHAMPOO, the shower swept over it, the next squishy.
+// (BathFlowView.Down / Move / Up): a squishy tapped, SCRUB, the next one tapped while it's washed, ..., the shower swept over them all.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -41,27 +41,31 @@ static partial class Program
         {
             m.FirstTap(v.BoxOf("card").Value);
             m.HowTo(v.Help); m.Run(1100);
-            int washes = 0, baths = 0;
+            int washes = 0;
             while (true)
             {
                 if (v.Now == BathFlowView.Page.Pick) { m.Say("picked: " + string.Join(", ", g.Picks)); m.Tap(v.BoxOf("go")); m.Say("BATH TIME"); }
                 while (v.Now == BathFlowView.Page.Play)
                 {
                     if (g.TestClock.temp < 45 && Num(g, "_tempK") > 0 && g.TestWash.wash < 0) { var tp = g.TestTap(); m.Tap(tp.x, tp.y); continue; }
-                    if (g.TestRinse)
-                    {
-                        (double x, double y) At(int f) { var (x, y, s) = g.TestCur(); return g.TestScreen(x + Math.Sin(f * 0.11) * s * 0.34, y - s * (0.98 + 0.16 * Math.Sin(f * 0.07))); }
-                        m.Run(600); var a = At(0); m.Go(a.x, a.y, 9); m.Down(a.x, a.y);
-                        for (int f = 0; f < 400 && g.TestRinse && g.TestCur().s > 0; f++) { a = At(f); m.Move(a.x, a.y); m.Step(); }
-                        m.Up(); m.Off(); m.Say("rinsed"); continue;
-                    }
+                    // as many at once as there are: one tapped and started, the next one tapped while it's being washed
                     if (g.Choosing)
                     {
-                        m.Run(750); int k = washes % 2; if (g.TestDone(k)) k = 1 - k;
-                        m.Tap(g.ButtonBox(k)); if (g.TestWash.wash != k) throw new Exception("the button wasn't taken"); washes += g.TestDone(1 - k) ? 2 : 0; m.Say(k == 0 ? "SCRUB" : "SHAMPOO"); continue;
+                        m.Run(520); int k = washes++ % 2; if (g.TestDone(k)) k = 1 - k;
+                        m.Tap(g.ButtonBox(k)); m.Say((k == 0 ? "SCRUB " : "SHAMPOO ") + g.TestKey); m.Run(250); continue;
                     }
                     var seat = g.TestSeat(-1);
-                    if (!g.TestWash.picked && seat != null && (g.TestSeat(0) != null || baths > 0)) { m.Run(700); int si = baths != 1 ? -1 : g.TestSeat(0) != null ? 0 : 1; var st = g.TestSeat(si) ?? g.TestSeat(-1).Value; var q = g.TestScreen(st.x, st.y); m.Tap(q.x, q.y); m.Say("tapped a squishy"); baths++; for (int f = 0; f < 60 && !g.Choosing; f++) m.Step(); continue; }
+                    if (seat != null && g.TestAll().Count >= Math.Min(3, g.Squad.Count - g.Cleaned))
+                    { m.Run(450); var st = g.TestSeat(-1); if (g.Choosing || st == null) continue; var q = g.TestScreen(st.Value.x, st.Value.y); m.Tap(q.x, q.y); m.Say("tapped " + g.TestKey); for (int f = 0; f < 30 && !g.Choosing; f++) m.Step(); continue; }
+                    if (g.TestRinse && !g.TestAll().Any(a => a.wash >= 0))
+                    {
+                        // the shower swept over them, one end to the other
+                        m.Run(500); double lo = g.TestAll().Where(a => a.rinse).Min(a => a.x), hi = g.TestAll().Where(a => a.rinse).Max(a => a.x);
+                        (double x, double y) At(int f) { double u = 0.5 - 0.5 * Math.Cos(f * 0.045); return g.TestScreen(lo - 30 + (hi - lo + 60) * u, 170 + 24 * Math.Sin(f * 0.13)); }
+                        var a0 = At(0); m.Go(a0.x, a0.y, 9); m.Down(a0.x, a0.y);
+                        for (int f = 0; f < 600 && g.TestRinse; f++) { a0 = At(f); m.Move(a0.x, a0.y); m.Step(); }
+                        m.Up(); m.Off(); m.Say("rinsed"); continue;
+                    }
                     m.Step();
                 }
                 if (v.Now == BathFlowView.Page.Result) { m.Off(); m.Say("All clean!"); m.Run(4200); m.Tap(v.BoxOf("done")); m.Run(1500); }

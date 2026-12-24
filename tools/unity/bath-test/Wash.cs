@@ -30,6 +30,7 @@ static partial class Program
         public bool Till(Func<bool> f, double ms = 12000) { for (double t = 0; t < ms; t += 33.3) { if (f()) return true; Step(); } return f(); }
         public void Tap(double x, double y) { V.Down((float)x, (float)y); Step(); Step(); V.Up((float)x, (float)y); Step(); }
         public void Start(params string[] who) { V.TestGo(BathFlowView.Page.Pick); Run(300); G.Picks.Clear(); G.Picks.AddRange(who); V.TestBath(); Till(() => G.TestSeat(-1) != null); }
+        // (one at a time in turn: what's free and not picked yet)
         public void PickOne(int seat = -1) { Till(() => G.TestSeat(seat) != null); var s = G.TestSeat(seat).Value; var q = G.TestScreen(s.x, s.y); Tap(q.x, q.y); Till(() => G.Choosing, 3000); }
         public bool Press(int kind) { var b = G.ButtonBox(kind); if (b == null) return false; Tap(b.Value.x + b.Value.w / 2, b.Value.y + b.Value.h / 2); return G.TestWash.wash == kind; }
         public void Wash(int kind) { Till(() => G.Choosing); Press(kind); Till(() => G.TestWash.wash < 0); }
@@ -71,17 +72,42 @@ static partial class Program
         double r = b.Rinse(); Check(!p.TestRinse && b.Cl["mittens"] == 100, $"rinsed by hand in {r / 1000:0.0} s: 100 % clean"); Check(r > 700, "the rinse takes a few sweeps, not a touch");
         Check(b.Till(() => b.V.Now == BathFlowView.Page.Result), "All clean! comes up");
 
-        // 2. three in the tub: the shampoo first, one at the side picked, one at a time, the cold water
-        b = new Bather(Owned, new Dictionary<string, double>(Cl), 3); p = b.G; b.Start("mittens", "biscuit", "duchess"); b.Till(() => p.TestSeat(0) != null && p.TestSeat(1) != null); b.Run(500);
-        string Key() => b.V.Play.TestKey; string first = Key();
-        b.PickOne(0); Check(p.TestWash.picked && Key() != first, $"a tap on one at the side: it's the one washed ({first} -> {Key()})");
-        string k = Key(); b.PickOne(1); Check(Key() != k && p.TestWash.picked, $"changed your mind before starting: {k} -> {Key()}"); k = Key();
+        // 2. three in the tub, washed at once: each in its own seat, all the way
+        b = new Bather(Owned, new Dictionary<string, double>(Cl), 3); p = b.G; b.Start("mittens", "biscuit", "duchess"); b.Till(() => p.TestAll().Count == 3); b.Run(300);
+        var at = p.TestAll().ToDictionary(a => a.key, a => a.x); bool moved = false; int busy = 0, mostPc = 0;
+        b.Each = _ => { foreach (var a in p.TestAll()) if (Math.Abs(a.x - at[a.key]) > 0.01) moved = true; busy = Math.Max(busy, p.TestAll().Count(a => a.wash >= 0)); mostPc = Math.Max(mostPc, p.TestPieces); };
+        b.PickOne(1); string k1 = p.TestKey; b.PickOne(2); Check(p.TestKey != k1 && p.Choosing, $"changed your mind before starting: {k1} -> {p.TestKey}");
         p.TestTemp(20); Check(!b.Press(1), "cold water: it won't start"); { var tap = p.TestTap(); b.Tap(tap.x, tap.y); } Check(p.TestClock.temp > 50, "the hot tap warms it"); b.Run(1300);
-        double c0 = p.TestClock.temp; Check(b.Press(1), "SHAMPOO first"); b.Till(() => p.TestWash.wash < 0); Check(p.TestClock.temp >= c0 - 0.5, "the water doesn't cool while it's washed");
-        b.Till(() => p.Choosing); b.Till(() => p.TestSeat(0) != null); { var s = p.TestSeat(0).Value; var q = p.TestScreen(s.x, s.y); b.Tap(q.x, q.y); } Check(Key() == k, "one begun is finished first");
-        b.Wash(0); Check(p.TestRinse, "then the scrub, then the rinse"); b.Rinse();
-        for (int i = 0; i < 2; i++) { b.Till(() => p.TestSeat(-1) != null && !p.TestWash.picked); p.TestTemp(80); b.Whole(i == 0); }
-        Check(b.Till(() => b.V.Now == BathFlowView.Page.Result) && new[] { "mittens", "biscuit", "duchess" }.All(x => b.Cl[x] == 100), "all three bathed: " + string.Join(", ", b.Cl.Take(4).Select(x => x.Key + " " + x.Value)));
+        double c0 = p.TestClock.temp; Check(b.Press(1), "SHAMPOO on one"); b.Run(900);
+        b.PickOne(0); Check(p.Choosing && p.TestAll().Any(a => a.seat == 2 && a.wash == 1), "another picked while the first's still being shampooed"); Check(b.Press(0), "SCRUB on it"); b.Run(500);
+        b.PickOne(1); Check(b.Press(0), "and SCRUB on the third"); b.Run(300);
+        Check(p.TestAll().Count(a => a.wash >= 0) == 3, "all three washed at once: " + string.Join(", ", p.TestAll().Select(a => a.key + (a.wash == 0 ? " scrub" : " shampoo"))));
+        { var a = p.TestAll(); b.Run(1500); var c = p.TestAll(); Check(a.Zip(c, (x, y) => y.meter > x.meter + 0.02).All(x => x), "each one's own meter goes up"); }
+        Check(p.TestClock.temp >= c0 - 0.5, "the water doesn't cool while they're washed");
+        // the other half of each, as they come free; one's rinsed while the others are still being washed
+        bool both = false;
+        b.Till(() =>
+        {
+            if (p.TestAll().Any(a => a.rinse) && p.TestAll().Any(a => a.wash >= 0)) both = true;
+            if (p.Choosing) { b.Press(p.TestDone(0) ? 1 : 0); return false; }
+            if (p.TestSeat(-1) != null) b.PickOne(); return p.TestAll().All(a => a.rinse);
+        }, 40000);
+        Check(p.TestAll().Count == 3 && p.TestAll().All(a => a.rinse), "all three soapy and ready for the shower at once" + (both ? " (one ready while others were still washed)" : "")); Check(busy == 3 && !moved, $"nobody left their seat ({busy} at once at most, {mostPc} suds in all at most)");
+        b.Each = null; double rt = b.Rinse(30000); Check(!p.TestRinse, $"all rinsed ({rt / 1000:0.0} s)");
+        Check(b.Till(() => b.V.Now == BathFlowView.Page.Result, 20000) && new[] { "mittens", "biscuit", "duchess" }.All(x => b.Cl[x] == 100), "all three bathed: " + string.Join(", ", b.Cl.Take(4).Select(x => x.Key + " " + x.Value)));
+
+        // 2a. one rinsed while another's being scrubbed, and a third picked with the shower out
+        b = new Bather(Owned, new Dictionary<string, double>(Cl), 3); p = b.G; b.Start("mittens", "biscuit", "duchess"); b.Till(() => p.TestAll().Count == 3); b.Run(300);
+        b.PickOne(0); string kr = p.TestKey; b.Press(0); b.Till(() => p.Choosing); b.Press(1); b.Till(() => p.TestRinse);
+        b.PickOne(1); Check(p.Choosing && b.Press(0), "with one ready for the shower another's still picked and scrubbed"); string ks = p.TestKey; b.Run(300);
+        b.Rinse(); bool still = p.TestAll().Any(a => a.key == ks && a.wash == 0); Check(b.Cl[kr] == 100 && still, $"{kr} rinsed to {b.Cl[kr]} % while {ks} is still being scrubbed");
+        b.Till(() => p.TestAll().All(a => a.key != kr)); b.PickOne(2); Check(p.Choosing && b.Press(1), "the third's shampooed while the first hops out");
+
+        // 2b. the biggest tub, all six at once, as fast as a finger can
+        b = new Bather(Owned, new Dictionary<string, double>(Cl), 6); p = b.G; b.Start(Owned.Take(6).ToArray()); b.Till(() => p.TestAll().Count == 6); busy = mostPc = 0;
+        b.Each = _ => { p.TestTemp(80); busy = Math.Max(busy, p.TestAll().Count(a => a.wash >= 0)); mostPc = Math.Max(mostPc, p.TestPieces); };
+        for (int round = 0; round < 400 && b.V.Now == BathFlowView.Page.Play; round++) { if (p.Choosing) b.Press(p.TestDone(0) ? 1 : 0); else if (p.TestSeat(-1) != null) b.PickOne(); else if (p.TestAll().Any(a => a.wash >= 0)) b.Run(300); else if (p.TestRinse) b.Rinse(40000); else b.Run(500); }
+        Check(b.Till(() => b.V.Now == BathFlowView.Page.Result, 20000) && Owned.Take(6).All(x => b.Cl[x] == 100), $"six in the tub all bathed ({busy} at once, {mostPc} suds at most of 290): " + string.Join(", ", b.Cl.Take(6).Select(x => x.Key + " " + x.Value)));
 
         // 3. left in the middle of it: what was washed is kept
         b = new Bather(Owned, new Dictionary<string, double>(Cl), 1); p = b.G; b.Start("biscuit"); b.PickOne(); b.Wash(0); b.V.Back(); b.Run(500);
@@ -136,7 +162,46 @@ static partial class Program
             part = "shampoo"; b.Press(1); b.Till(() => b.G.TestWash.wash < 0); part = "rinse"; b.Run(1500); b.Rinse();
             b.Probe = null; b.V.Back(); b.Run(500);
         }
+        // three, then six, all washed at once: what's drawn and moved a frame
+        foreach (int n in new[] { 3, 6 })
+        {
+            b = new Bather(Owned, new Dictionary<string, double>(Cl), n); var g = b.G; part = n + " at once"; int most = 0; long sum = 0, fr = 0;
+            Action<long, List<ScreenPiece>> probe = (bytes, ps) =>
+            {
+                if (!tot.TryGetValue(part, out var a)) tot[part] = a = new long[5]; a[0]++; a[1] += bytes; a[2] = Math.Max(a[2], bytes); if (bytes > 2000) a[4]++;
+                foreach (var p in ps) if (p.Svg != null && (!seen.TryGetValue(p.Id, out var s) || !ReferenceEquals(s, p.Svg))) { seen[p.Id] = p.Svg; a[3]++; }
+                int c = 0; foreach (var p in ps) if (p.Opacity > 0) c++; most = Math.Max(most, c); sum += c; fr++;
+            };
+            for (int round = 0; round < 2; round++)
+            {
+                b.Start(Owned.Take(n).ToArray()); b.Till(() => g.TestAll().Count == n); b.Probe = round == 0 ? null : probe;
+                b.Till(() => { g.TestTemp(80); if (g.Choosing) b.Press(g.TestDone(0) ? 1 : 0); else if (g.TestSeat(-1) != null) b.PickOne(); return g.TestAll().All(a => a.rinse); }, 60000); b.Probe = null;
+                if (round == 0) { b.V.Back(); b.Run(500); }
+            }
+            Console.WriteLine($"  {n} at once: {sum / Math.Max(1, fr)} pieces a frame, {most} at most");
+        }
         foreach (var k in tot) Console.WriteLine($"  {k.Key,-9} {k.Value[0],4} frames, {k.Value[1] / 1024.0 / k.Value[0]:0.00} KB a frame (most {k.Value[2] / 1024.0:0.0}, {k.Value[4]} frames over 2 KB), {k.Value[3]} pieces drawn again in all ({(double)k.Value[3] / k.Value[0]:0.00} a frame)");
         return 0;
+    }
+
+    // the game card's scene (2026-12-24, the user: "update the style of the card ... to match what we currently have, no
+    // huds"): three washed at once, Mittens tickled with the sponge, Biscuit lathered, Bao with the swirl; the game alone,
+    // cut to the card's window (1268 x 715): <dir>/card.svg, then game-posters/render-svg.mjs and make-posters.py bath
+    static int WashCard(string dir, double bao, double biscuit, double mittens)
+    {
+        BootRig(); Card.LoadXml = n => File.ReadAllText(Path.Combine(Res, "Cards", n + ".xml")); Directory.CreateDirectory(dir);
+        var b = new Bather(Owned, new Dictionary<string, double>(Cl) { ["bao"] = 60, ["biscuit"] = 59, ["mittens"] = 40 }, 3); b.Start("mittens", "biscuit", "bao"); b.Till(() => b.G.TestAll().Count == 3); b.Run(400);
+        // each started so that it's `bao`, `biscuit` and `mittens` s into its wash at the end (the scrub's or the shampoo's)
+        double end = Math.Max(bao, Math.Max(biscuit, mittens)) + 1.5, t0 = b.Now / 1000;
+        foreach (var (key, kind, at) in new[] { ("bao", 1, bao), ("biscuit", 1, biscuit), ("mittens", 0, mittens) }.OrderByDescending(a => a.Item3))
+        {
+            int seat = b.G.TestAll().First(a => a.key == key).seat; b.PickOne(seat); b.Till(() => b.Now / 1000 - t0 >= end - at - 0.07); b.Press(kind);
+        }
+        b.Till(() => b.Now / 1000 - t0 >= end);
+        b.G.ShowHud = false; b.Now += 5; var ps = b.V.Pieces(); SyncRigs(ps); ps.RemoveAll(p => p.Id.StartsWith("bs pop"));
+        var full = Compose(ps, W, H); const double x0 = 296, y0 = 60, w = 610, h = w * 715 / 1268; var p0 = b.G.TestScreen(x0, y0); var p1 = b.G.TestScreen(x0 + w, y0 + h);
+        int i = full.IndexOf('>') + 1;
+        File.WriteAllText(Path.Combine(dir, "card.svg"), $"<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"634\" height=\"357.5\" viewBox=\"{F(p0.x)} {F(p0.y)} {F(p1.x - p0.x)} {F(p1.y - p0.y)}\" preserveAspectRatio=\"xMidYMid slice\">" + full.Substring(i));
+        Console.WriteLine(string.Join(", ", b.G.TestAll())); return 0;
     }
 }
