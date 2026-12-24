@@ -42,7 +42,7 @@ namespace SquishSquad.Games.Yard.View
         [Serializable] public class Game { public string id; public int segs; public float[] box, win, chip, chipLock, play; public Cards card; public Overs over; public Slot[] slots; }
     }
 
-    public sealed class YardPageModel
+    public sealed partial class YardPageModel
     {
         public readonly YardPageLayout L;
         public readonly PageGeom G;
@@ -81,10 +81,11 @@ namespace SquishSquad.Games.Yard.View
             // the subtitle: "<open> of <n> ready · your creature plays every game" (main-menu.js openGames; the yard page
             // keeps the design's note)
             int nOpen = 0; foreach (var g in L.games) if (Open(g.id)) nOpen++;
-            string sub = nOpen + " of " + L.games.Length + " ready · your creature " + (LowWord != null ? "is too " + LowWord + " to play" : "plays every game");
+            string sub = nOpen + " of " + L.games.Length + " ready · " + (Player?.Name ?? "your creature") + " " + (LowWord != null ? "is too " + LowWord + " to play" : "plays every game");
             var st = new TextStyle { Font = "Nunito_700Bold", Size = 11.5f, Color = Css(L.sub.color) };
             var sb = L.sub.box;
             d.Add(G.Svg("sub:" + sub, sb[0], sb[1], PageText.Width(sub, st) + 2, sb[3], (s, x, y) => s.Text(sub, x, y + (sb[3] - (float)PageText.Line(st)) / 2, st)));
+            DrawPlayer(d);
             // the cards
             double top = L.list.top, sc = Scroll;
             foreach (var g in L.games)
@@ -112,6 +113,7 @@ namespace SquishSquad.Games.Yard.View
                 // held: the whole card (its poster, creatures, chip and padlock) shrinks about its middle
                 if (Held == Hit.Card && HeldGame == g.id) G.Shrink(d, c0, cx + g.box[2] / 2, cy + g.box[3] / 2);
             }
+            DrawPicker(d, now);
             if (now - ToastAt < 2400 && ToastText != null) d.Add(Toast(now));
             return PageMotion.Layer(G, d, now);
         }
@@ -178,11 +180,12 @@ namespace SquishSquad.Games.Yard.View
 
         // ---- taps and the drag (games.js yardPage: it follows the finger once more than 8 px from where it went down,
         // then glides: the last move's speed x 16 a frame, x 0.93 each frame, until under 0.4 px; a drag isn't a tap) ----
-        public enum Hit { None, Back, Card }
+        public enum Hit { None, Back, Card, Player }
         public Hit HitTest(double px, double py, out string game)
         {
             game = null; double x = px / G.Pu, y = py / G.Pu;
             if (PageGeom.In(Array.ConvertAll(L.orb, v => (double)v), x, y)) return Hit.Back;
+            if (Player != null && PageGeom.In(PlayerBox, x, y)) return Hit.Player;
             foreach (var g in L.games)
             {
                 double cx = g.box[0] - Scroll, cy = L.list.top + g.box[1];

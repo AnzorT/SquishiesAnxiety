@@ -56,6 +56,9 @@ namespace SquishSquad.Games.Yard.View
         /// for why and what a tap on a game says; null when it can. Asked as the page opens: they don't change under it.</summary>
         public Func<string, (string word, string text)?> TooLow;
 
+        /// <summary>Another creature was picked to play (the page's picker): the house remembers it.</summary>
+        public Action<string> Picked;
+
         double Now => Time.unscaledTimeAsDouble * 1000;
         string PlayerKey => _player != null && _roster.Contains(_player) ? _player : _roster.Contains("mittens") ? "mittens" : _roster[0];
 
@@ -498,7 +501,7 @@ namespace SquishSquad.Games.Yard.View
             if (_root == null) return;
             double now = Now;
             _used.Clear();
-            if (Input.GetKeyDown(KeyCode.Escape)) { if (_game != null) { Sfx("tap"); EndGame(); OpenPage(); } else { Exit(); return; } }
+            if (Input.GetKeyDown(KeyCode.Escape)) { if (_game != null) { Sfx("tap"); EndGame(); OpenPage(); } else if (_page != null && _page.Picking) { Sfx("tap"); _page.ClosePicker(); } else { Exit(); return; } }
             if (_game == null)
             {
                 PageInput(now);
@@ -575,16 +578,46 @@ namespace SquishSquad.Games.Yard.View
                 Creature = PosterCreature,
                 Scroll = _pageScroll,
             };
-            var low = SquishSquad.App.PerfLab.YardAll ? null : TooLow?.Invoke(PlayerKey);
-            if (low.HasValue) { _page.LowWord = low.Value.word; _page.LowText = low.Value.text; }
-            _pv = new CharactersPageView(YardPageLayout.Root, _root, O);
+            if (_roster.Count > 1)
+            {
+                _page.Player = PickOf(PlayerKey);
+                _page.Picks = () => { var l = new List<YardPageModel.Pick>(); foreach (var k in _roster) l.Add(PickOf(k)); return l; };
+                _page.OnPick = p =>
+                {
+                    _player = p.Key; Picked?.Invoke(p.Key); SetLow();
+                    foreach (var g in new List<string>(_opp.Keys)) if (_opp[g] == p.Key) _opp.Remove(g);   // (it doesn't play against itself)
+                };
+            }
+            SetLow();
+            _pv = new CharactersPageView(YardPageLayout.Root, _root, O)
+            {
+                ResolveRes = r => r.StartsWith(YardPageModel.StillRes, StringComparison.Ordinal) ? CharactersLayout.Root + r.Substring(YardPageModel.StillRes.Length) : null,
+            };
         }
-        double _pageScroll;
+        // a creature as the picker shows it: its name, its picture (the Characters page's), whether it's fit to play
+        YardPageModel.Pick PickOf(string key)
+        {
+            var low = SquishSquad.App.PerfLab.YardAll ? null : TooLow?.Invoke(key);
+            PagePic still = null; var all = LevelPassPage.Roster?.stills;
+            if (all != null) foreach (var q in all) if (q.key == key) { still = q.still; break; }
+            return new YardPageModel.Pick { Key = key, Name = _nameOf(key), Word = low?.word, Text = low?.text, Still = still };
+        }
+        void SetLow()
+        {
+            var low = SquishSquad.App.PerfLab.YardAll ? null : TooLow?.Invoke(PlayerKey);
+            _page.LowWord = low?.word; _page.LowText = low?.text;
+        }
+        double _pageScroll; bool _picking, _posed;
+        readonly Dictionary<string, string> _crFor = new Dictionary<string, string>();   // (who a poster's picture is of)
         void ClosePage() { if (_page != null) _pageScroll = _page.Scroll; _page = null; _pv?.Dispose(); _pv = null; }
         void DrawPage(double now)
         {
             if (_page == null) OpenPage();
             if (_page == null) { Exit(); return; }   // (not exported: tools/unity/house/export-yardpage.mjs)
+            // (the picker's pictures: two decoded a frame while it's open, freed once it's closed but the player's own)
+            if (_page.Picking) { _pv.DecodeBudget = 2; _picking = true; }
+            else if (_picking) { _picking = false; _pv.DecodeBudget = -1; _pv.DropSvgs(YardPageModel.CardKey); _pv.DropPics(YardPageModel.StillRes, YardPageModel.StillRes + _page.Player?.Still?.res); }
+            _posed = false;
             _pv.Show(_page.Draw(now));
         }
 
@@ -594,12 +627,17 @@ namespace SquishSquad.Games.Yard.View
         string PosterCreature(string game, int i, bool grey)
         {
             string ck = game + "|" + i + "|" + grey;
-            if (_crSvg.TryGetValue(ck, out var done)) return done;
             var g = Array.Find(_layout.games, x => x.id == game); var sl = g.slots[i];
             string key = PlayerKey;
             if (sl.who == "opp")
             {
                 if (!_opp.TryGetValue(game, out key)) { var pool = new List<string>(_roster); pool.Remove(PlayerKey); key = pool.Count > 0 ? pool[UnityEngine.Random.Range(0, pool.Count)] : null; _opp[game] = key; }
+            }
+            // (kept; another player picked: the posters in view posed anew one a frame, each showing the old one till then)
+            if (_crSvg.TryGetValue(ck, out var done))
+            {
+                if (_crFor[ck] == key || _posed || _page.Picking) return done;
+                _posed = true;
             }
             string svg = null;
             var rig = key != null ? Rigs.For(key) : null;
@@ -631,7 +669,7 @@ namespace SquishSquad.Games.Yard.View
                 }
                 else svg = null;
             }
-            _crSvg[ck] = svg;
+            _crSvg[ck] = svg; _crFor[ck] = key;
             return svg;
         }
 
@@ -644,6 +682,14 @@ namespace SquishSquad.Games.Yard.View
             Vector2 pos = Input.mousePosition;
             if (Input.touchCount > 0) { var t = Input.GetTouch(0); pos = t.position; down = t.phase == TouchPhase.Began; up = t.phase == TouchPhase.Ended || t.phase == TouchPhase.Canceled; held = !up; }
             double px = pos.x, py = _h - pos.y;
+            if (_page.Picking)
+            {
+                if (Input.mouseScrollDelta.y != 0) _page.PickWheel(-Input.mouseScrollDelta.y * 100);
+                if (down) _page.PickDown(px, py, now);
+                else if (up) { if (_page.PickUp(px, py, now)) Sfx("tap"); }
+                else if (held) _page.PickMove(px, now);
+                return;
+            }
             float wh = Input.mouseScrollDelta.y; if (wh != 0) _page.Wheel(-wh * 100);
             if (down) { _pDown = true; _pKind = _page.HitTest(px, py, out _pHit); _page.Down(px, now); PageHeld(px, py); return; }
             if (!_pDown) return;
@@ -654,6 +700,7 @@ namespace SquishSquad.Games.Yard.View
             var k = _page.HitTest(px, py, out var id);
             if (k != _pKind || id != _pHit) return;
             if (k == YardPageModel.Hit.Back) { Sfx("tap"); Exit(); return; }
+            if (k == YardPageModel.Hit.Player) { Sfx("tap"); _page.OpenPicker(now); return; }
             if (k != YardPageModel.Hit.Card || !NAMES.ContainsKey(id)) return;
             if (!_page.Open(id)) { _page.Toast(_need?.Invoke(id) ?? NAMES[id] + " opens with the Backyard", now); return; }
             if (_page.LowWord != null) { _page.Toast(_page.LowText, now); return; }   // (too hungry, smelly, sleepy or bored to play)

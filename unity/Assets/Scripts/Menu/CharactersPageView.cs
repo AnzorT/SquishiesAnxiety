@@ -244,6 +244,14 @@ namespace SquishSquad.Menu
             foreach (var k in gone) { var o = _svgs[k]; if (o != null) { o.Release(); Kill(o); } _svgs.Remove(k); _svgUse.Remove(k); }
         }
 
+        /// <summary>Frees the pictures whose name starts with `prefix`, but `keep` (the yard page's picker, closed).</summary>
+        public void DropPics(string prefix, string keep = null)
+        {
+            var gone = new List<string>();
+            foreach (var k in _pics.Keys) if (k != keep && k.StartsWith(prefix, StringComparison.Ordinal)) gone.Add(k);
+            foreach (var k in gone) { Kill(_pics[k]); _pics.Remove(k); }
+        }
+
         static SvgNode FindSvg(SvgNode n) { if (n.Tag == "svg") return n; foreach (var c in n.Children) { var r = FindSvg(c); if (r != null) return r; } return null; }
 
         static void Kill(UnityEngine.Object o)

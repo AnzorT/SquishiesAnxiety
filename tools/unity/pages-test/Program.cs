@@ -41,6 +41,7 @@ static partial class Program
             jobs.AddRange(Shapes(sw, sh));
             which = "";
         }
+        if (which == "pick") { jobs.AddRange(PickScenes()); which = ""; }
         if (which.Contains("yd")) jobs.AddRange(YardScenes());
         if (which.Contains("lp")) jobs.AddRange(LevelPassScenes());
         if (which.Contains("ch") && File.Exists(Res("Characters/characters.json"))) jobs.AddRange(CharactersScenes());

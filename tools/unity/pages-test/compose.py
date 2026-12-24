@@ -44,7 +44,7 @@ def draw(items, acc):
         elif d.get('file'):
             src = load(d['file'])
         else:
-            src = load(os.path.join(spec_res, d['res'] + ('.jpg.bytes' if d.get('jpeg') else '.png.bytes')))
+            src = load(os.path.join(spec_res, (('../../Characters/' + d['res'][1:]) if d['res'].startswith('@') else d['res']) + ('.jpg.bytes' if d.get('jpeg') else '.png.bytes')))
         a, b, c, dd, e, f = d['m']
         u0, v0, u1, v1 = d['uv']
         clip = d.get('clip')

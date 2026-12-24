@@ -439,6 +439,9 @@ namespace SquishSquad.House.View
         string _veilKey;
         static readonly Func<double, double> VeilEase = SquishSquad.Anim.Easing.Bezier(0, 0, 0.58, 1);
 
+        // the creature picked to play the yard games (the page's picker): kept while the app runs, until another one is
+        // chosen on the menu
+        static string _yardPick, _yardPickFor;
         void OpenYard()
         {
             if (_yard != null) return;
@@ -451,9 +454,10 @@ namespace SquishSquad.House.View
             // (the games page: a game open once a toy of it is bought here, its tap otherwise saying which; the menu's
             // creature plays: games.js yardLocked / yardNeed, main-menu.js playGame's cre())
             var S = _room.Save;
-            _yard = SquishSquad.Games.Yard.View.YardScreen.Create(transform.parent, _ownedKeys, null, PlayerKey,
+            _yard = SquishSquad.Games.Yard.View.YardScreen.Create(transform.parent, _ownedKeys, NameOf, _yardPickFor == PlayerKey ? _yardPick ?? PlayerKey : PlayerKey,
                 g => !HouseYard.Locked(g, S.H.Obj("owned"), S.D), g => HouseYard.NeedText(g, S.D));
             // (2026-12-24, the user) it can't play while its needs are too low, or one is empty
+            _yard.Picked = k => { _yardPick = k; _yardPickFor = PlayerKey; };
             _yard.TooLow = k =>
             {
                 var why = _sim.CantPlay(k); if (why == null) return null;
