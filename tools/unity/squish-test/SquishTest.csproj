@@ -34,5 +34,9 @@
     <Compile Include="../../../unity/Assets/Scripts/Vector/*.cs" />
     <Compile Include="../vector-test/ReferenceRaster.cs" />
     <Compile Include="../vector-test/Png.cs" />
+    <!-- Video.cs: the pick card's pictures, the loading squishies, the pieces' drawing -->
+    <Compile Include="../squishdoku-test/VideoKit.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Ui/Screens/LoadingScreens.cs;../../../unity/Assets/Scripts/Games/Squishdoku/SdGeometry.cs" />
+    <ProjectReference Include="../videos-rig/VideosRig.csproj" />
   </ItemGroup>
 </Project>

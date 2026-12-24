@@ -9,3 +9,5 @@ namespace SquishSquad.Games.Shared
         public static UnityEngine.Texture2D Decoded(string path) => null;
     }
 }
+// (Games/Shared/ScreenLayer.cs names Squish Sort's doors: none here)
+namespace SquishSquad.Games.Sort { public sealed class DoorView { } }

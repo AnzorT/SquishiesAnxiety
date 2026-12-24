@@ -39,6 +39,7 @@ static partial class Program
             case "probe": return RigThread.Run(() => Probe());
             case "tubs": return RigThread.Run(() => TubShots(args[1], args.Length > 2 ? int.Parse(args[2]) : 3));
             case "shots": return RigThread.Run(() => Shots(args.Length > 1 ? args[1] : Path.Combine(Repo, "webgame/test/out/bath"), args.Length > 2 ? int.Parse(args[2]) : 2));
+            case "minute": return RigThread.Run(() => Minute(args[1], args.Length > 2 ? double.Parse(args[2], CultureInfo.InvariantCulture) : 60));   // (Video.cs)
             case "tutvideo": return RigThread.Run(() => TutVideo(args[1]));
             case "howto": return RigThread.Run(() => HowToShots(args[1]));
             default: Console.WriteLine("probe | shots <dir> [tier 1-5] | tubs <dir> [tier] | tutvideo <dir> | howto <dir>"); return 2;

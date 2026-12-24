@@ -22,6 +22,7 @@ static partial class Program
             case "probe": return RigThread.Run(() => Probe());
             case "studio": return RigThread.Run(() => Studio(args.Length > 1 ? args[1] : "out/studio"));
             case "shots": return RigThread.Run(() => Shots(args.Length > 1 ? args[1] : "out/shots"));
+            case "video": return RigThread.Run(() => Video(args[1], args.Length > 2 ? double.Parse(args[2]) : 60));
             case "bake": return Bake(args.Length > 1 ? args[1] : "out/art");
             case "cells": return Cells();
             case "rules": return Rules();

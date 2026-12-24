@@ -38,6 +38,7 @@ static partial class Program
         {
             case "rules": return Rules();
             case "shots": return RigThread.Run(() => Shots(args.Length > 1 ? args[1] : Path.Combine(Repo, "webgame/test/out/club-machine")));
+            case "video": return RigThread.Run(() => Video(args[1], args.Length > 2 ? double.Parse(args[2]) : 60));
             case "sounds": return SoundsOut(args.Length > 1 ? args[1] : Path.Combine(Repo, "webgame/test/out/club-machine"));
             case "howto": return RigThread.Run(() => HowTo(args.Length > 1 ? args[1] : Path.Combine(Repo, "webgame/test/out/club-machine-howto")));
             default: Console.WriteLine("rules [pw] | shots <dir> | sounds <dir> | howto <dir>"); return 2;

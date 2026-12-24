@@ -39,6 +39,7 @@ static partial class Program
         switch (cmd)
         {
             case "check": Check(); break;
+            case "minute": return RigThread.Run(() => Minute(args[1], args.Length > 2 ? double.Parse(args[2], CultureInfo.InvariantCulture) : 60));   // (Video.cs)
             case "alloc": Alloc(); break;
             case "video": return RigThread.Run(() => Video(args[1], args.Length > 2 ? args[2] : "mittens", args.Length > 3 ? args[3].Split(',') : null));
             case "scene": return RigThread.Run(() => Scene(args[1], args.Length > 2 ? args[2] : "mittens", args.Length > 3 ? args[3] : "sushi",

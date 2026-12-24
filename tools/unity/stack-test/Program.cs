@@ -31,6 +31,7 @@ static class Program
         if (args[0] == "newsflow") { UiFont.ReadJson = n => File.ReadAllText(Res("Fonts/" + n + ".json")); UiFont.ParseJson = j => JsonSerializer.Deserialize<UiFontData>(j, new JsonSerializerOptions { IncludeFields = true }); return NewsFlow.Run(Res); }
         if (args[0] == "poster") { UiFont.ReadJson = n => File.ReadAllText(Res("Fonts/" + n + ".json")); UiFont.ParseJson = j => JsonSerializer.Deserialize<UiFontData>(j, new JsonSerializerOptions { IncludeFields = true }); return StackPoster.Run(args.Skip(1).ToList(), Res); }
         if (args[0] == "playshot") { UiFont.ReadJson = n => File.ReadAllText(Res("Fonts/" + n + ".json")); UiFont.ParseJson = j => JsonSerializer.Deserialize<UiFontData>(j, new JsonSerializerOptions { IncludeFields = true }); return PlayShot.Run(args[1], args.Length > 2 ? int.Parse(args[2]) : 12, Res); }
+        if (args[0] == "video") { UiFont.ReadJson = n => File.ReadAllText(Res("Fonts/" + n + ".json")); UiFont.ParseJson = j => JsonSerializer.Deserialize<UiFontData>(j, new JsonSerializerOptions { IncludeFields = true }); return VideoTest.Run(args[1], double.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture), args.Length > 3 ? int.Parse(args[3]) : 1, Res); }
         if (args[0] == "blitz")
         {
             UiFont.ReadJson = n => File.ReadAllText(Res("Fonts/" + n + ".json"));

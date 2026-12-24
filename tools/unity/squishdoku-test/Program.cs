@@ -46,6 +46,7 @@ static class Program
         if (args[0] == "blitzflow") return BlitzFlowTest.Run();
         if (args[0] == "twistshots") return TwistShotsTest.Run(args.Length > 1 ? args[1] : null);
         if (args[0] == "shots") return ShotsTest.Run(args[1], args.Length > 2 ? double.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture) : 1.5);
+        if (args[0] == "video") return VideoTest.Run(args[1], double.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture), args.Length > 3 ? int.Parse(args[3]) : 1);   // (Video.cs)
         if (args[0] == "mapshot") return ScreenTest.MapShot(args[1]);
         if (args[0] == "poster") return PosterTest.Run(args);   // (the Game Park card's scene: Poster.cs)
         Console.WriteLine("play <dir> | cards <dir> | flow | blitz <dir> | screen <dir> | blitzflow | mapshot <dir> | shots <dir> [scale]");

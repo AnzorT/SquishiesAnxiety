@@ -23,6 +23,7 @@
     <Compile Include="../../../unity/Assets/Scripts/Ui/Screens/Flex.cs;../../../unity/Assets/Scripts/Ui/Screens/TextFlow.cs" />
     <Compile Include="../../../unity/Assets/Scripts/ThirdParty/Yoga/**/*.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Vector/*.cs" />
+    <ProjectReference Include="../videos-rig/VideosRig.csproj" />
     <Compile Include="../../../unity/Assets/Scripts/Backend/OfflineWallet.cs" />
     <Compile Include="../vector-test/ReferenceRaster.cs" />
     <Compile Include="../vector-test/Png.cs" />

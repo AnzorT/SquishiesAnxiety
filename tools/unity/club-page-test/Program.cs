@@ -12,7 +12,7 @@ using SquishSquad.Games.Club;
 using SquishSquad.Ui;
 using SquishSquad.Ui.Screens;
 
-static class Program
+static partial class Program
 {
     static readonly string Repo = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../.."));
     static string Res => Path.Combine(Repo, "unity/Assets/Resources");
@@ -24,6 +24,7 @@ static class Program
         var opts = new System.Text.Json.JsonSerializerOptions { IncludeFields = true };
         UiFont.ReadJson = n => File.ReadAllText(Path.Combine(Res, "Fonts", n + ".json"));
         UiFont.ParseJson = j => System.Text.Json.JsonSerializer.Deserialize<UiFontData>(j, opts);
+        if (args.Length > 2 && args[0] == "video") return Video(args[1], args[2]);
         string dir = args.Length > 0 ? args[0] : Path.Combine(Repo, "webgame/test/out/club-page");
         Directory.CreateDirectory(dir);
         int bad = 0;

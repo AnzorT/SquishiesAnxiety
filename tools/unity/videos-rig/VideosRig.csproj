@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The creatures' rig (Creatures/Js) as a library of its own, so the videos' harnesses (squishdoku-test, stack-test)
+       don't compile it again each time (~3 min). -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <NoWarn>CS0162;CS0164;CS0168;CS0219;CS1998;CS8632;CS0414;CS0649;CS0169</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../../unity/Assets/Scripts/Creatures/Js/*.cs;../../../unity/Assets/Scripts/Creatures/Js/Gen/*.cs" />
+  </ItemGroup>
+</Project>

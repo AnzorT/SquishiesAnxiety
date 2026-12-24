@@ -38,6 +38,7 @@ static partial class Program
         {
             case "check": return Check(args.Length > 1 ? args[1] : Path.Combine(Repo, "webgame/test/out/hockey/traces.json"));
             case "shots": return RigThread.Run(() => Shots(args.Length > 1 ? args[1] : Path.Combine(Repo, "webgame/test/out/hockey")));
+            case "video": return RigThread.Run(() => Video(args[1], args.Length > 2 ? double.Parse(args[2]) : 60, args.Length > 3 ? int.Parse(args[3]) : 5));
             case "alloc": return RigThread.Run(() => Alloc());
             default: Console.WriteLine("check <traces.json> | shots <dir> | alloc"); return 2;
         }

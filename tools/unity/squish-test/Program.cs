@@ -26,6 +26,7 @@ static class Program
             case "hud": return HudTest.Run(args[1]);
             case "playshot": return PlayShot.Run(args[1]);
             case "howto": return HowToTest.Run(args[1]);
+            case "video": return VideoTest.Run(args[1], double.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture), args[3], args.Length > 5 ? int.Parse(args[4]) : 0, args.Length > 5 ? int.Parse(args[5]) : 1);
         }
         Console.WriteLine("usage: toy|frames|shader|rules|hud|howto <dir>");
         return 2;
