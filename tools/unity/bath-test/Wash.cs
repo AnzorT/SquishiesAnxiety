@@ -25,7 +25,8 @@ static partial class Program
             { Clean = k => Cl.TryGetValue(k, out var c) ? c : 50, SetClean = (k, c) => Cl[k] = c, StillSize = StillSizeOf, LoadRecord = () => rec, SaveRecord = s => rec = s, Tier = tier, Tub = tub, NoHelpYet = () => true };
             V.Open(BathFlowView.Page.Games);
         }
-        public void Step(double ms = 33.3) { Now += ms; long g0 = GC.GetAllocatedBytesForCurrentThread(); var p = V.Pieces(); long g1 = GC.GetAllocatedBytesForCurrentThread(); Probe?.Invoke(g1 - g0, p); SyncRigs(p); RigHost.Frame(ms); G.ReadPoints(BathRigPoints.Read, BathRigPoints.Rest, BathRigPoints.HideShadow); Each?.Invoke(p); }
+        public bool KeepWarm = true;   // (the water kept warm: the cold has its own check)
+        public void Step(double ms = 33.3) { Now += ms; if (KeepWarm && G.TestClock.temp < 45) G.TestTemp(80); long g0 = GC.GetAllocatedBytesForCurrentThread(); var p = V.Pieces(); long g1 = GC.GetAllocatedBytesForCurrentThread(); Probe?.Invoke(g1 - g0, p); SyncRigs(p); RigHost.Frame(ms); G.ReadPoints(BathRigPoints.Read, BathRigPoints.Rest, BathRigPoints.HideShadow); Each?.Invoke(p); }
         public void Run(double ms) { for (double t = 0; t < ms; t += 33.3) Step(); }
         public bool Till(Func<bool> f, double ms = 12000) { for (double t = 0; t < ms; t += 33.3) { if (f()) return true; Step(); } return f(); }
         public void Tap(double x, double y) { V.Down((float)x, (float)y); Step(); Step(); V.Up((float)x, (float)y); Step(); }
@@ -78,13 +79,21 @@ static partial class Program
         var at = p.TestAll().ToDictionary(a => a.key, a => a.x); bool moved = false; int busy = 0, mostPc = 0;
         b.Each = _ => { foreach (var a in p.TestAll()) if (Math.Abs(a.x - at[a.key]) > 0.01) moved = true; busy = Math.Max(busy, p.TestAll().Count(a => a.wash >= 0)); mostPc = Math.Max(mostPc, p.TestPieces); };
         b.PickOne(1); string k1 = p.TestKey; b.PickOne(2); Check(p.TestKey != k1 && p.Choosing, $"changed your mind before starting: {k1} -> {p.TestKey}");
-        p.TestTemp(20); Check(!b.Press(1), "cold water: it won't start"); { var tap = p.TestTap(); b.Tap(tap.x, tap.y); } Check(p.TestClock.temp > 50, "the hot tap warms it"); b.Run(1300);
+        // the water gone cold: they freeze, an arm points at the hot tap, nothing else to do till it's tapped
+        b.KeepWarm = false; p.TestTemp(82); double coldT = 0; while (p.TestClock.temp >= 35 && coldT < 200) { b.Step(); coldT += 0.0333; } Check(coldT > 30 && coldT < 50, $"three in the tub: cold after {coldT:0} s (it was 100)");
+        b.Run(1500); { var (frz, ax, ay) = p.TestCold; var tap = p.TestTap(); var tip = p.TestScreen(ax, ay); double d = Math.Sqrt(Math.Pow(tip.x - tap.x, 2) + Math.Pow(tip.y - tap.y, 2));
+            var ps = b.V.Pieces(); int blue = ps.Count(x => x.Rig != null && x.Rig.Cold > 0.95f), ice = ps.Count(x => x.Id.StartsWith("bs ice ") && x.Opacity > 0.9f), arm = ps.Count(x => x.Id == "bs point arm");
+            Check(frz == 1 && blue == 3 && ice == 3, $"they freeze: {blue} blue, {ice} with ice on"); Check(arm == 1 && d < 30, $"the arm points at the hot tap ({d:0} dp from it)");
+            Check(!p.Choosing && !b.Press(1) && p.TestSeat(0) != null, "cold water: SCRUB and SHAMPOO are away"); { var s0 = p.TestSeat(0).Value; var q0 = p.TestScreen(s0.x, s0.y); b.Tap(q0.x, q0.y); } Check(!p.Choosing && p.TestCold.frz == 1, "a tap on a squishy only says it's too cold");
+            b.Tap(tap.x, tap.y); } Check(p.TestClock.temp > 70, "one tap on the hot tap warms it"); b.Run(1300);
+        { var ps = b.V.Pieces(); Check(p.TestCold.frz == 0 && p.Choosing && !ps.Any(x => (x.Rig != null && x.Rig.Cold > 0) || x.Id == "bs point arm" || x.Id.StartsWith("bs frost") || x.Id.StartsWith("bs ice")), "warm again: no ice, no arm, SCRUB and SHAMPOO back"); }
         double c0 = p.TestClock.temp; Check(b.Press(1), "SHAMPOO on one"); b.Run(900);
         b.PickOne(0); Check(p.Choosing && p.TestAll().Any(a => a.seat == 2 && a.wash == 1), "another picked while the first's still being shampooed"); Check(b.Press(0), "SCRUB on it"); b.Run(500);
         b.PickOne(1); Check(b.Press(0), "and SCRUB on the third"); b.Run(300);
         Check(p.TestAll().Count(a => a.wash >= 0) == 3, "all three washed at once: " + string.Join(", ", p.TestAll().Select(a => a.key + (a.wash == 0 ? " scrub" : " shampoo"))));
         { var a = p.TestAll(); b.Run(1500); var c = p.TestAll(); Check(a.Zip(c, (x, y) => y.meter > x.meter + 0.02).All(x => x), "each one's own meter goes up"); }
-        Check(p.TestClock.temp >= c0 - 0.5, "the water doesn't cool while they're washed");
+        Check(p.TestClock.temp < c0 - 1, $"the water cools while they're washed ({c0:0} -> {p.TestClock.temp:0})");
+        { double t1 = p.TestClock.temp; p.TestTemp(38); b.Run(2500); Check(p.TestAll().Any(a => a.wash >= 0) && p.TestClock.temp >= 35 && p.TestCold.frz == 0, $"but a wash is never cut off by the cold ({p.TestClock.temp:0})"); p.TestTemp(t1); b.KeepWarm = true; }
         // the other half of each, as they come free; one's rinsed while the others are still being washed
         bool both = false;
         b.Till(() =>
@@ -166,6 +175,20 @@ static partial class Program
             part = "shampoo"; b.Press(1); b.Till(() => b.G.TestWash.wash < 0); part = "rinse"; b.Run(1500); b.Rinse();
             b.Probe = null; b.V.Back(); b.Run(500);
         }
+        // the water cold, three then six in the tub
+        foreach (int n in new[] { 3, 6 })
+            for (int round = 0; round < 2; round++)
+            {
+                b = new Bather(Owned, new Dictionary<string, double>(Cl), n) { KeepWarm = false }; var g = b.G; part = n + " cold"; b.Start(Owned.Take(n).ToArray()); b.Till(() => g.TestAll().Count == n); b.Run(500);
+                int most = 0; void P2(long bytes, List<ScreenPiece> ps)
+                {
+                    if (!tot.TryGetValue(part, out var a)) tot[part] = a = new long[5]; a[0]++; a[1] += bytes; a[2] = Math.Max(a[2], bytes); if (bytes > 2000) a[4]++;
+                    foreach (var p in ps) if (p.Svg != null && (!seen.TryGetValue(p.Id, out var s) || !ReferenceEquals(s, p.Svg))) { seen[p.Id] = p.Svg; a[3]++; }
+                    int c = 0; foreach (var p in ps) if (p.Opacity > 0) c++; most = Math.Max(most, c);
+                }
+                for (int go = 0; go < 2; go++) { g.TestTemp(20); b.Run(3000); if (go == 0) { var tap = g.TestTap(); b.Tap(tap.x, tap.y); b.Run(1500); foreach (var p in b.V.Pieces()) if (p.Svg != null) seen[p.Id] = p.Svg; if (round == 1) b.Probe = P2; } }
+                b.Probe = null; if (round == 1) Console.WriteLine($"  {n} cold: {most} pieces at most");
+            }
         // three, then six, all washed at once: what's drawn and moved a frame
         foreach (int n in new[] { 3, 6 })
         {
@@ -186,6 +209,16 @@ static partial class Program
         }
         foreach (var k in tot) Console.WriteLine($"  {k.Key,-9} {k.Value[0],4} frames, {k.Value[1] / 1024.0 / k.Value[0]:0.00} KB a frame (most {k.Value[2] / 1024.0:0.0}, {k.Value[4]} frames over 2 KB), {k.Value[3]} pieces drawn again in all ({(double)k.Value[3] / k.Value[0]:0.00} a frame)");
         return 0;
+    }
+
+    // the water gone cold and warmed again, n in the tub, every frame (30 a second): <dir>/fNNNNN.svg (videos/render.mjs)
+    static int WashCold(string dir, int n)
+    {
+        BootRig(); Card.LoadXml = f => File.ReadAllText(Path.Combine(Res, "Cards", f + ".xml")); Directory.CreateDirectory(dir);
+        var b = new Bather(Owned, new Dictionary<string, double>(Cl), n) { KeepWarm = false }; var g = b.G; b.Start(new[] { "mittens", "biscuit", "bao", "nibbles", "duchess", "mallow" }.Take(n).ToArray()); b.Till(() => g.TestAll().Count == n); b.Run(500);
+        int f = 0; b.Each = ps => File.WriteAllText(Path.Combine(dir, $"f{f++:00000}.svg"), Compose(ps, W, H));
+        b.PickOne(0); b.Run(500); g.TestTemp(43); b.Press(0); b.Run(400); b.PickOne(1); b.Run(400); b.Press(1); b.Till(() => g.TestCold.frz > 0, 14000); int at = f; b.Run(5200);
+        var tap = g.TestTap(); b.Tap(tap.x, tap.y); b.Run(2600); Console.WriteLine($"{f} frames, cold from {at}"); return 0;
     }
 
     // the biggest tub, all six washed at once, drawn every 1.5 s: <dir>/s-NN.svg (to look at)

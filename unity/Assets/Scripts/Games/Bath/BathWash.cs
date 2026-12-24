@@ -42,7 +42,7 @@ namespace SquishSquad.Games.Bath
             return TubN == 1 && _seat[0] != null && _seat[0].H == null ? _seat[0] : null;
         }
         /// <summary>SCRUB and SHAMPOO are up.</summary>
-        public bool Choosing => Mode == "play" && Free(_pick) && _endAt <= 0;
+        public bool Choosing => Mode == "play" && Free(_pick) && _endAt <= 0 && !Cold;   // (cold: only the hot tap)
         bool Cold => Mode == "play" && _tempK > 0 && _temp < 35;
 
         static void Look(Cr c, double frown = 0, double smile = 0, double close = 0, double hap = 0, double wide = 0, double open = 0)
@@ -68,6 +68,7 @@ namespace SquishSquad.Games.Bath
                 double d = Hyp(x - c.X, (y - (c.Y - 0.55 * c.S)) * 0.8);
                 if (d < c.S * 0.45 && d < best) { best = d; hit = c; }
             }
+            if (hit != null && Cold) { SayCold(hit); return true; }
             if (hit == null || hit.Rinse) return false;   // (ready for the shower: your finger on it washes it)
             if (Free(hit) && hit != _pick) Pick(hit); else { hit.Bounce = 0.5; Snd(BathSounds.GiggleF); Ripple(hit.X, 0.6); }
             return true;
@@ -92,12 +93,11 @@ namespace SquishSquad.Games.Bath
         void SayCold(Cr c)
         {
             if (_t <= _coldSay || c == null) return;
-            _coldSay = _t + 1.2; Snd(BathSounds.ShiverF); Face(c, wide: 0.6, frown: 0.5); Pop("Too cold! Warm it up first!", c.X, 172, 26, "#bfe9fa");
+            _coldSay = _t + 1.2; Snd(BathSounds.ShiverF); Face(c, wide: 0.6, frown: 0.5); Pop("Too cold! Tap the HOT tap!", 585, 150, 28, "#bfe9fa");
         }
         void StartWash(int kind)
         {
             var c = _pick; if (!Choosing || c.Did[kind]) return;
-            if (Cold) { SayCold(c); return; }
             _pick = null;   // (the others can be picked while it's washed)
             c.Wash = kind; c.Wt = c.Wp = 0; c.Emit = c.Beat = 0; c.BubAt = 1; c.FoamN = 0; c.ArmL = c.ArmR = 0; c.Hs = 1;
             PlayMv(c, "idle"); Look(c, smile: 0.6); Snd(BathSounds.WhooshF); Haptic?.Invoke("light");
@@ -327,6 +327,7 @@ namespace SquishSquad.Games.Bath
                 if (c.Wash == Shampoo && c.Wt > ShRub && c.Wt < ShPull) press = 0.03 + 0.03 * Math.Sin(c.Wt * 17);
             }
             else if (c.Spray) press = 0.03;
+            if (c.Frz > 0 && !on && _wasCold) { Freeze(c, out double tilt, out double arm); double kf = 1 - Math.Exp(-dt * 16); c.B[CTilt] = Lerp(c.B[CTilt], tilt, kf); c.B[CLean] = Lerp(c.B[CLean], 0, k); c.B[CSq] = Lerp(c.B[CSq], 0.07 * c.Frz, k); c.B[CArmL] = Lerp(c.B[CArmL], arm, kf); c.B[CArmR] = Lerp(c.B[CArmR], arm, kf); if (c.H == null) c.Sx = c.Sy = 1; return; }
             if (c.H != null) return;   // (a jump's: StepHop)
             double rock = on && c.Wash == Shampoo ? c.Rock : 0;
             c.B[CTilt] = Lerp(c.B[CTilt], side * 7 + rock, k); c.B[CLean] = Lerp(c.B[CLean], side * 1.5 + rock * 0.2, k); c.B[CSq] = Lerp(c.B[CSq], press, k);
@@ -407,7 +408,7 @@ namespace SquishSquad.Games.Bath
             if (st != _lineSt || _lineFor != key)
             {
                 _lineSt = st; _lineFor = key; string name = w != null ? NameOf(key).ToUpperInvariant() : "";
-                _lineText = st == 0 ? "Brrr! The water is too cold. Tap the HOT tap to warm it up!" : st == 7 ? "Hold the SHOWER to rinse them all!" : st == 1 ? "Hold the SHOWER over " + name + " to rinse!" : st == 2 ? "Tap a SQUISHY in the tub!"
+                _lineText = st == 0 ? "Brrr! Tap the HOT tap to warm them up!" : st == 7 ? "Hold the SHOWER to rinse them all!" : st == 1 ? "Hold the SHOWER over " + name + " to rinse!" : st == 2 ? "Tap a SQUISHY in the tub!"
                     : st == 3 ? "Tap another SQUISHY to wash it too!" : st == 4 ? "SCRUB or SHAMPOO? You choose!" : st == 5 ? "Lovely! Now the SHAMPOO!" : "Lovely! Now a good SCRUB!";
                 _lineIcon = st == 0 ? BathArt.Thermo : st == 1 || st == 7 ? BathArt.Icon["rinse"] : st == 5 ? BathArt.Icon["shampoo"] : st == 6 || st == 4 ? BathArt.Icon["sponge"] : BathArt.TubIcon;
             }

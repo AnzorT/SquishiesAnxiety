@@ -3,7 +3,8 @@
 # room aside, the squad's tiles), BATH TIME (the squad onto the mat, three hopping into the tub, their rigs mounted one
 # a frame), the one in the middle tapped (it glows, the camera moves in), SCRUB; while it's
 # washed the ones at its left and right tapped and washed too (step bath-three: all three animations at once, the dearest
-# moment), then the shower held and swept over them, the Android back to the squad. The A15's taps, worked out from the layout (2026-12-08; the washing's
+# moment), the water left to go cold (they freeze, the arm points at the hot tap) and the hot tap tapped, then the
+# shower held and swept over them, the Android back to the squad. The A15's taps, worked out from the layout (2026-12-08; the washing's
 # 2026-12-24), not yet tried on the phone.
 start houseall=1 houseroom=bathroom
 wait 22
@@ -42,6 +43,12 @@ wait 2
 shot three
 wait 7
 shot washed
+step bath-cold open=1
+wait 40
+shot cold
+tap 656 624
+wait 2
+shot warm
 step bath-rinse open=1
 drag 1080 360 1320 360
 drag 1320 360 1080 360

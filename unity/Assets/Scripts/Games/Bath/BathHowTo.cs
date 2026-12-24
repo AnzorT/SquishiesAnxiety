@@ -272,6 +272,7 @@ namespace SquishSquad.Games.Bath
             float cx = 104;
             TubBack(s, cx);
             var (top, ch) = Sit(s, key, "shiver", cx + 8, 54);
+            Piece(s, "ice-cap", cx + 8, top + 0.12f * ch, 34);
             TubFront(s, cx);
             // the shiver
             HowToArt.Lines(s, cx + 8 - 32, top + 0.4f * ch, 180, 7, 3, "#bfe9fa", 5);

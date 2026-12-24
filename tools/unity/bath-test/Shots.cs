@@ -47,6 +47,13 @@ static partial class Program
     }
 
     // ---- one SVG a frame -----------------------------------------------------------------------------------------------
+    // (as SlotCreature colours a cold one in Unity: VectorShow.shader's _Sat, then _Tint)
+    static string ColdMatrix(double c)
+    {
+        double sat = 1 - 0.68 * c; double[] tint = { 1 - 0.28 * c, 1 + 0.02 * c, 1 + 0.3 * c }, l = { 0.2126, 0.7152, 0.0722 }; var m = new System.Text.StringBuilder();
+        for (int i = 0; i < 3; i++) { for (int j = 0; j < 3; j++) m.Append(F(tint[i] * ((1 - sat) * l[j] + (i == j ? sat : 0)))).Append(' '); m.Append("0 0 "); }
+        return "<feColorMatrix values=\"" + m + "0 0 0 1 0\"/>";
+    }
     static string F(double v) => v.ToString("0.###", CultureInfo.InvariantCulture);
     static string PicFile(string res)
     {
@@ -90,7 +97,8 @@ static partial class Program
                 var vbm = Regex.Match(head, "viewBox=\"([^\"]+)\"");
                 string vb = vbm.Success ? vbm.Groups[1].Value : "0 0 100 100";
                 var inner = Uniq(creature.Substring(a0, b0 - a0)).Replace("href=\"grain\"", "href=\"grain1024.png\"");
-                sb.Append(clip).Append($"<g transform=\"{mat}\"{(p.Opacity < 1 ? $" opacity=\"{F(p.Opacity)}\"" : "")}{(p.Rig.Tint < 0.995f ? $" style=\"filter:brightness({F(p.Rig.Tint)})\"" : "")}><svg x=\"0\" y=\"0\" width=\"100\" height=\"100\" viewBox=\"{vb}\" overflow=\"visible\">{inner}</svg></g>");
+                if (p.Rig.Cold > 0.005f) sb.Append($"<filter id=\"cold{(int)(p.Rig.Cold * 100)}\" color-interpolation-filters=\"sRGB\">{ColdMatrix(p.Rig.Cold)}</filter>");
+                sb.Append(clip).Append($"<g transform=\"{mat}\"{(p.Opacity < 1 ? $" opacity=\"{F(p.Opacity)}\"" : "")}{(p.Rig.Cold > 0.005f ? $" filter=\"url(#cold{(int)(p.Rig.Cold * 100)})\"" : p.Rig.Tint < 0.995f ? $" style=\"filter:brightness({F(p.Rig.Tint)})\"" : "")}><svg x=\"0\" y=\"0\" width=\"100\" height=\"100\" viewBox=\"{vb}\" overflow=\"visible\">{inner}</svg></g>");
                 if (clip.Length > 0) sb.Append("</g>");
                 continue;
             }
@@ -241,7 +249,7 @@ static partial class Program
         Shot("19-towel", 1500);
         // the next one: the water's gone cold (the thermometer, the hot tap glowing)
         PickOne();
-        g.TestTemp(20); Shot("20-cold", 200);
+        g.TestTemp(20); Shot("20-cold", 1500); Shot("20-cold-2", 700);
         { var tp = g.TestTap(); Tap(tp.x, tp.y); } Shot("21-warmed", 300);
         // the rest of the bath, then the result
         for (int guard = 0; guard < 12 && g.Mode == "play"; guard++)

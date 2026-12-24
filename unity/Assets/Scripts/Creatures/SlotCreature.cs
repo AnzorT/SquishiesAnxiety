@@ -19,7 +19,7 @@ namespace SquishSquad.Creatures
         GameObject _holder;
         CreatureView _view;
         int _move = -1, _ext = -1, _hug = 0;
-        float _tint = -1;
+        float _tint = -1, _cold;
         bool _coming, _gone;
 
         /// <summary>`wDp`: the creature's box on screen at its biggest (its texture's size). `later`: mounted on the rig's
@@ -55,7 +55,7 @@ namespace SquishSquad.Creatures
             if (_move != s.MoveSeq) { _move = s.MoveSeq; _rig.PlayMove(s.Move); }
             if (_ext != s.ExtSeq) { _ext = s.ExtSeq; _rig.Ext(s.Ext); }
             if (_hug != s.HugSeq) { _hug = s.HugSeq; _rig.Hug(s.Hug); }
-            if (_tint != s.Tint) { _tint = s.Tint; _view.SetTint(new Color(s.Tint, s.Tint, s.Tint, 1), 1); }
+            if (_tint != s.Tint || _cold != s.Cold) { _tint = s.Tint; _cold = s.Cold; _view.SetTint(new Color(s.Tint * (1 - 0.28f * s.Cold), s.Tint * (1 + 0.02f * s.Cold), s.Tint * (1 + 0.3f * s.Cold), 1), 1 - 0.68f * s.Cold); }   // (cold: its own colour nearly gone, then an icy blue)
             if (_view.Order != order) _view.Order = order;
             _view.SetOpacity(opacity);
             CardCreatureView.Place(_holder.transform, m, _size);

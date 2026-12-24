@@ -67,6 +67,8 @@ namespace SquishSquad.Ui.Screens
         public Dictionary<string, double> Ext = new Dictionary<string, double>();
         public int ExtSeq;
         public float Tint = 1;
+        /// <summary>0 .. 1: gone blue with cold (its colour faded and multiplied: nothing drawn again; Bubble Scrub's cold water).</summary>
+        public float Cold;
         public void Play(string move) { Move = move; MoveSeq++; }
         public void SetExt(Dictionary<string, double> e) { Ext = e; ExtSeq++; }
         /// <summary>Something hugged in its paws (RigHost.Hug: markup in its own box, centred, along x; null: none).</summary>

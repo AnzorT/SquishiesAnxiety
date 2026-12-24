@@ -47,7 +47,7 @@ static partial class Program
                 if (v.Now == BathFlowView.Page.Pick) { m.Say("picked: " + string.Join(", ", g.Picks)); m.Tap(v.BoxOf("go")); m.Say("BATH TIME"); }
                 while (v.Now == BathFlowView.Page.Play)
                 {
-                    if (g.TestClock.temp < 45 && Num(g, "_tempK") > 0 && g.TestWash.wash < 0) { var tp = g.TestTap(); m.Tap(tp.x, tp.y); continue; }
+                    if (g.TestCold.frz > 0) { m.Say("the water's cold"); m.Run(3600); var tp = g.TestTap(); m.Tap(tp.x, tp.y); continue; }
                     // as many at once as there are: one tapped and started, the next one tapped while it's being washed
                     if (g.Choosing)
                     {
