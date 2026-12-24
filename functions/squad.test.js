@@ -468,15 +468,17 @@ assert.strictEqual(m.result.size, 'rare');
 assert.deepStrictEqual(m.set.adChests, { day: D20, n: 1 });
 assert.strictEqual(S.MOVES.adChest({ adChests: { day: D20, n: 3 } }, { day: D20, artIds: ALL }).error, 'no_videos_left');
 assert.ok(!S.MOVES.adChest({ adChests: { day: '2026-10-19', n: 3 } }, { day: D20, artIds: ALL }).error);
-// the daily deal: 320 gems for a Legendary of the first HOT group + 2,000 coins, once a day
-m = S.MOVES.dealChest({ gems: 400, coins: 5 }, { day: D20, artIds: ALL, random: seq(0.5) });
+// the daily deal: 850 gems (half a Legendary's price) for a Legendary of the first HOT group + 2,000 coins, once a day
+assert.strictEqual(S.GDEAL.was, S.SIZES[S.SIZE_I[S.GDEAL.size]].price.n);
+assert.strictEqual(S.GDEAL.gems * 2, S.GDEAL.was);
+m = S.MOVES.dealChest({ gems: 930, coins: 5 }, { day: D20, artIds: ALL, random: seq(0.5) });
 assert.strictEqual(m.result.group, L20[0]);
 assert.strictEqual(m.result.final, 'legendary');
 assert.strictEqual(m.set.gems, 80);
 assert.strictEqual(m.set.dealDay, D20);
 assert.strictEqual(m.set.coins, 5 + 2000 + m.result.coins + m.result.dupeCoins + m.result.setBonus);
-assert.strictEqual(S.MOVES.dealChest({ gems: 400, dealDay: D20 }, { day: D20, artIds: ALL }).error, 'deal_used');
-assert.strictEqual(S.MOVES.dealChest({ gems: 300 }, { day: D20, artIds: ALL }).error, 'not_enough_gems');
+assert.strictEqual(S.MOVES.dealChest({ gems: 930, dealDay: D20 }, { day: D20, artIds: ALL }).error, 'deal_used');
+assert.strictEqual(S.MOVES.dealChest({ gems: 849 }, { day: D20, artIds: ALL }).error, 'not_enough_gems');
 
 // --- offers: the season pass, the 7-day streak, the gem jar (REDESIGN_V6 step 7) ---
 const OFF = S.DEFAULT_OFFERS;

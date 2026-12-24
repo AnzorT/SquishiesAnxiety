@@ -325,7 +325,8 @@ const dupeCoinsFor = (size) => Math.round(chestWorth(size) * DUPE_SHARE);
 const UPGRADE = { common: { rare: 5, epic: 3, legendary: 2.2 }, rare: { epic: 3, legendary: 2.2 } };
 const FREE_MS = 4 * 3600e3;
 const AD_CHESTS = 3;
-const GDEAL = { gems: 320, was: 640, coins: 2000, size: 'legendary' };
+// (850 of a Legendary's 1,700: the user, 2026-12-24; before, 320 of "640")
+const GDEAL = { gems: 850, was: 1700, coins: 2000, size: 'legendary' };
 const passXpFor = (size) => 20 + SIZE_I[size] * 15;
 
 // --- the offers (REDESIGN_V6 step 7, ruling 2) -------------------------------

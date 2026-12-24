@@ -695,7 +695,7 @@ namespace SquishSquad.Screens
                 GoldBtn(list, "deal", null, x + 12, y + ys[4], 176, 38, 0, true, "gold", 1, 14, b =>
                 {
                     var wasT = T(Heavy, 12, "#8a4a06");
-                    string was = Prof.JsStr(ShopData.DealWas), price = Prof.Fmt(ShopData.DealGems);
+                    string was = Prof.Fmt(ShopData.DealWas), price = Prof.Fmt(ShopData.DealGems);
                     var (pw, ph) = LetteringSize(price, 19);
                     float rw2 = W(was, wasT) + 2 + 5 + 24 + 5 + pw, x0 = (176 - rw2) / 2;
                     Strike(b, was, x0, (38 - LH(wasT)) / 2, wasT);

@@ -91,7 +91,7 @@ const Deal = memo(function Deal({ gk, done, onBuy }) {
       ) : (
         <Btn width={176} height={38} glow onPress={onBuy}>
           <View style={styles.priceRow}>
-            <Text style={styles.was}>{GDEAL.was}</Text>
+            <Text style={styles.was}>{fmt(GDEAL.was)}</Text>
             <Image source={GEM[0]} style={styles.i24} />
             <Lettering text={fmt(GDEAL.gems)} variant="whiteB" size={19} />
           </View>
