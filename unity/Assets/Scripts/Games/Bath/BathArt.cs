@@ -46,7 +46,7 @@ namespace SquishSquad.Games.Bath
             ["sponge"] = new double[] { -27, -19, 54, 38 }, ["bottle"] = new double[] { -22, -24, 44, 56 }, ["stream"] = new double[] { -6, -45, 12, 46 },
             // (2026-12-24, wash-art.mjs: your hands washing it, the soap bubbles, the glow behind the one picked, its arrow)
             ["wash-sponge"] = new double[] { -52, -40, 122, 122 }, ["wash-bottle"] = new double[] { -40, -112, 130, 118 }, ["wash-hand"] = new double[] { -42, -54, 80, 108 },
-            ["bubble"] = new double[] { -22, -22, 44, 44 }, ["halo"] = new double[] { -200, -200, 400, 400 }, ["glow"] = new double[] { -150, -150, 300, 300 }, ["tapmark"] = new double[] { -24, -46, 48, 50 },
+            ["bubble"] = new double[] { -22, -22, 44, 44 }, ["glow"] = new double[] { -150, -150, 300, 300 }, ["tapmark"] = new double[] { -24, -46, 48, 50 },
         };
         /// <summary>A picture's box (its name without the tier's or the variant's number: "tub-front-3", "foam-w2" -> "tub-front",
         /// "foam").</summary>

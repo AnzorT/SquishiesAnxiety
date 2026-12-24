@@ -24,7 +24,7 @@ namespace SquishSquad.Games.Bath
 
         // the one in the middle picked; the next one to land there picked as it lands (tapped at the side); what's being
         // done to it (-1: nothing) and for how long (s)
-        bool _picked, _pickNext; int _wash = -1; double _wt, _wp, _bounce, _halo;
+        bool _picked, _pickNext; int _wash = -1; double _wt, _wp, _bounce, _glow;
         // your right hand (or the sponge, the bottle) and your left, stage px, turned, how big; the arms' targets
         double _hx, _hy, _hr, _hs = 1, _gx, _gy, _gr, _armL, _armR, _emit, _beat, _bubAt; int _foamN, _spotAt = -1;
         readonly double[] _look = new double[6];   // its face's targets (frown, smile, close, hap, wide, open)
@@ -298,7 +298,7 @@ namespace SquishSquad.Games.Bath
             bool near = _picked && _cur != null && _finishing == 0 && Mode == "play";
             _z += ((near ? _wash >= 0 ? 1.27 : 1.17 : 1) - _z) * (1 - Math.Exp(-dt * 4)); if (Math.Abs(_z - 1) < 0.0005) _z = 1;
             if (near) _zx += (_cur.X - _zx) * (1 - Math.Exp(-dt * 6));
-            _halo += ((near ? _wash >= 0 || _rinseNeed ? 0.5 : 1 : 0) - _halo) * (1 - Math.Exp(-dt * 7));
+            _glow += ((near ? _wash >= 0 || _rinseNeed ? 0.5 : 1 : 0) - _glow) * (1 - Math.Exp(-dt * 7));
             _bounce = Math.Max(0, _bounce - dt);
             foreach (var c in _all) { float to = near && c != _cur ? 0.8f : 1; if (c.Rig.Tint != to) { c.Rig.Tint += (to - c.Rig.Tint) * (float)(1 - Math.Exp(-dt * 7)); if (Math.Abs(c.Rig.Tint - to) < 0.01f) c.Rig.Tint = to; } }
         }
@@ -322,24 +322,23 @@ namespace SquishSquad.Games.Bath
         }
 
         // ---- drawing -----------------------------------------------------------------------------------------------------------
-        Pc _haloPc, _glowPc, _spongeH, _bottleH, _handR, _handL;
+        Pc _glowPc, _spongeH, _bottleH, _handR, _handL;
         readonly Pc[] _marks = new Pc[6];
         readonly ScreenPiece[] _btn = new ScreenPiece[2]; readonly int[] _btnFor = { -1, -1 };
         double _btnIn;
         void BuildWash()
         {
-            _haloPc = NewPc("halo"); Use(_haloPc, "halo"); _glowPc = NewPc("glow"); Use(_glowPc, "glow");
+            _glowPc = NewPc("glow"); Use(_glowPc, "glow");
             _spongeH = NewPc("wash sponge"); Use(_spongeH, "wash-sponge"); _bottleH = NewPc("wash bottle"); Use(_bottleH, "wash-bottle");
             _handR = NewPc("wash hand r"); Use(_handR, "wash-hand"); _handL = NewPc("wash hand l"); Use(_handL, "wash-hand");
             for (int i = 0; i < _marks.Length; i++) { _marks[i] = NewPc("tap mark " + i); Use(_marks[i], "tapmark"); }
             for (int i = 0; i < 2; i++) _btn[i] = Hp("wash button " + i);
         }
-        // behind the one picked
+        // a soft still glow behind the one picked (2026-12-24, the user: "no need for the rotating lights")
         void PlaceGlow()
         {
-            if (_halo < 0.01 || _cur == null) return;
-            double p = 1 + 0.04 * Math.Sin(_now * 3.4), y = _cur.Y - 0.5 * _cur.S;
-            Place(_glowPc, _cur.X, y, 0, p, p, _halo); Place(_haloPc, _cur.X, y, _now * 14 % 360, p, p, _halo * 0.8);
+            if (_glow < 0.01 || _cur == null) return;
+            Place(_glowPc, _cur.X, _cur.Y - 0.5 * _cur.S, 0, 1, 1, _glow);
         }
         // your hands over it
         void PlaceHands()

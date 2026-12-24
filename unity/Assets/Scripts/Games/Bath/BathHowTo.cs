@@ -147,7 +147,7 @@ namespace SquishSquad.Games.Bath
         static string TapPic(float w, float h) => Pic(w, h, s =>
         {
             float cx = 90, hw = 74, x = 66;
-            Piece(s, "halo", x, 50, 118, 8);
+            Piece(s, "glow", x, 50, 100);
             TubBack(s, cx, hw);
             Sit(s, "mittens", "happy", 122, 44);
             var (top, ch) = Sit(s, "biscuit", "happy", x, 58);
@@ -164,7 +164,7 @@ namespace SquishSquad.Games.Bath
         static string ChoosePic(float w, float h) => Pic(w, h, s =>
         {
             float cx = 90;
-            Piece(s, "halo", cx, 40, 112, 8);
+            Piece(s, "glow", cx, 44, 100);
             TubBack(s, cx, 70);
             var (top, ch) = Sit(s, "mittens", "happy", cx, 54);
             Piece(s, "head-0", cx - 1, top + 0.16f * ch, 22);

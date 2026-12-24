@@ -19,7 +19,7 @@ const DEFS = `<radialGradient id="skin" cx=".38" cy=".3" r=".85"><stop offset="0
 <radialGradient id="fb" cx=".36" cy=".32" r=".75"><stop offset="0" stop-color="#ffffff"/><stop offset=".62" stop-color="#f3fbff"/><stop offset="1" stop-color="#bfe3f5"/></radialGradient>
 <radialGradient id="bub" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffffff" stop-opacity="0"/><stop offset=".62" stop-color="#d9f4ff" stop-opacity=".18"/><stop offset=".84" stop-color="#ffc9ec" stop-opacity=".5"/><stop offset="1" stop-color="#8fd6ff" stop-opacity=".85"/></radialGradient>
 <radialGradient id="glow"><stop offset="0" stop-color="#fff6c2" stop-opacity=".95"/><stop offset=".45" stop-color="#ffe066" stop-opacity=".7"/><stop offset=".75" stop-color="#ffcf3d" stop-opacity=".25"/><stop offset="1" stop-color="#ffcf3d" stop-opacity="0"/></radialGradient>
-<radialGradient id="ray" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="190"><stop offset=".35" stop-color="#fff3b0" stop-opacity=".9"/><stop offset="1" stop-color="#ffe066" stop-opacity="0"/></radialGradient>
+
 <linearGradient id="arr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe98a"/><stop offset="1" stop-color="#ffb52e"/></linearGradient>`;
 const suds = l => l.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="url(#fb)" stroke="#a9d6ec" stroke-width="1.3"/><ellipse cx="${x - r * 0.35}" cy="${y - r * 0.4}" rx="${r * 0.28}" ry="${r * 0.18}" fill="#fff"/>`).join('');
 
@@ -49,7 +49,6 @@ const P = {
     + `<g transform="translate(35 -66) rotate(-82)">${hand([[-15, -18, 6.4, 13, -6], [-4.5, -20, 6.6, 14, -2], [6.6, -20, 6.500, 14, 2], [17, -17, 6, 12, 7]], false)}</g>` },
   'wash-hand': { box: [-42, -54, 80, 108], k: 3, body: hand() + suds([[-12, -39, 6], [3, -45, 7.5], [17, -36, 5.5], [-30, -14, 5]]) },
   bubble: { box: [-22, -22, 44, 44], k: 3, body: `<circle r="20" fill="url(#bub)" stroke="#ffffff" stroke-width="1.6" stroke-opacity=".9"/><path d="M-13.500 -5A14 14 0 0 1 -4 -13.500" stroke="#fff" stroke-width="4" stroke-linecap="round" fill="none"/><circle cx="8.500" cy="10" r="2.200" fill="#fff"/>` },
-  halo: { box: [-200, -200, 400, 400], k: 1, body: [...Array(12)].map((_, i) => `<path d="M0 0L-17 -190H17Z" transform="rotate(${i * 30})" fill="url(#ray)"/>`).join('') },
   glow: { box: [-150, -150, 300, 300], k: 1, body: `<circle r="150" fill="url(#glow)"/>` },
   tapmark: { box: [-24, -46, 48, 50], k: 3, body: `<path d="M-9 -41Q-9 -43 -7 -43H7Q9 -43 9 -41V-24H17Q21 -24 18.500 -20.500L3 -2Q0 1 -3 -2L-18.500 -20.500Q-21 -24 -17 -24H-9Z" fill="url(#arr)" ${line(3.2)}/><path d="M-4 -37V-22" stroke="#fff" stroke-width="3.600" stroke-linecap="round" opacity=".8"/>` },
 };
