@@ -23,9 +23,10 @@ static partial class Program
         BootRig(); Clear(dir);
         Card.LoadXml = n => File.ReadAllText(Path.Combine(Res, "Cards", n + ".xml"));
         var seen = new HashSet<string>(); HowToOverlay.WasSeen = k => seen.Contains(k); HowToOverlay.MarkSeen = k => seen.Add(k);
-        string rec = ""; var cl = new Dictionary<string, double>(Cl);
+        string rec = ""; var cl = new Dictionary<string, double>(Cl) { ["poppy"] = 96, ["peachy"] = 80 };
+        var squad = Owned.Select(k => k == "pip" ? "poppy" : k == "nimbo" ? "peachy" : k).ToArray();   // (only creatures in the game)
         var m = new Film { Dir = dir, Max = (int)(seconds * 30) }; m.Tk = new Ticker(m.Now); Ticker.Default = m.Tk;
-        var v = new BathFlowView(W, H, Owned, () => m.Now)
+        var v = new BathFlowView(W, H, squad, () => m.Now)
         {
             Clean = k => cl.TryGetValue(k, out var c) ? c : 50, SetClean = (k, c) => cl[k] = c, StillSize = StillSizeOf,
             LoadRecord = () => rec, SaveRecord = s => rec = s, Tier = 3, Tub = 3,

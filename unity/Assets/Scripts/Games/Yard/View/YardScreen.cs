@@ -293,7 +293,7 @@ namespace SquishSquad.Games.Yard.View
             _gm = new YardGameModel(_w / pk, _h / pk);
             // (2026-12-21, the user: "make the yard how to plays with pictures like the park") HOW TO PLAY as the park's
             // picture pages (YardHowTo, HowToOverlay) over the game, on its own clock; GOT IT! goes on as the sheet's did
-            _howTo = null; _htClock = new SquishSquad.Anim.Ticker(Now);
+            _howTo = null; _htSeen = false; _htClock = new SquishSquad.Anim.Ticker(Now);
             if (_gm.Popup && YardHowTo.Pages(id) != null) _howTo = new SquishSquad.Games.Shared.HowToOverlay("yard." + id, (float)_gm.G.SW, (float)_gm.G.SH, () => YardHowTo.Pages(id)) { OnClose = HowToClosed };
             _gm.Pictures = _howTo != null;
             Started?.Invoke();
@@ -410,10 +410,12 @@ namespace SquishSquad.Games.Yard.View
         }
         object _posterEl; string _posterInner, _posterSvg; bool _posterStill;
 
-        // ---- HOW TO PLAY's pictures (2026-12-21): up as the intro comes in (each time, as the sheet was), over everything;
+        // ---- HOW TO PLAY's pictures (2026-12-21): up as the game opens, over everything; PLAY AGAIN goes straight on without
+        // it (2026-12-24, as the park's games; a game with choices: to its CHOOSE & GO, whose back button still shows it);
         // its pieces as the park's (one each, drawn again only when a layer's markup changes: HowToOverlay)
         SquishSquad.Games.Shared.HowToOverlay _howTo;
         SquishSquad.Anim.Ticker _htClock;
+        bool _htSeen;   // (shown since the game opened)
         readonly List<SquishSquad.Ui.Screens.ScreenPiece> _htPieces = new List<SquishSquad.Ui.Screens.ScreenPiece>();
         void HowToFrame(YardUi u)
         {
@@ -423,7 +425,11 @@ namespace SquishSquad.Games.Yard.View
             try
             {
                 _htClock.Tick(Now);
-                if (u.Phase == "intro" && _lastPhase != "intro" && !_gm.Picking) _howTo.Show();
+                if (u.Phase == "intro" && _lastPhase != "intro" && !_gm.Picking)
+                {
+                    if (_htSeen) GoOn();
+                    else { _htSeen = true; _howTo.Show(); }
+                }
                 _htPieces.Clear();
                 _howTo.AddPieces(_htPieces);
                 // (the card gone: its stills let go, as the park's poses are: HowToArt.ForgetPoses)
@@ -461,6 +467,10 @@ namespace SquishSquad.Games.Yard.View
         {
             if (_gm == null || _ui == null || _ui.Phase != "intro") return;
             Sfx("tap");
+            GoOn();
+        }
+        void GoOn()
+        {
             if (YardGameModel.HasChoices(_ui))
             {
                 _gm.PickWhat = _game == "slide" ? "Slide" : _game == "tramp" ? "Trampoline" : "Style"; _gm.PickLen = "Run length";

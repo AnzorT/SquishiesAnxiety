@@ -85,8 +85,8 @@ const tubBack = art('tub-back'), tubFront = art('tub-front'), taps = art('taps')
 // (the tubs, 2026-12-13: tubs.mjs, six tubs after the catalog's Primary Tubs; the sketch's tub by tier no longer cut)
 void tubBack; void tubFront; void tiered;
 P.taps = { box: [298, 262, 120, 74], k: 2, svg: taps };
-P.shower = { box: [834, 144, 54, 162], k: 2, svg: shower.replace(/<g id="showerHead"[\s\S]*?<\/g>/, '') };
-P['shower-head'] = { box: [834, 118, 64, 64], k: 2, svg: shower.replace(/<path d="M845 300[^>]*\/>/g, '') };
+// (the shower, its water and its hose, 2026-12-24: wash-art.mjs)
+void shower;
 P.mat = { box: [28, 466, 288, 62], k: 2, body: MAT };
 P.towel = { box: [884, 474, 174, 58], k: 2, body: TOWEL };
 for (let i = 0; i < 4; i++) { P['foam-w' + i] = { box: [-17, -17, 34, 34], k: 3, body: foamSvg(10, false, 0.7 + i * 1.57), defs: BUB_DEFS }; P['foam-p' + i] = { box: [-17, -17, 34, 34], k: 3, body: foamSvg(10, true, 0.4 + i * 1.57), defs: BUB_DEFS }; }
@@ -109,15 +109,6 @@ P['ring-near'] = { box: [-203, -1, 406, 20], k: 2, body: `<path d="M-200 0A200 1
 P.crown = { box: [-52, -106, 72, 112], k: 2, body: `<g fill="#e2f6ff" stroke="#5ab0d8" stroke-width="2" stroke-linejoin="round"><path d="M16 0Q-8 -49.5 -44 -90Q-22 -37.8 -6 3Z"/><circle cx="-44" cy="-98" r="4"/></g>` };
 P.gel = { box: [-12, -13, 24, 25], k: 3, body: gel(9) };
 P.gloss = { box: [-50, 0, 100, 100], k: 2, body: `<path d="M0 0h50l-60 100h-50z" transform="translate(30 0)" fill="url(#bsGloss)"/>`, defs: BUB_DEFS };
-for (let i = 0; i < 3; i++) {
-  let st = ''; for (let j = 0; j < 7; j++) { const a = (j / 6 - 0.5), x0 = a * 26, x1 = a * 26 + a * 110, o = (i * 20 + j * 37) % 60; st += `<path d="M${F(x0)} 10L${F(x1)} 128" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="10 50" stroke-dashoffset="${F(-o)}" opacity=".9"/>`; }
-  P['spray-' + i] = { box: [-74, 0, 148, 144], k: 2, body: `<path d="M-14 8L-70 130Q0 142 70 130L14 8Z" fill="url(#bsSprayF)"/>${st}`, defs: BUB_DEFS };
-}
-P['shower-hand'] = { box: [-23, -33, 46, 46], k: 3, body: `<rect x="-6" y="-30" width="12" height="28" rx="5" fill="#dfe8ec" stroke="${BR}" stroke-width="2.4"/><ellipse cy="0" rx="20" ry="9" fill="#dfe8ec" stroke="${BR}" stroke-width="2.6"/><ellipse cy="3" rx="14" ry="4" fill="#9fb2bc"/><circle cx="-7" cy="3" r="1.4" fill="#5ab0d8"/><circle cy="4" r="1.4" fill="#5ab0d8"/><circle cx="7" cy="3" r="1.4" fill="#5ab0d8"/>` };
-// the hose in your hand, a piece of it: 20 long, along x from 0 (stretched to each bit of the curve); its dark edge and
-// its light middle apart (all the edges drawn, then all the middles: no dark band where two pieces meet)
-P['hose-o'] = { box: [-5, -5, 30, 10], k: 3, body: `<path d="M0 0H20" stroke="${BR}" stroke-width="9" stroke-linecap="round"/>` };
-P['hose-i'] = { box: [-5, -5, 30, 10], k: 3, body: `<path d="M0 0H20" stroke="#dfe8ec" stroke-width="5" stroke-linecap="round"/>` };
 P.sponge = { box: [-27, -19, 54, 38], k: 3, body: `<g transform="scale(1.6)">${ICON.sponge}</g>` };
 P.bottle = { box: [-22, -24, 44, 56], k: 3, body: `<g transform="rotate(180) scale(1.6)">${ICON.shampoo}</g>` };
 P.stream = { box: [-6, -45, 12, 46], k: 3, body: `<path d="M0 -42Q2 -22 -1 -2" stroke="#d94c8c" stroke-width="8" fill="none" stroke-linecap="round"/><path d="M0 -42Q2 -22 -1 -2" stroke="#ff7fb6" stroke-width="5" fill="none" stroke-linecap="round"/>` };

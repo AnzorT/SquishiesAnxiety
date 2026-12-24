@@ -24,8 +24,9 @@ static class VideoTest
         Bones.Live = true;
         HubsData.LoadXml = p => File.Exists(Program.Res(p + ".xml")) ? File.ReadAllText(Program.Res(p + ".xml")) : null;
         HubsData.Current = JsonSerializer.Deserialize<HubsData>(File.ReadAllText(Program.Res("Hubs/hubs.json")), new JsonSerializerOptions { IncludeFields = true });
+        HubsData.InGames = InGame.Key;   // (only the creatures in the game, as RosterConfig has it in the app)
         SdLevel.Profile = new Dictionary<string, object> { ["coins"] = 100.0, ["gems"] = 20.0, ["ownedIds"] = new List<object> { "1" }, ["sdk"] = new Dictionary<string, object> { ["lv"] = (double)lv } };
-        var cast = PlayTest.Art().OrderBy(c => c.Key == "mittens" ? 0 : 1).ToArray(); cast[0].Mine = true;
+        var cast = PlayTest.Art().Where(c => InGame.Key(c.Key)).OrderBy(c => c.Key == "mittens" ? 0 : 1).ToArray(); cast[0].Mine = true;
         var tk = new Ticker(0);
         SdScreen.PxPerDp = 2.8125f;
         var s = new SdScreen(832, 384, cast, cast[0], n => File.ReadAllText(Program.Res("Squishdoku/" + n + ".xml")), ScreenTest.HeadOf, tk) { Save = false, Walker = "mittens", AdReady = () => false };

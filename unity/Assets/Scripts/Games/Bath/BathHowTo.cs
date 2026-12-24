@@ -232,7 +232,7 @@ namespace SquishSquad.Games.Bath
             Lather(s, xb, top + 0.2f * ch, 24, 0);
             Piece(s, "foam-w1", xb + 20, face + 6, 11); Piece(s, "foam-w2", xb - 22, face + 7, 9);
             TubFront(s, cx, hw);
-            Spray(s, xb + 4, 10, top);
+            Spray(s, xb + 4, 27, top);
         });
 
         // ---- (a tub for one) -------------------------------------------------------------------------------------------------------
@@ -249,20 +249,25 @@ namespace SquishSquad.Games.Bath
             Piece(s, "foam-w1", cx + 20, face + 6, 11);
             Piece(s, "foam-w2", cx - 22, face + 7, 9);
             TubFront(s, cx);
-            Spray(s, cx + 6, 10, top);
+            Spray(s, cx + 6, 27, top);
         });
 
-        // the spray from the shower head at (hx, hy) onto a head at `top` (a cone of water, drops off its sides), held
+        // the shower held over a head at `top`, the middle of its plate at (hx, hy), turned a little so that its hand comes in
+        // from the right; its water (the game's own pictures: wash-art.mjs) and the drops that bounce off, held
         static void Spray(UiSvg s, float hx, float hy, float top)
         {
-            s.Raw($"<path d=\"M{F(hx - 4)} {F(hy + 6)}L{F(hx - 22)} {F(top + 14)}L{F(hx + 22)} {F(top + 14)}L{F(hx + 6)} {F(hy + 6)}Z\" fill=\"#d9f3fc\" fill-opacity=\"0.8\"/>");
-            var d = new StringBuilder();
-            for (int i = -2; i <= 2; i++) d.Append($"M{F(hx + 1 + i * 2)} {F(hy + 10)}L{F(hx + 1 + i * 8)} {F(top + 12)}");
-            s.Raw($"<path d=\"{d}\" stroke=\"#5ab0d8\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-dasharray=\"4 4\" fill=\"none\"/>");
-            Piece(s, "drop", hx - 26, top + 20, 5);
-            Piece(s, "drop", hx + 27, top + 16, 5);
-            Piece(s, "shower-hand", hx + 6, hy, 24);
-            HowToArt.Hand(s, hx + 16, hy + 10, 22, -40);
+            const float k = 0.34f;
+            s.Open($"transform=\"translate({F(hx + 13)} {F(hy)}) rotate(24)\"");
+            Own(s, "spray-1", k * 0.74f); Own(s, "shower-hand", k);
+            s.Close();
+            Piece(s, "drop", hx - 28, top + 12, 5);
+            Piece(s, "drop", hx + 27, top + 14, 5);
+        }
+        // a picture about its own 0, 0
+        static void Own(UiSvg s, string name, float k)
+        {
+            var b = BathArt.Box(name);
+            s.Image("Bath/" + name, (float)b[0] * k, (float)b[1] * k, (float)b[2] * k, (float)b[3] * k);
         }
 
         // the water's gone cold (the thermometer low and blue, a shiver): the finger on the hot tap, the steam rising
