@@ -82,7 +82,7 @@ namespace SquishSquad.Games.Bath
                 SetMeter = (k, v) => SetClean?.Invoke(k, Math.Round(v * 1000) / 10),
                 Keep = Keep, Finished = OnFinished,
             };
-            _help = new HowToOverlay("bath", wDp, hDp, BathHowTo.Pages);
+            _help = new HowToOverlay("bath", wDp, hDp, () => BathHowTo.Pages(_play.Cap));
             Build();
         }
 
@@ -292,7 +292,7 @@ namespace SquishSquad.Games.Bath
             _title.Transform = Affine.Translate(tx + _title.W / 2, ty + _title.H / 2) * Affine.Rotate(-3) * Affine.Translate(-_title.W / 2, -_title.H / 2); _list.Add(_title);
             RoomOrb(); HelpOrb();
             // the card: its paper, WHO NEEDS A BATH?, the line under it (the news when someone came back muddy)
-            string sub = _play.News.Length > 0 ? _play.News : "The dirty ones are picked for you, " + InTub + ". Scrub and shampoo each one, then rinse them with the shower!";
+            string sub = _play.News.Length > 0 ? _play.News : "The dirty ones are picked for you, " + InTub + (_play.Cap > 1 ? ". Scrub and shampoo them all at once, then rinse them with the shower!" : ". Scrub and shampoo each one, then rinse them with the shower!");
             if (_pCardFor != sub)
             {
                 _pCardFor = sub;

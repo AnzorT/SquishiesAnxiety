@@ -41,7 +41,7 @@ static class Program
         HopArt.HasStill = k => File.Exists(Res("Characters/still/" + k + ".png.bytes"));
         if (args[0] == "cards") return HopCardsTest.Run(args[1]);
         if (args[0] == "blitzflow") return HopBlitzFlow.Run(LoadCast());
-        if (args[0] == "twistshots") return HopTwistShots.Run(LoadCast(), args.Length > 1 && !args[1].StartsWith("--") ? args[1] : null, args.Contains("--full"));
+        if (args[0] == "twistshots") return HopTwistShots.Run(LoadCast().FindAll(c => InGame.Key(c.Key) && c.Picture != null && File.Exists(Res(c.Picture + ".png"))), args.Length > 1 && !args[1].StartsWith("--") ? args[1] : null, args.Contains("--full"));
         if (args[0] == "levelflow") { OutDir = Environment.GetEnvironmentVariable("HOP_SHOTS"); return HopLevelFlow.Run(LoadCast()); }
         if (args[0] == "blitzshots") return BlitzShots(args[1]);
         if (args[0] == "stuck")

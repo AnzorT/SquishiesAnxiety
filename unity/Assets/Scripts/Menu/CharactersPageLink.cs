@@ -44,32 +44,35 @@ namespace SquishSquad.Menu
             return false;
         }
 
+        /// <summary>The creature in use: the chosen one, else Mittens, else the first owned; only one that's out
+        /// (config/roster: a new account owns Nimbo too, whose group is off), Mittens with none (gamePlayer's `sel`).</summary>
         public static string SelectedId(IDictionary<string, object> p)
         {
             if (p != null && p.TryGetValue("lobby", out var l) && l is IDictionary<string, object> lobby && lobby.TryGetValue("sel", out var s) && s != null)
             {
                 var sel = Convert.ToString(s, CultureInfo.InvariantCulture);
-                if (Owns(p, sel)) return sel;
+                if (Owns(p, sel) && Screens.RosterConfig.IdOut(sel)) return sel;
             }
             var own = new List<string>();
             if (p != null && p.TryGetValue("col", out var c) && c is IDictionary<string, object> col) own.AddRange(col.Keys);
             if (p != null && p.TryGetValue("ownedIds", out var o) && o is IList<object> ids) foreach (var x in ids) { var k = Convert.ToString(x, CultureInfo.InvariantCulture); if (!own.Contains(k)) own.Add(k); }
-            return own.Contains("1") ? "1" : own.Count > 0 ? own[0] : "0";
+            own.RemoveAll(id => !Screens.RosterConfig.IdOut(id));
+            return own.Contains("1") || own.Count == 0 ? "1" : own[0];
         }
 
-        /// <summary>The creatures (keys) the player owns and the one in use, by the page's roster; offline the exported
-        /// demo save's, with this device's own choice.</summary>
+        /// <summary>The creatures (keys) the player owns that are out (config/roster) and the one in use, by the page's
+        /// roster; offline the exported demo save's, with this device's own choice.</summary>
         public static (List<string> owned, string inUse) Squad(CharactersLayout.Creature[] roster, CharactersLayout.Demo demo, Player pl)
         {
             var owned = new List<string>();
             if (pl == null && Coming) return (owned, null);   // (signed in, the profile on its way: none yet, not the demo's 18)
             if (pl == null)
             {
-                if (demo?.owned != null) owned.AddRange(demo.owned);
+                if (demo?.owned != null) foreach (var k in demo.owned) if (Screens.RosterConfig.KeyOut(k)) owned.Add(k);
                 var local = PlayerPrefs.GetString(LocalSelKey, "");
                 return (owned, owned.Contains(local) ? local : demo?.sel);
             }
-            foreach (var c in roster) if (c.appId != null && Owns(pl.Profile, c.appId)) owned.Add(c.key);
+            foreach (var c in roster) if (c.appId != null && Owns(pl.Profile, c.appId) && Screens.RosterConfig.IdOut(c.appId)) owned.Add(c.key);
             var sid = SelectedId(pl.Profile);
             string inUse = null;
             foreach (var c in roster) if (c.appId == sid) inUse = c.key;

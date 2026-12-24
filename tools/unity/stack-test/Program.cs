@@ -17,7 +17,7 @@ using SquishSquad.Vector;
 static class Program
 {
     static string Root => Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../../"));
-    static string Res(string p) => Path.Combine(Root, "unity/Assets/Resources", p);
+    public static string Res(string p) => Path.Combine(Root, "unity/Assets/Resources", p);
 
     static int Main(string[] args)
     {

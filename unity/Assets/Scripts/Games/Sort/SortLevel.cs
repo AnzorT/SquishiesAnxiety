@@ -1015,7 +1015,7 @@ namespace SquishSquad.Games.Sort
             var want = new List<string>();
             foreach (var p in Board.Pieces) if (p.Home != null && want.Count < 3) want.Add(KeyOf(p.Uri));
             var pool = new List<string>();
-            if (_data.Pools.TryGetValue(_theme, out var l)) foreach (var e in l) pool.Add(KeyOf(e.Uri));
+            if (_data.Pools.TryGetValue(_theme, out var l)) foreach (var e in OutPool(l)) pool.Add(KeyOf(e.Uri));
             return GameCards.TrioOf(want, pool);
         }
 

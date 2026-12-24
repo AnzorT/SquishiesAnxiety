@@ -1,5 +1,5 @@
 // The pictures on Squish Stack's and Squish Hop's mode cards (their hubs, 2026-11-16, the user: "the same thing" as
-// Squishdoku's hub). Like tools/squishdoku/mode-art.mjs: a frame of the game's Game Park clip
+// Squishdoku's hub), and Squishdoku's: a frame of the game's Game Park clip
 // (webgame/app/previews/<game>.mp4), as it is for REGULAR MODE, and for BLITZ MODE cooled to an electric blue with speed
 // streaks and two gold lightning bolts.
 // ffmpeg takes the frame (Playwright's Chromium can't decode the clips' H.264); Chromium paints the Blitz one.
@@ -7,7 +7,11 @@
 // (the realistic fridges in the kitchen): the web version (src/web, Metro on :8081) playing a level, mid-peek with the
 // doors open, laid out 1500 wide so the fridge stands clear of the side panel and the tray, cropped round it.
 //
-//   node tools/games/mode-art.mjs [stack] [hop] [sort]      (all three by default)
+// The clips were made before the groups had switches (config/roster), so a frame can hold a squishy that isn't in the
+// game yet: `put` draws one that is over it (2026-12-24, the user: only Snack Shack, Fruit Patch and Pet Shop), after
+// `copy` has cleared what would still show round it. Then node tools/unity/export-<game>.mjs copies them to Unity.
+//
+//   node tools/games/mode-art.mjs [stack] [hop] [sort] [squishdoku]      (all by default)
 //     -> assets/<game>/mode-regular.jpg, assets/<game>/mode-blitz.jpg
 import fs from 'node:fs';
 import os from 'node:os';
@@ -22,8 +26,15 @@ const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 // the frame of each clip: Stack's tower almost built, Hop's board before the first hop
 // (Squish Sort's: level 12, a big fridge with a few squishies, from the running web version)
 const GAMES = [
-  { key: 'stack', at: 4.9 },
+  // (the tower's top: Chip, Sweet Bakery)
+  { key: 'stack', at: 4.9, put: [{ who: 'kiwi', x: 500, bottom: 178, w: 74 }] },
   { key: 'hop', at: 0.3 },
+  // (every creature placed; the top row's Mochi, Sweet Bakery, and the second's Nimbo, Sky & Stars)
+  {
+    key: 'squishdoku', at: 4.55,
+    copy: [{ from: [465, 0, 68, 88], to: [396, 0] }],
+    put: [{ who: 'bao', x: 430, bottom: 66, w: 52 }, { who: 'lemmy', x: 645, bottom: 125, w: 58 }],
+  },
   { key: 'sort', web: 'http://localhost:8081/?phone=1&preview=1&card=sort-level&lv=12', crop: { x: 330, y: 0, width: 1000, height: 400 } },
 ].filter((g) => process.argv.length < 3 || process.argv.slice(2).includes(g.key));
 
@@ -31,7 +42,7 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mode-art-'));
 // (Playwright's own Chromium, or the installed Chrome when that isn't downloaded)
 const browser = await chromium.launch().catch(() => chromium.launch({ channel: 'chrome' }));
 const page = await browser.newPage();
-for (const { key, at, web, crop } of GAMES) {
+for (const { key, at, web, crop, copy = [], put = [] } of GAMES) {
   const png = path.join(tmp, `${key}.png`);
   if (web) {
     // the game, mid-peek: the deal is in and the REMEMBER! banner has gone
@@ -54,10 +65,11 @@ for (const { key, at, web, crop } of GAMES) {
     await shot.close();
   } else execFileSync('ffmpeg', ['-v', 'error', '-y', '-ss', String(at), '-i', path.join(REPO, `webgame/app/previews/${key}.mp4`), '-frames:v', '1', png]);
   const src = `data:image/png;base64,${fs.readFileSync(png).toString('base64')}`;
-  const shots = await page.evaluate(async (src) => {
-    const img = new Image();
-    img.src = src;
-    await img.decode();
+  const over = put.map((p) => ({ ...p, src: `data:image/webp;base64,${fs.readFileSync(path.join(REPO, `assets/stack/${p.who}.webp`)).toString('base64')}` }));
+  const shots = await page.evaluate(async ({ src, copy, over }) => {
+    const load = async (s) => { const i = new Image(); i.src = s; await i.decode(); return i; };
+    const img = await load(src);
+    for (const o of over) o.img = await load(o.src);
     const W = img.naturalWidth;
     const H = img.naturalHeight;
     const make = () => {
@@ -66,11 +78,12 @@ for (const { key, at, web, crop } of GAMES) {
       c.height = H;
       const x = c.getContext('2d');
       x.drawImage(img, 0, 0, W, H);
+      for (const { from: [sx, sy, w, h], to: [dx, dy] } of copy) x.drawImage(img, sx, sy, w, h, dx, dy, w, h);
+      for (const o of over) { const h = (o.w * o.img.naturalHeight) / o.img.naturalWidth; x.drawImage(o.img, o.x - o.w / 2, o.bottom - h, o.w, h); }
       return [c, x];
     };
     const [reg] = make();
     const [bz, x] = make();
-    // (the same Blitz look as Squishdoku's: tools/squishdoku/mode-art.mjs)
     x.globalCompositeOperation = 'multiply';
     x.fillStyle = '#9cc2ff';
     x.fillRect(0, 0, W, H);
@@ -127,7 +140,7 @@ for (const { key, at, web, crop } of GAMES) {
     bolt(W * 0.17, H * 0.5, 2.2, -0.18);
     bolt(W * 0.84, H * 0.47, 1.9, 0.16);
     return [reg.toDataURL('image/jpeg', 0.88), bz.toDataURL('image/jpeg', 0.88)];
-  }, src);
+  }, { src, copy, over });
   const out = path.join(REPO, 'assets', key);
   fs.mkdirSync(out, { recursive: true });
   ['regular', 'blitz'].forEach((name, i) => {

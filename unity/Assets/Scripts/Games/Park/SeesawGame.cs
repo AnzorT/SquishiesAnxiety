@@ -26,7 +26,8 @@ namespace SquishSquad.Games.Park
         // grumpy ones, longer naps
         public const int LightLevel = 6, GrumpyLevel = 7, LongLevel = 8;
         /// <summary>The sleepers (their eyes-closed pictures are made ahead for these).</summary>
-        public static readonly string[] POOL = { "mochi", "teddy", "puddi", "mallow", "floof", "boba", "mittens", "dunkie", "berri", "pip", "bao", "kiwi", "peachy", "sealy", "bunbun", "poppy", "hana", "leo", "cakey", "choco", "gumdrop", "nimbo", "biscuit", "lemmy" };
+        static readonly string[] ALL = { "mochi", "teddy", "puddi", "mallow", "floof", "boba", "mittens", "dunkie", "berri", "pip", "bao", "kiwi", "peachy", "sealy", "bunbun", "poppy", "hana", "leo", "cakey", "choco", "gumdrop", "nimbo", "biscuit", "lemmy" };
+        public static string[] POOL => ParkRoster.Out(ALL);   // (config/roster: only the ones that are out)
 
         public string Id => "seesaw";
         public string Title => "Seesaw Snooze";
@@ -100,8 +101,8 @@ namespace SquishSquad.Games.Park
         public void Demo(ParkRun run)
         {
             R = run; Clear();
-            _pool = new List<string> { "mochi", "teddy", "puddi", "mallow", "floof" };
-            Put("mochi", 2, -3); Put("teddy", 1, 2); Put("puddi", 1, 4);
+            _pool = new List<string> { "bao", "biscuit", "lemmy", "mallow", "bunbun" };
+            Put("bao", 2, -3); Put("biscuit", 1, 2); Put("lemmy", 1, 4);
             _ang = Target(); _hops = 1;
         }
         /// <summary>(tests) Sleepers in a row on a level plank, to look at their caps.</summary>

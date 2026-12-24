@@ -15,6 +15,7 @@ static class TwistShots
         dir ??= res("Stack/twists");
         Directory.CreateDirectory(dir);
         StackGame.ShowNews = false;
+        StackGame.InGames = InGame.Key;   // (only the groups in the game)
         foreach (var key in Levels.NEWS_KEYS)
         {
             int lv = 1;

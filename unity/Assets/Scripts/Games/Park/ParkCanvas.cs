@@ -165,7 +165,20 @@ namespace SquishSquad.Games.Park
     /// happy, sad, and a red cut-out) and a face (Squishdoku/heads).</summary>
     public static class ParkRoster
     {
-        public static readonly string[] Keys = ("acorn aurora avo bao batty berri biscuit boba boo breeze bubbly bunbun cakey chefbun chip choco countsquishula crois cuppy drako duchess dunkie dusty ember fawn finn floof frybo gourdy gumdrop hana hexie hocus hoot jelli jinni kernel kiko kiwi lemmy leo lumi maca mallow mamapaws marina melo mittens mochi moss mumbles nibbles nimbo octo panko peachy pearl pina pip pitaya pixie plip poppy prickle puddi puff quill scoop sealy shelly sprout sugarplum teddy tutti twinkle twisty unibun waffles zappi").Split(' ');
+        static readonly string[] All = ("acorn aurora avo bao batty berri biscuit boba boo breeze bubbly bunbun cakey chefbun chip choco countsquishula crois cuppy drako duchess dunkie dusty ember fawn finn floof frybo gourdy gumdrop hana hexie hocus hoot jelli jinni kernel kiko kiwi lemmy leo lumi maca mallow mamapaws marina melo mittens mochi moss mumbles nibbles nimbo octo panko peachy pearl pina pip pitaya pixie plip poppy prickle puddi puff quill scoop sealy shelly sprout sugarplum teddy tutti twinkle twisty unibun waffles zappi").Split(' ');
+
+        /// <summary>Whether the games may show the creature with this key (config/roster: Screens/RosterConfig sets it in
+        /// Unity; null, in tools/unity's tests: every one).</summary>
+        public static Func<string, bool> InGames;
+        /// <summary>The ones of `keys` that are out (all of them, should that leave too few for a game).</summary>
+        public static string[] Out(string[] keys)
+        {
+            if (InGames == null) return keys;
+            var o = Array.FindAll(keys, k => InGames(k));
+            return o.Length >= 12 ? o : keys;
+        }
+        /// <summary>The squishies the games may use: only those that are out.</summary>
+        public static string[] Keys => Out(All);
         static readonly Dictionary<string, string> Names = new Dictionary<string, string> { ["countsquishula"] = "Count Squishula", ["mamapaws"] = "Mama Paws", ["chefbun"] = "Chef Bun", ["sugarplum"] = "Sugar Plum" };
         public static string Name(string k)
         {

@@ -77,7 +77,9 @@ namespace SquishSquad.Games.Park
         public string Inside => "#8fd3ff";
         public string Hint => _delivered == 0 && _boarded == 0 ? "Tap a floor's number to send the lift. Then tap squishies to hop them in!" : null;
         public string Stats => $"{_delivered} delivered · best combo x{Math.Max(1, R?.Combo?.Best ?? 1)}";
-        public static readonly string[] POOL = { "mochi", "boba", "mittens", "teddy", "dunkie", "berri", "pip", "bao", "puddi", "mallow", "floof", "kiwi", "peachy", "sealy", "bunbun", "poppy", "bubbly", "hana", "leo", "duchess", "cakey", "choco", "gumdrop", "drako", "lemmy", "nimbo", "biscuit", "octo" };
+        static readonly string[] ALL = { "mochi", "boba", "mittens", "teddy", "dunkie", "berri", "pip", "bao", "puddi", "mallow", "floof", "kiwi", "peachy", "sealy", "bunbun", "poppy", "bubbly", "hana", "leo", "duchess", "cakey", "choco", "gumdrop", "drako", "lemmy", "nimbo", "biscuit", "octo",
+            "avo", "frybo", "mamapaws", "melo", "pina", "pitaya", "quill", "scoop", "tutti", "waffles" };
+        public static string[] POOL => ParkRoster.Out(ALL);   // (config/roster: only the ones that are out)
         public IEnumerable<string> Pictures
         {
             get { yield return "Park/games/lift-bg"; foreach (var k in POOL) { yield return ParkRoster.Body(k); yield return ParkRoster.Body(k, "happy"); yield return ParkRoster.Body(k, "sad"); } }

@@ -16,7 +16,7 @@ namespace SquishSquad.Games.Stack
         // every picture is drawn in this box, then fitted to the card's
         const float DW = 180, DH = 118;
         // three squishies, small to big (the game's sizes: the biggest twice the smallest)
-        const string Small = "pip", Mid = "peachy", Big = "bao";
+        const string Small = "berri", Mid = "peachy", Big = "bao";
         const float SmallW = 22, MidW = 31, BigW = 40;
         // the three cushions' middles, their size, and where the squishies' feet go
         static readonly float[] Cx = { 34, 90, 146 };

@@ -38,7 +38,7 @@ namespace SquishSquad.Screens
             double bestMs = -1;
             foreach (var c in Roster.All)
             {
-                if (!owned.Contains(c.Id)) continue;
+                if (!owned.Contains(c.Id) || !RosterConfig.IdOut(c.Id)) continue;
                 double ms = Prof.Num(Prof.Get(time, c.Id));
                 if (ms > bestMs) { best = c; bestMs = ms; }
             }

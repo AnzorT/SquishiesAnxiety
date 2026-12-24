@@ -112,8 +112,8 @@ namespace SquishSquad.Games.Park
         public void Demo(ParkRun run)
         {
             R = run;
-            _cur = new Round { Key = "mochi", Variant = "flat", Dur = 6, Opts = new string[0] };
-            Slot(_cs, "mochi");
+            _cur = new Round { Key = "mittens", Variant = "flat", Dur = 6, Opts = new string[0] };
+            Slot(_cs, "mittens");
             _phase = "guess"; _t = 0.9; _round = 0; _right = 0;
         }
 
@@ -148,7 +148,7 @@ namespace SquishSquad.Games.Park
             _round++;
             var pool = new List<string>(); foreach (var k in _only ?? ParkRoster.Keys) if (!_recent.Contains(k)) pool.Add(k);
             var key = _nextKey ?? R.Pick(pool);
-            _recent.Add(key); if (_recent.Count > 24) _recent.RemoveAt(0);
+            _recent.Add(key); while (_recent.Count > Math.Min(24, (_only ?? ParkRoster.Keys).Length - 3) && _recent.Count > 0) _recent.RemoveAt(0);
             pool.Remove(key); _nextKey = R.Pick(pool);
             // this round's creature in the slot that had it ready; the other starts on the next one's
             _cs ^= 1; Slot(_cs, key); Slot(_cs ^ 1, _nextKey);

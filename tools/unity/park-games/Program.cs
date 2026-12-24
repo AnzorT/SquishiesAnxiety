@@ -18,7 +18,7 @@ using SquishSquad.Ui.Screens;
 public static partial class Program
 {
     static string Root => Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../../"));
-    static string Res(string p) => Path.Combine(Root, "unity/Assets/Resources", p);
+    public static string Res(string p) => Path.Combine(Root, "unity/Assets/Resources", p);
     const float W = 832, H = 384;
 
     public static int Main(string[] args)
@@ -31,6 +31,7 @@ public static partial class Program
         var opts = new JsonSerializerOptions { IncludeFields = true };
         UiFont.ReadJson = n => File.ReadAllText(Res("Fonts/" + n + ".json"));
         UiFont.ParseJson = j => JsonSerializer.Deserialize<UiFontData>(j, opts);
+        ParkRoster.InGames = InGame.Key;   // (the squishies the app has out: config/roster)
         ParkRoster.Ar = ParkRoster.ParseAr(File.ReadAllText(Res("Squishdoku/bodies.json")));
         ParkRoster.Walk = new SquishSquad.House.HouseWalk(File.ReadAllText(Res("House/walk.json"))) { Rand = () => 0.5 };
         string dir = args.Length > 1 ? args[1] : "park-shots";
@@ -43,6 +44,8 @@ public static partial class Program
         if (args.Length > 1 && args[0] == "howtos") { Directory.CreateDirectory(dir); HowTos(dir); return 0; }
         if (args.Length > 3 && args[0] == "yhowseq") { Directory.CreateDirectory(dir); YardHowSeq(dir, args[2], double.Parse(args[3], CultureInfo.InvariantCulture)); return 0; }
         if (args.Length > 1 && args[0] == "yhowtos") { Directory.CreateDirectory(dir); HowTos(dir, true); return 0; }
+        // outs [game ...]: only the squishies that are out are in the games, and there are enough of them (Outs.cs)
+        if (args.Length > 0 && args[0] == "outs") return Outs(args.Skip(1).ToArray());
         if (args.Length > 0 && args[0] == "rigboxes") { RigBoxes(); return 0; }
         if (args.Length > 0 && args[0] == "righeads") { RigHeads(); return 0; }
         if (args.Length > 1 && args[0] == "caps") { Directory.CreateDirectory(dir); Caps(dir); return 0; }

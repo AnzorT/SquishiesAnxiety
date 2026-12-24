@@ -19,6 +19,7 @@ namespace SquishSquad.Ui.Cards
         public static readonly Dictionary<string, float> RestAr = new Dictionary<string, float>
         {
             ["bao"] = 0.8420f,
+            ["berri"] = 1.0105f,
             ["biscuit"] = 0.9491f,
             ["choco"] = 1.0254f,
             ["frybo"] = 1.1421f,
@@ -26,7 +27,6 @@ namespace SquishSquad.Ui.Cards
             ["mittens"] = 1.1385f,
             ["peachy"] = 1.0052f,
             ["pina"] = 1.3512f,
-            ["pip"] = 0.9840f,
         };
 
         public static readonly Dictionary<string, Pose> All = new Dictionary<string, Pose>
@@ -37,6 +37,8 @@ namespace SquishSquad.Ui.Cards
             ["bao-shimmy"] = new Pose("bao", 1.2089f, 1.1393f, 0.4256f, 0.8964f),
             ["bao-surprised"] = new Pose("bao", 1.4139f, 1.3636f, 0.5007f, 1.0028f),
             ["bao-worried"] = new Pose("bao", 1.1857f, 1.0155f, 0.5008f, 0.9962f),
+            ["berri-happy"] = new Pose("berri", 0.9896f, 1.0864f, 0.5000f, 1.0715f),
+            ["berri-lifted"] = new Pose("berri", 1.0207f, 1.1537f, 0.5000f, 0.9970f),
             ["biscuit-happy"] = new Pose("biscuit", 0.9445f, 1.1270f, 0.5009f, 1.0921f),
             ["biscuit-scrub"] = new Pose("biscuit", 1.0626f, 1.0429f, 0.4992f, 0.9966f),
             ["biscuit-shiver"] = new Pose("biscuit", 1.1753f, 0.9481f, 0.4893f, 1.0113f),
@@ -80,8 +82,6 @@ namespace SquishSquad.Ui.Cards
             ["pina-happy"] = new Pose("pina", 0.8013f, 0.9983f, 0.5217f, 0.9851f),
             ["pina-hop"] = new Pose("pina", 0.6755f, 1.1573f, 0.5012f, 1.1903f),
             ["pina-surprised"] = new Pose("pina", 0.7682f, 1.1474f, 0.4989f, 0.9971f),
-            ["pip-happy"] = new Pose("pip", 1.1643f, 1.0794f, 0.5729f, 1.1288f),
-            ["pip-lifted"] = new Pose("pip", 1.0469f, 1.3159f, 0.6474f, 1.0741f),
         };
     }
 }

@@ -14,7 +14,7 @@ import { F, INK } from './theme';
 
 // Squishdoku's two modes as the app's new design (2026-11-16, the user: "remodel the cards … to match the new design",
 // no PLAY or GO buttons, the card itself is tapped): a wood plaque like the Game Park's game card, the mode's name in
-// the menu's lettering, a picture in a gold-ringed window (tools/squishdoku/mode-art.mjs), and one line under it.
+// the menu's lettering, a picture in a gold-ringed window (tools/games/mode-art.mjs), and one line under it.
 // Squish Stack's and Squish Hop's hubs use it too, with their own pictures (`pic`; tools/games/mode-art.mjs).
 const PIC = { regular: require('../../assets/squishdoku/mode-regular.jpg'), blitz: require('../../assets/squishdoku/mode-blitz.jpg') };
 export function ModePanel({ kind, pic, title, onPress, delay, width, picH = 138, children }) {

@@ -41,8 +41,8 @@ static class Program
         M("mittens-fever", "mittens", "FEVER", 150), M("bao-shimmy", "bao", "SHIMMY", 300), P("mittens-dance", "mittens", "dance", 500),
         // Squish Hop / Stack / Sort / joy: up in the air, landing
         P("mittens-hop", "mittens", "hop", 600), P("mittens-land", "mittens", "hop", 800), P("mittens-happy", "mittens", "happy", 400),
-        P("peachy-happy", "peachy", "happy", 400), P("bao-happy", "bao", "happy", 300), P("pip-happy", "pip", "happy", 400),
-        P("pip-lifted", "pip", "surprised", 600), P("mallow-happy", "mallow", "happy", 400), P("choco-happy", "choco", "happy", 400),
+        P("peachy-happy", "peachy", "happy", 400), P("bao-happy", "bao", "happy", 300), P("berri-happy", "berri", "happy", 400),
+        P("berri-lifted", "berri", "surprised", 600), P("mallow-happy", "mallow", "happy", 400), P("choco-happy", "choco", "happy", 400),
         P("pina-happy", "pina", "happy", 300), P("frybo-surprised", "frybo", "surprised", 500), P("choco-surprised", "choco", "surprised", 600),
         P("mallow-surprised", "mallow", "surprised", 600), P("pina-surprised", "pina", "surprised", 600),
         // Feed Squad

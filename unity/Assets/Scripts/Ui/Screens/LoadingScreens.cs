@@ -116,7 +116,7 @@ namespace SquishSquad.Ui.Screens
         static readonly (string key, float w, float h, float mid)[] Squad =
         {
             ("boba", 373, 482, 187), ("scoop", 306, 441, 153), ("frybo", 413, 485, 207), ("peachy", 479, 501, 240), ("mittens", 415, 475, 192),
-            ("berri", 480, 484, 240), ("biscuit", 518, 490, 259), ("kiwi", 519, 483, 260), ("pina", 355, 479, 178), ("mochi", 487, 473, 243),
+            ("berri", 480, 484, 240), ("biscuit", 518, 490, 259), ("kiwi", 519, 483, 260), ("pina", 355, 479, 178), ("appy", 498, 485, 250),
         };
         // each frame's Resources path, made once
         static readonly string[][] FramePath = MakePaths();

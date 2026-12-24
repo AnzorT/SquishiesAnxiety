@@ -23,7 +23,9 @@ namespace SquishSquad.Games.Park
 {
     public sealed class HugGame : IParkGame, IParkCounted, IParkCounter, IParkLevelNews, IParkLevelSize
     {
-        static readonly string[] POOL = { "mochi", "boba", "mittens", "teddy", "dunkie", "berri", "pip", "bao", "puddi", "mallow", "floof", "kiwi", "peachy", "sealy", "bunbun", "poppy", "bubbly", "hana", "leo", "duchess", "cakey", "choco", "gumdrop", "drako" };
+        static readonly string[] ALL = { "mochi", "boba", "mittens", "teddy", "dunkie", "berri", "pip", "bao", "puddi", "mallow", "floof", "kiwi", "peachy", "sealy", "bunbun", "poppy", "bubbly", "hana", "leo", "duchess", "cakey", "choco", "gumdrop", "drako",
+            "avo", "biscuit", "frybo", "lemmy", "mamapaws", "melo", "pina", "pitaya", "quill", "scoop", "tutti", "waffles" };   // (2026-12-24: 24 that are out, a room has up to 20 different ones)
+        static string[] POOL => ParkRoster.Out(ALL);   // (config/roster: only the ones that are out)
         const double FX0 = 30, FX1 = 1250, FY0 = 450, FY1 = 700, H0 = 160;
         /// <summary>(2026-12-23) A hug is quick while the worry is under this (its cloud not yet half full, no sweat or rain): quick hugs
         /// in a row are the combo, a late one or tears end it. (It was hugs under 3 s apart, but worries come 5 s apart at first.)</summary>
@@ -326,6 +328,7 @@ namespace SquishSquad.Games.Park
                 var used = new HashSet<string>(); foreach (var q in _sqs) used.Add(q.Key);
                 var free = new List<string>(); foreach (var p in _only ?? POOL) if (!used.Contains(p)) free.Add(p);
                 if (free.Count == 0) foreach (var p in POOL) if (!used.Contains(p)) free.Add(p);
+                if (free.Count == 0) free.AddRange(POOL);   // (more places than squishies that are out: one twice)
                 bool left = R.Chance(0.5);
                 var s = Make(R.Pick(free), left ? -80 : 1360, R.Rand(FY0 + 40, FY1));
                 s.Mode = "enter"; s.Tx = left ? R.Rand(180, 500) : R.Rand(780, 1100); s.Ty = s.Y;

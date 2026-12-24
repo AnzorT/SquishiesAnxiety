@@ -22,9 +22,9 @@ namespace SquishSquad.Games.Squishdoku
         static readonly int[] Regions = { 0, 0, 0, 1, 2, 0, 1, 1, 2, 2, 3, 1, 2, 3, 3, 3 };
         static readonly int[] Colors = { 0, 1, 2, 4 };
         static readonly int[] Solved = { 1, 7, 8, 14 };
-        static readonly string[] Who = { "mittens", "peachy", "bao", "pip" };
+        static readonly string[] Who = { "mittens", "peachy", "bao", "berri" };
         // their bodies' height / width (Resources/Squishdoku/bodies.json)
-        static readonly Dictionary<string, float> Ars = new Dictionary<string, float> { ["mittens"] = 1.152f, ["peachy"] = 1.013f, ["bao"] = 0.817f, ["pip"] = 0.955f };
+        static readonly Dictionary<string, float> Ars = new Dictionary<string, float> { ["mittens"] = 1.152f, ["peachy"] = 1.013f, ["bao"] = 0.817f, ["berri"] = 1f };
 
         public static HowToStep[][] Pages() => new[]
         {

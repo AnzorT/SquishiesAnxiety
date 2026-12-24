@@ -27,5 +27,6 @@
     <Compile Include="../../../unity/Assets/Scripts/Backend/OfflineWallet.cs" />
     <Compile Include="../vector-test/ReferenceRaster.cs" />
     <Compile Include="../vector-test/Png.cs" />
+    <Compile Include="../shared/InGame.cs" />
   </ItemGroup>
 </Project>

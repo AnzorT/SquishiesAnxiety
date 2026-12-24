@@ -52,6 +52,7 @@ static partial class Program
             case "markup": return Markup(only);
             case "starters": return Starters();
             case "needs": return NeedsCheck.Run();
+            case "outs": return OutsCheck.Run();
             case "care": return CareCheck.Run();
             case "games": return GamesCheck.Run();
             case "dancecat": return DanceCat.Run();

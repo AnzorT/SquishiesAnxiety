@@ -2,8 +2,9 @@
 // small bathroom scenes in the game's look, its own pieces (Resources/Bath: the mud, the messy hair, the sponge, the
 // shampoo, the suds, the shower, the taps, the towel; BathArt's tools and tiles), the squishies' cut-outs sitting in a
 // tub drawn as the game's (the far rim, the water, the suds over the near rim), and HowToArt's finger, arrows and
-// sparkles. Two pages (2026-12-24, as it's washed now): who needs a bath, one tapped in the tub, SCRUB or SHAMPOO; then the
-// rinse with the shower, the hot tap when the water's cold, and all clean on the towel. Every picture drawn once as its page comes in (OPTIMIZATION.md).
+// sparkles. Two pages (2026-12-24, as it's washed now): who needs a bath, one tapped in the tub, SCRUB or SHAMPOO; then all
+// of them washed at the same time, the rinse with the shower and the hot tap when the water's cold (a tub that holds only
+// one: the rinse, the hot tap, and all clean on the towel). Every picture drawn once as its page comes in (OPTIMIZATION.md).
 // No UnityEngine here.
 using System;
 using System.Text;
@@ -20,7 +21,8 @@ namespace SquishSquad.Games.Bath
         const float FloorY = 96, Rim = 72, Hw = 56;
         const string BR = BathArt.BR;
 
-        public static HowToStep[][] Pages() => new[]
+        /// <summary>The pages for a tub that holds `cap`.</summary>
+        public static HowToStep[][] Pages(int cap = 3) => new[]
         {
             new[]
             {
@@ -28,7 +30,13 @@ namespace SquishSquad.Games.Bath
                 new HowToStep("Tap a squishy in the tub", TapPic),
                 new HowToStep("Choose SCRUB or SHAMPOO", ChoosePic),
             },
-            new[]
+            cap > 1 ? new[]
+            {
+                new HowToStep("Wash them at the same time!", TogetherPic),
+                new HowToStep("Hold the shower to rinse them", RinseAllPic),
+                new HowToStep("Cold water? Tap the hot tap", HotTapPic),
+            }
+            : new[]
             {
                 new HowToStep("Hold the shower to rinse", RinsePic),
                 new HowToStep("Cold water? Tap the hot tap", HotTapPic),
@@ -177,7 +185,57 @@ namespace SquishSquad.Games.Bath
             HowToArt.Hand(s, 74, 103, 24, -12, true);
         });
 
+        // (the lather the shampoo leaves: a dome of pink suds on its head pulled up into a swirl; `up`: how far, 0 a dome)
+        static void Lather(UiSvg s, float cx, float y, float w, int up)
+        {
+            for (int row = 0; row <= up; row++)
+            {
+                int n = Math.Max(1, 4 - row); float ww = w * (1 - row * 0.27f), r = w * (0.62f - row * 0.06f);
+                for (int i = 0; i < n; i++) Piece(s, "foam-p" + (row + i) % 4, cx + (n == 1 ? 1.5f : (i / (float)(n - 1) - 0.5f) * ww), y - row * w * 0.27f - (n > 1 && i > 0 && i < n - 1 ? 2 : 0), r);
+            }
+        }
+
         // ---- page 2 -------------------------------------------------------------------------------------------------------
+        // three in the tub: one lathered by two hands, one scrubbed with the sponge, and a finger on the third already
+        static string TogetherPic(float w, float h) => Pic(w, h, s =>
+        {
+            float cx = 90, hw = 80, xm = 42, xb = 90, xo = 139;
+            Piece(s, "glow", xo, 52, 84);
+            TubBack(s, cx, hw);
+            var (tm, hm) = Sit(s, "mittens", "shampoo", xm, 42);
+            var (to, ho) = Sit(s, "bao", "happy", xo, 50);
+            var (tb, hb) = Sit(s, "biscuit", "scrub", xb, 50);
+            Lather(s, xm, tm + 0.14f * hm, 26, 1);
+            float fb = tb + FaceAt("biscuit") * hb, fo = to + FaceAt("bao") * ho;
+            Piece(s, "foam-w0", xb - 13, tb + 0.16f * hb, 13); Piece(s, "foam-w3", xb - 3, tb + 0.1f * hb, 11); Piece(s, "foam-w1", xb - 20, fb + 8, 11);
+            Piece(s, "mud-0", xo - 14, fo - 7, 14); Piece(s, "mudsmall-1", xo + 13, fo - 9, 10);
+            TubFront(s, cx, hw);
+            // the hands over them
+            s.Open($"transform=\"translate({F(2 * (xm - 17))} 0) scale(-1 1)\""); Piece(s, "wash-hand", xm - 17, tm + 0.12f * hm, 25); s.Close();
+            Piece(s, "wash-hand", xm + 17, tm + 0.12f * hm, 25);
+            Piece(s, "wash-sponge", xb + 19, fb + 9, 32);
+            Piece(s, "bubble", xm + 5, 15, 8); Piece(s, "bubble", xb - 6, 20, 6); Piece(s, "bubble", xb + 9, 11, 9);
+            Piece(s, "tapmark", xo, to - 8, 16);
+            HowToArt.Hand(s, xo + 7, fo + 4, 23, -12, true);
+        });
+
+        // the shower over one of them, the other's lather waiting for it
+        static string RinseAllPic(float w, float h) => Pic(w, h, s =>
+        {
+            float cx = 90, hw = 74, xb = 62, xm = 122;
+            TubBack(s, cx, hw);
+            var (tm, hm) = Sit(s, "mittens", "happy", xm, 46);
+            var (top, ch) = Sit(s, "bao", "rinse", xb, 60);
+            float face = top + FaceAt("bao") * ch, fm = tm + FaceAt("mittens") * hm;
+            Lather(s, xm, tm + 0.12f * hm, 29, 3);
+            Piece(s, "foam-w1", xm - 15, fm + 9, 10); Piece(s, "foam-w2", xm + 15, fm + 8, 10);
+            Lather(s, xb, top + 0.2f * ch, 24, 0);
+            Piece(s, "foam-w1", xb + 20, face + 6, 11); Piece(s, "foam-w2", xb - 22, face + 7, 9);
+            TubFront(s, cx, hw);
+            Spray(s, xb + 4, 10, top);
+        });
+
+        // ---- (a tub for one) -------------------------------------------------------------------------------------------------------
         // the shower over the soapy one, washing the suds away, held
         static string RinsePic(float w, float h) => Pic(w, h, s =>
         {
@@ -191,8 +249,12 @@ namespace SquishSquad.Games.Bath
             Piece(s, "foam-w1", cx + 20, face + 6, 11);
             Piece(s, "foam-w2", cx - 22, face + 7, 9);
             TubFront(s, cx);
-            // the spray from the shower head (a cone of water, drops off its sides)
-            float hx = cx + 6, hy = 10;
+            Spray(s, cx + 6, 10, top);
+        });
+
+        // the spray from the shower head at (hx, hy) onto a head at `top` (a cone of water, drops off its sides), held
+        static void Spray(UiSvg s, float hx, float hy, float top)
+        {
             s.Raw($"<path d=\"M{F(hx - 4)} {F(hy + 6)}L{F(hx - 22)} {F(top + 14)}L{F(hx + 22)} {F(top + 14)}L{F(hx + 6)} {F(hy + 6)}Z\" fill=\"#d9f3fc\" fill-opacity=\"0.8\"/>");
             var d = new StringBuilder();
             for (int i = -2; i <= 2; i++) d.Append($"M{F(hx + 1 + i * 2)} {F(hy + 10)}L{F(hx + 1 + i * 8)} {F(top + 12)}");
@@ -201,7 +263,7 @@ namespace SquishSquad.Games.Bath
             Piece(s, "drop", hx + 27, top + 16, 5);
             Piece(s, "shower-hand", hx + 6, hy, 24);
             HowToArt.Hand(s, hx + 16, hy + 10, 22, -40);
-        });
+        }
 
         // the water's gone cold (the thermometer low and blue, a shiver): the finger on the hot tap, the steam rising
         static string HotTapPic(float w, float h) => Pic(w, h, s =>

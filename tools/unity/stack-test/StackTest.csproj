@@ -26,5 +26,6 @@
     <!-- Video.cs: the level's hub and map, the creatures' live rigs -->
     <Compile Include="../squishdoku-test/VideoKit.cs" />
     <ProjectReference Include="../videos-rig/VideosRig.csproj" />
+    <Compile Include="../shared/InGame.cs" />
   </ItemGroup>
 </Project>

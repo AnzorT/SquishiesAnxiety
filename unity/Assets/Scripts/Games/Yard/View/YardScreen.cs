@@ -54,10 +54,13 @@ namespace SquishSquad.Games.Yard.View
             var go = new GameObject("yard games"); go.transform.SetParent(parent, false);
             var s = go.AddComponent<YardScreen>(); go.AddComponent<YardLate>();
             s._player = player; s._open = open; s._need = need; s._hidden = hidden; s._styles = styles; s._lens = lens;
-            s._roster = roster != null && roster.Count > 0 ? roster : new[] { "biscuit", "pip", "mallow", "nimbo", "ribbit", "bao", "mittens", "sealy", "frybo", "poppy" };
+            s._roster = roster != null && roster.Count > 0 ? roster : Pool;
             s._nameOf = nameOf ?? (k => string.IsNullOrEmpty(k) ? k : char.ToUpperInvariant(k[0]) + k.Substring(1));
             return s;
         }
+
+        // the yard's own creatures (yg-intros.js POOL, without the ones whose groups aren't out: Pip, Nimbo, Sealy)
+        static readonly string[] Pool = { "biscuit", "mallow", "ribbit", "bao", "mittens", "frybo", "poppy" };
 
         double Now => Time.unscaledTimeAsDouble * 1000;
         string PlayerKey => _player != null && _roster.Contains(_player) ? _player : _roster.Contains("mittens") ? "mittens" : _roster[0];

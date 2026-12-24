@@ -12,6 +12,7 @@
     <InvariantGlobalization>true</InvariantGlobalization>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../shared/InGame.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Games/Park/*.cs" Exclude="../../../unity/Assets/Scripts/Games/Park/ParkGameScreen.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Games/Yard/View/YardGameArt.cs;../../../unity/Assets/Scripts/Games/Yard/YardJs.cs;../../../unity/Assets/Scripts/Games/Yard/YardDefs.cs;../../../unity/Assets/Scripts/Games/Yard/YardSave.cs;../../../unity/Assets/Scripts/Games/Yard/YardHowTo.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Ui/Screens/**/*.cs" />

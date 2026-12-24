@@ -33,6 +33,7 @@ static class TwistShots
         dir ??= Program.Res("Sort/twists");
         Directory.CreateDirectory(dir);
         string bg = File.ReadAllText(Program.Res("Sort/bg.xml"));
+        SortLevel.IdIsOut = InGame.Id;   // (only the groups in the game)
         foreach (var twist in new[] { "food", "decoys", "swaps", "mixed" })
         {
             int lv = Levels.FirstWith(twist);

@@ -15,7 +15,7 @@ static class TwistShotsTest
     {
         dir ??= Program.Res("Squishdoku/twists");
         Directory.CreateDirectory(dir);
-        var all = PlayTest.Art();
+        var all = Array.FindAll(PlayTest.Art(), c => InGame.Key(c.Key));   // (only the groups in the game)
         var xml = (Func<string, string>)(n => File.ReadAllText(Program.Res("Squishdoku/" + n + ".xml")));
         foreach (var (lv, key) in Levels.SIZE_NEWS)
         {

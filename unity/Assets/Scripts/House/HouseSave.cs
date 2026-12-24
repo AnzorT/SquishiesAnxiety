@@ -322,12 +322,16 @@ namespace SquishSquad.House
             var rOwn = H.Obj("rOwn"); foreach (var id in new List<string>(rOwn.Keys)) if (!D.ById.ContainsKey(id)) rOwn.Remove(id);
         }
 
+        /// <summary>Whether the creature with this key is out (config/roster: Screens/RosterConfig sets it in Unity; null, in
+        /// tools/unity's tests: every one, as the page).</summary>
+        public static Func<string, bool> KeyIsOut;
+
         // pick(): up to 4 creatures, the player's own first, then the page's favourites, then the roster (OwnedOnly: the
-        // player's own only, Mittens when there are none)
+        // player's own only, Mittens when there are none); only ones that are out
         void Pick(IList<int> owned)
         {
             Cs.Clear(); var seen = new HashSet<string>(); const int n = 4;
-            void Add(JObj c, int id) { if (c != null && c.Truthy("art") && !seen.Contains(c.Str("key")) && Cs.Count < n) { seen.Add(c.Str("key")); Cs.Add(new Creature { Key = c.Str("key"), Name = c.Str("name"), Id = id }); } }
+            void Add(JObj c, int id) { if (c != null && c.Truthy("art") && !seen.Contains(c.Str("key")) && Cs.Count < n && (KeyIsOut == null || KeyIsOut(c.Str("key")))) { seen.Add(c.Str("key")); Cs.Add(new Creature { Key = c.Str("key"), Name = c.Str("name"), Id = id }); } }
             if (owned != null) foreach (var id in owned) if (id >= 0 && id < D.Roster.Count) Add(D.Roster[id], id);
             if (!OwnedOnly)
             {
