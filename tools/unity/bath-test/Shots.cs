@@ -1,9 +1,7 @@
 // Bubble Scrub's pages and the game's moments, each one SVG (<dir>/<name>.svg), as Unity draws them (832 x 384 dp: the
 // A15): the Bathroom Games page, WHO NEEDS A BATH? (the room aside, the demo squishy under its foam cap, the squad's
-// tiles), BATH TIME (everyone on the mat), three in the tub, the mud scrubbed with the sponge, the earwax with the ear pick,
-// the stinky head with the shampoo, the wrong tool (grumpy), the rinse, squeaky clean, the towel, the cold water, and the
-// whole bath played to its result ("All clean!"). A careful player does it: the tool the step under the tub asks for, on
-// the spot it's for, rubbed back and forth; the rinse swept over the suds.
+// tiles), BATH TIME (everyone on the mat), the tub with its arrows, one picked, the scrub's moments, the shampoo's, the
+// rinse, squeaky clean, the towel, the cold water, and the whole bath played to its result ("All clean!"), all by touches.
 //   dotnet run -c Release --project tools/unity/bath-test -- shots <dir>
 //   node tools/unity/bath-test/shots.mjs <dir> [scale]          draws them (PNG)
 using System;
@@ -39,7 +37,7 @@ static partial class Program
             if (!Rigs.TryGetValue(p.Id, out var m) || m.Key != p.Rig.Key)
             {
                 m = new Mounted { Id = RigHost.Mount(p.Rig.Key), Key = p.Rig.Key };
-                Rigs[p.Id] = m;
+                Rigs[p.Id] = m; RigHost.Fidgets(m.Id, false);   // (as SlotCreature: no looking about by itself)
                 for (int i = 0; i < 10; i++) RigHost.Frame(16);
             }
             p.Rig.Mounted = m.Id;
@@ -92,7 +90,7 @@ static partial class Program
                 var vbm = Regex.Match(head, "viewBox=\"([^\"]+)\"");
                 string vb = vbm.Success ? vbm.Groups[1].Value : "0 0 100 100";
                 var inner = Uniq(creature.Substring(a0, b0 - a0)).Replace("href=\"grain\"", "href=\"grain1024.png\"");
-                sb.Append(clip).Append($"<g transform=\"{mat}\"{(p.Opacity < 1 ? $" opacity=\"{F(p.Opacity)}\"" : "")}><svg x=\"0\" y=\"0\" width=\"100\" height=\"100\" viewBox=\"{vb}\" overflow=\"visible\">{inner}</svg></g>");
+                sb.Append(clip).Append($"<g transform=\"{mat}\"{(p.Opacity < 1 ? $" opacity=\"{F(p.Opacity)}\"" : "")}{(p.Rig.Tint < 0.995f ? $" style=\"filter:brightness({F(p.Rig.Tint)})\"" : "")}><svg x=\"0\" y=\"0\" width=\"100\" height=\"100\" viewBox=\"{vb}\" overflow=\"visible\">{inner}</svg></g>");
                 if (clip.Length > 0) sb.Append("</g>");
                 continue;
             }
@@ -186,7 +184,7 @@ static partial class Program
             now += 16;
             var pieces = v.Pieces(); SyncRigs(pieces); RigHost.Frame(16); g.ReadPoints(BathRigPoints.Read, BathRigPoints.Rest, BathRigPoints.HideShadow);
             File.WriteAllText(Path.Combine(dir, name + ".svg"), Compose(pieces, W, H));
-            Console.WriteLine("shot " + name + ": " + pieces.Count + " pieces, mode " + g.Mode + ", tool " + g.Tool + ", meter " + g.TestMeter().ToString("0.00"));
+            Console.WriteLine("shot " + name + ": " + pieces.Count + " pieces, mode " + g.Mode + ", meter " + g.TestMeter().ToString("0.00"));
         }
         // the games page's poster scene (since 2026-12-11 the window of its poster card, Resources/Posters/bath.png.bytes:
         // tools/unity/game-posters, which widens this to the window's shape and draws it x4):
@@ -204,53 +202,26 @@ static partial class Program
             File.WriteAllText(Path.Combine(dir, "poster", "poster.svg"), crop);
             Console.WriteLine("poster");
         }
-        // the finger on a spot (stage px), rubbed back and forth for `frames`, or till it's clean (`untilClean`)
-        int Rub(string kind, int frames, bool untilClean, string shotAt = null, int shotFrame = -1)
-        {
-            int f = 0; double lx = 600, ly = 250;
-            for (; f < frames; f++)
-            {
-                var spots = g.TestSpots().Where(s => s.kind == kind && s.hp > 0).ToList();
-                if (spots.Count == 0) break;
-                var s0 = spots[0];
-                double wx = s0.x + Math.Sin(f * 0.9) * 14, wy = s0.y + Math.Cos(f * 1.3) * 5;
-                g.TestTouch(wx, wy, true); lx = wx; ly = wy;
-                Step();
-                if (shotAt != null && f == shotFrame) { Shot(shotAt); if (shotAt == "09-shampoo") Poster(); }
-                if (!untilClean && f >= frames) break;
-            }
-            g.TestTouch(lx, ly, false); Step();
-            return f;
-        }
+        // one in the tub tapped (seat -1: the middle), a button pressed, the wash played to `till` s of it (or its end)
+        void Tap(double x, double y) { v.Down((float)x, (float)y); Step(); Step(); v.Up((float)x, (float)y); Step(); }
+        bool Wait(Func<bool> f, int frames = 400) { for (int i = 0; i < frames; i++) { if (f()) return true; Step(); } return f(); }
+        void PickOne(int seat = -1) { if (!Wait(() => g.TestSeat(seat) != null)) return; var s = g.TestSeat(seat).Value; var q = g.TestScreen(s.x, s.y); Tap(q.x, q.y); Wait(() => g.Choosing, 90); }
+        void Press(int kind) { if (!Wait(() => g.Choosing, 90)) return; var b = g.ButtonBox(kind).Value; Tap(b.x + b.w / 2, b.y + b.h / 2); }
+        void At(double s) { Wait(() => g.TestWash.wash < 0 || g.TestWash.t >= s); }
         // the rinse: the shower swept over the squishy until the suds are gone (or `frames`)
         void Rinse(int frames, string shotAt = null, int shotFrame = -1)
         {
-            g.TestPick("rinse"); Step();
             double lx = 600, ly = 200;
             for (int f = 0; f < frames && g.TestRinse; f++)
             {
                 var (cx, cy, cs) = g.TestCur();
                 if (cs <= 0) break;
-                double x = cx + Math.Sin(f * 0.25) * cs * 0.35, y = cy - cs * (0.95 + 0.25 * Math.Sin(f * 0.11));
+                double x = cx + Math.Sin(f * 0.12) * cs * 0.35, y = cy - cs * (0.98 + 0.2 * Math.Sin(f * 0.07));
                 g.TestTouch(x, y, true); Step(); lx = x; ly = y;
                 if (shotAt != null && f == shotFrame) Shot(shotAt);
             }
             g.TestTouch(lx, ly, false); Step();
         }
-        // one squishy washed: each kind of dirt with its tool, then the rinse
-        void Wash(Action<string> at = null)
-        {
-            for (int guard = 0; guard < 8; guard++)
-            {
-                var (kind, tool) = g.TestJob();
-                if (kind == null || kind == "foam") break;
-                g.TestPick(tool); Step();
-                Rub(kind, 400, true);
-                at?.Invoke(kind);
-            }
-            if (g.TestRinse) Rinse(400);
-        }
-        bool WaitCur(int frames = 200) { for (int f = 0; f < frames; f++) { if (g.TestCur().Item3 > 0 && g.TestJob().kind != null) return true; Step(); } return false; }
 
         // 1. the games' page
         Shot("01-games");
@@ -259,40 +230,33 @@ static partial class Program
         // 3. BATH TIME: everyone onto the mat, the first ones hopping into the tub
         v.TestBath(); Shot("03-bath-time", 250);
         Shot("04-in-tub", 2600);
-        WaitCur();
-        Shot("05-first", 400);
-        // the wrong tool on the mud (the shampoo): grumpy, the sponge pulses
-        g.TestPick("shampoo"); Step();
-        { var m = g.TestSpots().FirstOrDefault(s => s.kind == "mud"); if (m.kind != null) { for (int f = 0; f < 14; f++) { g.TestTouch(m.x + Math.Sin(f) * 16, m.y, true); Step(); } Shot("06-wrong-tool"); g.TestTouch(m.x, m.y, false); Step(); } }
-        Run(900);
-        // the mud with the sponge (mid-scrub), the ears with the ear pick, the head with the shampoo
-        g.TestPick("sponge"); Step();
-        Rub("mud", 20, false, "07-sponge", 12);
-        Rub("mud", 400, true);
-        if (g.TestSpots().Any(s => s.kind == "ear" && s.hp > 0)) { g.TestPick("swab"); Step(); Rub("ear", 16, false, "08-ear-pick", 10); Rub("ear", 400, true); }
-        if (g.TestSpots().Any(s => s.kind == "head" && s.hp > 0)) { g.TestPick("shampoo"); Step(); Rub("head", 20, false, "09-shampoo", 16); Rub("head", 400, true); }
-        Shot("10-scrubbed", 200);
-        Rinse(400, "11-rinse", 14);
-        Shot("12-squeaky-clean", 600);
-        Shot("13-shine", 900);
-        Shot("14-towel", 1500);
+        // picked: it glows, SCRUB or SHAMPOO; each one's moments; the shower
+        PickOne(); Shot("05-picked", 700);
+        Press(0); At(0.55); Shot("06-dunk"); At(2.4); Shot("07-scrub"); At(4.3); Shot("08-tickle"); At(6.05); Shot("09-boop"); At(99);
+        Shot("10-one-done", 700);
+        Press(1); At(1.4); Shot("11-shampoo"); At(4.2); Shot("12-lather"); Poster(); At(6.1); Shot("13-swirl"); At(7.0); Shot("14-fluffy"); At(99);
+        Shot("15-rinse-time", 500); Rinse(400, "16-rinse", 26);
+        Shot("17-squeaky-clean", 600);
+        Shot("18-shine", 900);
+        Shot("19-towel", 1500);
         // the next one: the water's gone cold (the thermometer, the hot tap glowing)
-        WaitCur();
-        g.TestTemp(20); Shot("15-cold", 200);
-        g.TestTouch(328, 312, true); Step(); g.TestTouch(328, 312, false); Shot("16-warmed", 300);
+        PickOne();
+        g.TestTemp(20); Shot("20-cold", 200);
+        { var tp = g.TestTap(); Tap(tp.x, tp.y); } Shot("21-warmed", 300);
         // the rest of the bath, then the result
         for (int guard = 0; guard < 12 && g.Mode == "play"; guard++)
         {
-            if (!WaitCur(260)) { Run(500); continue; }
+            if (!Wait(() => g.TestSeat(-1) != null, 260)) { Run(500); continue; }
             g.TestTemp(80);
-            Wash();
+            if (!g.TestWash.picked) PickOne();
+            Press(1); At(99); Press(0); At(99); Rinse(400);
             Run(400);
         }
         Run(3000);
-        Shot("17-result", 200);
-        Shot("18-result-filled", 1600);
+        Shot("22-result", 200);
+        Shot("23-result-filled", 1600);
         // back to the squad: their meters now
-        v.TestGo(BathFlowView.Page.Pick); Shot("19-pick-after", 1500);
+        v.TestGo(BathFlowView.Page.Pick); Shot("24-pick-after", 1500);
         Console.WriteLine("record: " + rec);
         foreach (var kv in cl) Console.WriteLine("  clean " + kv.Key + " = " + kv.Value);
         return 0;
@@ -301,7 +265,7 @@ static partial class Program
     // ---- the first-run tutorial's bath (2026-12-16, App/Tutorial.cs step 6): a new player's squad, Mittens alone, Bath
     // at the tutorial's 30, the starter tub (1) in a bare bathroom (tier 1). Writes <dir>/games.svg, pick.svg (stills) and
     // play/NNNNN.svg (every frame, 33.3 ms, from BATH TIME to "All clean!" filled), boxes.txt (BoxOf's, dp) and
-    // events.txt (ms into play/: the tool picked, each spot clean, the rinse, the result) for screens-test's step 6 film.
+    // events.txt (ms into play/: picked, the scrub, the shampoo, the rinse, the result) for screens-test's step 6 film.
     static int TutVideo(string dir)
     {
         BootRig();
@@ -335,32 +299,27 @@ static partial class Program
         Console.WriteLine("picked: " + string.Join(",", g.Picks));
         rec0 = true;
         v.TestBath(); Ev("bath time");
-        for (int f = 0; f < 400 && !(g.TestCur().Item3 > 0 && g.TestJob().kind != null); f++) Step();
-        Ev("in the tub: " + g.TestJob().kind);
-        Run(4000);   // (the guide's line: "The line under the tub says which tool to pick...")
+        // a player's own pace: taps the squishy, chooses SCRUB, then SHAMPOO, then rinses
+        void Tap(double x, double y) { v.Down((float)x, (float)y); Step(); Step(); v.Up((float)x, (float)y); Step(); }
+        for (int f = 0; f < 400 && g.TestSeat(-1) == null; f++) Step();
+        Ev("in the tub");
+        Run(4000);   // (the guide's line: "Tap ... in the tub")
         Ev("play");
-        // a careful player, at a person's pace: the tool the line asks for, a moment, then rubbed till that dirt is gone
-        for (int guard = 0; guard < 8; guard++)
+        { var s = g.TestSeat(-1).Value; var q = g.TestScreen(s.x, s.y); Tap(q.x, q.y); Ev("picked"); }
+        for (int k = 0; k < 2; k++)
         {
-            var (kind, tool) = g.TestJob();
-            if (kind == null || kind == "foam") break;
-            Run(700); g.TestPick(tool); Step(); Ev("pick " + tool + " for " + kind); Run(400);
-            for (int f = 0; f < 500; f++)
-            {
-                var spots = g.TestSpots().Where(sp => sp.kind == kind && sp.hp > 0).ToList();
-                if (spots.Count == 0) break;
-                var s0 = spots[0];
-                g.TestTouch(s0.x + Math.Sin(f * 0.5) * 16, s0.y + Math.Cos(f * 0.8) * 6, true); Step();
-            }
-            g.TestTouch(600, 300, false); Step(); Ev(kind + " clean");
+            for (int f = 0; f < 90 && !g.Choosing; f++) Step();
+            Run(1100); var b = g.ButtonBox(k).Value; Tap(b.x + b.w / 2, b.y + b.h / 2); Ev(k == 0 ? "scrub" : "shampoo");
+            for (int f = 0; f < 400 && g.TestWash.wash >= 0; f++) Step();
+            Ev((k == 0 ? "scrub" : "shampoo") + " done");
         }
         if (g.TestRinse)
         {
-            Run(700); g.TestPick("rinse"); Step(); Ev("pick rinse"); Run(300);
+            Run(1000); Ev("rinse");
             for (int f = 0; f < 500 && g.TestRinse; f++)
             {
                 var (cx, cy, cs) = g.TestCur(); if (cs <= 0) break;
-                g.TestTouch(cx + Math.Sin(f * 0.18) * cs * 0.35, cy - cs * (0.95 + 0.25 * Math.Sin(f * 0.09)), true); Step();
+                g.TestTouch(cx + Math.Sin(f * 0.1) * cs * 0.35, cy - cs * (0.98 + 0.2 * Math.Sin(f * 0.06)), true); Step();
             }
             g.TestTouch(600, 200, false); Step(); Ev("rinsed");
         }

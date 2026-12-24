@@ -92,7 +92,7 @@ static partial class Program
         // 3. in the game: the "?" there, HOW TO PLAY over the bath, the bath's clock stopped
         TapBox(v.BoxOf("go"));
         Check(v.Now == BathFlowView.Page.Play, "BATH TIME starts the bath (" + g.Squad.Count + " in it)");
-        for (int f = 0; f < 300 && !(g.TestCur().Item3 > 0 && g.TestJob().kind != null); f++) Step();
+        for (int f = 0; f < 300 && g.TestSeat(-1) == null; f++) Step();
         Run(800);
         Shot("howto-play-orb");
         Check(v.HelpBox.HasValue, "the \"?\" orb is in the game at " + Box(v.HelpBox));

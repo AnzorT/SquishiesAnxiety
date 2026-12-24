@@ -44,7 +44,9 @@ namespace SquishSquad.Games.Bath
             ["crown"] = new double[] { -52, -106, 72, 112 }, ["gel"] = new double[] { -12, -13, 24, 25 }, ["gloss"] = new double[] { -50, 0, 100, 100 },
             ["spray"] = new double[] { -74, 0, 148, 144 }, ["shower-hand"] = new double[] { -23, -33, 46, 46 }, ["hose-o"] = new double[] { -5, -5, 30, 10 }, ["hose-i"] = new double[] { -5, -5, 30, 10 },
             ["sponge"] = new double[] { -27, -19, 54, 38 }, ["bottle"] = new double[] { -22, -24, 44, 56 }, ["stream"] = new double[] { -6, -45, 12, 46 },
-            ["swab"] = new double[] { -12, -10, 84, 20 },
+            // (2026-12-24, wash-art.mjs: your hands washing it, the soap bubbles, the glow behind the one picked, its arrow)
+            ["wash-sponge"] = new double[] { -52, -40, 122, 122 }, ["wash-bottle"] = new double[] { -40, -112, 130, 118 }, ["wash-hand"] = new double[] { -42, -54, 80, 108 },
+            ["bubble"] = new double[] { -22, -22, 44, 44 }, ["halo"] = new double[] { -200, -200, 400, 400 }, ["glow"] = new double[] { -150, -150, 300, 300 }, ["tapmark"] = new double[] { -24, -46, 48, 50 },
         };
         /// <summary>A picture's box (its name without the tier's or the variant's number: "tub-front-3", "foam-w2" -> "tub-front",
         /// "foam").</summary>
@@ -58,20 +60,14 @@ namespace SquishSquad.Games.Bath
             return Boxes.TryGetValue(t, out b) ? b : new double[] { 0, 0, 10, 10 };
         }
 
-        // ---- the tools (game.js TOOLS, ICON) ---------------------------------------------------------------------------
-        public static readonly string[] ToolId = { "sponge", "shampoo", "swab", "rinse" };
-        public static readonly string[] ToolName = { "SPONGE", "SHAMPOO", "EAR PICK", "WATER" };
-        public static readonly string[] ToolKind = { "mud", "head", "ear", "foam" };
-        public static int ToolIndex(string id) => Array.IndexOf(ToolId, id);
+        // ---- the sponge, the shampoo and the shower (game.js ICON) ---------------------------------------------------------------------------
         public static readonly Dictionary<string, string> Icon = new Dictionary<string, string>
         {
             ["sponge"] = $"<rect x=\"-15\" y=\"-10\" width=\"30\" height=\"20\" rx=\"6\" fill=\"#ffe36e\" stroke=\"{BR}\" stroke-width=\"2.4\"/><rect x=\"-15\" y=\"4\" width=\"30\" height=\"6\" rx=\"3\" fill=\"#7fcf7a\" stroke=\"{BR}\" stroke-width=\"2\"/><circle cx=\"-6\" cy=\"-3\" r=\"1.8\" fill=\"#e0b53a\"/><circle cx=\"3\" cy=\"-5\" r=\"1.8\" fill=\"#e0b53a\"/><circle cx=\"8\" cy=\"0\" r=\"1.6\" fill=\"#e0b53a\"/>",
             ["shampoo"] = $"<rect x=\"-9\" y=\"-12\" width=\"18\" height=\"24\" rx=\"5\" fill=\"#ff9ec4\" stroke=\"{BR}\" stroke-width=\"2.4\"/><rect x=\"-4\" y=\"-18\" width=\"8\" height=\"7\" fill=\"#fff\" stroke=\"{BR}\" stroke-width=\"2\"/><circle cx=\"8\" cy=\"-16\" r=\"4\" fill=\"#fff\" stroke=\"#9fd8f0\" stroke-width=\"1.5\"/>",
-            ["swab"] = $"<path d=\"M-12 10L12 -10\" stroke=\"#fff\" stroke-width=\"5\" stroke-linecap=\"round\"/><path d=\"M-12 10L12 -10\" stroke=\"{BR}\" stroke-width=\"1.4\"/><ellipse cx=\"-12\" cy=\"10\" rx=\"6\" ry=\"5\" fill=\"#fff\" stroke=\"{BR}\" stroke-width=\"2\"/><ellipse cx=\"12\" cy=\"-10\" rx=\"6\" ry=\"5\" fill=\"#fff\" stroke=\"{BR}\" stroke-width=\"2\"/>",
             ["rinse"] = $"<g transform=\"rotate(-30)\"><rect x=\"-4\" y=\"0\" width=\"8\" height=\"18\" rx=\"3\" fill=\"#dfe8ec\" stroke=\"{BR}\" stroke-width=\"2\"/><ellipse cy=\"-2\" rx=\"14\" ry=\"7\" fill=\"#dfe8ec\" stroke=\"{BR}\" stroke-width=\"2.2\"/></g><path d=\"M4 10v6M10 8v6M-2 12v6\" stroke=\"#5ab0d8\" stroke-width=\"2.6\" stroke-linecap=\"round\"/>",
         };
         public const string TubIcon = "<path d=\"M-11 -2h22q0 9-11 9t-11-9z\" fill=\"#fff\" stroke=\"#4a2a18\" stroke-width=\"2\"/><circle cx=\"-4\" cy=\"-6\" r=\"3\" fill=\"#bfe9fa\" stroke=\"#4a2a18\" stroke-width=\"1.2\"/><circle cx=\"3\" cy=\"-7\" r=\"2.4\" fill=\"#bfe9fa\" stroke=\"#4a2a18\" stroke-width=\"1.2\"/>";
-        public const string Feather = "<path d=\"M-12 12C-6-2 2-10 12-14C10-4 2 6-10 12z\" fill=\"#ffd6e4\" stroke=\"#4a2a18\" stroke-width=\"2.2\" stroke-linejoin=\"round\"/><path d=\"M-12 12L6-6\" stroke=\"#4a2a18\" stroke-width=\"1.6\"/>";
         public const string Thermo = "<rect x=\"-5\" y=\"-15\" width=\"10\" height=\"22\" rx=\"5\" fill=\"#fff6e4\" stroke=\"#4a2a18\" stroke-width=\"2.2\"/><circle cy=\"9\" r=\"7\" fill=\"#5aa9ff\" stroke=\"#4a2a18\" stroke-width=\"2.2\"/><rect x=\"-2\" y=\"-4\" width=\"4\" height=\"12\" fill=\"#5aa9ff\"/>";
 
         static string Svg(double w, double h, string body, string defs = "") =>
@@ -154,49 +150,22 @@ namespace SquishSquad.Games.Bath
             Out(s, "TAP!", 40, 100 - 80, 17, "#ffe3cc");
             return (s.Markup, 80, 140);
         }
-        /// <summary>The shower on its hook glowing when it's time to rinse (GRAB IT!), about the hook: box (-46, -76, 92, 116).</summary>
-        public static (string svg, float w, float h) GrabGlow()
+        /// <summary>SCRUB (0) and SHAMPOO (1), the two buttons under the one picked: a plump button on its lip, its thing in a
+        /// circle; done: green with a tick.</summary>
+        public static (string svg, float w, float h) WashButton(int i, bool done)
         {
-            var s = new UiSvg(92, 116);
-            s.Raw($"<circle cx=\"46\" cy=\"70\" r=\"34\" fill=\"#9fe0f8\" fill-opacity=\".35\" stroke=\"#3fa9dc\" stroke-width=\"3.5\"/>");
-            Out(s, "GRAB IT!", 46, 76 - 54, 17, "#c9f3ff");
-            return (s.Markup, 92, 116);
-        }
-
-        /// <summary>A tool down the right (game.js drawTray: 64 x 90, its circle's middle at 32, 32): picked (gold ring), the
-        /// one to use now (a glow), or idle (dimmed by its piece's opacity).</summary>
-        public static (string svg, float w, float h) ToolButton(int i, bool sel, bool hot)
-        {
-            var s = new UiSvg(80, 104);
-            s.Raw("<g transform=\"translate(40 38)\">");
-            if (hot) s.Raw("<circle r=\"37\" fill=\"#9fe0f8\" opacity=\".6\"/>");
-            s.Raw($"<circle r=\"{(sel ? 33 : 28)}\" fill=\"{(sel ? "#ffd23d" : BR)}\"/><circle r=\"{(sel ? 28 : 25)}\" fill=\"#fff6e4\"/><g transform=\"scale({(sel ? "1.35" : "1.12")})\">{Icon[ToolId[i]]}</g>");
-            s.Raw("</g>");
-            Out(s, ToolName[i], 40, 38 + (sel ? 47 : 44), sel ? 13 : 11.5f, sel ? "#ffe27a" : "#fff6e4");
-            return (s.Markup, 80, 104);
-        }
-
-        /// <summary>Beside a tool, what it cleans on this one and how much is left ("MUD ×2"), or done (a green tick):
-        /// right-aligned to x = w (its middle at h / 2).</summary>
-        public static (string svg, float w, float h) ToolLabel(string what, int left, bool now)
-        {
-            bool done = left == 0;
-            float pw = left > 0 ? (what == "SUDS" ? 64 : 82) : 76, h = 30;
-            var s = new UiSvg(pw, h);
-            if (!done)
-            {
-                s.Raw($"<rect x=\"0\" y=\"0\" width=\"{F(pw)}\" height=\"30\" rx=\"15\" fill=\"{(now ? "#e0702c" : BR)}\"/><rect x=\"2.5\" y=\"2.5\" width=\"{F(pw - 5)}\" height=\"25\" rx=\"12.5\" fill=\"{(now ? "#fff1d6" : "#fff6e4")}\"/>");
-                string t = what + (left > 0 && what != "SUDS" ? " ×" + left.ToString(CultureInfo.InvariantCulture) : "");
-                var st = new TextStyle { Font = Display, Size = 15, Color = now ? "#c2561a" : INK };
-                s.Text(t, 0, (30 - UiSvg.LineBox(st)) / 2, st, pw, 0.5f);
-            }
-            else
-            {
-                s.Raw($"<rect x=\"0\" y=\"0\" width=\"{F(pw)}\" height=\"30\" rx=\"15\" fill=\"#2f7a3a\"/><rect x=\"2.5\" y=\"2.5\" width=\"{F(pw - 5)}\" height=\"25\" rx=\"12.5\" fill=\"#5cc06a\"/><path d=\"M12 15l5 5 9-10\" stroke=\"#fff\" stroke-width=\"3.6\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>");
-                var st = new TextStyle { Font = Display, Size = 15, Color = "#fff" };
-                s.Text(what, 26, (30 - UiSvg.LineBox(st)) / 2, st, pw - 30, 0.5f);
-            }
-            return (s.Markup, pw, h);
+            const float w = 232, h = 96;
+            var (a, b, lip) = done ? ("#8fd98a", "#5cc06a", "#2f7a3a") : i == 0 ? ("#ffe680", "#ffbf2e", "#b8700c") : ("#ffb6d6", "#ff7db3", "#b53a77");
+            var s = new UiSvg(w, h);
+            string id = s.NewId("wb");
+            s.Def($"<linearGradient id=\"{id}\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"{a}\"/><stop offset=\"1\" stop-color=\"{b}\"/></linearGradient>");
+            s.Raw($"<rect x=\"2\" y=\"10\" width=\"228\" height=\"84\" rx=\"40\" fill=\"{BR}\"/><rect x=\"5\" y=\"13\" width=\"222\" height=\"78\" rx=\"37\" fill=\"{lip}\"/><rect x=\"2\" y=\"2\" width=\"228\" height=\"82\" rx=\"40\" fill=\"{BR}\"/>"
+                + $"<rect x=\"5\" y=\"5\" width=\"222\" height=\"76\" rx=\"37\" fill=\"url(#{id})\"/><path d=\"M34 13H198\" stroke=\"#fff\" stroke-width=\"5\" stroke-linecap=\"round\" opacity=\".6\"/>"
+                + $"<circle cx=\"45\" cy=\"43\" r=\"29\" fill=\"{BR}\"/><circle cx=\"45\" cy=\"43\" r=\"26\" fill=\"#fffaf0\"/>"
+                + (done ? "<path d=\"M32 44l9 9 17-19\" stroke=\"#3f9c4c\" stroke-width=\"7\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>" : $"<g transform=\"translate(45 {(i == 0 ? 43 : 46)}) scale(1.4)\">{Icon[i == 0 ? "sponge" : "shampoo"]}</g>"));
+            float size = i == 0 ? 33 : 27;
+            Out(s, i == 0 ? "SCRUB" : "SHAMPOO", i == 0 ? 146 : 148, 43 + size * 0.35f, size, "#ffffff");
+            return (s.Markup, w, h);
         }
 
         /// <summary>The step under the tub (game.js drawHud's bar: 470 wide, its icon in a circle, the tool's and the
@@ -273,7 +242,7 @@ namespace SquishSquad.Games.Bath
             string a = "Bubble ", b = "Scrub";
             float wa = UiSvg.BoxWidth(a, st), wb = UiSvg.BoxWidth(b, st);
             var sub = new TextStyle { Font = Body, Size = 18 * k, Color = "#fff" };
-            string line = "Scrub, rinse, and fill up their clean meter!";
+            string line = "Scrub, shampoo, rinse: fill up their clean meter!";
             float w = Math.Max(wa + wb, UiSvg.BoxWidth(line, sub)) + sw * 2 + 8, h = size * 1.05f + 18 * k * 1.6f + sw * 2 + 10 * k;
             var s = new UiSvg(w, h);
             var f = UiFont.Get(Display); double kk = (double)size / f.UnitsPerEm;

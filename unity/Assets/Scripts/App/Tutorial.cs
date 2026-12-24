@@ -858,7 +858,7 @@ namespace SquishSquad.App
                 case "s-play":
                     _allow = Nothing;
                     v.Dim(true); v.Light(null); v.Hand(null, null); v.ShowGuide(true, true);
-                    v.Say("The line under the tub says which *tool* to pick. Scrub off all the dirt, then rinse with the *water*!", true, true);
+                    v.Say("Tap a *squishy* in the tub, then choose *SCRUB* or *SHAMPOO*. At the end you rinse off the suds with the *shower*!", true, true);
                     break;
                 case "s-play2":
                     // (the bath: the player's, the game says what to do)

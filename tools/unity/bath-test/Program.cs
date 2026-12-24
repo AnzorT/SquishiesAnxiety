@@ -10,8 +10,11 @@
 //   dotnet run -c Release --project tools/unity/bath-test -- howto <dir>
 //        HOW TO PLAY over the screen at the A15's 796 x 367 dp: by itself the first time, the "?" orb, its pages, GOT IT!,
 //        Android's back, the bath's clock stopped while it's up (HowToShots.cs); shots.mjs draws them
+//   dotnet run -c Release --project tools/unity/bath-test -- wash | washall <keys, by commas> | washstrip <dir> [squishy] [tub]
+//        picking one in the tub, SCRUB, SHAMPOO, the rinse by hand: its rules checked; every shape bathed; pictures (Wash.cs)
 //   node tools/unity/bath-test/tubs.mjs <playwright's node_modules>        the six tubs' pictures
 //   node tools/unity/bath-test/cut-art.mjs <playwright's node_modules>     the game's pictures (Resources/Bath)
+//   node tools/unity/bath-test/wash-art.mjs [playwright's node_modules]    your hands, the glow, the arrow (Resources/Bath)
 //   node tools/unity/bath-test/rooms.mjs <playwright's node_modules>       the bathroom at each tier (Resources/Bath/room-N)
 using System;
 using System.Collections.Generic;
@@ -41,6 +44,10 @@ static partial class Program
             case "shots": return RigThread.Run(() => Shots(args.Length > 1 ? args[1] : Path.Combine(Repo, "webgame/test/out/bath"), args.Length > 2 ? int.Parse(args[2]) : 2));
             case "minute": return RigThread.Run(() => Minute(args[1], args.Length > 2 ? double.Parse(args[2], CultureInfo.InvariantCulture) : 60));   // (Video.cs)
             case "tutvideo": return RigThread.Run(() => TutVideo(args[1]));
+            case "wash": return RigThread.Run(() => WashTest());   // (Wash.cs)
+            case "washalloc": return RigThread.Run(() => WashAlloc());
+            case "washall": return RigThread.Run(() => WashAll(args[1].Split(',')));
+            case "washstrip": return RigThread.Run(() => WashStrip(args[1], args.Length > 2 ? args[2] : "mittens", args.Length > 3 ? int.Parse(args[3]) : 3));
             case "howto": return RigThread.Run(() => HowToShots(args[1]));
             default: Console.WriteLine("probe | shots <dir> [tier 1-5] | tubs <dir> [tier] | tutvideo <dir> | howto <dir>"); return 2;
         }

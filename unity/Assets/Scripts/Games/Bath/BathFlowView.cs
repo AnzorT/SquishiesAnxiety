@@ -7,7 +7,7 @@
 //   2. WHO NEEDS A BATH? (the sketch's first card, over the room moved aside): the squad as tiles, each with its clean
 //      meter (the house's 'c') and its dirt; the dirty ones picked for you (the sketch's rule), up to five; when fewer
 //      than three need a bath, the ones bathed longest ago come back from play muddy (the sketch's muddyUp); BATH TIME;
-//   3. the game (BathPlay: as many in the tub as it holds (1..6, the tub owned), the rest on the mat, each scrubbed clean, rinsed and off to the towel);
+//   3. the game (BathPlay: as many in the tub as it holds (1..6, the tub owned), the rest on the mat, each picked, scrubbed and shampooed for you, rinsed by you and off to the towel);
 //   4. "All clean!": each one's meter from where it was to where it is now; DONE back to the squad.
 // HOW TO PLAY (2026-12-16, the user: "make pictures, less text"): BathHowTo's pictures over the page (Games/Shared/
 // HowToOverlay), from the "?" orb under the back orb on WHO NEEDS A BATH? and in the game, and by itself the first time
@@ -292,7 +292,7 @@ namespace SquishSquad.Games.Bath
             _title.Transform = Affine.Translate(tx + _title.W / 2, ty + _title.H / 2) * Affine.Rotate(-3) * Affine.Translate(-_title.W / 2, -_title.H / 2); _list.Add(_title);
             RoomOrb(); HelpOrb();
             // the card: its paper, WHO NEEDS A BATH?, the line under it (the news when someone came back muddy)
-            string sub = _play.News.Length > 0 ? _play.News : "The dirty ones are picked for you, " + InTub + ". Scrub each spot with the right tool, rinse, and their clean meter fills up!";
+            string sub = _play.News.Length > 0 ? _play.News : "The dirty ones are picked for you, " + InTub + ". Scrub and shampoo each one, then rinse them with the shower!";
             if (_pCardFor != sub)
             {
                 _pCardFor = sub;

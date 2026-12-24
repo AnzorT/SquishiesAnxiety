@@ -34,9 +34,16 @@ namespace SquishSquad.Games.Bath
         public static float[] Shiver() { var s = New(); for (int i = 0; i < 5; i++) Tone(s, 260 + (i % 2) * 40, i * 0.05, 0.04, 0.04, "square"); return s.Render(); }
         public static float[] Star(int i) { var s = New(); Tone(s, 784 * Math.Pow(2, i * 4 / 12.0), 0, 0.35, 0.14, "triangle"); return s.Render(); }
 
+        // (2026-12-24, the washing: one picked, the sponge on its way, the boop on its nose, a happy hum under the shampoo)
+        public static float[] Pick() { var s = New(); Tone(s, 660, 0, 0.1, 0.1, "triangle"); Tone(s, 988, 0.08, 0.2, 0.11, "triangle"); return s.Render(); }
+        public static float[] Whoosh() { var s = New(); Puff(s, 0, 0.3, 0.12, 700, "bandpass", 0.9, 2200); return s.Render(); }
+        public static float[] Boop() { var s = New(); Tone(s, 520, 0, 0.09, 0.14, "sine", 900); Tone(s, 1180, 0.07, 0.14, 0.07, "triangle", 1500); return s.Render(); }
+        public static float[] Hum() { var s = New(); int[] st = { 0, 4, 2, 5, 4 }; for (int i = 0; i < 5; i++) Tone(s, 392 * Math.Pow(2, st[i] / 12.0), i * 0.19, 0.2, 0.05, "sine"); return s.Render(); }
+
         // (the ones played often, as cached delegates: no closure made each time)
         public static readonly Func<float[]> SqueakF = Squeak, ScrubF = Scrub, SquirtF = Squirt, FizzF = Fizz, CleanF = Clean, GrumpF = Grump, GiggleF = Giggle,
-            SplashF = Splash, RinseF = Rinse, BoingF = Boing, PlopF = Plop, TapF = Tap, WarmF = Warm, ShiverF = Shiver;
+            SplashF = Splash, RinseF = Rinse, BoingF = Boing, PlopF = Plop, TapF = Tap, WarmF = Warm, ShiverF = Shiver,
+            PickF = Pick, WhooshF = Whoosh, BoopF = Boop, HumF = Hum;
         public static readonly Func<float[]>[] StarF = { () => Star(0), () => Star(1), () => Star(2) };
     }
 }

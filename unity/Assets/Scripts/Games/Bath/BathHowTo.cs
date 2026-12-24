@@ -2,8 +2,8 @@
 // small bathroom scenes in the game's look, its own pieces (Resources/Bath: the mud, the messy hair, the sponge, the
 // shampoo, the suds, the shower, the taps, the towel; BathArt's tools and tiles), the squishies' cut-outs sitting in a
 // tub drawn as the game's (the far rim, the water, the suds over the near rim), and HowToArt's finger, arrows and
-// sparkles. Two pages: who needs a bath, the sponge on the mud, the shampoo on stinky hair; then the rinse, the hot tap
-// when the water's cold, and all clean on the towel. Every picture drawn once as its page comes in (OPTIMIZATION.md).
+// sparkles. Two pages (2026-12-24, as it's washed now): who needs a bath, one tapped in the tub, SCRUB or SHAMPOO; then the
+// rinse with the shower, the hot tap when the water's cold, and all clean on the towel. Every picture drawn once as its page comes in (OPTIMIZATION.md).
 // No UnityEngine here.
 using System;
 using System.Text;
@@ -25,12 +25,12 @@ namespace SquishSquad.Games.Bath
             new[]
             {
                 new HowToStep("Tap who needs a bath", PickPic),
-                new HowToStep("Scrub the mud with the sponge", SpongePic),
-                new HowToStep("Stinky hair? Use the shampoo", ShampooPic),
+                new HowToStep("Tap a squishy in the tub", TapPic),
+                new HowToStep("Choose SCRUB or SHAMPOO", ChoosePic),
             },
             new[]
             {
-                new HowToStep("Rinse off the suds with water", RinsePic),
+                new HowToStep("Hold the shower to rinse", RinsePic),
                 new HowToStep("Cold water? Tap the hot tap", HotTapPic),
                 new HowToStep("All clean! Their meter fills up", TowelPic),
             },
@@ -123,29 +123,6 @@ namespace SquishSquad.Games.Bath
             s.Raw($"<ellipse cx=\"{F(cx - hw * 0.45f)}\" cy=\"{F(Rim + depth * 0.45f)}\" rx=\"{F(hw * 0.22f)}\" ry=\"{F(depth * 0.2f)}\" fill=\"rgba(255,255,255,0.7)\"/>");
         }
 
-        /// <summary>The game's tools down the right (the sponge, the shampoo, the water), the one to use lit and the others
-        /// dimmed, as the game shows them.</summary>
-        static void Tools(UiSvg s, int lit)
-        {
-            string[] ids = { "sponge", "shampoo", "rinse" };
-            for (int i = 0; i < 3; i++)
-            {
-                float x = 161, y = 28 + i * 31;
-                string at = $"translate({F(x)} {F(y)})";
-                if (i == lit)
-                {
-                    s.Raw($"<circle cx=\"{F(x)}\" cy=\"{F(y)}\" r=\"16.5\" fill=\"#9fe0f8\" fill-opacity=\"0.75\"/><circle cx=\"{F(x)}\" cy=\"{F(y)}\" r=\"14.5\" fill=\"#ffd23d\" stroke=\"{BR}\" stroke-width=\"1\"/><circle cx=\"{F(x)}\" cy=\"{F(y)}\" r=\"12\" fill=\"#fff6e4\"/>");
-                    s.Raw($"<g transform=\"{at} scale(0.62)\">{BathArt.Icon[ids[i]]}</g>");
-                }
-                else
-                {
-                    s.Raw($"<circle cx=\"{F(x)}\" cy=\"{F(y)}\" r=\"12\" fill=\"{BR}\"/><circle cx=\"{F(x)}\" cy=\"{F(y)}\" r=\"10.2\" fill=\"#fff6e4\"/>");
-                    s.Raw($"<g transform=\"{at} scale(0.48)\">{BathArt.Icon[ids[i]]}</g>");
-                    s.Raw($"<circle cx=\"{F(x)}\" cy=\"{F(y)}\" r=\"12.5\" fill=\"#d8f0e8\" fill-opacity=\"0.5\"/>");
-                }
-            }
-        }
-
         // ---- page 1 -------------------------------------------------------------------------------------------------------
         // WHO NEEDS A BATH?'s tiles: two muddy ones picked (the gold ring, the tick), a finger on one; the clean one faded
         static string PickPic(float w, float h) => Pic(w, h, s =>
@@ -166,57 +143,46 @@ namespace SquishSquad.Games.Bath
             HowToArt.Hand(s, x0 + 1.62f * tw + gap, y0 + 30 * k, 22, -12, true);
         }, true);
 
-        // the sponge rubbed on the mud (back and forth), the suds it makes; the SPONGE lit
-        static string SpongePic(float w, float h) => Pic(w, h, s =>
+        // two in the tub: the muddy one tapped, its glow behind it, the arrow over it; the other waits
+        static string TapPic(float w, float h) => Pic(w, h, s =>
         {
-            const string key = "biscuit";
-            float cx = 70;
-            TubBack(s, cx);
-            var (top, ch) = Sit(s, key, "scrub", cx, 60);
-            float face = top + FaceAt(key) * ch;
-            Piece(s, "mud-0", cx - 15, face + 7, 21);
-            Piece(s, "mudsmall-1", cx - 5, top + 0.14f * ch, 13);
-            Piece(s, "mud-2", cx + 16, face + 4, 19);
-            // the suds round the spot being scrubbed
-            Piece(s, "foam-w0", cx + 5, face + 12, 9);
-            Piece(s, "foam-w2", cx + 27, face + 13, 8);
-            Piece(s, "foam-w1", cx + 30, face - 4, 7);
-            TubFront(s, cx);
-            float sx = cx + 18, sy = face + 4;
-            Piece(s, "sponge", sx, sy, 27, -14);
-            HowToArt.Arrow(s, sx - 3, sy - 15, sx - 17, sy - 18, HowToArt.Orange, false, 2.2f);
-            HowToArt.Arrow(s, sx + 3, sy - 15, sx + 17, sy - 12, HowToArt.Orange, false, 2.2f);
-            HowToArt.Hand(s, sx + 6, sy + 6, 24, -8);
-            Tools(s, 0);
+            float cx = 90, hw = 74, x = 66;
+            Piece(s, "halo", x, 50, 118, 8);
+            TubBack(s, cx, hw);
+            Sit(s, "mittens", "happy", 122, 44);
+            var (top, ch) = Sit(s, "biscuit", "happy", x, 58);
+            float face = top + FaceAt("biscuit") * ch;
+            Piece(s, "mud-0", x - 15, face + 7, 19);
+            Piece(s, "mud-2", x + 16, face + 5, 16);
+            Piece(s, "mudsmall-1", x - 5, top + 0.14f * ch, 12);
+            TubFront(s, cx, hw);
+            Piece(s, "tapmark", x, top - 9, 17);
+            HowToArt.Hand(s, x + 9, face + 4, 24, -12, true);
         });
 
-        // the shampoo squeezed over the messy, stinky hair, the pink suds on it; the SHAMPOO lit
-        static string ShampooPic(float w, float h) => Pic(w, h, s =>
+        // the two buttons under the one picked, a finger on SCRUB
+        static string ChoosePic(float w, float h) => Pic(w, h, s =>
         {
-            const string key = "mittens";
-            float cx = 68;
-            TubBack(s, cx);
-            var (top, ch) = Sit(s, key, "shampoo", cx, 56);
-            float head = top + 0.16f * ch;
-            Piece(s, "head-0", cx - 1, head, 28);
-            Piece(s, "stink", cx - 20, head - 6, 12);
-            Piece(s, "stink", cx + 21, head - 8, 11);
-            Piece(s, "foam-p0", cx + 9, head + 3, 9);
-            Piece(s, "foam-p2", cx + 15, head - 3, 7);
-            TubFront(s, cx);
-            // the bottle upside down over the head, a blob of shampoo falling
-            Piece(s, "gel", cx + 24, head - 10, 7);
-            Piece(s, "bottle", cx + 30, head - 30, 19, 28);
-            HowToArt.Hand(s, cx + 40, head - 22, 22, -30);
-            Tools(s, 1);
+            float cx = 90;
+            Piece(s, "halo", cx, 40, 112, 8);
+            TubBack(s, cx, 70);
+            var (top, ch) = Sit(s, "mittens", "happy", cx, 54);
+            Piece(s, "head-0", cx - 1, top + 0.16f * ch, 22);
+            TubFront(s, cx, 70);
+            for (int i = 0; i < 2; i++)
+            {
+                var b = BathArt.WashButton(i, false); float bw = 80, k = bw / b.w, x = i == 0 ? 7 : DW - 7 - bw;
+                s.Raw($"<g transform=\"translate({F(x)} {F(80)}) scale({F(k)})\">{HowToArt.Nest(b.svg, "wb" + i + "-", 0, 0)}</g>");
+            }
+            HowToArt.Hand(s, 74, 103, 24, -12, true);
         });
 
         // ---- page 2 -------------------------------------------------------------------------------------------------------
-        // the shower over the soapy one, washing the suds away; the WATER lit
+        // the shower over the soapy one, washing the suds away, held
         static string RinsePic(float w, float h) => Pic(w, h, s =>
         {
             const string key = "bao";
-            float cx = 68;
+            float cx = 84;
             TubBack(s, cx);
             var (top, ch) = Sit(s, key, "rinse", cx, 62);
             float face = top + FaceAt(key) * ch;
@@ -235,7 +201,6 @@ namespace SquishSquad.Games.Bath
             Piece(s, "drop", hx + 27, top + 16, 5);
             Piece(s, "shower-hand", hx + 6, hy, 24);
             HowToArt.Hand(s, hx + 16, hy + 10, 22, -40);
-            Tools(s, 2);
         });
 
         // the water's gone cold (the thermometer low and blue, a shiver): the finger on the hot tap, the steam rising
