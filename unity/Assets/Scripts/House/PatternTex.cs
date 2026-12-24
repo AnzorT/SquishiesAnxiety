@@ -30,6 +30,52 @@ namespace SquishSquad.House
 
         static string N(double v) => v.ToString("R", CultureInfo.InvariantCulture);
 
+        // ---- (2026-11-30) the same made in two parts: what's drawn worked out on another thread (Plan), each texture drawn on
+        // the main one when there's a frame for it (Take, Put): the Dance Room's were ~340 ms of the A15 in one go
+        public sealed class Tile
+        {
+            public string Key, Name; public int W, H; public bool Repeat, Premul;
+            public SvgScene Scene; public BakePlan Plan; public List<string> Hrefs;   // (null: there already when planned)
+        }
+        /// <summary>(Any thread) the patterns' and repeated pictures' textures `root` needs, its nodes marked as Prepare and
+        /// PrepareUses mark them. `size`: an &lt;image&gt;'s px.</summary>
+        public List<Tile> Plan(SvgNode root, double pxPerUnit, Func<string, (int, int)?> size, bool uses)
+        {
+            var plan = new List<Tile>();
+            var ids = new Dictionary<string, SvgNode>();
+            Index(root, ids);
+            var scales = new Dictionary<SvgNode, double>();
+            Scan(root, Affine.Identity, pxPerUnit, ids, scales);
+            foreach (var kv in scales) try { Make(kv.Key, kv.Value, ids, null, plan, size); } catch (Exception) { /* (PatternExpand draws it) */ }
+            if (uses) Uses(root, pxPerUnit, null, plan, size);
+            return plan;
+        }
+        Tile Planned(string key, int w, int h, SvgNode doc, Func<string, (int, int)?> size, string name, bool repeat, bool premul)
+        {
+            var t = new Tile { Key = key, W = w, H = h, Name = name, Repeat = repeat, Premul = premul };
+            lock (_cache) if (_cache.TryGetValue(key, out var have) && !ReferenceEquals(have, null)) return t;
+            PatternExpand.Expand(doc);
+            t.Hrefs = new List<string>(); Hrefs(doc, t.Hrefs);
+            t.Scene = SvgScene.Compile(doc, w, h, Affine.Identity, size);
+            t.Plan = BakePlan.Of(t.Scene, w, h);
+            return t;
+        }
+        static void Hrefs(SvgNode n, List<string> into)
+        {
+            if (n.Tag == "image") { var h = n["href"] ?? n["xlink:href"]; if (h != null && !into.Contains(h)) into.Add(h); }
+            foreach (var c in n.Children) Hrefs(c, into);
+        }
+        /// <summary>(The main thread) the planned texture, when it's there.</summary>
+        public RenderTexture Take(Tile t) { lock (_cache) return _cache.TryGetValue(t.Key, out var rt) && rt != null ? rt : null; }
+        /// <summary>(The main thread) a new texture for it, to draw into; then Put.</summary>
+        public static RenderTexture NewFor(Tile t)
+        {
+            var rt = VectorRenderer.Plain(t.W, t.H, t.Name);
+            if (t.Repeat) rt.wrapMode = TextureWrapMode.Repeat;
+            return rt;
+        }
+        public void Put(Tile t, RenderTexture rt) { lock (_cache) _cache[t.Key] = rt; }
+
         /// <summary>Draws the tiles of the patterns `root`'s shapes are filled with and marks those patterns (data-tex: the
         /// texture's key, data-tm: user space -> the tile's 0..1 square) for SvgScene. `pxPerUnit`: screen px per unit of
         /// the root's user space; `load`: an &lt;image&gt;'s picture by its href.</summary>
@@ -66,7 +112,7 @@ namespace SquishSquad.House
             foreach (var c in n.Children) Scan(c, m, k, ids, scales);
         }
 
-        void Make(SvgNode pat, double scale, Dictionary<string, SvgNode> ids, Func<string, Texture2D> load)
+        void Make(SvgNode pat, double scale, Dictionary<string, SvgNode> ids, Func<string, Texture2D> load, List<Tile> plan = null, Func<string, (int, int)?> size = null)
         {
             if (PA(pat, ids, "patternUnits") != "userSpaceOnUse" || PA(pat, ids, "patternContentUnits") == "objectBoundingBox") return;
             double px = Num(PA(pat, ids, "x")), py = Num(PA(pat, ids, "y")), pw = Num(PA(pat, ids, "width")), ph = Num(PA(pat, ids, "height"));
@@ -96,7 +142,9 @@ namespace SquishSquad.House
             var sb = new StringBuilder();
             Ser(tile, sb);
             string key = "ptex:" + tw + "x" + th + ":" + Hash(sb.ToString());
-            if (!_cache.TryGetValue(key, out var rt) || rt == null)
+            RenderTexture rt = null;
+            if (plan != null) plan.Add(Planned(key, tw, th, tile, size, "pattern " + (pat["id"] ?? ""), true, false));
+            else if (!_cache.TryGetValue(key, out rt) || rt == null)
             {
                 PatternExpand.Expand(tile);   // (a pattern filled inside a tile: copied out, as before)
                 var images = new Dictionary<string, Texture2D>();
@@ -115,7 +163,7 @@ namespace SquishSquad.House
                 }
                 _cache[key] = rt;
             }
-            Used[key] = rt;
+            if (plan == null) Used[key] = rt;
             // user space -> pattern space -> the tile's 0..1 square (the texture repeats past it)
             var m = Affine.ScaleBy(1 / pw, 1 / ph) * Affine.Translate(-px, -py) * ptf.Inverse();
             Set(pat, "data-tex", key);
@@ -137,6 +185,10 @@ namespace SquishSquad.House
         public void PrepareUses(SvgNode root, double pxPerUnit, Func<string, Texture2D> load)
         {
             Premultiplied.Clear();
+            Uses(root, pxPerUnit, load, null, null);
+        }
+        void Uses(SvgNode root, double pxPerUnit, Func<string, Texture2D> load, List<Tile> plan, Func<string, (int, int)?> size)
+        {
             var ids = new Dictionary<string, SvgNode>();
             Index(root, ids);
             var uses = new List<(SvgNode use, SvgNode g)>();
@@ -147,8 +199,8 @@ namespace SquishSquad.House
                 var g = kv.Key;
                 int n = 0; foreach (var u in uses) if (u.g == g) n++;
                 if (n < 2) continue;
-                try { MakeUse(g, kv.Value, ids, load, uses); }
-                catch (Exception e) { Debug.LogWarning("[PatternTex] use " + (g["id"] ?? "?") + ": " + e.Message); }
+                try { MakeUse(g, kv.Value, ids, load, uses, plan, size); }
+                catch (Exception e) { if (plan == null) Debug.LogWarning("[PatternTex] use " + (g["id"] ?? "?") + ": " + e.Message); }
             }
         }
 
@@ -181,7 +233,7 @@ namespace SquishSquad.House
 
         static int Nodes(SvgNode n) { int c = 1; foreach (var x in n.Children) c += Nodes(x); return c; }
 
-        void MakeUse(SvgNode g, double scale, Dictionary<string, SvgNode> ids, Func<string, Texture2D> load, List<(SvgNode use, SvgNode g)> uses)
+        void MakeUse(SvgNode g, double scale, Dictionary<string, SvgNode> ids, Func<string, Texture2D> load, List<(SvgNode use, SvgNode g)> uses, List<Tile> plan, Func<string, (int, int)?> size)
         {
             // only a plain group around one nested <svg> with a viewport in numbers: what it draws is that viewport, clipped
             foreach (var a in g.Attrs) if (a.Key != "id") return;
@@ -207,7 +259,9 @@ namespace SquishSquad.House
             var sb = new StringBuilder();
             Ser(tile, sb);
             string key = "utex:" + tw + "x" + th + ":" + Hash(sb.ToString());
-            if (!_cache.TryGetValue(key, out var rt) || rt == null)
+            RenderTexture rt = null;
+            if (plan != null) { var pdoc = El("root"); Add(pdoc, tile); plan.Add(Planned(key, tw, th, pdoc, size, "use " + (g["id"] ?? ""), false, true)); }
+            else if (!_cache.TryGetValue(key, out rt) || rt == null)
             {
                 var doc = El("root"); Add(doc, tile);
                 PatternExpand.Expand(doc);
@@ -226,8 +280,7 @@ namespace SquishSquad.House
                 }
                 _cache[key] = rt;
             }
-            Used[key] = rt;
-            Premultiplied.Add(key);
+            if (plan == null) { Used[key] = rt; Premultiplied.Add(key); }
             // each use: the picture's viewport as an image of the texture, under the use's own attributes
             foreach (var u in uses)
             {

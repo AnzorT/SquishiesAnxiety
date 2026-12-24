@@ -36,7 +36,11 @@ namespace SquishSquad.Screens
     public static class Progression
     {
         public const int DAILY_LEVEL = 3;
-        public const double CHEST_COINS = 250;
+        /// <summary>The daily chest, opened once every challenge is done and claimed: the day's big reward (the user,
+        /// 2026-12-15: 500 coins once all the challenges are done).</summary>
+        public const double CHEST_COINS = 500;
+        /// <summary>What every daily challenge pays when it's claimed (the user, 2026-12-15: 100 coins each).</summary>
+        public const double CHALLENGE_COINS = 100;
         public const double STREAK_BONUS = 0.05;
         public const int STREAK_DAYS = 10;
         /// <summary>config/levels `xp` (functions/squad.js levelsOf: challenge 25, chest 100 by default).</summary>
@@ -61,18 +65,18 @@ namespace SquishSquad.Screens
         sealed class Def { public string Id, Ev; public int[] Goals; public Func<int, string> Title; public double Reward; }
         static readonly Def[] GAME =
         {
-            new Def { Id = "g_squish", Ev = "squish", Goals = new[] { 50, 80, 120 }, Title = n => $"Squish {n} times", Reward = 60 },
-            new Def { Id = "g_earn", Ev = "earn", Goals = new[] { 200, 300, 500 }, Title = n => $"Earn {n} coins squishing", Reward = 80 },
-            new Def { Id = "g_ad", Ev = "ad", Goals = new[] { 1 }, Title = _ => "Watch 1 bonus video", Reward = 40 },
+            new Def { Id = "g_squish", Ev = "squish", Goals = new[] { 50, 80, 120 }, Title = n => $"Squish {n} times", Reward = CHALLENGE_COINS },
+            new Def { Id = "g_earn", Ev = "earn", Goals = new[] { 200, 300, 500 }, Title = n => $"Earn {n} coins squishing", Reward = CHALLENGE_COINS },
+            new Def { Id = "g_ad", Ev = "ad", Goals = new[] { 1 }, Title = _ => "Watch 1 bonus video", Reward = CHALLENGE_COINS },
         };
         static readonly Def[] CRIB =
         {
-            new Def { Id = "c_bath", Ev = "bath", Goals = new[] { 2, 3 }, Title = n => $"Give {n} friends a bath", Reward = 60 },
-            new Def { Id = "c_feed", Ev = "feed", Goals = new[] { 2, 3 }, Title = n => $"Feed {n} friends a snack", Reward = 60 },
-            new Def { Id = "c_sleep", Ev = "sleep", Goals = new[] { 1, 2 }, Title = n => $"Tuck {n} {(n > 1 ? "friends" : "friend")} into bed", Reward = 50 },
-            new Def { Id = "c_dance", Ev = "dance", Goals = new[] { 2, 3 }, Title = n => $"Send {n} friends to dance", Reward = 50 },
-            new Def { Id = "c_tv", Ev = "tv", Goals = new[] { 2 }, Title = n => $"Watch TV with {n} friends", Reward = 40 },
-            new Def { Id = "c_play", Ev = "play", Goals = new[] { 2, 3 }, Title = n => $"Send {n} friends out to play", Reward = 40 },
+            new Def { Id = "c_bath", Ev = "bath", Goals = new[] { 2, 3 }, Title = n => $"Give {n} friends a bath", Reward = CHALLENGE_COINS },
+            new Def { Id = "c_feed", Ev = "feed", Goals = new[] { 2, 3 }, Title = n => $"Feed {n} friends a snack", Reward = CHALLENGE_COINS },
+            new Def { Id = "c_sleep", Ev = "sleep", Goals = new[] { 1, 2 }, Title = n => $"Tuck {n} {(n > 1 ? "friends" : "friend")} into bed", Reward = CHALLENGE_COINS },
+            new Def { Id = "c_dance", Ev = "dance", Goals = new[] { 2, 3 }, Title = n => $"Send {n} friends to dance", Reward = CHALLENGE_COINS },
+            new Def { Id = "c_tv", Ev = "tv", Goals = new[] { 2 }, Title = n => $"Watch TV with {n} friends", Reward = CHALLENGE_COINS },
+            new Def { Id = "c_play", Ev = "play", Goals = new[] { 2, 3 }, Title = n => $"Send {n} friends out to play", Reward = CHALLENGE_COINS },
         };
         static Def ById(string id) => GAME.Concat(CRIB).First(d => d.Id == id);
 

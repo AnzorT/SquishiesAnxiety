@@ -46,7 +46,7 @@ namespace SquishSquad.Creatures
         {
             // (a step still running may be reading this view's next frame into its second set: PerfLab overlap. Unity
             // disables destroyed objects at the end of the frame, after LateUpdate posted the step)
-            Js.RigThread.Wait();
+            if (NativeRig.StepRunning) Js.RigThread.Wait();   // (2026-11-30: another long call, a friend's mount, isn't waited for)
             Live.Remove(this);
             (_rig as IRigHold)?.Hold(true);
             // a frame read for a draw that won't come (it would be drawn, old, when the view is back)
@@ -69,9 +69,11 @@ namespace SquishSquad.Creatures
         internal bool WantsNext(out float t)
         {
             t = 0;
+            if (_nHas && _rig is IRigStill un) un.Unread();   // (read, not taken: its picture was late)
             _nHas = false; _nPre = null;
             if (_rig == null || _failed || !TreePath || !isActiveAndEnabled || Hidden) return false;
-            bool draws = _rig is IRigDirtyAhead da ? da.DirtyNext : !(_rig is IRigDirty dirty) || dirty.Dirty;
+            // (IRigStill: not known till the step has run, so asked after every one, ReadNext)
+            bool draws = _rig is IRigStill || (_rig is IRigDirtyAhead da ? da.DirtyNext : !(_rig is IRigDirty dirty) || dirty.Dirty);
             if (!draws && _drawn) return false;
             _nShapes ??= new ShapeJob(); _nPool ??= new Vec2Pool();
             t = FixedTime ?? (Time.realtimeSinceStartup - _t0);
@@ -81,6 +83,7 @@ namespace SquishSquad.Creatures
         /// <summary>(The rig's thread, after its step) reads the next frame and starts its shapes: nothing of Unity's.</summary>
         internal void ReadNext(float t)
         {
+            if (_drawn && _rig is IRigStill st && st.StillNow()) return;   // (it didn't tick: its picture stays)
             try { _nPre = ((IRigTree)_rig).TreeAt(t); _nHas = _nPre != null; }
             catch (System.Exception) { _nPre = null; }
             if (_nPre == null) return;
@@ -92,11 +95,17 @@ namespace SquishSquad.Creatures
         internal void TakeNext()
         {
             if (!_nHas) return;
+            if (LateShapes && _late > 0) return;   // (its picture is still being made: that one first, this one is read again)
             if (_shapes.Out) { try { _shapes.Wait(); } catch (System.Exception) { } _pool.Recycle(); }   // (read, never drawn)
             _pre = _nPre; _hasPre = true; _nPre = null; _nHas = false;
             var s = _shapes; _shapes = _nShapes; _nShapes = s;
             var p = _pool; _pool = _nPool; _nPool = p;
         }
+        // (2026-11-30) the frame's shapes not made yet when it's drawn (the shape threads had no core): the picture stays one
+        // more frame, as with a late step (NativeRig.Skipping); the main thread waited for them, up to 70 ms, and every frame
+        // of the screen with it
+        int _late;
+        bool LateShapes => _drawn && _shapes.Out && !_shapes.Ready && _late < 3 && SquishSquad.App.PerfLab.SkipLate && SquishSquad.App.PerfLab.LateWait && SquishSquad.App.PerfLab.Overlap;
         SvgNode _pre;
         bool _hasPre;
         /// <summary>This view's next frame is read (NativeRig.FrameEnd reads them for the next frame).</summary>
@@ -151,6 +160,9 @@ namespace SquishSquad.Creatures
             int rw = Mathf.Max(8, Mathf.RoundToInt(_rtW * SquishSquad.App.PerfLab.Scale)), rh = Mathf.Max(8, Mathf.RoundToInt(_rtH * SquishSquad.App.PerfLab.Scale));
             _rs = rw / (float)_rtW;
             _rt = new RenderTexture(rw, rh, 24, RenderTextureFormat.ARGB32) { antiAliasing = SquishSquad.App.PerfLab.Msaa, name = "creature", hideFlags = HideFlags.HideAndDontSave };
+            // (2026-11-30: its samples and stencil only ever in the GPU's tile memory: VectorRenderer draws a live creature in one
+            //  pass, its layers made before it)
+            if (SquishSquad.App.PerfLab.Hoist) _rt.memorylessMode = VectorRenderer.InTiles(SquishSquad.App.PerfLab.Msaa);
             _rt.Create();
             float k = boxPx.width / _size;   // screen px per texture px (1 on the reference screen)
             _scaleK = k;
@@ -175,6 +187,7 @@ namespace SquishSquad.Creatures
         public void SetTint(Color tint, float sat)
         {
             if (_show == null) return;
+            if (tint != Color.white || sat != 1) _show.EnableKeyword("SHOW_FULL");
             _show.SetColor("_Tint", tint);
             _show.SetFloat("_Sat", sat);
         }
@@ -197,6 +210,7 @@ namespace SquishSquad.Creatures
         {
             if (_show == null) return;
             float v = frac < 0 ? 2 : frac >= 1.5f ? -1 : 1 - (_padTop + frac * _size) / _rtH;
+            if (v < 1.5f) _show.EnableKeyword("SHOW_FULL");
             _show.SetFloat("_GreyV", v);
         }
 
@@ -304,9 +318,12 @@ namespace SquishSquad.Creatures
                 return;
             }
             // (a rig stage's squishy that didn't draw since: the picture stays)
-            if (_rig is IRigDirty dirty && !dirty.Dirty && _drawn) return;
+            // (one that says so after its step may still have the picture before in the making)
+            if (_rig is IRigDirty dirty && !dirty.Dirty && _drawn && !(_rig is IRigStill && (_hasPre || _shapes.Out))) return;
             // (a long call on the rig's thread, a game's first cast: the picture stays till it's done, RigThread.PostLong)
-            if (Js.RigThread.Busy && !_hasPre && !_shapes.Out && (TreePath || _rig is NativeRig)) return;
+            if ((Js.RigThread.Busy || NativeRig.Skipping) && !_hasPre && !_shapes.Out && (TreePath || _rig is NativeRig)) return;
+            if (LateShapes && !_shapes.WaitFor(NativeRig.MayWait())) { _late++; SquishSquad.App.PerfLog.AddMs("creatures whose shapes were late", 1); return; }
+            _late = 0;
             try
             {
                 int pad = _pad, top = _padTop;
@@ -329,6 +346,12 @@ namespace SquishSquad.Creatures
                     _renderer.Render(scene, _rt);
                     _pool.Recycle();
                     SquishSquad.App.PerfLog.Add("creature GPU draw", t2);
+                    // (round 6: Hopscotch's results once spent 281 ms here, one creature's draw: which, and how big)
+                    if (t2 != 0 && SquishSquad.App.PerfLab.Log)
+                    {
+                        double dms = (System.Diagnostics.Stopwatch.GetTimestamp() - t2) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+                        if (dms > 30) Debug.Log($"[Perf] creature draw {dms:0} ms: {name}, {_size} px, rt {_rtW} x {_rtH}");
+                    }
                     _drawn = true;
                 }
                 else if (tree != null)

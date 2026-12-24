@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="*.cs" />
+    <!-- the merge and whose saves the device holds (no UnityEngine): App/SaveSyncHost runs it on the phone -->
+    <Compile Include="../../../unity/Assets/Scripts/Backend/SaveSync.cs" />
+  </ItemGroup>
+</Project>

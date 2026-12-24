@@ -27,14 +27,17 @@ namespace SquishSquad.Screens
         public Func<string, Task<IDictionary<string, object>>> OnBuyProduct;
         public Func<string, string> PriceOf;
 
-        /// <summary>`tab`: daily | chests | deals | gems. `offers`: config/offers (null: the design's defaults).</summary>
+        /// <summary>`tab`: daily | chests | deals | gems (the old "special", Special offers, is Deals since 2026-12-08). `offers`: config/offers (null: the design's defaults).</summary>
         public static ShopScreen Create(Transform parent, IDictionary<string, object> profile, FirebaseClient fb, string uid, string tab = "chests", IDictionary<string, object> offers = null, float screenW = 0, float screenH = 0)
         {
             var s = Make<ShopScreen>(parent, "Shop", screenW, screenH);
+            _current = s;
             s._profile = profile; s._fb = fb; s._tab = tab; s._offers = offers;
             s.Follow(fb?.Data.Feed);
             return s;
         }
+
+        const string JarSeenKey = "shop.jarSeen";
 
         protected override IScreenView Build(float w, float h)
         {
@@ -45,6 +48,21 @@ namespace SquishSquad.Screens
                 OnBuyProduct = OnBuyProduct,
                 OnSquad = (move, args) => _fb != null ? ShopWrites.Squad(_fb.Functions, move, args, DateTime.Now) : Task.FromException<IDictionary<string, object>>(new SquadError("offline")),
             };
+            // the Rare chest for a video (2026-12-16): the rewarded ad (App/Ads.cs; asking if one's ready starts it loading)
+            if (SquishSquad.Ui.AdHook.Available)
+            {
+                SquishSquad.Ui.AdHook.Ready();
+                v.AdReady = () => SquishSquad.Ui.AdHook.Ready();
+                v.ShowAd = () =>
+                {
+                    var done = new TaskCompletionSource<bool>();   // (a video closed early never completes it: no chest)
+                    SquishSquad.Ui.AdHook.Show(() => done.TrySetResult(true));
+                    return done.Task;
+                };
+            }
+            // the gem jar fills from what it showed last time (kept on the device)
+            v.JarSeen = () => PlayerPrefs.HasKey(JarSeenKey) ? PlayerPrefs.GetFloat(JarSeenKey) : double.NaN;
+            v.JarSaw = n => { PlayerPrefs.SetFloat(JarSeenKey, (float)n); PlayerPrefs.Save(); };
             Shop = v;
             _stack = new WithChests(v);
             v.OnOpenChest = req =>
@@ -76,6 +94,13 @@ namespace SquishSquad.Screens
             if (id == null || !Prof.Owns(p, id) || !RosterConfig.IdOut(id)) id = "1";   // (Mittens: one that's out, config/roster)
             return ShopData.ById.TryGetValue(id, out var c) ? c.Key : null;
         }
+
+        // (the first-run tutorial reads these: App/Tutorial.cs, step 2)
+        static ShopScreen _current;
+        /// <summary>The Shop that's open (null: none; Unity's null once it's destroyed).</summary>
+        public static ShopScreen Current => _current != null ? _current : null;
+        /// <summary>The chest being opened over it (null: none).</summary>
+        public ChestOpening Opening => _stack?.Opening;
 
         /// <summary>Opened again on a tab (a pill, GET SEASON CHEST…): that tab, no sheet up.</summary>
         public void GoTab(string tab) => Shop?.GoTab(tab);

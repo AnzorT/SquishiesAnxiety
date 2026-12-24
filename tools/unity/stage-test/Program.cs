@@ -29,6 +29,7 @@ static class Program
 
     static int MainHere(string[] args)
     {
+        if (args[0] == "sortposter") return SortPoster.Run(args);   // (the Game Park card's scene: SortPoster.cs)
         bool levelCheck = args[0] == "sortlevel", hopCheck = args[0] == "hoplevel";
         string dir = levelCheck ? args[1] : hopCheck ? "." : args[0];
         var want = args.Skip(1).ToHashSet();

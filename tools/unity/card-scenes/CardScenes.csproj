@@ -1,0 +1,46 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Scenes for the games' cards (the Game Park's and the rooms' posters) drawn from the game itself, no HUD: the
+       compiled rig off Unity, the games' own backgrounds and layout, HOW TO PLAY's finger. Not part of the app: it only
+       makes pictures. See Program.cs. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <Optimize>true</Optimize>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <NoWarn>CS0162;CS0164;CS0168;CS0219;CS8321;CS1998;CS8632;CS0414;CS0649;CS0169;CS1718</NoWarn>
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Squish 2D: the screen's layout (SquishLayout, SquishFit), the playroom (Squishdoku's Rooms) -->
+    <Compile Include="../../../unity/Assets/Scripts/Games/Squish/SquishHudArt.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Games/Squish/SquishFit.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Games/Squish/SquishPlayArt.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Games/Squish/SquishRules.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Games/Squish/SquishSky.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Games/Squish/SquishToy.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Games/Squish/SquishCard.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Games/Squish/ThreeMath.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Games/Squishdoku/SdGeometry.cs" />
+    <!-- HOW TO PLAY's finger (Ui/Cards HowToArt, less its Unity host), as tools/unity/squish-test builds the cards -->
+    <Compile Include="../../../unity/Assets/Scripts/Games/Shared/HowToOverlay.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Ui/Screens/Pieces.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Ui/Cards/*.cs" Exclude="../../../unity/Assets/Scripts/Ui/Cards/CardPieces.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Ui/Blitz/*.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Anim/*.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Audio/Snd.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Ui/AdHook.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Ui/UiSvg.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Ui/UiFont.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Backend/Json.cs" />
+    <!-- the compiled rig -->
+    <Compile Include="../../../unity/Assets/Scripts/Creatures/Js/*.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Creatures/Js/Gen/*.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Vector/*.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Creatures/RigTree.cs" />
+    <Compile Include="*.cs" />
+  </ItemGroup>
+</Project>

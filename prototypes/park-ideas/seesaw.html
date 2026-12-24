@@ -1,0 +1,353 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seesaw Snooze</title>
+<meta name="claude:search" content="Seesaw Snooze, a small playable game sketch: sleepy squishy plushies drift down onto a giant cushioned seesaw in a bedroom at night, and the player taps a sleeper to hop it to the other side to keep the plank level. A balancing arcade game played for a high score with three hearts.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@700;800;900&display=swap">
+<link rel="stylesheet" href="kit.css">
+<style>
+/* Seesaw Snooze: the Crib's bedroom at night, a giant cushion seesaw on a wooden stand, the squishies asleep on it */
+.room { position: absolute; inset: 0; overflow: hidden; }
+.room img { position: absolute; left: -141px; top: 0; width: 1561px; height: 720px; }
+.night { position: absolute; inset: 0; background: radial-gradient(ellipse 60% 55% at 50% 70%, rgba(255,214,150,.18), rgba(255,214,150,0) 70%), rgba(22,12,74,.26); }
+.floorShade { position: absolute; left: 330px; top: 690px; width: 620px; height: 34px; border-radius: 50%; background: rgba(40,16,60,.28); filter: blur(4px); }
+.stand { position: absolute; left: 0; top: 0; pointer-events: none; }
+.arm { position: absolute; left: 640px; top: 520px; width: 0; height: 0; }
+.board { position: absolute; left: -556px; top: 2px; width: 1112px; height: 20px; border-radius: 10px; background: linear-gradient(180deg, #c98a55, #a5673a 60%, #7d4a28); box-shadow: inset 0 2px 0 rgba(255,255,255,.35), 0 3px 0 #5b3a29; }
+.pillow { position: absolute; left: -545px; top: -26px; width: 1090px; height: 34px; border-radius: 17px; border: 3px solid #fff;
+  background: linear-gradient(180deg, #f3e6ff 0%, #c9b0ff 55%, #9f7ef0 100%); box-shadow: inset 0 -4px 0 rgba(80,40,160,.18); }
+.pillow::before { content: ''; position: absolute; left: 10px; right: 10px; top: 5px; bottom: 6px; border-radius: 12px; border: 2px dashed rgba(255,255,255,.75); }
+.pillow::after { content: ''; position: absolute; left: 30px; right: 30px; top: 3px; height: 8px; border-radius: 8px; background: rgba(255,255,255,.45); }
+.glow { position: absolute; top: -60px; width: 300px; height: 110px; border-radius: 50%; background: radial-gradient(closest-side, rgba(255,60,90,.75), rgba(255,60,90,0)); opacity: 0; pointer-events: none; }
+.glow.l { left: -660px; } .glow.r { left: 360px; }
+.mark { position: absolute; width: 96px; height: 26px; margin-left: -48px; top: -36px; border-radius: 50%; border: 3px dashed #fff; background: rgba(255,255,255,.18); animation: mk .5s ease-in-out infinite alternate; pointer-events: none; }
+.mark::after { content: ''; position: absolute; left: 50%; top: -46px; margin-left: -12px; border: 12px solid transparent; border-top: 16px solid #fff; filter: drop-shadow(0 2px 0 #45107a); animation: arrow .5s ease-in-out infinite alternate; }
+@keyframes mk { to { transform: scale(1.12); background: rgba(255,255,255,.3); } }
+@keyframes arrow { to { transform: translateY(8px); } }
+.sl { position: absolute; left: 0; top: 0; cursor: pointer; }
+.sl .br { position: absolute; inset: 0; transform-origin: 50% 100%; animation: sleep 3.2s ease-in-out infinite; animation-delay: var(--bd, 0s); }
+.sl.awake .br { animation: none; }
+.sl .br > img, .sl .sq > img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sl .sq { position: absolute; inset: 0; transform-origin: 50% 100%; }
+.sl .sq.land { animation: land .38s ease-out; }
+.sl .sq.yawn { animation: yawn .9s ease-in-out; }
+@keyframes sleep { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.045, .955); } }
+@keyframes land { 0% { transform: scale(1.25, .72); } 45% { transform: scale(.9, 1.12); } 100% { transform: scale(1, 1); } }
+@keyframes yawn { 0% { transform: scale(1); } 35% { transform: scale(.9, 1.18) rotate(-4deg); } 65% { transform: scale(.94, 1.12) rotate(4deg); } 100% { transform: scale(1); } }
+.cap { position: absolute; width: 58%; left: 14%; top: -15%; transform: rotate(-14deg); transform-origin: 50% 100%; }
+.bd { position: absolute; right: -4px; bottom: 2px; width: 34px; height: 34px; border-radius: 50%; border: 3px solid #fff; display: flex; align-items: center; justify-content: center;
+  font: 700 19px/1 var(--display); color: #fff; text-shadow: 0 1.5px 0 rgba(0,0,0,.35); box-shadow: 0 2px 0 rgba(0,0,0,.25); }
+.bd.w1 { background: #3ddc97; } .bd.w2 { background: #ffb000; } .bd.w3 { background: #ff5c8a; }
+.zz { position: absolute; left: 62%; top: -2%; width: 10px; height: 10px; pointer-events: none; }
+.zz i { position: absolute; left: 0; top: 0; font: 700 26px/1 var(--display); font-style: normal; color: #dfe6ff; -webkit-text-stroke: 5px #3b2a8a; paint-order: stroke fill; opacity: 0;
+  animation: zz 2.7s linear infinite; }
+.zz i:nth-child(2) { animation-delay: .9s; font-size: 32px; } .zz i:nth-child(3) { animation-delay: 1.8s; font-size: 38px; }
+.sl.awake .zz { display: none; }
+@keyframes zz { 0% { opacity: 0; transform: translate(0, 0) rotate(-10deg); } 15% { opacity: 1; } 80% { opacity: .9; } 100% { opacity: 0; transform: translate(40px, -70px) rotate(12deg); } }
+.fx { position: absolute; inset: 0; pointer-events: none; }
+.faller { position: absolute; left: 0; top: 0; transform-origin: 50% 100%; }
+.faller > img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.faller .br, .faller .sq { position: absolute; inset: 0; transform-origin: 50% 100%; }
+.faller .sq > img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.faller .cloud { position: absolute; left: -12%; width: 124%; bottom: -14px; height: 40px; }
+.bub { position: absolute; width: 92px; height: 92px; margin: -46px 0 0 -46px; border-radius: 50%; background: #fff; border: 4px solid #45189a; box-shadow: 0 4px 0 rgba(69,24,154,.35);
+  display: flex; align-items: center; justify-content: center; animation: bub 1.7s ease-out forwards; z-index: 30; }
+.bub img { width: 82%; height: 82%; object-fit: contain; }
+.bub::after { content: ''; position: absolute; left: 50%; bottom: -15px; margin-left: -9px; border: 9px solid transparent; border-top: 12px solid #45189a; }
+@keyframes bub { 0% { transform: scale(0); } 14% { transform: scale(1.15); } 22% { transform: scale(1); } 85% { opacity: 1; transform: translateY(-12px); } 100% { opacity: 0; transform: translateY(-20px); } }
+.level { position: absolute; left: 408px; top: 22px; width: 340px; height: 54px; z-index: 41; padding: 7px 10px; border-radius: 999px; background: var(--glass); border: 3px solid rgba(255,255,255,.92); }
+.tube { position: relative; height: 34px; border-radius: 17px; overflow: hidden;
+  background: linear-gradient(90deg, #ff6b8a 0%, #ffb36b 18%, #9df0c4 36%, #6be3a6 50%, #9df0c4 64%, #ffb36b 82%, #ff6b8a 100%); box-shadow: inset 0 3px 6px rgba(0,0,0,.25); }
+.tube::before, .tube::after { content: ''; position: absolute; top: 4px; bottom: 4px; width: 3px; background: rgba(255,255,255,.8); border-radius: 2px; }
+.tube::before { left: 38%; } .tube::after { right: 38%; }
+.ball { position: absolute; top: 3px; left: 0; width: 28px; height: 28px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #e8f4ff 45%, #a8c8ff); border: 2px solid #fff; box-shadow: 0 2px 4px rgba(0,0,0,.3); }
+.level.warn { animation: warn .35s ease-in-out infinite alternate; }
+@keyframes warn { to { border-color: #ff5c8a; box-shadow: 0 0 18px #ff5c8a; } }
+.tear { position: absolute; width: 12px; height: 16px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; background: #8fd0ff; border: 2px solid #fff; animation: tear .8s ease-in forwards; }
+@keyframes tear { from { opacity: 1; transform: translate(0, 0); } to { opacity: 0; transform: translate(var(--tx), 70px); } }
+</style>
+</head><body><script src="kit.js"></script><script>{
+const PX = 640, PY = 520, GAP = 100, SLOTS = 5, MAXA = 18, DANGER = 10, K = 1.15, BASEY = -22;
+const SIZE = { 1: 104, 2: 128, 3: 154 };
+const D2R = Math.PI / 180;
+const CAP = '<svg class="cap" viewBox="0 0 100 70"><path d="M10 58 C20 22 46 4 72 8 C88 10 96 26 92 40 C86 30 76 24 66 28 C74 38 80 48 88 58 Z" fill="#6f8cff"/><path d="M10 58 C20 22 46 4 72 8" fill="none" stroke="#9fb4ff" stroke-width="5" stroke-linecap="round"/><circle cx="40" cy="30" r="3" fill="#fff6a8"/><circle cx="60" cy="20" r="2.5" fill="#fff6a8"/><circle cx="56" cy="42" r="3" fill="#fff6a8"/><circle cx="93" cy="44" r="9" fill="#fff"/><rect x="4" y="52" width="88" height="16" rx="8" fill="#fff"/></svg>';
+const CLOUD = '<svg class="cloud" viewBox="0 0 120 40"><path d="M14 34 C2 34 2 18 16 18 C16 6 34 4 40 12 C46 0 70 0 74 12 C84 4 102 8 100 20 C116 18 118 34 104 34 Z" fill="#fff" stroke="#c9b0ff" stroke-width="3"/></svg>';
+
+let room, armEl, fxEl, levelEl, ballEl, glowL, glowR;
+const art = {};           // key -> { img, ar, sleepy (src with the eyes closed) }
+const S = { on: false };
+
+// ---- the eyes: the cut-outs have their eyes open, so close them for sleep: find the two big dark round blobs, paint
+// them over with the fur next to them, draw a closed eye on top. Falls back to the open eyes.
+function sleepyArt(key) {
+  const a = art[key];
+  if (a.sleepy) return a.sleepy;
+  const im = a.img, w = im.naturalWidth, h = im.naturalHeight;
+  a.sleepy = im.src;
+  try {
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const g = c.getContext('2d'); g.drawImage(im, 0, 0);
+    const d = g.getImageData(0, 0, w, h).data;
+    const dark = new Uint8Array(w * h);
+    for (let i = 0; i < w * h; i++) { const r = d[i * 4], gg = d[i * 4 + 1], b = d[i * 4 + 2], al = d[i * 4 + 3]; if (al > 200 && r + gg + b < 210 && b >= r - 12) dark[i] = 1; }
+    const seen = new Uint8Array(w * h), comps = [], st = [];
+    for (let i = 0; i < w * h; i++) {
+      if (!dark[i] || seen[i]) continue;
+      let n = 0, x0 = w, x1 = 0, y0 = h, y1 = 0; st.push(i); seen[i] = 1;
+      while (st.length) {
+        const j = st.pop(), x = j % w, y = (j / w) | 0; n++;
+        if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+        for (const k of [j - 1, j + 1, j - w, j + w]) if (k >= 0 && k < w * h && dark[k] && !seen[k] && Math.abs((k % w) - x) <= 1) { seen[k] = 1; st.push(k); }
+      }
+      const bw = x1 - x0 + 1, bh = y1 - y0 + 1;
+      if (n > w * h * 0.0025 && bw / bh > 0.6 && bw / bh < 1.6 && bh < h * 0.3 && n / (bw * bh) > 0.45) comps.push({ n, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, rx: bw / 2, ry: bh / 2 });
+    }
+    comps.sort((p, q) => q.n - p.n);
+    let pair = null;
+    for (let i = 0; i < comps.length && !pair; i++) for (let j = i + 1; j < comps.length; j++) {
+      const p = comps[i], q = comps[j];
+      if (Math.max(p.n, q.n) / Math.min(p.n, q.n) < 1.7 && Math.abs(p.cy - q.cy) < (p.ry + q.ry) * 0.6 && Math.abs(p.cx - q.cx) > (p.rx + q.rx) * 1.1) { pair = [p, q]; break; }
+    }
+    if (!pair) return a.sleepy;
+    for (const e of pair) {
+      // the fur just above and beside the eye
+      let rs = 0, gs = 0, bs = 0, m = 0;
+      for (let ang = -170; ang <= -10; ang += 10) {
+        const x = Math.round(e.cx + Math.cos(ang * D2R) * e.rx * 1.45), y = Math.round(e.cy + Math.sin(ang * D2R) * e.ry * 1.45);
+        if (x < 0 || y < 0 || x >= w || y >= h) continue;
+        const i = (y * w + x) * 4; if (d[i + 3] < 200 || dark[y * w + x]) continue;
+        rs += d[i]; gs += d[i + 1]; bs += d[i + 2]; m++;
+      }
+      if (!m) continue;
+      const col = `rgb(${rs / m | 0},${gs / m | 0},${bs / m | 0})`;
+      g.save(); g.fillStyle = col; g.shadowColor = col; g.shadowBlur = e.rx * 0.5;
+      g.beginPath(); g.ellipse(e.cx, e.cy, e.rx * 1.14, e.ry * 1.14, 0, 0, Math.PI * 2); g.fill(); g.fill(); g.restore();
+      g.save(); g.strokeStyle = '#3b2352'; g.lineCap = 'round'; g.lineWidth = Math.max(3, e.rx * 0.26);
+      g.beginPath(); g.moveTo(e.cx - e.rx * 0.82, e.cy - e.ry * 0.05); g.quadraticCurveTo(e.cx, e.cy + e.ry * 0.62, e.cx + e.rx * 0.82, e.cy - e.ry * 0.05); g.stroke();
+      // two little lashes
+      g.lineWidth = Math.max(2, e.rx * 0.14);
+      for (const s of [-1, 1]) { g.beginPath(); g.moveTo(e.cx + s * e.rx * 0.72, e.cy + e.ry * 0.12); g.lineTo(e.cx + s * e.rx * 1.0, e.cy + e.ry * 0.32); g.stroke(); }
+      g.restore();
+    }
+    a.sleepy = c.toDataURL('image/png');
+  } catch (err) { /* a tainted canvas: keep the open eyes */ }
+  return a.sleepy;
+}
+
+// a point on the plank's top (local x) in stage pixels
+function onPlank(x, y = BASEY) {
+  const c = Math.cos(S.ang * D2R), s = Math.sin(S.ang * D2R);
+  return { x: PX + x * c - y * s, y: PY + x * s + y * c };
+}
+const taken = slot => S.sl.some(z => z.slot === slot && z.state !== 'gone' && z.state !== 'slide' && z.state !== 'leave');
+const torque = () => S.sl.reduce((t, z) => t + (z.state === 'sleep' || z.state === 'wake' ? z.w * z.slot : 0), 0);
+
+function makeSleeper(key, w) {
+  const h = SIZE[w], wd = Math.round(h / art[key].ar);
+  const el = Kit.el('div', 'sl', '<div class="br" style="--bd:' + (-Math.random() * 3).toFixed(2) + 's"><div class="sq"><img alt="">' + CAP + '</div></div><span class="bd w' + w + '">' + w + '</span><span class="zz"><i>z</i><i>z</i><i>Z</i></span>');
+  el.style.width = wd + 'px'; el.style.height = h + 'px';
+  el.querySelector('img').src = sleepyArt(key);
+  const z = { key, w, h, wd, el, sq: el.querySelector('.sq'), img: el.querySelector('img'), state: 'fall', x: 0, y: 0 };
+  el.addEventListener('pointerdown', e => { e.stopPropagation(); tapSleeper(z); });
+  return z;
+}
+function place(z) { z.el.style.transform = `translate(${z.x - z.wd / 2}px, ${BASEY - z.h + z.y}px)` + (z.rot ? ` rotate(${z.rot}deg)` : ''); }
+function bounce(z, cls) { z.sq.classList.remove('land', 'yawn'); void z.sq.offsetWidth; z.sq.classList.add(cls); }
+function bubble(x, y, key, mood) {
+  const b = Kit.el('div', 'bub', '<img alt="" src="' + Kit.head(key, mood) + '">');
+  b.style.left = x + 'px'; b.style.top = y + 'px'; fxEl.appendChild(b); setTimeout(() => b.remove(), 1700);
+}
+
+// ---- dropping in
+function drop() {
+  const free = [];
+  for (let s = 1; s <= SLOTS; s++) for (const sg of [-1, 1]) if (!taken(s * sg)) free.push(s * sg);
+  if (!free.length) return;
+  const slot = Kit.pick(free);
+  const p3 = Kit.pace.at(0, 0.48), p2 = 0.36, r = Math.random();
+  const w = r < p3 ? 3 : r < p3 + p2 ? 2 : 1;
+  const key = Kit.pick(S.pool);
+  const z = makeSleeper(key, w);
+  z.slot = slot; z.fall = 0; z.fallDur = Kit.pace.at(1.7, 1.0);
+  z.el.className = 'faller'; z.el.querySelector('.zz').remove();
+  z.el.insertAdjacentHTML('beforeend', CLOUD);
+  z.mark = Kit.el('div', 'mark'); z.mark.style.left = slot * GAP + 'px'; armEl.appendChild(z.mark);
+  fxEl.appendChild(z.el);
+  S.sl.push(z);
+  Kit.sfx('swoosh', { vol: 0.25, rate: 1.3 });
+}
+function land(z) {
+  z.mark.remove();
+  z.el.remove();
+  const nz = makeSleeper(z.key, z.w); Object.assign(z, { el: nz.el, sq: nz.sq, img: nz.img });
+  z.el.addEventListener('pointerdown', e => { e.stopPropagation(); tapSleeper(z); });
+  z.state = 'sleep'; z.x = z.slot * GAP; z.y = 0; z.rot = 0;
+  z.nap = Kit.rand(12, 20); z.rollIn = Kit.rand(6, 12);
+  armEl.appendChild(z.el); place(z); bounce(z, 'land');
+  S.vel += z.w * Math.sign(z.slot) * 9;
+  const p = onPlank(z.x, -10); Kit.burst(p.x, p.y, 'dot', 8, { color: '#fff', spread: 70, size: 18, up: 10 });
+  Kit.sfx('cushion', { vol: 0.6, rate: 1.25 - z.w * 0.12 });
+}
+
+// ---- tapping: hop over to the same spot on the other side
+function tapSleeper(z) {
+  if (!S.on || z.state !== 'sleep') return;
+  const side = -Math.sign(z.slot), want = Math.abs(z.slot);
+  let to = null;
+  for (let d = 0; d < SLOTS && to == null; d++) for (const s of [want - d, want + d]) if (s >= 1 && s <= SLOTS && !taken(side * s)) { to = side * s; break; }
+  if (to == null) { Kit.sfx('wrong', { vol: 0.5 }); Kit.shake(z.el); const p = onPlank(z.x, -z.h - 20); Kit.float('No room!', p.x, p.y, '#8e1580'); return; }
+  z.state = 'hop'; z.from = z.x; z.toSlot = to; z.slot = to; z.hop = 0;
+  Kit.sfx('hop', { rate: 1.3 - z.w * 0.12 });
+}
+
+// ---- waking up and leaving happy
+function wake(z) {
+  z.state = 'wake'; z.wakeT = 0;
+  z.el.classList.add('awake'); z.img.src = Kit.body(z.key); bounce(z, 'yawn');
+  Kit.sfx('squeak', { rate: 0.8, vol: 0.5 });
+}
+function leave(z, sad) {
+  // out of the plank, onto the stage
+  const p = onPlank(z.x, z.y);
+  z.el.remove(); z.el.className = 'faller'; z.el.querySelector('.zz') && z.el.querySelector('.zz').remove(); z.el.style.width = z.wd + 'px'; z.el.style.height = z.h + 'px';
+  fxEl.appendChild(z.el);
+  z.sx = p.x; z.sy = p.y; z.state = sad ? 'slide' : 'leave'; z.lt = 0; z.dir = Math.sign(z.slot) || 1;
+  if (!sad) {
+    const pts = 10 * z.w; Kit.addScore(pts); S.naps++;
+    Kit.float('+' + pts, p.x, p.y - z.h - 30, '#0d7a4a'); bubble(p.x, p.y - z.h - 60, z.key, 'happy');
+    Kit.burst(p.x, p.y - z.h / 2, 'heart', 6, { spread: 80 });
+    Kit.sfx('heart'); setTimeout(() => Kit.sfx('coin', { vol: 0.5 }), 150);
+  } else {
+    z.img.src = Kit.body(z.key);
+    z.rot0 = S.ang;
+  }
+}
+function slideOff(side) {
+  const off = S.sl.filter(z => (z.state === 'sleep' || z.state === 'wake') && Math.sign(z.slot) === side);
+  off.forEach((z, i) => setTimeout(() => leave(z, true), i * 60));
+  S.hearts--; Kit.setHearts(S.hearts);
+  Kit.sfx('tumble'); setTimeout(() => Kit.sfx('ouch'), 380);
+  Kit.banner('Whoops!', 'They slid off and woke up', '#8e1580');
+  S.danger = 0;
+  if (S.hearts <= 0) setTimeout(end, 1500);
+}
+
+// ---- the frame
+function frame(dt) {
+  if (!S.on) return;
+  S.t += dt;
+  // the plank: a spring toward where the weights put it
+  const T = torque(), target = Kit.clamp(T * K, -MAXA, MAXA);
+  S.vel += ((target - S.ang) * 34 - S.vel * 6.2) * dt;
+  S.ang = Kit.clamp(S.ang + S.vel * dt, -MAXA - 3, MAXA + 3);
+  armEl.style.transform = `rotate(${S.ang.toFixed(2)}deg)`;
+  // the level
+  ballEl.style.transform = `translateX(${(146 + Kit.clamp(S.ang / MAXA, -1, 1) * 146).toFixed(1)}px)`;
+  const danger = Math.abs(S.ang) > DANGER;
+  if (danger) {
+    S.danger += dt; S.creak -= dt;
+    if (S.creak <= 0) { Kit.sfx('rattle', { rate: 0.55, vol: 0.35 }); S.creak = 0.55; }
+  } else { S.danger = Math.max(0, S.danger - dt * 2); S.creak = 0; }
+  const g = Kit.clamp(S.danger / 1.4, 0, 1) * (0.6 + 0.4 * Math.sin(S.t * 18));
+  glowR.style.opacity = S.ang > 0 ? g : 0; glowL.style.opacity = S.ang < 0 ? g : 0;
+  levelEl.classList.toggle('warn', danger);
+  if (S.danger > 1.4 && S.hearts > 0) slideOff(Math.sign(S.ang));
+  // balanced: a point a second
+  if (Math.abs(S.ang) < 4 && S.sl.some(z => z.state === 'sleep')) { S.bal += dt; if (S.bal >= 1) { S.bal -= 1; Kit.setScore(Kit.score + Kit.pace.gear, false); } }
+  // drops
+  S.next -= dt;
+  if (S.next <= 0 && S.hearts > 0) { drop(); S.next = Kit.pace.at(4.2, 1.25) * Kit.rand(0.85, 1.15); }
+  for (const z of S.sl) {
+    if (z.state === 'fall') {
+      z.fall += dt; const u = Math.min(1, z.fall / z.fallDur), e = 1 - Math.pow(1 - u, 2.2);
+      const p = onPlank(z.slot * GAP), y = Kit.lerp(-120, p.y, e), x = p.x + Math.sin(z.fall * 5) * 26 * (1 - u);
+      z.el.style.transform = `translate(${x - z.wd / 2}px, ${y - z.h}px) rotate(${(Math.sin(z.fall * 4) * 10 * (1 - u) + S.ang * u).toFixed(1)}deg)`;
+      if (u >= 1) land(z);
+    } else if (z.state === 'hop') {
+      z.hop += dt; const u = Math.min(1, z.hop / 0.5);
+      z.x = Kit.lerp(z.from, z.toSlot * GAP, u); z.y = -Math.sin(Math.PI * u) * (150 + z.w * 10); place(z);
+      if (u >= 1) { z.state = 'sleep'; z.y = 0; place(z); bounce(z, 'land'); S.vel += z.w * Math.sign(z.slot) * 7; Kit.sfx('cushion', { vol: 0.5, rate: 1.2 }); }
+    } else if (z.state === 'sleep') {
+      z.nap -= dt;
+      if (z.roll != null) {
+        z.roll += dt; const u = Math.min(1, z.roll / 0.7);
+        z.x = Kit.lerp(z.rollFrom, z.slot * GAP, u); z.rot = Math.sin(Math.PI * u) * 28 * Math.sign(z.slot); place(z);
+        if (u >= 1) { z.roll = null; z.rot = 0; place(z); }
+      } else if (Kit.pace.p > 0.3) {
+        z.rollIn -= dt;
+        const out = z.slot + Math.sign(z.slot);
+        if (z.rollIn <= 0) {
+          z.rollIn = Kit.rand(7, 13) * Kit.pace.at(1.25, 0.5);
+          if (Math.abs(out) <= SLOTS && !taken(out)) { z.rollFrom = z.x; z.slot = out; z.roll = 0; Kit.sfx('slime', { vol: 0.35, rate: 1.4 }); const p = onPlank(z.x, -z.h - 10); Kit.float('roll…', p.x, p.y, '#45189a'); }
+        }
+      }
+      if (z.nap <= 0 && z.roll == null) wake(z);
+    } else if (z.state === 'wake') {
+      z.wakeT += dt; if (z.wakeT > 0.9) leave(z, false);
+    } else if (z.state === 'leave') {
+      z.lt += dt; const u = Math.min(1, z.lt / 0.9);
+      const x = z.sx + z.dir * u * 520, y = Kit.lerp(z.sy, 705, u) - Math.sin(Math.PI * Math.min(1, u * 1.4)) * 140;
+      z.el.style.transform = `translate(${x - z.wd / 2}px, ${y - z.h}px)`; z.el.style.opacity = 1 - Math.max(0, u - 0.7) / 0.3;
+      if (u >= 1) { z.el.remove(); z.state = 'gone'; }
+    } else if (z.state === 'slide') {
+      z.lt += dt;
+      const ca = Math.cos(z.rot0 * D2R), sa = Math.sin(z.rot0 * D2R);
+      let x, y, r;
+      if (z.lt < 0.45) { const s = z.lt * z.lt * 1300; x = z.sx + ca * s * z.dir; y = z.sy + Math.abs(sa) * s; r = z.rot0; }
+      else {
+        const s0 = 0.45 * 0.45 * 1300, fx0 = z.sx + ca * s0 * z.dir, fy0 = z.sy + Math.abs(sa) * s0, tt = z.lt - 0.45;
+        x = fx0 + z.dir * tt * 260; y = Math.min(712, fy0 + tt * tt * 1800); r = z.rot0 + z.dir * Math.min(1, tt * 2.5) * 70;
+        if (y >= 712 && !z.down) {
+          z.down = true; Kit.sfx('thump', { vol: 0.6 }); bubble(x, y - z.h - 70, z.key, 'sad');
+          for (let i = 0; i < 6; i++) setTimeout(() => { const t = Kit.el('div', 'tear'); t.style.left = x + Kit.rand(-20, 20) + 'px'; t.style.top = y - z.h * 0.55 + 'px'; t.style.setProperty('--tx', Kit.rand(-40, 40) + 'px'); fxEl.appendChild(t); setTimeout(() => t.remove(), 800); }, i * 140);
+        }
+      }
+      z.el.style.transform = `translate(${x - z.wd / 2}px, ${y - z.h}px) rotate(${r.toFixed(1)}deg)`;
+      if (z.lt > 2.2) { z.el.style.opacity = Math.max(0, 1 - (z.lt - 2.2) / 0.4); }
+      if (z.lt > 2.6) { z.el.remove(); z.state = 'gone'; }
+    }
+  }
+  S.sl = S.sl.filter(z => z.state !== 'gone');
+}
+
+async function end() {
+  if (!S.on) return;
+  S.on = false;
+  const m = Math.floor(S.t / 60), s = Math.floor(S.t % 60);
+  const k = await Kit.over({ title: "Everyone's awake!", stats: [['naps', S.naps], ['time', m + ':' + String(s).padStart(2, '0')]] });
+  if (k === 'again') begin();
+}
+function begin() {
+  for (const z of S.sl || []) { z.el.remove(); z.mark && z.mark.remove(); }
+  fxEl.innerHTML = '';
+  Object.assign(S, { on: true, t: 0, ang: 0, vel: 0, sl: [], danger: 0, creak: 0, hearts: 3, naps: 0, bal: 0, next: 0.8, pool: Kit.shuffle(Kit.ROSTER) });
+  Kit.setScore(0, false); Kit.setHearts(3); Kit.pace.start();
+  Kit.sfx('go');
+}
+
+(async () => {
+  const stage = await Kit.start({ id: 'seesaw', title: 'Seesaw Snooze', sub: 'Keep the sleepy squad level', hearts: 3, edge: '#1d1240',
+    images: [Kit.room('bed-base'), Kit.room('bed-over-night'), ...Kit.ROSTER.map(Kit.body)] });
+  for (const k of Kit.ROSTER) { const im = new Image(); im.src = Kit.body(k); art[k] = { img: im }; }
+  await Promise.all(Kit.ROSTER.map(k => art[k].img.decode().catch(() => {})));
+  for (const k of Kit.ROSTER) art[k].ar = (art[k].img.naturalHeight / art[k].img.naturalWidth) || 1.2;
+  room = Kit.el('div', 'room', '<img alt="" src="' + Kit.room('bed-base') + '"><img alt="" src="' + Kit.room('bed-over-night') + '"><div class="night"></div>');
+  const stand = Kit.el('div', 'stand', '<svg width="1280" height="720" viewBox="0 0 1280 720"><path d="M640 536 L728 704 Q732 712 722 712 L558 712 Q548 712 552 704 Z" fill="#a5673a" stroke="#5b3a29" stroke-width="5" stroke-linejoin="round"/><path d="M640 556 L700 690 L580 690 Z" fill="#c98a55"/><circle cx="640" cy="542" r="16" fill="#ffd23a" stroke="#5b3a29" stroke-width="5"/><circle cx="640" cy="542" r="5" fill="#9c4d06"/></svg>');
+  armEl = Kit.el('div', 'arm', '<div class="glow l"></div><div class="glow r"></div><div class="board"></div><div class="pillow"></div>');
+  glowL = armEl.querySelector('.glow.l'); glowR = armEl.querySelector('.glow.r');
+  fxEl = Kit.el('div', 'fx');
+  levelEl = Kit.el('div', 'level', '<div class="tube"><div class="ball"></div></div>');
+  ballEl = levelEl.querySelector('.ball');
+  stage.prepend(room);
+  room.after(Kit.el('div', 'floorShade'), stand, armEl, fxEl, levelEl);
+  // pivot bolt above the plank so it reads as the hinge
+  window.__seesaw = { S, drop, tapSleeper, slideOff, wake, frame, art, sleepyArt };
+  S.sl = []; S.on = false; S.ang = 0;
+  Kit.loop(frame);
+  const z = Kit.pick(['mochi', 'teddy', 'puddi', 'mallow', 'floof']);
+  await Kit.intro({ title: 'Seesaw Snooze', sub: 'Sleepy squishies are landing on the big seesaw. Keep it level so nobody slides off!', how: [
+    ['<img alt="" src="' + Kit.head(z, 'idle') + '">', 'They drift down where the arrow shows. Bigger ones are heavier: <b>1</b>, <b>2</b> or <b>3</b>.'],
+    ['<svg viewBox="0 0 24 24"><path d="M4 15 Q12 4 20 15" fill="none" stroke="#8f3cf2" stroke-width="3" stroke-linecap="round"/><path d="m17 11 3 4-5 1" fill="none" stroke="#8f3cf2" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>', 'Tap a sleeper to hop it to the other side. Keep the ball in the green.'],
+    [Kit.ICON.heart, 'Tilted too long and the low side slides off. After a nap they leave happy: points!'],
+  ] });
+  begin();
+})();
+}</script></body></html>

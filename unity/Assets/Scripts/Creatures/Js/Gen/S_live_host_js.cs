@@ -6,180 +6,220 @@ namespace SquishSquad.Creatures.Js.Gen
 {
     public static class S_live_host_js
     {
-        static readonly System.Text.RegularExpressions.Regex RX0 = JsRegExp.Compile("^(hf\\d|idle_)", "");
-        static readonly System.Text.RegularExpressions.Regex RX1 = JsRegExp.Compile("\\n", "g");
-        static readonly System.Text.RegularExpressions.Regex RX2 = JsRegExp.Compile("href=\"shim-canvas:[^\"]*\"", "g");
+        static System.Text.RegularExpressions.Regex RX0;
+        static System.Text.RegularExpressions.Regex RX1;
+        static System.Text.RegularExpressions.Regex RX2;
 
-        static readonly IC[] _ic = new IC[66];
+        static IC[] _ic; static MC[] _mc; static Shape[] _sh; static string[][] _ln;
         public static void Run()
         {
+RX0 = JsRegExp.Compile("^(hf\\d|idle_)", "");
+RX1 = JsRegExp.Compile("\\n", "g");
+RX2 = JsRegExp.Compile("href=\"shim-canvas:[^\"]*\"", "g");
+_ic = NewIC(64);
+_mc = NewMC(17);
+_sh = new Shape[5];
+_ln = new string[][] {
+new string[] { "readFile" },
+new string[] { "el", "ev" },
+new string[] { "onState" },
+new string[] { "get", "set", "configurable" },
+new string[] { "install", "mount", "play", "ext", "events", "yaw", "fidgets", "fidg", "hold", "unguard", "frame", "now", "svg", "unmount" }
+};
 Call(Fn((V _self1, int _argc2, V G_8, V _a5, V _a6, V _a7, V[] _rest3) => {
+IC[] _ic234 = _ic;
 V hosts_9 = default;
 V seq_10 = default;
 V call_11 = default;
 call_11 = Fn((V _self12, int _argc13, V f_19, V a_20, V _a17, V _a18, V[] _rest14) => {
-return (string.Equals(Typeof(f_19), "function") ? Call(f_19, V.Undef, a_20) : InvokeC(f_19, "Invoke", ref _ic[0], a_20));
+MC[] _mc21 = _mc;
+return (string.Equals(Typeof(f_19), "function") ? Call(f_19, V.Undef, a_20) : InvokeC(f_19, "Invoke", ref _mc21[0], a_20));
 return default;
 }, 2, "call", false);
 hosts_9 = NewObj(0).V;
 seq_10 = ((V)(0D));
-Set(G_8, "__live", NewObj(14).Put("install", Fn((V _self21, int _argc22, V readFile_28, V _a25, V _a26, V _a27, V[] _rest23) => {
-Set(G_8, "__readFile", Fn((V _self29, int _argc30, V p_36, V _a33, V _a34, V _a35, V[] _rest31) => {
-return Call(call_11, V.Undef, readFile_28, p_36);
+SetC(G_8, "__live", Lit(ref _sh[4], _ln[4], Fn((V _self22, int _argc23, V readFile_29, V _a26, V _a27, V _a28, V[] _rest24) => {
+MC[] _mc39 = _mc;
+IC[] _ic38 = _ic;
+SetC(G_8, "__readFile", Fn((V _self30, int _argc31, V p_37, V _a34, V _a35, V _a36, V[] _rest32) => {
+return Call(call_11, V.Undef, readFile_29, p_37);
 return default;
-}, 1, "", false));
-InvokeC(G("RigDomShim"), "install", ref _ic[2], G_8, NewObj(1).Put("readFile", GetC(G_8, "__readFile", ref _ic[1])).V);
+}, 1, "", false), ref _ic38[0]);
+InvokeC(GV("RigDomShim", ref _ic38[2]), "install", ref _mc39[1], G_8, Lit(ref _sh[0], _ln[0], GetC(G_8, "__readFile", ref _ic38[1])));
 return default;
-}, 1, "install", false)).Put("mount", Fn((V _self37, int _argc38, V key_44, V _a41, V _a42, V _a43, V[] _rest39) => {
-V el_45 = default;
-V id_46 = default;
-V h_47 = default;
-el_45 = InvokeC(G("document"), "createElement", ref _ic[3], ((V)("div")));
-InvokeC(GetC(G("document"), "body", ref _ic[4]), "appendChild", ref _ic[5], el_45);
-id_46 = ((V)(PreInc(ref seq_10, 1D)));
-h_47 = SetK(hosts_9, id_46, NewObj(2).Put("el", el_45).Put("ev", Arr()).V);
-Set(h_47, "ctl", InvokeC(G("RiveRig"), "mount", ref _ic[8], el_45, key_44, NewObj(1).Put("onState", Fn((V _self48, int _argc49, V n_55, V _a52, V _a53, V _a54, V[] _rest50) => {
-InvokeC(GetC(h_47, "ev", ref _ic[6]), "push", ref _ic[7], n_55);
+}, 1, "install", false), Fn((V _self40, int _argc41, V key_47, V _a44, V _a45, V _a46, V[] _rest42) => {
+MC[] _mc52 = _mc;
+IC[] _ic51 = _ic;
+V el_48 = default;
+V id_49 = default;
+V h_50 = default;
+el_48 = InvokeC(GV("document", ref _ic51[3]), "createElement", ref _mc52[2], ((V)("div")));
+InvokeC(GetC(GV("document", ref _ic51[4]), "body", ref _ic51[5]), "appendChild", ref _mc52[3], el_48);
+id_49 = ((V)(PreInc(ref seq_10, 1D)));
+h_50 = SetK(hosts_9, id_49, Lit(ref _sh[1], _ln[1], el_48, Arr()));
+SetC(h_50, "ctl", InvokeC(GV("RiveRig", ref _ic51[7]), "mount", ref _mc52[5], el_48, key_47, Lit(ref _sh[2], _ln[2], Fn((V _self53, int _argc54, V n_60, V _a57, V _a58, V _a59, V[] _rest55) => {
+MC[] _mc62 = _mc;
+IC[] _ic61 = _ic;
+PushC(GetC(h_50, "ev", ref _ic61[6]), ref _mc62[4], n_60);
 return default;
-}, 1, "onState", false)).V));
-return id_46;
+}, 1, "onState", false))), ref _ic51[8]);
+return id_49;
 return default;
-}, 1, "mount", false)).Put("play", Fn((V _self56, int _argc57, V id_63, V move_64, V _a61, V _a62, V[] _rest58) => {
-V h_65 = default;
-h_65 = GetK(hosts_9, id_63);
-if (Truthy(((h_65 is var _t66 && !Truthy(_t66) ? _t66 : GetC(h_65, "ctl", ref _ic[9])) is var _t67 && !Truthy(_t67) ? _t67 : GetC(GetC(h_65, "ctl", ref _ic[10]), "play", ref _ic[11])))) {
-InvokeC(GetC(h_65, "ctl", ref _ic[12]), "play", ref _ic[13], move_64);
+}, 1, "mount", false), Fn((V _self63, int _argc64, V id_70, V move_71, V _a68, V _a69, V[] _rest65) => {
+MC[] _mc76 = _mc;
+IC[] _ic73 = _ic;
+V h_72 = default;
+h_72 = GetK(hosts_9, id_70);
+if (Truthy(((h_72 is var _t74 && !Truthy(_t74) ? _t74 : GetC(h_72, "ctl", ref _ic73[9])) is var _t75 && !Truthy(_t75) ? _t75 : GetC(GetC(h_72, "ctl", ref _ic73[10]), "play", ref _ic73[11])))) {
+InvokeC(GetC(h_72, "ctl", ref _ic73[12]), "play", ref _mc76[6], move_71);
 }
 return default;
-}, 2, "play", false)).Put("ext", Fn((V _self68, int _argc69, V id_75, V json_76, V _a73, V _a74, V[] _rest70) => {
-V h_77 = default;
-V o_78 = default;
-V k_79 = default;
-V k2_80 = default;
-h_77 = GetK(hosts_9, id_75);
-if ((!(Truthy(h_77)) || !(Truthy(GetC(h_77, "ctl", ref _ic[14]))))) {
+}, 2, "play", false), Fn((V _self77, int _argc78, V id_84, V json_85, V _a82, V _a83, V[] _rest79) => {
+MC[] _mc91 = _mc;
+IC[] _ic90 = _ic;
+V h_86 = default;
+V o_87 = default;
+V k_88 = default;
+V k2_89 = default;
+h_86 = GetK(hosts_9, id_84);
+if ((!(Truthy(h_86)) || !(Truthy(GetC(h_86, "ctl", ref _ic90[13]))))) {
 return default;
 }
-if (!(Truthy(GetC(h_77, "ext", ref _ic[15])))) {
-Set(h_77, "ext", NewObj(0).V);
-if (Truthy(GetC(GetC(h_77, "ctl", ref _ic[16]), "ext", ref _ic[17]))) {
-InvokeC(GetC(h_77, "ctl", ref _ic[19]), "ext", ref _ic[20], GetC(h_77, "ext", ref _ic[18]));
+if (!(Truthy(GetC(h_86, "ext", ref _ic90[14])))) {
+SetC(h_86, "ext", NewObj(0).V, ref _ic90[15]);
+if (Truthy(GetC(GetC(h_86, "ctl", ref _ic90[16]), "ext", ref _ic90[17]))) {
+InvokeC(GetC(h_86, "ctl", ref _ic90[19]), "ext", ref _mc91[7], GetC(h_86, "ext", ref _ic90[18]));
 }
 }
-o_78 = InvokeC(G("JSON"), "parse", ref _ic[21], json_76);
+o_87 = InvokeC(GV("JSON", ref _ic90[20]), "parse", ref _mc91[8], json_85);
 {
-foreach (V _k81 in ForInKeys(GetC(h_77, "ext", ref _ic[22]))) {
-k_79 = _k81;
-SetK(GetC(h_77, "ext", ref _ic[23]), k_79, ((V)(0D)));
+foreach (V _k92 in ForInKeys(GetC(h_86, "ext", ref _ic90[21]))) {
+k_88 = _k92;
+SetK(GetC(h_86, "ext", ref _ic90[22]), k_88, ((V)(0D)));
 }
 }
 {
-foreach (V _k82 in ForInKeys(o_78)) {
-k2_80 = _k82;
-SetK(GetC(h_77, "ext", ref _ic[24]), k2_80, GetK(o_78, k2_80));
+foreach (V _k93 in ForInKeys(o_87)) {
+k2_89 = _k93;
+SetK(GetC(h_86, "ext", ref _ic90[23]), k2_89, GetK(o_87, k2_89));
 }
 }
 return default;
-}, 2, "ext", false)).Put("events", Fn((V _self83, int _argc84, V id_90, V _a87, V _a88, V _a89, V[] _rest85) => {
-V h_91 = default;
-V e_92 = default;
-h_91 = GetK(hosts_9, id_90);
-if ((!(Truthy(h_91)) || !(Truthy(GetC(GetC(h_91, "ev", ref _ic[25]), "length", ref _ic[26]))))) {
+}, 2, "ext", false), Fn((V _self94, int _argc95, V id_101, V _a98, V _a99, V _a100, V[] _rest96) => {
+MC[] _mc105 = _mc;
+IC[] _ic104 = _ic;
+V h_102 = default;
+V e_103 = default;
+h_102 = GetK(hosts_9, id_101);
+if ((!(Truthy(h_102)) || !(Truthy(GetLen(GetC(h_102, "ev", ref _ic104[24])))))) {
 return ((V)("[]"));
 }
-e_92 = InvokeC(G("JSON"), "stringify", ref _ic[28], GetC(h_91, "ev", ref _ic[27]));
-Set(h_91, "ev", Arr());
-return e_92;
+e_103 = InvokeC(GV("JSON", ref _ic104[26]), "stringify", ref _mc105[9], GetC(h_102, "ev", ref _ic104[25]));
+SetC(h_102, "ev", Arr(), ref _ic104[27]);
+return e_103;
 return default;
-}, 1, "events", false)).Put("yaw", Fn((V _self93, int _argc94, V id_100, V deg_101, V _a98, V _a99, V[] _rest95) => {
-V h_102 = default;
-V I_103 = default;
-h_102 = GetK(hosts_9, id_100);
-I_103 = ((h_102 is var _t104 && !Truthy(_t104) ? _t104 : GetC(h_102, "ctl", ref _ic[29])) is var _t105 && !Truthy(_t105) ? _t105 : GetC(GetC(h_102, "ctl", ref _ic[30]), "_I", ref _ic[31]));
-if (Truthy(I_103)) {
-Set(I_103, "spinOff", deg_101);
-}
-return default;
-}, 2, "yaw", false)).Put("fidgets", Fn((V _self106, int _argc107, V id_113, V on_114, V _a111, V _a112, V[] _rest108) => {
+}, 1, "events", false), Fn((V _self106, int _argc107, V id_113, V deg_114, V _a111, V _a112, V[] _rest108) => {
+IC[] _ic117 = _ic;
 V h_115 = default;
 V I_116 = default;
 h_115 = GetK(hosts_9, id_113);
-I_116 = ((h_115 is var _t117 && !Truthy(_t117) ? _t117 : GetC(h_115, "ctl", ref _ic[32])) is var _t118 && !Truthy(_t118) ? _t118 : GetC(GetC(h_115, "ctl", ref _ic[33]), "_I", ref _ic[34]));
+I_116 = ((h_115 is var _t118 && !Truthy(_t118) ? _t118 : GetC(h_115, "ctl", ref _ic117[28])) is var _t119 && !Truthy(_t119) ? _t119 : GetC(GetC(h_115, "ctl", ref _ic117[29]), "_I", ref _ic117[30]));
 if (Truthy(I_116)) {
-Set(I_116, "fidgets", (!(!(Truthy(on_114))) ? V.True : V.False));
-Set(I_116, "hfid", ((V)(1D)));
+SetC(I_116, "spinOff", deg_114, ref _ic117[31]);
 }
 return default;
-}, 2, "fidgets", false)).Put("fidg", Fn((V _self119, int _argc120, V id_126, V _a123, V _a124, V _a125, V[] _rest121) => {
-V h_127 = default;
-V I_128 = default;
-h_127 = GetK(hosts_9, id_126);
-I_128 = ((h_127 is var _t129 && !Truthy(_t129) ? _t129 : GetC(h_127, "ctl", ref _ic[35])) is var _t130 && !Truthy(_t130) ? _t130 : GetC(GetC(h_127, "ctl", ref _ic[36]), "_I", ref _ic[37]));
-return (!(!(Truthy(((I_128 is var _t131 && !Truthy(_t131) ? _t131 : GetC(I_128, "cur", ref _ic[38])) is var _t132 && !Truthy(_t132) ? _t132 : InvokeC(NewRegExp(RX0, "^(hf\\d|idle_)", ""), "test", ref _ic[41], GetC(GetC(I_128, "cur", ref _ic[39]), "name", ref _ic[40])))))) ? V.True : V.False);
+}, 2, "yaw", false), Fn((V _self120, int _argc121, V id_127, V on_128, V _a125, V _a126, V[] _rest122) => {
+IC[] _ic131 = _ic;
+V h_129 = default;
+V I_130 = default;
+h_129 = GetK(hosts_9, id_127);
+I_130 = ((h_129 is var _t132 && !Truthy(_t132) ? _t132 : GetC(h_129, "ctl", ref _ic131[32])) is var _t133 && !Truthy(_t133) ? _t133 : GetC(GetC(h_129, "ctl", ref _ic131[33]), "_I", ref _ic131[34]));
+if (Truthy(I_130)) {
+SetC(I_130, "fidgets", (!(!(Truthy(on_128))) ? V.True : V.False), ref _ic131[35]);
+SetC(I_130, "hfid", ((V)(1D)), ref _ic131[36]);
+}
 return default;
-}, 1, "fidg", false)).Put("hold", Fn((V _self133, int _argc134, V id_140, V on_141, V _a138, V _a139, V[] _rest135) => {
+}, 2, "fidgets", false), Fn((V _self134, int _argc135, V id_141, V _a138, V _a139, V _a140, V[] _rest136) => {
+MC[] _mc148 = _mc;
+IC[] _ic144 = _ic;
 V h_142 = default;
 V I_143 = default;
-h_142 = GetK(hosts_9, id_140);
-I_143 = ((h_142 is var _t144 && !Truthy(_t144) ? _t144 : GetC(h_142, "ctl", ref _ic[42])) is var _t145 && !Truthy(_t145) ? _t145 : GetC(GetC(h_142, "ctl", ref _ic[43]), "_I", ref _ic[44]));
-if (Truthy(I_143)) {
-Set(I_143, "sqHold", (!(!(Truthy(on_141))) ? V.True : V.False));
+h_142 = GetK(hosts_9, id_141);
+I_143 = ((h_142 is var _t145 && !Truthy(_t145) ? _t145 : GetC(h_142, "ctl", ref _ic144[37])) is var _t146 && !Truthy(_t146) ? _t146 : GetC(GetC(h_142, "ctl", ref _ic144[38]), "_I", ref _ic144[39]));
+return (!(!(Truthy(((I_143 is var _t147 && !Truthy(_t147) ? _t147 : GetC(I_143, "cur", ref _ic144[40])) is var _t149 && !Truthy(_t149) ? _t149 : InvokeC(NewRegExp(RX0, "^(hf\\d|idle_)", ""), "test", ref _mc148[10], GetC(GetC(I_143, "cur", ref _ic144[41]), "name", ref _ic144[42])))))) ? V.True : V.False);
+return default;
+}, 1, "fidg", false), Fn((V _self150, int _argc151, V id_157, V on_158, V _a155, V _a156, V[] _rest152) => {
+IC[] _ic161 = _ic;
+V h_159 = default;
+V I_160 = default;
+h_159 = GetK(hosts_9, id_157);
+I_160 = ((h_159 is var _t162 && !Truthy(_t162) ? _t162 : GetC(h_159, "ctl", ref _ic161[43])) is var _t163 && !Truthy(_t163) ? _t163 : GetC(GetC(h_159, "ctl", ref _ic161[44]), "_I", ref _ic161[45]));
+if (Truthy(I_160)) {
+SetC(I_160, "sqHold", (!(!(Truthy(on_158))) ? V.True : V.False), ref _ic161[46]);
 }
 return default;
-}, 2, "hold", false)).Put("unguard", Fn((V _self146, int _argc147, V _a149, V _a150, V _a151, V _a152, V[] _rest148) => {
-V P_153 = default;
-P_153 = GetC(G_8, "SquishPerf", ref _ic[45]);
-if (!(Truthy(P_153))) {
+}, 2, "hold", false), Fn((V _self164, int _argc165, V _a167, V _a168, V _a169, V _a170, V[] _rest166) => {
+IC[] _ic172 = _ic;
+V P_171 = default;
+P_171 = GetC(G_8, "SquishPerf", ref _ic172[47]);
+if (!(Truthy(P_171))) {
 return default;
 }
 try {
-Object_defineProperty(P_153, ((V)("step")), NewObj(3).Put("get", Fn((V _self154, int _argc155, V _a157, V _a158, V _a159, V _a160, V[] _rest156) => {
+Object_defineProperty(P_171, ((V)("step")), Lit(ref _sh[3], _ln[3], Fn((V _self173, int _argc174, V _a176, V _a177, V _a178, V _a179, V[] _rest175) => {
 return ((V)(1D));
 return default;
-}, 0, "get", false)).Put("set", Fn((V _self161, int _argc162, V _a164, V _a165, V _a166, V _a167, V[] _rest163) => {
+}, 0, "get", false), Fn((V _self180, int _argc181, V _a183, V _a184, V _a185, V _a186, V[] _rest182) => {
 
 return default;
-}, 0, "set", false)).Put("configurable", (true ? V.True : V.False)).V);
-} catch (System.Exception _ex168) {
-V e_169 = default;
-e_169 = Caught(_ex168);
-Set(P_153, "step", ((V)(1D)));
+}, 0, "set", false), (true ? V.True : V.False)));
+} catch (System.Exception _ex187) {
+V e_188 = default;
+e_188 = Caught(_ex187);
+SetC(P_171, "step", ((V)(1D)), ref _ic172[48]);
 }
 return default;
-}, 0, "unguard", false)).Put("frame", Fn((V _self170, int _argc171, V ms_177, V _a174, V _a175, V _a176, V[] _rest172) => {
-InvokeC(GetC(G_8, "__clock", ref _ic[46]), "frame", ref _ic[47], ms_177);
+}, 0, "unguard", false), Fn((V _self189, int _argc190, V ms_196, V _a193, V _a194, V _a195, V[] _rest191) => {
+MC[] _mc198 = _mc;
+IC[] _ic197 = _ic;
+InvokeC(GetC(G_8, "__clock", ref _ic197[49]), "frame", ref _mc198[11], ms_196);
 return default;
-}, 1, "frame", false)).Put("now", Fn((V _self178, int _argc179, V _a181, V _a182, V _a183, V _a184, V[] _rest180) => {
-return GetC(GetC(G_8, "__clock", ref _ic[48]), "now", ref _ic[49]);
+}, 1, "frame", false), Fn((V _self199, int _argc200, V _a202, V _a203, V _a204, V _a205, V[] _rest201) => {
+IC[] _ic206 = _ic;
+return GetC(GetC(G_8, "__clock", ref _ic206[50]), "now", ref _ic206[51]);
 return default;
-}, 0, "now", false)).Put("svg", Fn((V _self185, int _argc186, V id_192, V _a189, V _a190, V _a191, V[] _rest187) => {
-V h_193 = default;
-V s_194 = default;
-h_193 = GetK(hosts_9, id_192);
-s_194 = (h_193 is var _t195 && !Truthy(_t195) ? _t195 : InvokeC(GetC(h_193, "el", ref _ic[50]), "querySelector", ref _ic[51], ((V)("svg"))));
-return (Truthy(s_194) ? InvokeC(InvokeC(GetC(s_194, "outerHTML", ref _ic[52]), "replace", ref _ic[53], NewRegExp(RX2, "href=\"shim-canvas:[^\"]*\"", "g"), ((V)("href=\"grain\""))), "replace", ref _ic[54], NewRegExp(RX1, "\\n", "g"), ((V)(" "))) : V.Null);
+}, 0, "now", false), Fn((V _self207, int _argc208, V id_214, V _a211, V _a212, V _a213, V[] _rest209) => {
+MC[] _mc218 = _mc;
+IC[] _ic217 = _ic;
+V h_215 = default;
+V s_216 = default;
+h_215 = GetK(hosts_9, id_214);
+s_216 = (h_215 is var _t219 && !Truthy(_t219) ? _t219 : InvokeC(GetC(h_215, "el", ref _ic217[52]), "querySelector", ref _mc218[12], ((V)("svg"))));
+return (Truthy(s_216) ? InvokeC(InvokeC(GetC(s_216, "outerHTML", ref _ic217[53]), "replace", ref _mc218[13], NewRegExp(RX2, "href=\"shim-canvas:[^\"]*\"", "g"), ((V)("href=\"grain\""))), "replace", ref _mc218[14], NewRegExp(RX1, "\\n", "g"), ((V)(" "))) : V.Null);
 return default;
-}, 1, "svg", false)).Put("unmount", Fn((V _self196, int _argc197, V id_203, V _a200, V _a201, V _a202, V[] _rest198) => {
-V h_204 = default;
-h_204 = GetK(hosts_9, id_203);
-if (!(Truthy(h_204))) {
+}, 1, "svg", false), Fn((V _self220, int _argc221, V id_227, V _a224, V _a225, V _a226, V[] _rest222) => {
+MC[] _mc231 = _mc;
+IC[] _ic229 = _ic;
+V h_228 = default;
+h_228 = GetK(hosts_9, id_227);
+if (!(Truthy(h_228))) {
 return default;
 }
 try {
-if (Truthy((GetC(h_204, "ctl", ref _ic[55]) is var _t205 && !Truthy(_t205) ? _t205 : GetC(GetC(h_204, "ctl", ref _ic[56]), "destroy", ref _ic[57])))) {
-InvokeC(GetC(h_204, "ctl", ref _ic[58]), "destroy", ref _ic[59]);
+if (Truthy((GetC(h_228, "ctl", ref _ic229[54]) is var _t230 && !Truthy(_t230) ? _t230 : GetC(GetC(h_228, "ctl", ref _ic229[55]), "destroy", ref _ic229[56])))) {
+InvokeC(GetC(h_228, "ctl", ref _ic229[57]), "destroy", ref _mc231[15]);
 }
-} catch (System.Exception _ex206) {
-V e_207 = default;
-e_207 = Caught(_ex206);
+} catch (System.Exception _ex232) {
+V e_233 = default;
+e_233 = Caught(_ex232);
 
 }
-if (Truthy(GetC(GetC(h_204, "el", ref _ic[60]), "parentNode", ref _ic[61]))) {
-InvokeC(GetC(GetC(h_204, "el", ref _ic[63]), "parentNode", ref _ic[64]), "removeChild", ref _ic[65], GetC(h_204, "el", ref _ic[62]));
+if (Truthy(GetC(GetC(h_228, "el", ref _ic229[58]), "parentNode", ref _ic229[59]))) {
+InvokeC(GetC(GetC(h_228, "el", ref _ic229[61]), "parentNode", ref _ic229[62]), "removeChild", ref _mc231[16], GetC(h_228, "el", ref _ic229[60]));
 }
-DeleteK(hosts_9, id_203);
+DeleteK(hosts_9, id_227);
 return default;
-}, 1, "unmount", false)).V);
+}, 1, "unmount", false)), ref _ic234[63]);
 return default;
 }, 1, "", false), V.Undef, (!string.Equals(GTypeof("globalThis"), "undefined") ? G("globalThis") : GlobalV));
         }

@@ -19,6 +19,10 @@ static class CardsTest
     static Card Build(string name)
     {
         const float W = 832, H = 384;
+        // "<card>-banner": the card with the banner ad's room kept under it (2026-12-16: AdHook.BannerRoom)
+        bool banner = name.EndsWith("-banner");
+        SquishSquad.Ui.AdHook.BannerAllowed = () => banner;
+        if (banner) name = name.Substring(0, name.Length - 7);
         switch (name)
         {
             case "sort-result":

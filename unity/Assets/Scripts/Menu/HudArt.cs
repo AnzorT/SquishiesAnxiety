@@ -29,7 +29,7 @@ namespace SquishSquad.Menu
         public static double XpPerLevel = 100;   // config/levels' xpPerLevel (App/LevelsConfig; default: functions/squad.js DEFAULT_LEVELS)
         public const double StartGems = 600;    // functions/squad.js START.gems: a profile without `gems` yet
 
-        static double Num(object v) => v is double d && !double.IsNaN(d) && !double.IsInfinity(d) ? d : v is long l ? l : v is int i ? i : 0;
+        public static double Num(object v) => v is double d && !double.IsNaN(d) && !double.IsInfinity(d) ? d : v is long l ? l : v is int i ? i : 0;
 
         public static double XpToNext(double L) => XpPerLevel * (Math.Max(1, Math.Floor(L)) + 1);
         public static double XpToReach(double L) => L <= 1 ? 0 : XpPerLevel * (L * (L + 1) - 2) / 2;
@@ -60,8 +60,13 @@ namespace SquishSquad.Menu
             var (lv, into, need) = PlayerLevel(PxpOf(p));
             p.TryGetValue("coins", out var c);
             p.TryGetValue("gems", out var g);
-            return new HudValues { Coins = Num(c), Gems = g == null ? StartGems : Num(g), Level = lv, Into = into, Need = need, HasXp = true };
+            var v = new HudValues { Coins = Num(c), Gems = g == null ? StartGems : Num(g), Level = lv, Into = into, Need = need, HasXp = true };
+            return Shown != null ? Shown(p, v) : v;
         }
+
+        /// <summary>What the wallet shows instead (App/Tutorial: 0 coins and 0 gems till the welcome gift is opened); null:
+        /// as the profile has it.</summary>
+        public static Func<IDictionary<string, object>, HudValues, HudValues> Shown;
 
         /// <summary>Number(n).toLocaleString('en-US'): 1,234,567 (up to 3 decimals).</summary>
         public static string Fmt(double n)
@@ -90,15 +95,25 @@ namespace SquishSquad.Menu
         /// <summary>A pill's width (HUD px) for this number.</summary>
         public static float PillWidth(string text) => PillBorder * 2 + PadL + PadR + UiSvg.BoxWidth(text, PillText);
 
-        /// <summary>The top row's pills (HUD px, from the HUD's left; the HUD is `hudW` px wide): .mm-top right 30, the
-        /// gear and trophy orbs 40 wide, gaps 7 plus their margins (10, 14, 26).</summary>
+        /// <summary>The top row's pills (HUD px, from the HUD's left; the HUD is `hudW` px wide): the gear RowEdge from the
+        /// right, the daily challenges' and the trophy orbs (40 wide), then the gem pill and the coin pill, RowGap between
+        /// each and the next (a pill's coin / gem picture counts: it reaches PillIconOut left of its pill). (The daily
+        /// challenges' orb, the user, 2026-12-12: between the gear and the trophy. The edges and the even gaps, the user,
+        /// 2026-12-19; it was .mm-top's right 30, gaps 7 plus their margins 10, 14, 26.)</summary>
         public static (float coinsX, float coinsW, float gemsX, float gemsW, float y) PillRow(float hudW, string coins, string gems)
         {
-            float right = hudW - 30 - 40 - (10 + 7) - 40 - (14 + 7);
+            float right = hudW - RowEdge - OrbD - RowGap - OrbD - RowGap - OrbD - RowGap;
             float gw = PillWidth(gems), cw = PillWidth(coins);
-            float gx = right - gw, cx = gx - (26 + 7) - cw;
+            float gx = right - gw, cx = gx - PillIconOut - RowGap - cw;
             return (cx, cw, gx, gw, 9 + (40 - PillH) / 2);
         }
+
+        /// <summary>The top row (the user, 2026-12-19: "put the settings button more to the right side and the cribfluf
+        /// button more to the left side top both, and then also move the rest so that the padding between each buttons are
+        /// the same"): CRIBFLUF RowEdge from the left and the gear RowEdge from the right (were 22 and 30), and RowGap
+        /// between every button and the next, the tabs' row and the pills and orbs' row alike (were 12 between the tabs,
+        /// 17-21 between the orbs and pills). HUD px.</summary>
+        public const float RowEdge = 12, RowGap = 14, PillIconOut = 14;
 
         static string F(double v) => UiSvg.F(v);
 
@@ -109,15 +124,45 @@ namespace SquishSquad.Menu
             float w = PillWidth(text), h = PillH;
             var s = new UiSvg(w * scale, h * scale);
             s.Open($"transform=\"scale({F(scale)})\"");
-            Body(s, w, h, PillBorder, 999, 22, "rgba(107,68,38,0.09)",
-                new[] { "#e6b47c", "#cf955a", "#b47a42" }, new[] { 0f, 0.55f, 1f },
-                new[] { "#f8dcae", "#d9a066", "#a86e3a" }, new[] { 0f, 0.5f, 1f });
-            float tw = UiSvg.BoxWidth(text, PillText);
-            float lh = UiSvg.LineBox(PillText);
-            s.Text(text, PillBorder + PadL, PillBorder + (h - 2 * PillBorder - lh) / 2, PillText);
+            PillBox(s, w, h);
+            PillNumber(s, text, h);
             s.Close();
             return s;
         }
+
+        /// <summary>The pill without its number, `w` HUD px wide (PillWidth of the widest number it will show), drawn at
+        /// `scale`: a counter that counts drawn once, its number over it (PillDigits; the Daily Spin's prize counting in).</summary>
+        public static UiSvg PillBody(float w, float scale = K)
+        {
+            var s = new UiSvg(w * scale, PillH * scale);
+            s.Open($"transform=\"scale({F(scale)})\"");
+            PillBox(s, w, PillH);
+            s.Close();
+            return s;
+        }
+
+        /// <summary>The pill's number alone, where Pill draws it, in a `w` x PillH HUD px box drawn at `scale` (over a
+        /// PillBody of the same width).</summary>
+        public static UiSvg PillDigits(string text, float w, float scale = K)
+        {
+            var s = new UiSvg(w * scale, PillH * scale);
+            s.Open($"transform=\"scale({F(scale)})\"");
+            PillNumber(s, text, PillH);
+            s.Close();
+            return s;
+        }
+
+        /// <summary>The wood pill's box (.mm-p.tip.v-vel: its rim, panel, stripes, shadows), `w` x `h` HUD px at the
+        /// group's own scale: the pills', and the intro's captions drawn in the app (MenuView.Intro TapCaption).</summary>
+        public static void WoodPill(UiSvg s, float w, float h) => PillBox(s, w, h);
+
+        static void PillBox(UiSvg s, float w, float h) =>
+            Body(s, w, h, PillBorder, 999, 22, "rgba(107,68,38,0.09)",
+                new[] { "#e6b47c", "#cf955a", "#b47a42" }, new[] { 0f, 0.55f, 1f },
+                new[] { "#f8dcae", "#d9a066", "#a86e3a" }, new[] { 0f, 0.5f, 1f });
+
+        static void PillNumber(UiSvg s, string text, float h) =>
+            s.Text(text, PillBorder + PadL, PillBorder + (h - 2 * PillBorder - UiSvg.LineBox(PillText)) / 2, PillText);
 
         /// <summary>A .mm-p wood box: box-shadows (the ink ring and lip, a soft drop), the rim gradient in the border, the
         /// panel gradient and its stripes in the padding box, and the two inset shadows (a light top edge, a dark bottom).</summary>
@@ -148,6 +193,114 @@ namespace SquishSquad.Menu
             var blur = s.NewId("ib");
             s.Def($"<filter id=\"{blur}\" x=\"-50%\" y=\"-50%\" width=\"200%\" height=\"200%\"><feGaussianBlur stdDeviation=\"3\"/></filter>");
             s.Raw($"<path fill-rule=\"evenodd\" d=\"{big} {hole(0, -3)}\" fill=\"rgba(20,0,60,0.35)\" filter=\"url(#{blur})\"/></g>");
+        }
+
+        // ---- the orb buttons (.mm-orb.mm-p, REDESIGN_V8 wood) ------------------------------------------------------------
+        // 40 across: the ink ring and lip and the soft drop (the pills' box-shadows), the rim gradient in a 3 px border,
+        // the knob radial-gradient(circle at 34% 28%, ...) in the padding box; its icon 26 x 26 in the middle (as the
+        // exported trophy orb, hud/orb-trophy, measured: the same place to the pixel). Drawn here, not exported, for the
+        // gear (the user, 2026-12-12: "alter the appearance of the settings icon i want it to fit the game textures + the
+        // circle inside the widget wheel isn't exactly in the middle": the white line gear's hole sat 1 unit left of its
+        // teeth, main-menu.js ICON.gear) and the daily challenges' orb (the user, 2026-12-12: "just like the achievements,
+        // add an icon for daily challenges ... between the settings icon and the achievements").
+        public const float OrbD = 40, OrbRim = 3, OrbIcon = 26;
+        /// <summary>One orb to the next in the top row (40 and the row's gap), HUD px.</summary>
+        public const float OrbPitch = OrbD + RowGap;
+        /// <summary>How far the orb's picture reaches round its 40 x 40 box (the drop shadow: 6 down, 12 blur), HUD px.</summary>
+        public const float OrbPad = 20;
+        static readonly string[] OrbRimColors = { "#f8dcae", "#d9a066", "#a86e3a" };
+        static readonly float[] OrbRimStops = { 0, 0.5f, 1 };
+        static readonly (float off, string color)[] OrbKnob = { (0, "#fff6e2"), (0.07f, "#fff6e2"), (0.16f, "#f2cc94"), (0.38f, "#dba468"), (0.7f, "#b47a42"), (1, "#7f4c24") };
+
+        /// <summary>An orb with `icon` (OrbIcons: an SVG in a 32 x 32 viewBox) in its middle, as SVG OrbD x OrbD HUD px
+        /// drawn at `scale` (K: dp); its shadows reach OrbPad round it.</summary>
+        public static UiSvg Orb(string icon, float scale = K)
+        {
+            var s = new UiSvg(OrbD * scale, OrbD * scale);
+            s.Open($"transform=\"scale({F(scale)})\"");
+            float R = OrbD / 2;
+            s.Box(0, 0, OrbD, OrbD, new BoxStyle
+            {
+                Radius = R,
+                Shadows = new[] { new Shadow(Ink, 0, 0, 0, 1.6f), new Shadow(Ink, 0, 3, 0, 1.6f), new Shadow("rgba(20,0,50,0.38)", 0, 6, 12) },
+            });
+            s.Box(0, 0, OrbD, OrbD, new BoxStyle { Radius = R, Gradient = OrbRimColors, GradientStops = OrbRimStops });
+            // the knob: circle at 34% 28% of the padding box, to its farthest corner
+            float pw = OrbD - 2 * OrbRim, gx = OrbRim + 0.34f * pw, gy = OrbRim + 0.28f * pw;
+            double gr = Math.Sqrt(Math.Pow(0.66 * pw, 2) + Math.Pow(0.72 * pw, 2));
+            var id = s.NewId("ok");
+            var g = new StringBuilder($"<radialGradient id=\"{id}\" gradientUnits=\"userSpaceOnUse\" cx=\"{F(gx)}\" cy=\"{F(gy)}\" r=\"{F(gr)}\">");
+            foreach (var (off, c) in OrbKnob) g.Append($"<stop offset=\"{F(off)}\" stop-color=\"{c}\"/>");
+            s.Def(g.Append("</radialGradient>").ToString());
+            s.Raw($"<circle cx=\"{F(R)}\" cy=\"{F(R)}\" r=\"{F(R - OrbRim)}\" fill=\"url(#{id})\"/>");
+            float io = (OrbD - OrbIcon) / 2;
+            s.Raw($"<g transform=\"translate({F(io)} {F(io)}) scale({F(OrbIcon / 32)})\">{icon}</g>");
+            s.Close();
+            return s;
+        }
+
+        /// <summary>The orbs' icons, each an SVG in a 32 x 32 viewBox in the trophy's style (menu.js M.trophy: the
+        /// crest's gold, #6b4426 outlines 1.6-1.8 wide, a white shine; the trophy itself stays its exported picture).</summary>
+        public static class OrbIcons
+        {
+            // the trophy's gold (menu.js M.trophy, the crest's)
+            static string Gold(string id) => $"<linearGradient id=\"{id}\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#fffbe0\"/><stop offset=\".4\" stop-color=\"#ffd85a\"/><stop offset=\".8\" stop-color=\"#f0a21c\"/><stop offset=\"1\" stop-color=\"#b8640a\"/></linearGradient>";
+
+            /// <summary>A gold gear, its hub and hole exactly in its middle (16, 16): eight teeth, the trophy's gold and
+            /// outline, a wood hole with an ink rim, the shine on its upper left.</summary>
+            public static string Gear(string id)
+            {
+                // the outline: each tooth a trapezoid from the root circle (r0) to the tip (r1), the gaps along r0
+                const int N = 8;
+                const double c = 16, r0 = 9.9, r1 = 13.6, root = 13.5, tip = 8.5;   // (half-widths of a tooth, degrees)
+                (double, double) P(double r, double deg) { double a = deg * Math.PI / 180; return (c + r * Math.Sin(a), c - r * Math.Cos(a)); }
+                var d = new StringBuilder();
+                for (int i = 0; i < N; i++)
+                {
+                    double a = i * 360.0 / N;
+                    var (x0, y0) = P(r0, a - root); var (x1, y1) = P(r1, a - tip); var (x2, y2) = P(r1, a + tip); var (x3, y3) = P(r0, a + root);
+                    var (x4, y4) = P(r0, a + 360.0 / N - root);
+                    d.Append(i == 0 ? $"M{F(x0)} {F(y0)}" : "").Append($"L{F(x1)} {F(y1)}A{F(r1)} {F(r1)} 0 0 1 {F(x2)} {F(y2)}L{F(x3)} {F(y3)}A{F(r0)} {F(r0)} 0 0 1 {F(x4)} {F(y4)}");
+                }
+                d.Append('Z');
+                string gear = d.ToString();
+                return $"<defs>{Gold(id)}<radialGradient id=\"{id}h\" cx=\"0.4\" cy=\"0.35\" r=\"0.7\"><stop offset=\"0\" stop-color=\"#8a5530\"/><stop offset=\"1\" stop-color=\"#5a3418\"/></radialGradient></defs>"
+                    // the ink drop under it (the HUD's icons sit 1.4 px over their ink), then the gear, its ring, its hole
+                    + $"<path d=\"{gear}\" fill=\"#6b4426\" stroke=\"#6b4426\" stroke-width=\"1.8\" stroke-linejoin=\"round\" transform=\"translate(0 1.4)\"/>"
+                    + $"<path d=\"{gear}\" fill=\"url(#{id})\" stroke=\"#6b4426\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/>"
+                    + "<circle cx=\"16\" cy=\"16\" r=\"7.4\" fill=\"none\" stroke=\"#b8640a\" stroke-width=\"1\" opacity=\".55\"/>"
+                    + $"<circle cx=\"16\" cy=\"16\" r=\"4.3\" fill=\"url(#{id}h)\" stroke=\"#6b4426\" stroke-width=\"1.6\"/>"
+                    + "<path d=\"M14.2 14.6 A2.4 2.4 0 0 1 16.6 13.7\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"1\" stroke-linecap=\"round\" opacity=\".45\"/>"
+                    + "<path d=\"M8.6 9.4 A9.6 9.6 0 0 1 12.2 6.8\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"1.4\" stroke-linecap=\"round\" opacity=\".75\"/>";
+            }
+
+            /// <summary>The daily challenges: a calendar page (cream, its ruby top with two gold rings) with the trophy's
+            /// gold star on it.</summary>
+            public static string Daily(string id)
+            {
+                // (the star: five points about (16, 20), outer 6.4, inner 2.9)
+                var star = new StringBuilder();
+                for (int i = 0; i < 10; i++)
+                {
+                    double r = i % 2 == 0 ? 6.4 : 2.9, a = i * Math.PI / 5;
+                    star.Append(i == 0 ? "M" : "L").Append($"{F(16 + r * Math.Sin(a))} {F(20.2 - r * Math.Cos(a))}");
+                }
+                star.Append('Z');
+                return $"<defs>{Gold(id)}"
+                    + $"<linearGradient id=\"{id}p\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#fffdf4\"/><stop offset=\".55\" stop-color=\"#fff0cf\"/><stop offset=\"1\" stop-color=\"#f2cf96\"/></linearGradient>"
+                    + $"<linearGradient id=\"{id}r\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#ff9a72\"/><stop offset=\".6\" stop-color=\"#e2482a\"/><stop offset=\"1\" stop-color=\"#b02c14\"/></linearGradient></defs>"
+                    // the page (its ink drop under it), its ruby top, the rings
+                    + "<rect x=\"4.5\" y=\"6.5\" width=\"23\" height=\"21.5\" rx=\"3.6\" fill=\"#6b4426\" transform=\"translate(0 1.4)\"/>"
+                    + $"<rect x=\"4.5\" y=\"6.5\" width=\"23\" height=\"21.5\" rx=\"3.6\" fill=\"url(#{id}p)\" stroke=\"#6b4426\" stroke-width=\"1.8\"/>"
+                    + $"<path d=\"M4.5 12.6 V10.1 Q4.5 6.5 8.1 6.5 H23.9 Q27.5 6.5 27.5 10.1 V12.6 Z\" fill=\"url(#{id}r)\" stroke=\"#6b4426\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/>"
+                    + $"<rect x=\"9.2\" y=\"3.6\" width=\"2.8\" height=\"5.6\" rx=\"1.4\" fill=\"url(#{id})\" stroke=\"#6b4426\" stroke-width=\"1.2\"/>"
+                    + $"<rect x=\"20\" y=\"3.6\" width=\"2.8\" height=\"5.6\" rx=\"1.4\" fill=\"url(#{id})\" stroke=\"#6b4426\" stroke-width=\"1.2\"/>"
+                    // the star
+                    + $"<path d=\"{star}\" fill=\"url(#{id})\" stroke=\"#6b4426\" stroke-width=\"1.4\" stroke-linejoin=\"round\"/>"
+                    + "<path d=\"M14.6 17.6 L15.6 15.6\" stroke=\"#ffffff\" stroke-width=\"1\" stroke-linecap=\"round\" opacity=\".8\"/>"
+                    // the shine on the page's top
+                    + "<path d=\"M7.4 8.4 H11.2\" stroke=\"#ffffff\" stroke-width=\"1.2\" stroke-linecap=\"round\" opacity=\".6\"/>";
+            }
         }
 
         // ---- the crest's number and XP ring (in the crest's viewBox, 0 0 120 104) -------------------------------------

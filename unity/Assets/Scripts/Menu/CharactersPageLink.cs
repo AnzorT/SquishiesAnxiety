@@ -29,6 +29,12 @@ namespace SquishSquad.Menu
 
         public static Player Get() => Source?.Invoke();
 
+        /// <summary>(2026-12-19) Signed in, the profile not read yet (a new account's first moments): Get() is null then,
+        /// but it isn't offline: nothing is taken from the offline demo or this device's offline saves meanwhile. Set by
+        /// App/AppFlow.</summary>
+        public static Func<bool> ProfileComing;
+        public static bool Coming => ProfileComing?.Invoke() ?? false;
+
         // ---- who owns what (functions/squad.js owns, src/squad/lobby.js selectedId) ----------------------------------
         public static bool Owns(IDictionary<string, object> p, string id)
         {
@@ -59,6 +65,7 @@ namespace SquishSquad.Menu
         public static (List<string> owned, string inUse) Squad(CharactersLayout.Creature[] roster, CharactersLayout.Demo demo, Player pl)
         {
             var owned = new List<string>();
+            if (pl == null && Coming) return (owned, null);   // (signed in, the profile on its way: none yet, not the demo's 18)
             if (pl == null)
             {
                 if (demo?.owned != null) foreach (var k in demo.owned) if (Screens.RosterConfig.KeyOut(k)) owned.Add(k);

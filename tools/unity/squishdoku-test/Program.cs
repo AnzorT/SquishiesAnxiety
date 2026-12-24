@@ -5,6 +5,11 @@
 // dotnet run -c Release --project tools/unity/squishdoku-test -- screen <capture dir>  (screen.mjs: hub, map, slides, Screen.cs)
 // dotnet run -c Release --project tools/unity/squishdoku-test -- blitzflow             (Blitz's, the shared run's and the
 //                                                                                        screen's flows, BlitzFlow.cs)
+// dotnet run -c Release --project tools/unity/squishdoku-test -- shots <dir> [scale]   (Shots.cs: the level's HUD, a hold,
+//                                                                                        the save card, the rules, the map's
+//                                                                                        star gate, Blitz's rules: pictures)
+// dotnet run -c Release --project tools/unity/squishdoku-test -- mapshot <out dir>     (the level map to a PNG, Screen.cs)
+// dotnet run -c Release --project tools/unity/squishdoku-test -- poster <out.png> [k=v] (the Game Park card's scene, Poster.cs)
 // (cards.mjs also shoots the shared Blitz cards, Ui/Blitz: sd-revive, sd-blitzfail, sd-blitzwin)
 // Plays Squishdoku from the Unity code (Games/Squishdoku: SdLevel, SdCards) on the same clock as the app's page, draws
 // every layer where it is with the reference rasteriser, and compares the screen with the app's picture of the same
@@ -39,7 +44,11 @@ static class Program
         if (args[0] == "blitz") return BlitzTest.Run(args[1]);
         if (args[0] == "screen") return ScreenTest.Run(args[1]);
         if (args[0] == "blitzflow") return BlitzFlowTest.Run();
-        Console.WriteLine("play <dir> | cards <dir> | flow | blitz <dir> | screen <dir> | blitzflow");
+        if (args[0] == "twistshots") return TwistShotsTest.Run(args.Length > 1 ? args[1] : null);
+        if (args[0] == "shots") return ShotsTest.Run(args[1], args.Length > 2 ? double.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture) : 1.5);
+        if (args[0] == "mapshot") return ScreenTest.MapShot(args[1]);
+        if (args[0] == "poster") return PosterTest.Run(args);   // (the Game Park card's scene: Poster.cs)
+        Console.WriteLine("play <dir> | cards <dir> | flow | blitz <dir> | screen <dir> | blitzflow | mapshot <dir> | shots <dir> [scale]");
         return 1;
     }
 
@@ -76,7 +85,7 @@ static class Program
             else if (l.Markup != null)
             {
                 sb.Append($"<defs><clipPath id=\"{p}room\"><rect x=\"{UiSvg.F(-l.Margin)}\" y=\"{UiSvg.F(-l.Margin)}\" width=\"{UiSvg.F(l.W + 2 * l.Margin)}\" height=\"{UiSvg.F(l.H + 2 * l.Margin)}\"/></clipPath></defs>");
-                sb.Append($"<g clip-path=\"url(#{p}room)\">{Nest(l.Markup, p)}</g>");
+                sb.Append($"<g clip-path=\"url(#{p}room)\">{Nest(l.Sweep?.Now(l.W, l.H) ?? l.Markup, p)}</g>");
             }
             sb.Append("</g>");
         }
@@ -87,12 +96,24 @@ static class Program
     static (int, int, float[]) Load(string href)
     {
         if (Images.TryGetValue(href, out var c)) return c;
-        var f = Res(href + ".png");
+        // "still:<key>": a creature's current still (UiPiece.LoadPicture: Resources/Characters/still/<key>.png.bytes)
+        var f = href.StartsWith("still:") ? Res("Characters/still/" + href.Substring(6) + ".png.bytes") : Res(href + ".png");
         if (!File.Exists(f)) return (0, 0, null);
         var (w, h, rgba) = Png.Read(f);
         var px = new float[w * h * 4];
         for (int i = 0; i < px.Length; i++) px[i] = rgba[i] / 255f;
         return Images[href] = (w, h, px);
+    }
+
+    /// <summary>Draws `svg` (832 x 384 dp) at W x H px into `outPng` (shots: nothing to compare with).</summary>
+    public static void Render(string svg, int W, int H, string outPng) => Draw(svg, outPng, W, H);
+
+    /// <summary>Draws `svg` (832 x 384 dp) to a W x H PNG.</summary>
+    public static void Draw(string svg, string outPng, int W, int H)
+    {
+        ReferenceRaster.LoadImage = Load;
+        var scene = SvgScene.Compile(SvgMarkup.Parse(svg), W, H, Affine.Identity, href => { var i = Load(href); return i.Item3 == null ? ((int, int)?)null : (i.Item1, i.Item2); });
+        Png.Write(outPng, W, H, ReferenceRaster.Resolve(ReferenceRaster.Render(scene, W, H, 2), 2, W, H));
     }
 
     /// <summary>Draws `svg` at the app picture's size, writes it and the diff, and counts the pixels that differ visibly

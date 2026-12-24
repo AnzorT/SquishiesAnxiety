@@ -22,6 +22,10 @@ namespace SquishSquad.Games.Squishdoku
         public Affine Transform = Affine.Identity;
         public float Opacity = 1;
         public bool Visible = true;
+        /// <summary>Not null: a countdown border, coloured round at each frame (Ui/Sweep); the markup is the whole border.</summary>
+        public SquishSquad.Ui.Sweep Sweep;
+        /// <summary>Cut to a rounded box (screen dp: x, y, w, h, its corners' radius): a bone's shine. Null: not.</summary>
+        public float[] Clip;
         /// <summary>A card's live character (the result card's three, the fail card's sad one: CardLayer.Creature): the host
         /// draws the creature (Transform maps its rig's 0-100 box to the screen) instead of the markup.</summary>
         public CardCreature Creature;
@@ -63,7 +67,7 @@ namespace SquishSquad.Games.Squishdoku
             if (!cache.TryGetValue(c, out var l)) cache[c] = l = new SdLayer(c.Name);
             if (c.Solid != null) l.SetSolid(c.Solid, c.Markup, c.W, c.H); else l.Set(c.Markup, c.W, c.H, c.Margin);
             l.Transform = c.Transform; l.Opacity = c.Opacity; l.Visible = c.Visible;
-            l.Creature = c.Creature;
+            l.Creature = c.Creature; l.Sweep = c.Sweep;
             return l;
         }
     }
@@ -82,6 +86,24 @@ namespace SquishSquad.Games.Squishdoku
         public SdCreature(string key, string picture, float ar) { Key = key; Picture = picture; Ar = ar; }
         /// <summary>The player owns it (a board takes the player's own first).</summary>
         public bool Mine;
+
+        /// <summary>(the user, 2026-12-12: the board's and the buddy's creatures "are not with the updated visuals of the
+        /// characters") Its current still: the Characters screen's cut-out, drawn from its rig (UiPiece "still:&lt;key&gt;",
+        /// Resources/Characters/still), or null (none: its Squish Stack cut-out).</summary>
+        public string Still => Key != null && SdStills.All.ContainsKey(Key) ? "still:" + Key : null;
+        /// <summary>The still's height / width, then the box its body fills (left, top, right, bottom: fractions of the
+        /// picture; SdStills.g.cs), or null.</summary>
+        public float[] StillBox => Key != null && SdStills.All.TryGetValue(Key, out var s) ? s : null;
+
+        /// <summary>The creature standing `bodyW` dp wide: its picture (the still, else the cut-out), the picture's box (w x
+        /// h) and where it goes so the body's box starts at (0, 0) (dx, dy), and the body's height.</summary>
+        public (string picture, float w, float h, float dx, float dy, float bodyH) Stand(float bodyW)
+        {
+            var s = StillBox;
+            if (s == null) return (Picture, bodyW, bodyW * Ar, 0, 0, bodyW * Ar);
+            float w = bodyW / (s[3] - s[1]), h = w * s[0];
+            return (Still, w, h, -s[1] * w, -s[2] * h, h * (s[4] - s[2]));
+        }
 
         /// <summary>`k` creatures for a board or the score: the player's own first (at random among them), then the others
         /// (at random), no repeats while there are more; repeated only when the roster is smaller than `k`. (The app took

@@ -1,0 +1,97 @@
+// Each park squishy's head asleep (the rig move park_sleep, 2 s in) in its live rig's 0-100 box: the top of its head
+// (x, y), how wide a hat for it is (w: its ears' span, kept between 1.9 and 2.6 times its eyes' gap) and how its head is
+// tipped (a, degrees: its eye line), for Seesaw Snooze's nightcaps (the user, 2026-12-13: hats to fit, straight on the
+// head). Made by tools/unity/park-games (`dotnet run -c Release -- righeads`, worked out from the rig's own points);
+// remake it when a creature's art or park_sleep changes. Plain C#.
+using System.Collections.Generic;
+
+namespace SquishSquad.Games.Park
+{
+    public static class ParkRigHeads
+    {
+        public static readonly Dictionary<string, (double x, double y, double w, double a)> Head = new Dictionary<string, (double, double, double, double)>
+        {
+            ["acorn"] = (57.23, 14.99, 38.64, 4.6),
+            ["aurora"] = (56.22, 22.05, 47.21, 4.6),
+            ["avo"] = (51.37, 10.20, 42.92, -0.1),
+            ["bao"] = (51.06, 26.43, 47.48, -0.1),
+            ["batty"] = (59.36, 19.16, 40.55, 6.3),
+            ["berri"] = (51.05, 17.47, 43.24, -0.1),
+            ["biscuit"] = (53.03, 21.70, 66.59, 1.5),
+            ["boba"] = (51.04, 8.87, 40.63, -0.1),
+            ["boo"] = (55.99, 18.01, 42.87, 4.6),
+            ["breeze"] = (59.56, 31.23, 36.61, 6.4),
+            ["bubbly"] = (58.50, 22.36, 42.14, 6.3),
+            ["bunbun"] = (51.63, 19.51, 44.89, -0.1),
+            ["cakey"] = (57.12, 12.89, 40.63, 4.6),
+            ["chefbun"] = (51.04, 10.63, 47.41, -0.1),
+            ["chip"] = (55.93, 31.02, 43.96, 4.6),
+            ["choco"] = (51.44, 16.68, 47.30, -0.1),
+            ["countsquishula"] = (56.46, 26.61, 34.43, 6.3),
+            ["crois"] = (55.60, 33.47, 36.06, 4.6),
+            ["cuppy"] = (57.80, 8.52, 39.68, 4.6),
+            ["drako"] = (57.08, 17.35, 41.57, 4.6),
+            ["duchess"] = (53.39, 8.52, 54.80, 1.5),
+            ["dunkie"] = (51.40, 23.21, 43.59, -0.1),
+            ["dusty"] = (56.14, 23.98, 36.57, 4.6),
+            ["ember"] = (57.31, 13.14, 40.62, 4.6),
+            ["fawn"] = (56.71, 21.50, 40.66, 4.6),
+            ["finn"] = (58.48, 18.15, 48.79, 4.6),
+            ["floof"] = (56.35, 26.41, 43.19, 4.6),
+            ["frybo"] = (51.04, 12.94, 39.82, -0.1),
+            ["gourdy"] = (59.64, 19.30, 38.48, 6.3),
+            ["gumdrop"] = (56.52, 23.81, 36.90, 4.6),
+            ["hana"] = (57.46, 15.20, 38.70, 4.6),
+            ["hexie"] = (59.31, 13.17, 40.58, 6.3),
+            ["hocus"] = (60.85, 11.96, 40.56, 6.3),
+            ["hoot"] = (57.20, 16.96, 44.73, 4.6),
+            ["jelli"] = (60.29, 20.14, 44.47, 6.7),
+            ["jinni"] = (57.68, 8.62, 34.94, 4.6),
+            ["kernel"] = (60.73, 15.71, 47.15, 6.3),
+            ["kiko"] = (57.69, 11.41, 44.73, 4.6),
+            ["kiwi"] = (51.10, 24.00, 44.85, -0.1),
+            ["lemmy"] = (51.06, 24.93, 48.73, -0.1),
+            ["leo"] = (56.52, 25.83, 40.62, 4.6),
+            ["lumi"] = (59.76, 8.27, 36.53, 6.3),
+            ["maca"] = (56.37, 26.19, 47.20, 4.6),
+            ["mallow"] = (51.08, 36.06, 45.76, -0.1),
+            ["mamapaws"] = (52.46, 20.73, 55.33, 1.6),
+            ["marina"] = (56.68, 24.48, 34.48, 4.6),
+            ["melo"] = (51.08, 38.00, 50.04, -0.1),
+            ["mittens"] = (53.12, 22.63, 52.44, 1.5),
+            ["mochi"] = (57.08, 16.85, 44.67, 4.6),
+            ["moss"] = (57.08, 16.85, 36.38, 4.6),
+            ["mumbles"] = (59.27, 11.84, 40.59, 6.3),
+            ["nibbles"] = (53.05, 19.84, 52.42, 1.5),
+            ["nimbo"] = (58.26, 33.31, 49.98, 6.3),
+            ["octo"] = (53.40, 25.52, 42.20, 3.8),
+            ["panko"] = (57.05, 19.32, 48.79, 4.6),
+            ["peachy"] = (51.09, 20.92, 44.84, -0.1),
+            ["pearl"] = (57.12, 10.89, 44.80, 4.6),
+            ["pina"] = (51.15, 14.81, 36.52, -0.1),
+            ["pip"] = (56.76, 22.55, 45.93, 4.6),
+            ["pitaya"] = (51.18, 17.47, 41.09, -0.1),
+            ["pixie"] = (57.17, 13.34, 34.57, 4.6),
+            ["plip"] = (57.12, 16.89, 50.88, 4.6),
+            ["poppy"] = (53.70, 29.89, 49.70, 1.5),
+            ["prickle"] = (54.22, 16.12, 42.24, 1.5),
+            ["puddi"] = (57.05, 15.82, 42.19, 4.6),
+            ["puff"] = (56.22, 25.52, 44.74, 4.6),
+            ["quill"] = (53.37, 16.14, 50.00, 1.5),
+            ["scoop"] = (54.22, 5.12, 44.36, -0.1),
+            ["sealy"] = (55.76, 31.63, 48.81, 4.6),
+            ["shelly"] = (52.98, 32.00, 31.04, 2.3),
+            ["sprout"] = (57.57, 11.90, 42.30, 4.6),
+            ["sugarplum"] = (56.87, 15.19, 33.08, 4.6),
+            ["teddy"] = (57.08, 18.85, 48.78, 4.6),
+            ["tutti"] = (51.90, 17.39, 36.60, -0.1),
+            ["twinkle"] = (60.51, 10.75, 44.33, 6.3),
+            ["twisty"] = (56.09, 30.61, 40.62, 4.6),
+            ["unibun"] = (57.69, 9.41, 40.65, 4.6),
+            ["waffles"] = (53.14, 20.77, 53.20, 1.5),
+            ["zappi"] = (61.04, 10.23, 41.14, 6.3),
+        };
+        /// <summary>Its head (a middling one for a squishy not in the table).</summary>
+        public static (double x, double y, double w, double a) Of(string key) => Head.TryGetValue(key, out var h) ? h : (50, 18, 46, 0);
+    }
+}

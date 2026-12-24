@@ -5016,6 +5016,25 @@
    ]
   },
   {
+   "key": "room-cribfluf",
+   "count": 2,
+   "res": "card/room-cribfluf",
+   "at": [
+    0.1756,
+    -26.3741
+   ],
+   "size": [
+    540,
+    497
+   ],
+   "box": [
+    517.75,
+    197,
+    196,
+    171
+   ]
+  },
+  {
    "key": "room-kitchen",
    "count": 2,
    "res": "card/room-kitchen",
@@ -6544,12 +6563,14 @@
   {
    "L": 2,
    "unlocks": [
-    "room-kitchen"
+    "room-cribfluf"
    ]
   },
   {
    "L": 3,
-   "unlocks": []
+   "unlocks": [
+    "room-kitchen"
+   ]
   },
   {
    "L": 4,
@@ -6560,14 +6581,13 @@
   {
    "L": 5,
    "unlocks": [
-    "tier-1"
+    "tier-1",
+    "room-bedroom"
    ]
   },
   {
    "L": 6,
-   "unlocks": [
-    "room-bedroom"
-   ]
+   "unlocks": []
   },
   {
    "L": 7,

@@ -1,7 +1,8 @@
 // A creature a screen drives itself (2026-12-01, ScreenPiece.Rig: Shh! Sleepover's squad and Mama Paws): its native rig
 // mounted once, drawn by a CreatureView (as the chest unlock's hero, HeroCreature), placed every frame by the piece's
-// transform (its rig's 0-100 box to the screen), and told a new move or new ext channels only when the screen's numbers
-// for them change (OPTIMIZATION.md: few trips to the rig's realm). Its standing fidgets are off: the screen decides.
+// transform (its rig's 0-100 box to the screen), and told a new move, new ext channels or something to hug only when
+// the screen's numbers for them change (OPTIMIZATION.md: few trips to the rig's realm). Its standing fidgets are off:
+// the screen decides.
 using SquishSquad.Ui;
 using SquishSquad.Ui.Screens;
 using SquishSquad.Vector;
@@ -17,23 +18,33 @@ namespace SquishSquad.Creatures
         NativeRig _rig;
         GameObject _holder;
         CreatureView _view;
-        int _move = -1, _ext = -1;
+        int _move = -1, _ext = -1, _hug = 0;
         float _tint = -1;
+        bool _coming, _gone;
 
-        /// <summary>`wDp`: the creature's box on screen at its biggest (its texture's size).</summary>
-        public SlotCreature(Transform parent, string key, float wDp)
+        /// <summary>`wDp`: the creature's box on screen at its biggest (its texture's size). `later`: mounted on the rig's
+        /// thread while the frames go on (NativeRig.CreateLater: a squad of them doesn't freeze the frame they're first
+        /// shown in), not drawn till it's there.</summary>
+        public SlotCreature(Transform parent, string key, float wDp, bool later = false)
         {
             _parent = parent; _key = key;
             _size = Mathf.Clamp(Mathf.RoundToInt(wDp * UiPiece.PxPerDp), 32, 1024);
-            _rig = NativeRig.Create(key);
+            if (!later) { _rig = NativeRig.Create(key); return; }
+            _coming = true;
+            NativeRig.CreateLater(key, r =>
+            {
+                if (_gone) { r?.Dispose(); return; }
+                _coming = false; _rig = r;
+            });
         }
 
         public string Key => _key;
-        public bool Failed => _rig == null;
+        public bool Failed => _rig == null && !_coming;
 
         public void Sync(RigSlot s, Affine m, float opacity, int order, bool hold)
         {
-            if (_rig == null) return;
+            if (_rig == null) { s.Mounted = -1; return; }
+            s.Mounted = _rig.Id;
             if (_view == null)
             {
                 _holder = new GameObject("creature " + _key);
@@ -43,6 +54,7 @@ namespace SquishSquad.Creatures
             }
             if (_move != s.MoveSeq) { _move = s.MoveSeq; _rig.PlayMove(s.Move); }
             if (_ext != s.ExtSeq) { _ext = s.ExtSeq; _rig.Ext(s.Ext); }
+            if (_hug != s.HugSeq) { _hug = s.HugSeq; _rig.Hug(s.Hug); }
             if (_tint != s.Tint) { _tint = s.Tint; _view.SetTint(new Color(s.Tint, s.Tint, s.Tint, 1), 1); }
             if (_view.Order != order) _view.Order = order;
             _view.SetOpacity(opacity);
@@ -55,6 +67,7 @@ namespace SquishSquad.Creatures
 
         public void Destroy()
         {
+            _gone = true;
             _rig?.Dispose(); _rig = null;
             if (_holder != null) { if (Application.isPlaying) Object.Destroy(_holder); else Object.DestroyImmediate(_holder); }
         }

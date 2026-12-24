@@ -18,6 +18,10 @@ namespace SquishSquad.Creatures
     public interface IRigDirty { bool Dirty { get; } }
     /// <summary>A rig that knows whether it draws next frame too (read ahead only then: NativeRig.FrameEnd).</summary>
     public interface IRigDirtyAhead { bool DirtyNext { get; } }
+    /// <summary>A rig that only knows once the step has run whether it drew (a yard game's creatures, ticking every 2nd or 3rd
+    /// frame in turns): asked on the rig's thread after the step, before its tree is read. (2026-12-20: they were read, made
+    /// into shapes and drawn every frame all the same: 4 creatures a frame in Slide's pool for the ~2 that had ticked.)</summary>
+    public interface IRigStill : IRigDirty { bool StillNow(); void Unread(); }
     /// <summary>A rig that can skip its ticks while nothing shows it (CreatureView holds it while its view is hidden).</summary>
     public interface IRigHold { void Hold(bool on); }
 

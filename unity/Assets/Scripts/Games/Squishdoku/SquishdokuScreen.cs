@@ -15,8 +15,10 @@ using UnityEngine;
 
 namespace SquishSquad.Games.Squishdoku
 {
-    public sealed class SquishdokuScreen : MonoBehaviour
+    public sealed class SquishdokuScreen : MonoBehaviour, SquishSquad.Games.Shared.IStagedScreen, SquishSquad.Audio.IMenuMusicPlace
     {
+        /// <summary>The menu's music plays on its hub and level map, not in a level or a Blitz run (MenuScreen.FollowMusic).</summary>
+        public bool MenuMusic => _screen == null || (_screen.View != "play" && _screen.View != "blitz");
         public Action OnExit;
         /// <summary>Remove Ads (Blitz's save is free).</summary>
         public bool AdsFree;
@@ -29,8 +31,11 @@ namespace SquishSquad.Games.Squishdoku
         readonly HashSet<SdLayer> _seen = new HashSet<SdLayer>();
         readonly List<SdLayer> _gone = new List<SdLayer>();
         readonly HashSet<string> _heads = new HashSet<string>();
-        // the cards' live characters (the result card's three, the fail card's sad one), as CardPieces draws them
+        // the cards' live characters (the result card's three, the fail card's sad one) and the buddy's rig, as CardPieces
+        // draws them
         readonly Dictionary<SdLayer, CardPieces.ILive> _live = new Dictionary<SdLayer, CardPieces.ILive>();
+        // the creatures' current stills (the board's, the buddy's): decoded once, with mipmaps, freed as Squishdoku closes
+        readonly SdStillCache _stills = new SdStillCache();
 
         public static SquishdokuScreen Create(Transform parent, float screenW = 0, float screenH = 0)
         {
@@ -70,16 +75,22 @@ namespace SquishSquad.Games.Squishdoku
             SquishSquad.Games.Shared.HubsData.LoadXml ??= path => Resources.Load<TextAsset>(path)?.text;
             SquishSquad.Games.Shared.HubsData.Current ??= JsonUtility.FromJson<SquishSquad.Games.Shared.HubsData>(Resources.Load<TextAsset>("Hubs/hubs")?.text ?? "{}");
             art.TryGetValue(SquishdokuGame.BuddyKey, out var buddy);
-            _screen = new SdScreen(w, h, cast.ToArray(), buddy, Xml, HeadOf, _tk) { AdsFree = AdsFree, Save = true };
+            _screen = new SdScreen(w, h, cast.ToArray(), buddy, Xml, HeadOf, _tk) { AdsFree = AdsFree, Save = true, Walker = SquishSquad.Games.Shared.GameScreenHost.ChosenKey(SdLevel.Profile) };
             _screen.OnExit = Leave;
+            _screen.Staged = Stage;
+            _screen.ViewReady = () => _stage == null;
             _screen.OnHeadChanged = on =>
             {
                 SquishdokuGame.HeadStart = on;
                 Sdk()["head"] = on;
                 SdSave.Record(new Dictionary<string, object> { { "sdk.head", on } });   // (signed in: SquishdokuScreen.js toggleHead)
             };
+            Stage();   // (the hub's pictures a few a frame, the menu's stand-in up meanwhile: Staging)
             Sync();
+            // (the level book, 600 boards, is made the first time it's read: ~60 ms of the A15)
+            SquishSquad.Vector.SceneWorkers.Run(() => Levels.SpecOf(1));
         }
+        public bool Staging => !_started || _stage != null;
 
         // the profile's sdk record from what's kept on the phone until Firebase (the level reached, HEAD START)
         static IDictionary<string, object> Sdk()
@@ -142,10 +153,41 @@ namespace SquishSquad.Games.Squishdoku
         {
             if (!_started) return;
             Ticker.Default = _tk;
+            long pt = SquishSquad.App.PerfLog.Mark();
             _tk.Tick(Time.unscaledTimeAsDouble * 1000);
+            SquishSquad.App.PerfLog.Add("Squishdoku: ticker", pt);
             HandleInput();
-            if (_screen != null) Sync();
+            long ps = SquishSquad.App.PerfLog.Mark();
+            if (_screen != null) { Sync(); StageStep(); }
+            SquishSquad.App.PerfLog.Add("Squishdoku: sync", ps);
+            // (a new board's stills, one a frame while they're hidden: its cushions cascade in first)
+            var board = _screen?.Board;
+            if (board != _board) { _board = board; if (board != null) foreach (var p in board.Pictures) _stills.Want(p); }
+            long pp = SquishSquad.App.PerfLog.Mark();
+            _stills.Step();
+            SquishSquad.App.PerfLog.Add("Squishdoku: stills", pp);
         }
+
+        // ---- a view's pictures over a few frames under its placeholders (2026-11-30: PieceStage; GameScreenHost's)
+        PieceStage _stage;
+        int _stageIdle, _stageFrames;
+        bool _syncLeft;
+        void Stage()
+        {
+            if (!Application.isPlaying || !SquishSquad.App.PerfLab.StagedOpen) return;
+            _stage?.Close();
+            _stage = new PieceStage(transform); _stageIdle = _stageFrames = 0;
+        }
+        void StageStep()
+        {
+            if (_stage == null) return;
+            _stageFrames++;
+            if (_stage.Step() && !_syncLeft) _stageIdle++; else _stageIdle = 0;
+            if (_stageIdle >= 2 || _stageFrames > 120) { _stage.Close(); _stage = null; }
+        }
+
+        SdBoard _board;
+        void OnDestroy() => _stills.Clear();
 
         void OnApplicationPause(bool paused)
         {
@@ -160,29 +202,46 @@ namespace SquishSquad.Games.Squishdoku
         {
             _seen.Clear();
             int order = 0;
+            // (a view being staged: its pictures asked for some a frame, each is a markup made and handed to the workers)
+            float until = _stage != null ? Time.realtimeSinceStartup + 0.006f : float.MaxValue;
+            _syncLeft = false;
             foreach (var l in _screen.Layers())
             {
                 if (!_seen.Add(l)) continue;
                 if (l.Creature != null)
                 {
-                    if (!_live.TryGetValue(l, out var live)) _live[l] = live = CardPieces.MakeLive?.Invoke(transform, l.Creature);
+                    // (a view being staged: its creatures mounted on the rig's thread, the stage kept up until they're there;
+                    // made at once, a level's board took 220 ms of one frame on the A16, round 5)
+                    if (!_live.TryGetValue(l, out var live))
+                    {
+                        long pl = SquishSquad.App.PerfLog.Mark();
+                        var make = _stage != null && CardPieces.MakeLiveLater != null ? CardPieces.MakeLiveLater : CardPieces.MakeLive;
+                        _live[l] = live = make?.Invoke(transform, l.Creature);
+                        SquishSquad.App.PerfLog.Add("Squishdoku: live creature made", pl);
+                    }
+                    if (live is CardPieces.ILiveLater lt && lt.Pending) _syncLeft = true;
                     if (live == null) l.Creature.Failed = true; else live.Sync(l.Transform, l.Visible ? l.Opacity : 0, order);
                     order++;
                     continue;
                 }
-                if (!_pieces.TryGetValue(l, out var e)) e = (UiPiece.Create(transform, l.Name, 0), -1);
-                if (e.version != l.Version)
+                if (!_pieces.TryGetValue(l, out var e)) { e = (UiPiece.Create(transform, l.Name, 0), -1); e.piece.NeverStaged = l.Name.StartsWith("bones", StringComparison.Ordinal); }
+                if (e.version < 0 && !e.piece.NeverStaged && Time.realtimeSinceStartup > until) { _syncLeft = true; _pieces[l] = e; e.piece.Visible = false; order++; continue; }
+                // (a still not decoded yet waits, hidden, while its layer is: decoded one a frame; showing, at once)
+                bool shown = l.Visible && l.Opacity > 0;
+                if (e.version != l.Version && l.Picture != null && !shown && !_stills.Ready(l.Picture)) _stills.Want(l.Picture);
+                else if (e.version != l.Version)
                 {
-                    if (l.Picture != null) e.piece.SetPicture(UiPiece.LoadPicture(l.Picture), l.W, l.H);
+                    if (l.Picture != null) e.piece.SetPicture(_stills.Get(l.Picture), l.W, l.H);
                     else if (l.Solid != null) e.piece.SetColor(l.Solid, l.W, l.H);   // (2026-11-29: a card's dim, one colour)
                     else e.piece.SetSvg(l.Markup, l.W, l.H, l.Margin);
                     e.version = l.Version;
                 }
                 _pieces[l] = e;
                 e.piece.Transform = l.Transform;
-                e.piece.Opacity = l.Opacity;
+                e.piece.Opacity = l.Opacity; e.piece.Sweep = l.Sweep;
                 e.piece.Visible = l.Visible && l.Opacity > 0;
                 e.piece.Order = order++;
+                if (l.Clip != null) e.piece.ClipDp(l.Clip[0], l.Clip[1], l.Clip[2], l.Clip[3], l.Clip[4]); else e.piece.ClipRadius = -1;
                 e.piece.Apply();
             }
             _gone.Clear();

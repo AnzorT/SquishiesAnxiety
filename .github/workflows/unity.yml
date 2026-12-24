@@ -1,4 +1,4 @@
-# The Unity version of the app (unity/): screenshots of each ported screen compared with the current app, and an APK.
+# The Unity version of the app (unity/): screenshots of each ported screen compared with the current app, an APK, and the Google Play bundle with its size.
 # Needs a Unity license as repository secrets (Settings > Secrets and variables > Actions), see unity/README.md:
 #   Personal: UNITY_LICENSE (the contents of Unity_lic.ulf; unity/README.md has the commands that make it), UNITY_EMAIL, UNITY_PASSWORD
 #   Plus/Pro: UNITY_SERIAL, UNITY_EMAIL, UNITY_PASSWORD
@@ -9,6 +9,12 @@ on:
   push:
     paths: ['unity/**', 'tools/unity/**', '.github/workflows/unity.yml']
   workflow_dispatch:
+    inputs:
+      build:
+        description: 'APK: release (email verification, real ads; what players get) or debug (no verification, test ads, dev tools)'
+        type: choice
+        options: [release, debug]
+        default: release
 
 permissions:
   contents: write   # the screenshots go to the branch unity-shots/<branch>, so they can be fetched and looked at
@@ -124,8 +130,71 @@ jobs:
           targetPlatform: Android
           buildMethod: SquishSquad.EditorTools.CiBuild.BuildAndroid
           buildName: SquishSquad
+          # (a run started by hand can ask for the debug APK: CiBuild's -devBuild; every push builds the release one)
+          customParameters: ${{ inputs.build == 'debug' && '-devBuild' || '' }}
       - uses: actions/upload-artifact@v4
         if: env.HAS_LICENSE == 'true'
         with:
-          name: squish-squad-unity-apk
+          name: squish-squad-unity-apk${{ inputs.build == 'debug' && '-debug' || '' }}
           path: build/Android/
+
+  # The Google Play bundle (CiBuild.BuildPlay: .aab, the art in an install-time asset pack, target API 36) and the
+  # download size of each part as Play counts it (unity/ci/bundle-size.sh: fails if the base module is over Play's
+  # 200 MB). Long and uses the license seat, so only when started by hand (Actions > Unity > Run workflow) or on develop.
+  # The upload key, as repository secrets (without them the bundle is debug-signed: fine for the sizes, refused by Play):
+  #   ANDROID_KEYSTORE_BASE64 (base64 of the .keystore), ANDROID_KEYSTORE_PASS, ANDROID_KEYALIAS_NAME, ANDROID_KEYALIAS_PASS
+  play-bundle:
+    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      HAS_LICENSE: ${{ secrets.UNITY_LICENSE != '' || secrets.UNITY_SERIAL != '' }}
+      BUNDLETOOL_VERSION: 1.18.1
+    steps:
+      - name: License check
+        run: '[ "$HAS_LICENSE" = "true" ] || echo "No Unity license secrets yet: skipping the Google Play bundle (see unity/README.md)" >> "$GITHUB_STEP_SUMMARY"'
+      - uses: jlumbroso/free-disk-space@v1.3.1
+        if: env.HAS_LICENSE == 'true'
+        with:
+          android: false
+          tool-cache: false
+      - uses: actions/checkout@v4
+        if: env.HAS_LICENSE == 'true'
+      - uses: actions/cache@v4
+        if: env.HAS_LICENSE == 'true'
+        with:
+          path: unity/Library
+          key: library-android-${{ hashFiles('unity/Packages/**', 'unity/ProjectSettings/**') }}
+          restore-keys: library-android-
+      - uses: game-ci/unity-builder@v4
+        if: env.HAS_LICENSE == 'true'
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          projectPath: unity
+          targetPlatform: Android
+          buildMethod: SquishSquad.EditorTools.CiBuild.BuildPlay
+          buildName: SquishSquad
+          androidExportType: androidAppBundle
+          androidVersionCode: ${{ github.run_number }}
+          androidKeystoreName: upload.keystore
+          androidKeystoreBase64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          androidKeystorePass: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+          androidKeyaliasName: ${{ secrets.ANDROID_KEYALIAS_NAME }}
+          androidKeyaliasPass: ${{ secrets.ANDROID_KEYALIAS_PASS }}
+      - name: Download size of each part
+        if: env.HAS_LICENSE == 'true'
+        run: |
+          curl -sSfL -o bundletool.jar "https://github.com/google/bundletool/releases/download/${BUNDLETOOL_VERSION}/bundletool-all-${BUNDLETOOL_VERSION}.jar"
+          aab=$(find build/Android -name '*.aab' | head -1)
+          [ -n "$aab" ] || { echo "::error ::No .aab in build/Android"; ls -laR build/Android || true; exit 1; }
+          unity/ci/bundle-size.sh "$aab" bundletool.jar
+      - uses: actions/upload-artifact@v4
+        if: env.HAS_LICENSE == 'true'
+        with:
+          name: squish-squad-google-play-aab
+          path: build/Android/**/*.aab
+          retention-days: 14

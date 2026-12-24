@@ -179,12 +179,9 @@ namespace SquishSquad.Games.Stack
         // moves allowed for 2 stars
         public static int TwoStarMoves(int par) => par + (int)Math.Max(2, Math.Ceiling(par * 0.5));
 
-        // 3: the par (the fewest moves there are); 2: a few over; 1: solved. A hint takes one off, never the last.
-        public static int StarsFor(int par, double moves, bool hinted)
-        {
-            int s = moves <= par ? 3 : moves <= TwoStarMoves(par) ? 2 : 1;
-            return Math.Max(1, s - (hinted ? 1 : 0));
-        }
+        // 3: the par (the fewest moves there are); 2: a few over; 1: solved. (A hint took one off until 2026-12-15: the
+        // user, a hint is paid for now, an ad then gems: HintKit.)
+        public static int StarsFor(int par, double moves, bool hinted) => moves <= par ? 3 : moves <= TwoStarMoves(par) ? 2 : 1;
 
         static readonly double[] STAR_MULT = { 0, 1, 1.5, 2 };
 
@@ -203,7 +200,7 @@ namespace SquishSquad.Games.Stack
         // BLITZ MODE (2026-11-16, the user: "the same thing" as Squishdoku's): a run goes on puzzle after puzzle, with no
         // clock, until a mistake (a big one dropped on a smaller one) ends it: GAME OVER, unless the player saves it, with
         // a rewarded ad (once a run) or with gems (functions/squad.js blitzSave: 10, then 20, 40 …). Every puzzle cleared
-        // pays. The record is the most puzzles cleared in one run (`stack.blitz.top`). No hints; RESTART works.
+        // pays. The record is the most puzzles cleared in one run (`stack.blitz.top`). No hints, no RESTART (2026-12-12).
 
         sealed class BlitzDef
         {
@@ -288,6 +285,37 @@ namespace SquishSquad.Games.Stack
             StackXp.AddXp(profile, prize.xp, out var xp, out var before, out var after, out var ups);
             return new StackOutcome { Update = update, Coins = prize.coins, Xp = xp, Before = before, After = after, LevelUps = ups, NewTop = newTop };
         }
+
+        // --- what's new (the user, 2026-12-16: a level that brings a new difficulty shows a card for it, once) ---------
+        // The goal card's comes with the first level that really has one (level 9 at the middle skill had a ★ goal and
+        // still said "GOAL CARD!"); the 4th stump's with the first level that has four (22).
+        public static readonly string[] NEWS_KEYS = { "picture", "cushion" };
+
+        /// <summary>The news `spec` (a regular level) brings the player, or null: the goal card's first, then the 4th
+        /// stump's (one a level).</summary>
+        public static string NewsOf(LevelSpec spec, IDictionary<string, object> profile)
+        {
+            if (spec.Goal == "picture" && !NewsMet(profile, "picture")) return "picture";
+            if (spec.K >= 4 && !NewsMet(profile, "cushion")) return "cushion";
+            return null;
+        }
+
+        /// <summary>The field written once a news card has been shown ("stack.news.picture").</summary>
+        public static string NewsField(string key) => "stack.news." + key;
+
+        /// <summary>Whether the player has had `key`'s card: shown (stack.news.&lt;key&gt;), or the record is past where it
+        /// comes in (a save from before the cards: the goal card by 15 at any skill, the 4th stump at 22).</summary>
+        public static bool NewsMet(IDictionary<string, object> profile, string key)
+        {
+            var news = Js.Get(Js.Get(profile, "stack") as IDictionary<string, object>, "news") as IDictionary<string, object>;
+            if (Js.Truthy(Js.Get(news, key))) return true;
+            return Record(profile).Lv > (key == "picture" ? LATE_FROM : TOWERS[2]);
+        }
+
+        /// <summary>A news card's name and line.</summary>
+        public static (string title, string line) NewsText(string key) => key == "picture"
+            ? ("GOAL CARD!", "Make the stumps look just like the picture on the card.")
+            : ("A 4TH STUMP!", "One more stump to stack on: big towers move much faster now.");
 
         // --- the profile's record -----------------------------------------------------------
 

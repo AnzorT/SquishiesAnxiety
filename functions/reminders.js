@@ -10,9 +10,12 @@
 //     hour   the UTC hour at which it's EVENING there, noon: NOON there (rounded
 //            up), so each hourly run only reads the players whose slot it is
 //     at     when the token was saved (ms); open: when the app was last opened (ms)
-//     need   { at, kind, key, name }: when the house's next creature gets hungry
-//            ('h'), smelly ('c') or sleepy ('e'), already moved into 9:00-21:59
-//            there (2026-12-01; HouseCreatures.SyncSave -> App/Reminders.cs)
+//     need   { at, kind, key, name, local }: when the house's next creature gets
+//            hungry ('h'), smelly ('c') or sleepy ('e'), already moved into
+//            9:00-21:59 there (2026-12-01; HouseCreatures.SyncSave ->
+//            App/Reminders.cs). local: true when the phone reminds of it itself
+//            (2026-12-08: App/LocalReminders.cs, Android alarms with no
+//            internet): not sent from here then, so never twice
 //   and this file writes back (marks):
 //     day, n   the player's local day of the last send, and how many that day
 //     sent     the day an evening reminder went out
@@ -33,7 +36,8 @@
 //   any   the free chest's timer ran out in the last hour (FREE_HOURS of the
 //         day only, not if the app was opened since)
 //   any   a creature got hungry, smelly or sleepy in the last hour (push.need;
-//         NEED_HOURS only, not if the app was opened since, once per need)
+//         NEED_HOURS only, not if the app was opened since, once per need, not
+//         one the phone reminds of itself: need.local)
 // Each is data only: the app's own service (Push.androidlib SquishMessaging)
 // shows it with the game's picture, and not while the game is open.
 
@@ -171,7 +175,8 @@ function plan(p, nowMs, slots, season) {
   if (sentToday < MAX_A_DAY && slots.includes('need') && hour >= NEED_HOURS[0] && hour <= NEED_HOURS[1]) {
     const need = push.need || {};
     const at = num(need.at);
-    if (at > 0 && at <= nowMs && nowMs - at <= 36e5 && num(push.needSent) !== at && num(push.open) < at) {
+    // (need.local: the phone arms this one itself, 2026-12-08; an older build's isn't marked and is sent from here)
+    if (need.local !== true && at > 0 && at <= nowMs && nowMs - at <= 36e5 && num(push.needSent) !== at && num(push.open) < at) {
       const msg = needMessage(push.token, need);
       if (msg) return sent(msg, { ...quiet, needSent: at });
     }

@@ -17,9 +17,20 @@
     <Compile Include="../../../unity/Assets/Scripts/Games/Squish/SquishRules.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Backend/Json.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Games/Squish/SquishHudArt.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Games/Squish/SquishFit.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Games/Squish/SquishPlayArt.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Games/Squish/SquishSky.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Ui/UiFont.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Ui/UiSvg.cs" />
-    <Compile Include="../../../unity/Assets/Scripts/Ui/Cards/CardArt.cs" />
+    <!-- HOW TO PLAY (howto): its pictures, the card they're on (Ui/Cards, less its Unity host), the overlay over the screen -->
+    <Compile Include="../../../unity/Assets/Scripts/Games/Squish/SquishHowTo.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Games/Shared/HowToOverlay.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Ui/Screens/Pieces.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Ui/Cards/*.cs" Exclude="../../../unity/Assets/Scripts/Ui/Cards/CardPieces.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Ui/Blitz/*.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Anim/*.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Audio/Snd.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Ui/AdHook.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Vector/*.cs" />
     <Compile Include="../vector-test/ReferenceRaster.cs" />
     <Compile Include="../vector-test/Png.cs" />

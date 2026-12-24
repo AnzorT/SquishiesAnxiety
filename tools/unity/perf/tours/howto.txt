@@ -1,0 +1,97 @@
+# HOW TO PLAY in the park's four games (Ui/Cards/HowToCard: pages of pictures): open it from the game's hub, turn a page
+# with the › arrow, one with a swipe, back with the ‹ arrow, GOT IT! (the A15's taps; the arrows' and GOT IT!'s from
+# tools/unity/howto-test). Squishdoku's HOW TO PLAY is right of HEAD START; the other hubs' is under the two cards.
+start
+wait 18
+tap 2197 82
+wait 6
+tap 339 942
+wait 5
+taps 1.2 759,615 759,615 759,615 759,615 2250,615
+tap 1935 894
+wait 6
+shot doku-hub
+step doku-open open=3
+tap 1786 994
+wait 5
+shot doku-howto
+step doku-arrow open=2
+tap 2142 438
+wait 4
+step doku-swipe open=2
+swipe 700 600 1500 600 250
+wait 4
+step doku-close open=2
+tap 1171 893
+wait 3
+start
+wait 18
+tap 2197 82
+wait 6
+tap 339 942
+wait 5
+taps 1.2 759,615 759,615 759,615 759,615 2250,615 2250,615
+tap 1935 894
+wait 6
+shot sort-hub
+step sort-open open=3
+tap 1171 971
+wait 5
+shot sort-howto
+step sort-arrow open=2
+tap 2142 438
+wait 4
+step sort-swipe open=2
+swipe 1500 600 700 600 250
+wait 4
+shot sort-page3
+step sort-back open=2
+tap 200 438
+wait 4
+step sort-close open=2
+tap 1171 893
+wait 3
+start
+wait 18
+tap 2197 82
+wait 6
+tap 339 942
+wait 5
+taps 1.2 759,615 759,615 759,615 759,615 2250,615 2250,615 2250,615
+tap 1935 894
+wait 6
+shot stack-hub
+step stack-open open=3
+tap 1171 971
+wait 5
+shot stack-howto
+step stack-arrow open=2
+tap 2142 438
+wait 4
+step stack-close open=2
+tap 1171 893
+wait 3
+start
+wait 18
+tap 2197 82
+wait 6
+tap 339 942
+wait 5
+taps 1.2 759,615 759,615 759,615 759,615 2250,615 2250,615 2250,615 2250,615
+tap 1935 894
+wait 6
+shot hop-hub
+step hop-open open=3
+tap 1171 971
+wait 5
+shot hop-howto
+step hop-arrow open=2
+tap 2142 438
+wait 4
+step hop-swipe open=2
+swipe 1500 600 700 600 250
+wait 4
+shot hop-page3
+step hop-close open=2
+tap 1171 893
+wait 3

@@ -20,9 +20,9 @@ function line(i, g, e) {
 }
 function snap(i, g) {
   const V = g.V ? [g.V.kind, g.V.ph, f(g.V.p), f(g.V.u), f(g.V.dur)].join(',') : '-';
-  return ['S', i, f(g.t), f(g.fun), f(g.mult), f(g.relMult), f(g.feathers), g.hearts, f(g.left), f(g.next), g.lamp ? 1 : 0, f(g.ring), f(g.freeze), f(g.lampAt), f(g.alarmAt), g.sq.map(q => f(q.c)).join(','), V].join('|');
+  return ['S', i, f(g.t), f(g.party), f(g.mult), f(g.relMult), f(g.feathers), g.hearts, f(g.left), f(g.next), g.lamp ? 1 : 0, f(g.ring), f(g.freeze), f(g.lampAt), f(g.alarmAt), g.sq.map(q => f(q.c)).join(','), V].join('|');
 }
-function fin(g) { const s = g.st; return ['F', g.over || '-', f(g.t), f(g.fun), f(g.mult), g.hearts, g.stars(), g.score(), [s.perfect, s.close, s.safe, s.caught, s.best, s.checks, s.fakes, s.fooled].join(',')].join('|'); }
+function fin(g) { const s = g.st; return ['F', g.over || '-', f(g.t), f(g.party), f(g.mult), g.hearts, g.stars(), g.score(), [s.perfect, s.close, s.safe, s.caught, s.best, s.checks, s.fakes, s.fooled].join(',')].join('|'); }
 
 const runs = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
 const out = [];

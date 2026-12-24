@@ -1,7 +1,9 @@
 // dotnet run -c Release --project tools/unity/hop-test -- <capture dir> [scene ...]   (capture.mjs: the app's shots)
 // dotnet run -c Release --project tools/unity/hop-test -- cards <capture dir>          (cards.mjs: the cards alone)
 // dotnet run -c Release --project tools/unity/hop-test -- blitzflow                     (BLITZ MODE's run, BlitzFlow.cs)
+// dotnet run -c Release --project tools/unity/hop-test -- levelflow                     (a level's rescue, gate, twist intro: LevelFlow.cs)
 // dotnet run -c Release --project tools/unity/hop-test -- blitzshots <capture dir>      (blitz.mjs: develop's Blitz run)
+// dotnet run -c Release --project tools/unity/hop-test -- twistshots [dir] [--full]    (the twist cards' pictures: TwistShots.cs)
 // Builds the Squish Hop level from the Unity code (Games/Hop/HopLevel: the port of src/hop/Game.js) for each scene the
 // app was captured in, runs its clock frame by frame as capture.mjs ran the page's (16 ms frames; the same taps at the
 // same moments, at the same spots), draws the whole screen at each shot (every layer as Unity shows it: an SVG drawn
@@ -35,8 +37,12 @@ static class Program
         SquishSquad.Ui.Cards.Card.LoadXml = n => File.ReadAllText(Res("Cards/" + n + ".xml"));
         Fx.LikeWeb = true;
         HopLevel.PixelSnap = 2.8125f;   // the reference phone
+        // (the characters' current stills, as the app has them: Resources/Characters/still)
+        HopArt.HasStill = k => File.Exists(Res("Characters/still/" + k + ".png.bytes"));
         if (args[0] == "cards") return HopCardsTest.Run(args[1]);
         if (args[0] == "blitzflow") return HopBlitzFlow.Run(LoadCast());
+        if (args[0] == "twistshots") return HopTwistShots.Run(LoadCast().FindAll(c => InGame.Key(c.Key) && c.Picture != null && File.Exists(Res(c.Picture + ".png"))), args.Length > 1 && !args[1].StartsWith("--") ? args[1] : null, args.Contains("--full"));
+        if (args[0] == "levelflow") { OutDir = Environment.GetEnvironmentVariable("HOP_SHOTS"); return HopLevelFlow.Run(LoadCast()); }
         if (args[0] == "blitzshots") return BlitzShots(args[1]);
         if (args[0] == "stuck")
         {
@@ -225,7 +231,7 @@ static class Program
     // reference screen's pixels by following each pixel back onto the plane (BoardGeometry.CellAt's inverse), sampled
     // bilinearly; saved as a picture the SVG can show.
     static readonly Dictionary<string, string> Planes = new Dictionary<string, string>();
-    static string OutDir;
+    internal static string OutDir;
     static string Plane(HopLevel level, HopLayer l)
     {
         var B = level.Board;
@@ -289,7 +295,7 @@ static class Program
     static (int, int, float[]) Load(string href)
     {
         if (Images.TryGetValue(href, out var c)) return c;
-        var f = href.StartsWith("/") ? href + ".png" : Res(href + ".png");
+        var f = href.StartsWith("still:") ? Res("Characters/still/" + href.Substring(6) + ".png.bytes") : href.StartsWith("/") ? href + ".png" : Res(href + ".png");
         if (!File.Exists(f)) return (0, 0, null);
         var (w, h, rgba) = Png.Read(f);
         var px = new float[w * h * 4];
@@ -298,9 +304,8 @@ static class Program
     }
 
     /// <summary>Draws `svg` at the reference phone's size (2340 x 1080) into `outPng` (BlitzFlow's HOP_SHOTS).</summary>
-    public static void Render(string svg, string outPng)
+    public static void Render(string svg, string outPng, int W = 2340, int H = 1080)
     {
-        const int W = 2340, H = 1080;
         ReferenceRaster.LoadImage = Load;
         var scene = SvgScene.Compile(SvgMarkup.Parse(svg), W, H, Affine.Identity, href => { var i = Load(href); return i.Item3 == null ? ((int, int)?)null : (i.Item1, i.Item2); });
         Png.Write(outPng, W, H, ReferenceRaster.Resolve(ReferenceRaster.Render(scene, W, H, 2), 2, W, H));

@@ -25,7 +25,7 @@ namespace SquishSquad.App
         static void FrameAdd(string what, double ms) { if (PerfLab.Log) FrameParts[what] = FrameParts.TryGetValue(what, out var f) ? f + ms : ms; }
         int _frames, _gc0;
         double _frameMs, _worst, _rigMs;
-        long _heap0;
+        long _heap0, _alloc0 = -1;
         float _t0;
 
         /// <summary>Whether the log runs (the Editor, development builds, PerfLab log=1): what's timed only for it is timed
@@ -40,6 +40,7 @@ namespace SquishSquad.App
             var go = new GameObject("PerfLog");
             DontDestroyOnLoad(go);
             go.AddComponent<PerfLog>();
+            TakeAside();
             _on = true;
 #if UNITY_EDITOR
             Debug.Log("[Perf] the Editor's code optimization: " + UnityEditor.Compilation.CompilationPipeline.codeOptimization);
@@ -54,13 +55,47 @@ namespace SquishSquad.App
             public Scope(string what, long t0) { _what = what; _t0 = t0; }
             public void Dispose() => Add(_what, _t0);
         }
+        // a part timed on another thread (2026-11-30): added at the next frame
+        static readonly List<(string what, double ms)> _aside = new List<(string, double)>();
+        static bool Elsewhere(string what, double ms)
+        {
+            if (System.Threading.Thread.CurrentThread.ManagedThreadId == MainId) return false;
+            lock (_aside) _aside.Add((what, ms));
+            return true;
+        }
+        static int MainId;
+        static void TakeAside()
+        {
+            MainId = System.Threading.Thread.CurrentThread.ManagedThreadId;
+            lock (_aside) { for (int i = 0; i < _aside.Count; i++) { var a = _aside[i]; AddMs(a.what, a.ms); } _aside.Clear(); }
+        }
+
         /// <summary>A timestamp to time a part from (cheap; 0 when the log is off).</summary>
-        public static long Mark() => _on ? Stopwatch.GetTimestamp() : 0;
+        public static long Mark()
+        {
+            if (!_on) return 0;
+            long t = Stopwatch.GetTimestamp();
+            if (PerfLab.AllocParts && System.Threading.Thread.CurrentThread.ManagedThreadId == MainId) _markBytes[t] = GcTune.TotalAllocated();
+            return t;
+        }
+        // (allocparts=1, round 5) each main-thread part's allocated bytes (Boehm's count, every thread's: a part running while
+        // the rig's thread allocates is charged some of its bytes too), "[Perf] alloc parts" with each window
+        static readonly Dictionary<long, long> _markBytes = new Dictionary<long, long>();
+        static readonly Dictionary<string, long> _partBytes = new Dictionary<string, long>();
+        static void AllocAdd(string what, long t0)
+        {
+            if (!PerfLab.AllocParts || !_markBytes.TryGetValue(t0, out var b0)) return;
+            _markBytes.Remove(t0);
+            long d = GcTune.TotalAllocated() - b0;
+            if (d > 0) _partBytes[what] = (_partBytes.TryGetValue(what, out var x) ? x : 0) + d;
+        }
         /// <summary>Adds the time since `t0` (Mark) to the part `what`.</summary>
         public static void Add(string what, long t0)
         {
             if (!_on || t0 == 0) return;
             double ms = (Stopwatch.GetTimestamp() - t0) * 1000.0 / Stopwatch.Frequency;
+            if (Elsewhere(what, ms)) return;
+            AllocAdd(what, t0);
             if (!Parts.TryGetValue(what, out var a)) Order.Add(what);
             Parts[what] = (a.ms + ms, a.n + 1);
             FrameAdd(what, ms);
@@ -69,6 +104,7 @@ namespace SquishSquad.App
         public static void AddMs(string what, double ms)
         {
             if (!_on) return;
+            if (Elsewhere(what, ms)) return;
             if (!Parts.TryGetValue(what, out var a)) Order.Add(what);
             Parts[what] = (a.ms + ms, a.n + 1);
             FrameAdd(what, ms);
@@ -78,6 +114,8 @@ namespace SquishSquad.App
         {
             if (!_on || t0 == 0) return;
             double ms = (Stopwatch.GetTimestamp() - t0) * 1000.0 / Stopwatch.Frequency;
+            if (Elsewhere(what, ms)) return;
+            AllocAdd(what, t0);
             if (!Parts.TryGetValue(what, out var a)) Order.Add(what);
             Parts[what] = (a.ms + ms, a.n + 1);
             string k = what + "|" + who;
@@ -94,7 +132,7 @@ namespace SquishSquad.App
             _slow.Clear(); _slow.AddRange(FrameParts); _slow.Sort((x, y) => y.Value.CompareTo(x.Value));
             var sb = new StringBuilder($"[Perf] slow frame {dt:0} ms:");
             int n = 0;
-            foreach (var kv in _slow) { if (kv.Value < 1 || n++ >= 12) break; sb.Append(n == 1 ? " " : ", ").Append(kv.Key).Append(' ').Append(kv.Value.ToString("0")); }
+            foreach (var kv in _slow) { if (kv.Value < 1 || n++ >= 24) break; sb.Append(n == 1 ? " " : ", ").Append(kv.Key).Append(' ').Append(kv.Value.ToString("0")); }
             if (n == 0) sb.Append(" (no timed part over 1 ms)");
             // (a collection since the last frame: the collector stops every thread, Unity's too, wherever it was asked)
             int gc = System.GC.CollectionCount(0);
@@ -102,7 +140,7 @@ namespace SquishSquad.App
             return sb.ToString();
         }
 
-        void Start() { _t0 = Time.unscaledTime; _gc0 = System.GC.CollectionCount(0); _heap0 = UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong(); }
+        void Start() { _t0 = Time.unscaledTime; _gc0 = System.GC.CollectionCount(0); _heap0 = UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong(); _alloc0 = GcTune.TotalAllocated(); }
 
         // (PerfLab.Log: the frame's CPU and GPU time as Unity measures them, FrameTimingManager: Player settings' "Frame
         //  Timing Stats" on; 0 where the device doesn't report them)
@@ -114,6 +152,7 @@ namespace SquishSquad.App
         void Update()
         {
             double dt = Time.unscaledDeltaTime * 1000;
+            TakeAside();
             if (PerfLab.Log)
             {
                 if (dt > PerfLab.SlowMs && Time.frameCount > 2) Debug.Log(SlowLine(dt));
@@ -140,6 +179,7 @@ namespace SquishSquad.App
                 }
             }
             if (PerfLab.TexDumpAt > 0 && Time.unscaledTime > PerfLab.TexDumpAt) { PerfLab.TexDumpAt = 0; PerfLab.DumpTextures(); }
+            if (PerfLab.HeapCensusAt.Count > 0 && Time.unscaledTime > PerfLab.HeapCensusAt[0]) { PerfLab.HeapCensusAt.RemoveAt(0); HeapCensus.Run(); }
             if (PerfLab.ListAt > 0 && Time.unscaledTime > PerfLab.ListAt) { PerfLab.ListAt = 0; PerfLab.ListRenderers(); }
             if (PerfLab.Hide.Length > 0 && Time.frameCount % 30 == 0) PerfLab.HideNow();
             if (PerfLab.GcOffAt > 0 && Time.realtimeSinceStartup >= PerfLab.GcOffAt)
@@ -161,6 +201,7 @@ namespace SquishSquad.App
                 if (PerfLab.Log)
                     sb.Append($"; cpu {(_timed > 0 ? _cpuMs / _timed : 0):0.0} ms (main thread's work {(_timed > 0 ? _mainMs / _timed : 0):0.0}, render thread {(_timed > 0 ? _renderMs / _timed : 0):0.0}), gpu {(_timed > 0 ? _gpuMs / _timed : 0):0.0} ms; mem: unity {UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong() / 1048576:0} MB used / {UnityEngine.Profiling.Profiler.GetTotalReservedMemoryLong() / 1048576:0} MB reserved, mono {UnityEngine.Profiling.Profiler.GetMonoHeapSizeLong() / 1048576:0} MB; screen {PerfLab.Where}");
                 sb.Append($"; rig clock + frames {_rigMs / _frames:0.0} ms");
+                if (PerfLab.RtLog) sb.Append("; " + PerfLab.RtMem());
                 foreach (var k in Order)
                 {
                     var p = Parts[k];
@@ -183,13 +224,25 @@ namespace SquishSquad.App
                     var w = top[i]; int bar = w.Key.IndexOf('|');
                     sb.Append(i == 0 ? " | most: " : "; ").Append($"{w.Key.Substring(bar + 1)} ({w.Key.Substring(0, bar)}) {w.Value.ms / _frames:0.0} ms, {(double)w.Value.n / _frames:0.#}x, {w.Value.size / 1024.0:0.#} KB");
                 }
-                Debug.Log(sb.ToString());
+                PerfLab.LogLong(sb.ToString());
+                // (2026-12-04) the same window's collections and heap on a short line of their own: logcat cuts a line past
+                // ~4 KB, and on a busy screen the long line above lost its end (garbage.mjs reads this one)
+                long alloc = GcTune.TotalAllocated(), allocd = _alloc0 >= 0 && alloc >= 0 ? alloc - _alloc0 : -1;
+                Debug.Log($"[Perf] gc: {_frames} frames, {gcs} GC in {span:0.0} s, heap {heap / 1048576.0:0} MB ({(heap - _heap0) / 1048576.0:+0;-0} MB){(UnityEngine.Scripting.GarbageCollector.GCMode == UnityEngine.Scripting.GarbageCollector.Mode.Disabled ? ", GC OFF" : "")}{(allocd >= 0 ? $", allocated {allocd / 1024.0 / System.Math.Max(1, _frames):0} KB a frame" : "")}");
                 if (PerfLab.JsProf) { var js = PerfLab.JsDump(30, _frames); if (js != null) Debug.Log("[Perf] js " + js); }
+                if (PerfLab.AllocParts && _partBytes.Count > 0)
+                {
+                    var ab = new List<KeyValuePair<string, long>>(_partBytes); ab.Sort((x, y) => y.Value.CompareTo(x.Value));
+                    var al = new System.Text.StringBuilder("[Perf] alloc parts (KB a frame):");
+                    for (int i = 0; i < ab.Count && i < 12; i++) al.Append(i == 0 ? " " : ", ").Append(ab[i].Key).Append(' ').Append((ab[i].Value / 1024.0 / System.Math.Max(1, _frames)).ToString("0"));
+                    Debug.Log(al.ToString());
+                    _partBytes.Clear(); _markBytes.Clear();
+                }
                 if (PerfLab.Log) Debug.Log(PerfLab.CoresLine());
             }
             _frames = 0; _frameMs = _worst = _rigMs = 0; _t0 = Time.unscaledTime;
             _cpuMs = _gpuMs = _mainMs = _renderMs = 0; _timed = 0; _dts.Clear();
-            _gc0 = System.GC.CollectionCount(0); _heap0 = UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong();
+            _gc0 = System.GC.CollectionCount(0); _heap0 = UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong(); _alloc0 = GcTune.TotalAllocated();
             foreach (var k in Order) Parts[k] = (0, 0);
             Who.Clear();
         }
@@ -211,6 +264,8 @@ namespace SquishSquad.App
     {
         public static bool Filters = true, Masks = true, InPlace = true, Creatures = true, Log;
         public static float Scale = 1, TexDumpAt, ListAt;
+        // (2026-12-18) heapcensus=S[,S2...]: at S s after the start, what the managed heap holds, by root and class (App/HeapCensus)
+        public static readonly List<float> HeapCensusAt = new List<float>();
         public static string[] Hide = System.Array.Empty<string>();
         /// <summary>vlog=N: from N s after start, the vector renders with layers (target, fills, layers) and every filter
         /// (region, primitives, blur in px), the first 600 lines.</summary>
@@ -227,6 +282,21 @@ namespace SquishSquad.App
         public static bool Patterns = true;
         /// <summary>hopstuck=N: N s after a Squish Hop board's characters are up, stuck (the STUCK card, its crying hopper).</summary>
         public static float HopStuckAt;
+        /// <summary>spin=N (0-7): the Daily Spin opens on the menu whether it's due or not, its wheel offline (nothing sent
+        /// to the server) landing on slice N (6: 500 coins, 7: 50 gems); spinfly=0: its Collect as before 2026-12-04 (the
+        /// card just goes: no counter, no coins flying).</summary>
+        public static int Spin = -1;
+        /// <summary>gemjar=N: the gem jar's opening (the gem vault, the glass jar smashed, +N gems) over the menu once it's up at
+        /// start (Screens/Chests/ChestScreen.cs GemJarLab), nothing sent to the server (2026-12-08). 0: off.</summary>
+        public static int GemJar;
+        public static bool SpinFly = true;
+        /// <summary>levelup=N (2-50): the LEVEL UP screen (Screens/LevelUp) comes up on the menu, every start, as for going
+        /// up to level N, from levelupfrom=M (default N - 1): its crest, then what was unlocked (nothing written to the
+        /// profile).</summary>
+        public static int LevelUp, LevelUpFrom;
+        /// <summary>tut=N (0-1): the first-run tutorial (App/Tutorial.cs) from step N once the menu is up, offline or on
+        /// any account, nothing written to the profile (2026-12-15). -1: off.</summary>
+        public static int Tut = -1;
         /// <summary>holds=0: a hidden view's rig keeps ticking and a stage's idling squishies tick every step (as before
         /// 2026-11-27); guard=1: app/perf.js's frame-rate guard on (every rig every other frame under ~55 fps).</summary>
         public static bool Holds = true, Guard;
@@ -242,6 +312,10 @@ namespace SquishSquad.App
         /// <summary>(with overlap) the step waited for at the next frame's LateUpdate, not before its Updates
         /// (NativeRig.AfterStep); latewait=0: at the frame's start, as before.</summary>
         public static bool LateWait = true;
+        /// <summary>(with overlap) a frame whose step from the frame before is still running doesn't wait for it: the creatures
+        /// keep their last pictures that frame and the step gets the next one too (NativeRig.FrameBegin; 2026-11-30);
+        /// skiplate=0: it waits, as before.</summary>
+        public static bool SkipLate = true;
         /// <summary>applycache=1: UiPiece / HopMesh send their quad and material only when something changed (commit
         /// 3406c289). Off (the default) since 2026-11-28: on the A15 a piece placed once and never again (Squish Hop's
         /// room, its HUD, its buttons until pressed) wasn't drawn at all, only the board and the squishies, which move;
@@ -260,6 +334,15 @@ namespace SquishSquad.App
         public static bool UseTex = true;
         /// <summary>gpunoise=0: feTurbulence computed on the CPU (VectorRenderer.Noise), as before 2026-11-28.</summary>
         public static bool GpuNoise = System.Environment.GetEnvironmentVariable("SQ_GPUNOISE") != "0";   // (the env: CiBuild.CaptureMenu A/B on a PC)
+        /// <summary>bootsettle=0: what the rig's scripts leave for a moment after the boot done in the first step, as before
+        /// round 6 (RigHost.SettleMs).</summary>
+        public static bool BootSettle = true;
+        /// <summary>packs=0: the creatures' move tracks kept as arrays of keyframe arrays, as before 2026-12-21 (default:
+        /// packed into numbers after the boot, Creatures/Js/Natives.PackTracks).</summary>
+        public static bool Packs = true;
+        /// <summary>gpuwarm=0: the vector shaders' first use where a screen first needs them (Vector/Gpu/GpuWarm.cs), as before
+        /// round 6.</summary>
+        public static bool GpuWarm = true;
         /// <summary>regions=0: every vector layer a whole-target texture again (VectorRenderer.LayerTargets; default: its
         /// content's box when that's well under the whole target).</summary>
         public static bool Regions = System.Environment.GetEnvironmentVariable("SQ_REGIONS") != "0";   // (the env: CiBuild.CaptureMenu A/B)
@@ -268,8 +351,71 @@ namespace SquishSquad.App
         /// <summary>yardruns=0: a yard game's layer drawn as one picture again, not split into runs of what changes
         /// (Games/Yard/View/YardScreen.cs).</summary>
         public static bool YardRuns = true;
+        /// <summary>allocparts=1: each timed part's allocated bytes too, "[Perf] alloc parts" every window (PerfLog.Mark). With
+        /// overlap=0 the rig's step runs alone, and no part is charged another thread's bytes.</summary>
+        public static bool AllocParts;
         /// <summary>yardsprites=0: a yard game's layers in LayerRuns' runs, not as pictures that move (Games/Yard/View/YardSprites).</summary>
         public static bool YardSprites = true;
+        /// <summary>camlite=0: Hoop Shot's walk draws its whole yard every frame at the stage's px, not the lighter yard at half
+        /// the px (YardScreen.CamLayer, yg-hoop.js drawCourt lo; 2026-12-07).</summary>
+        public static bool CamLite = true;
+        /// <summary>hoist=0: a picture's layers drawn where they come in it again, its target stored and loaded round each
+        /// (Vector/Gpu/VectorRenderer.Render; default: the layers first, then the picture in one pass).</summary>
+        public static bool Hoist = true;
+        /// <summary>worldtiles=0: a scrolling yard game's world as pictures of the view again (Games/Yard/View/YardWorldPic).</summary>
+        public static bool WorldTiles = true;
+        /// <summary>yardkeep=0: a scrolling yard game's pictures without the handover (2026-12-08, Slide & Splash's flashes:
+        /// Games/Yard/View/YardSprites), as before, to compare; "[yardgap]" lines in the log count what vanished either way.</summary>
+        public static bool YardKeep = true;
+        /// <summary>youngsmall=1: a scrolling yard game's small new elements start as moving, not still (Games/Yard/View/
+        /// YardSprites; tried 2026-12-08 for Slide's spray: fewer late tiles, but ~100 more tiles alive, so off).</summary>
+        public static bool YoungSmall = false;
+        /// <summary>stillsprites=0: a scrolling yard game's small still things grouped into its tiled world pictures, as before
+        /// 2026-12-08 (Games/Yard/View/YardSprites: Slide's trees, flowers, logs, puddles each a picture of its own now).</summary>
+        public static bool StillSprites = true;
+        /// <summary>stamps=0: a scrolling yard game's small moving things (spray, stars, trees, clouds) drawn in runs again each
+        /// frame, as before 2026-12-19 (Games/Yard/View/YardStamps: each look drawn once, its copies quads of it).</summary>
+        public static bool Stamps = true;
+        /// <summary>slidebot=&lt;0..1&gt;: Slide &amp; Splash steers itself, aiming for the boosts, 1 the best (its `_bot` test hook;
+        /// YardJs.Bot): a tour's ride is as fast as a good player's. 0: no.</summary>
+        public static float SlideBot;
+        /// <summary>stillrigs=0: a yard game's creature that didn't tick is read and drawn again all the same, as before 2026-12-20.</summary>
+        public static bool StillRigs = true;
+        /// <summary>daily=0 (measuring only; tour.sh sets it): the once-a-day screens (the Daily Spin, the streak) don't open by
+        /// themselves over the menu: the first tour after midnight measured the wheel, untouched, for every step of it.</summary>
+        public static bool Daily = true;
+        /// <summary>slidepace=NM: Slide &amp; Splash's pool: each friend drawn every N-th frame, the player every M-th (31 = 3 and 1; 0: its own, 3 and 2).</summary>
+        public static int SlidePace;
+        /// <summary>borngroup=0: a scrolling yard game's small still things grouped by every 8th element only, as before
+        /// 2026-12-09 (ones made in the same frame now stay one group up to 64: Slide's pool scene, ~40 tiled pictures, ~130
+        /// tiles at 3 a frame, was blank for 1-2 s).</summary>
+        public static bool BornGroup = true;
+        /// <summary>clipbox=0: what's under a clip drawn past the clip's box, as before round 6 (VectorRenderer.ClipBox).</summary>
+        public static bool ClipBox = true;
+        /// <summary>tileasync=0: the Dance Room's floor tiles loaded on the main thread, as before round 6 (HouseRoomView.FlatReady).</summary>
+        public static bool TileAsync = true;
+        /// <summary>pickahead=0: the yard games' CHOOSE & GO screen drawn as PLAY opens it, as before round 6 (YardScreen.Prepare).</summary>
+        public static bool PickAhead = true;
+        /// <summary>prepspread=0: a yard game's layers (read, drawn), HUD and CHOOSE & GO screen all begun in the first frame behind the sheet, as before
+        /// round 6 (YardScreen.Prepare).</summary>
+        public static bool PrepSpread = true;
+        /// <summary>gapsay=1: each element of Slide & Splash's world that went from the screen, by name (YardSprites, "[yardgone]").</summary>
+        public static bool GapSay;
+        /// <summary>halfshown=1: a part of Slide's world counted as shown from its first tiles, the old picture of it let go then, as before round 6.</summary>
+        public static bool HalfShown;
+        /// <summary>bigturn=1: a chunk of Slide's hill drawn under its turn among its neighbours instead of its own name, as before round 6.</summary>
+        public static bool BigTurn;
+        /// <summary>younglog=1: a new element of Slide's world of 500-1200 chars (its logs) moving till it has settled, as before round 6.</summary>
+        public static bool YoungLog;
+        /// <summary>blankskip=0: a house piece with nothing in it drawn as a whole-view clear picture, as before round 6 (HouseRoomView.LayerDraw).</summary>
+        public static bool BlankSkip = true;
+        /// <summary>hiddenskip=0: a yard game's big hidden elements read and drawn (to nothing) each frame, as before round 6
+        /// (YardSprites.Walk); runkeep=0: a changing run of a scrolling world a new picture whenever its first or last element
+        /// changes.</summary>
+        public static bool HiddenSkip = true, RunKeep = true;
+        /// <summary>tilekeep=N: frames a yard world picture's tile out of sight is kept (Games/Yard/View/YardWorldPic; 120
+        /// before 2026-12-08).</summary>
+        public static int TileKeep = 30;
         /// <summary>stagedopen=0: Squish Time builds its HUD in its first frame, not a few pictures a frame behind the loading beat.</summary>
         public static bool StagedOpen = true;
         /// <summary>covers=0: a screen with a loading screen (the Shop's, ScreenViewHost.MakeCover) opens without it, all its
@@ -277,18 +423,74 @@ namespace SquishSquad.App
         public static bool Covers = true;
         /// <summary>roomdump=1: each MY HOUSE room's base layer markup written to the app's files folder (room-&lt;room&gt;.svg).</summary>
         public static bool RoomDump;
+        /// <summary>ads=1: ads shown while the frame log is on. Without it log=1 shows no banner and plays no video
+        /// (App/Ads.cs): the tours tap where a game's buttons were, and on 2026-12-19 one tapped the banner that had come up
+        /// under Hopscotch's result. tools/unity/perf/tour.sh taps nothing until the app says it holds them back.</summary>
+        public static bool AdsToo;
+        public static bool HoldAds => Log && !AdsToo;
         /// <summary>yardall=1: every yard game open on the yard games' page (none locked), to measure them all.</summary>
         public static bool YardAll;
+        /// <summary>slidekmh=N (measuring only): Slide & Splash's ride held at N km/h (the game's `_setV` hook,
+        /// Games/Yard/YardJs.HoldSpeed), so a tour lands at a set speed: 72 (the splash in the pool), 85 (drops on the screen),
+        /// 105 (the free fall, the wave, the pool friends thrown at the screen). tours/yard-slide-end.txt.</summary>
+        public static float SlideKmh;
         /// <summary>houseall=1 (measuring only): MY HOUSE treats the player as at least level 30, so every room the save
         /// has built opens (the tours' Dance Room, Movie Room, Backyard and its yard games), whatever the account's level
         /// is that day (2026-11-29: it read 6, the Backyard needs 8).</summary>
         public static bool HouseAll;
+        /// <summary>sleepopen=1 (measuring only, 2026-12-04): the bedroom's Shh! Sleepover plays as if a bed were bought (the
+        /// save isn't changed), so a tour can measure the game on an account without one.</summary>
+        public static bool SleepOpen;
+        /// <summary>clubopen=1 (measuring only, 2026-12-11): the Dance Club's games all play as if their pieces were bought
+        /// (the save isn't changed). clubplay=beat|machine|hockey: that game opens by itself 2 s after the club is in
+        /// (with houseroom=dance), as its card's PLAY does.</summary>
+        public static bool ClubOpen;
+        public static string ClubPlay;
+        /// <summary>machinebot=1 (measuring only, 2026-12-11): Dance Machine's songs are played by the sketch's test bot (the
+        /// presses, PERFECTs, specials and FEVER a good player makes), so a tour measures a song with every effect.</summary>
+        public static bool MachineBot;
+        /// <summary>housesel=1 (measuring only, 2026-12-08): MY HOUSE opens with the first of the room's squad picked (as a
+        /// tap on him does), so a tour measures the house with a squishy selected: its ring, its name tag.</summary>
+        public static bool HouseSel;
+        /// <summary>hidegames=backyard:dunk,kitchen:feed (testing, 2026-12-08): MY HOUSE hides these games as if
+        /// config/hiddenGames said so, for this run only (House/HouseGames.Test: nothing kept on the phone).</summary>
+        public static string HideGames;
+        /// <summary>rwho=floor,tag (with rlist, 2026-12-08): renderers by these names are listed even when they aren't drawn,
+        /// with why (off, opacity 0, inactive, no mesh, off the screen: their world box).</summary>
+        public static string[] RWho;
+        /// <summary>needsoon=N (testing, 2026-12-08): each time the app goes to the background, one more of the squad's
+        /// reminders N s later (App/LocalReminders: the plan's first need's words, else the squad's first one hungry), on top of
+        /// the real plan, outside the waking hours and the daily count; the plan goes to the log ("[Needs] armed: ...").</summary>
+        public static float NeedSoon;
+        /// <summary>picpool=0 (measuring, 2026-12-04): a picture redrawn frame after frame makes a new scene each time, as
+        /// before (Ui/UiPiece SetNow: its own Vector/Vec2Pool). scenepool=0: no scene's objects are pooled (Vec2Pool.Objects),
+        /// the live creatures' too; only their point lists, as before.</summary>
+        public static bool PicPool = true;
         /// <summary>tiles=0: a Crop picture drawn as one quad again (default: its tiles that hold anything, Ui/UiPiece.Tiles).</summary>
         public static bool Tiles = true;
         /// <summary>baked=0: big pictures drawn every session again (default: kept on the device, App/BakedCache).</summary>
         public static bool Baked = true;
         /// <summary>gcslice=N: the incremental collector's slice a frame, ms (Boot: 1).</summary>
         public static float GcSlice;
+        /// <summary>gcdiv=N (2026-12-04): Boehm's free space divisor (App/Boot GcTune; the app's default 6 since round 5,
+        /// Boehm's own 3).</summary>
+        public static float GcDiv;
+        /// <summary>gctries=N: the collector's short stops before its last one (GcTune.Tries; 0: the default, Boehm's 1; 4 was worse, 2026-12-20).</summary>
+        public static float GcTries;
+        /// <summary>rtlog=1 (2026-12-08): the 2 s line also counts the render textures alive (their MB, MSAA samples that
+        /// aren't memoryless counted; the biggest named): Slide & Splash's landing took the A15 from 1.5 to 1.9 GB.</summary>
+        public static bool RtLog;
+        /// <summary>movegrow=1: a yard game's changing run drawn with the 20 % room round the frame each side, as before
+        /// 2026-12-08 (Games/Yard/View/YardSprites; it's drawn again as it changes, so the room is never used).</summary>
+        public static bool MoveGrow;
+        /// <summary>movescale=x (0.5..1): a yard game's big changing run (past 1.5 Mpx) drawn at x of its px a side (1: as before
+        /// 2026-12-09). 0.5 since then: Slide & Splash's landing (the flood, the splash, the spray, ~20 frame-sized runs drawn
+        /// again every frame, each with its 4x scratch target) took the A15 to 1.94 GB and Android closed the app in every
+        /// run; at half their px it lives to the results card (peak 1.81-1.83 GB, 2 of 2 runs).</summary>
+        public static float MoveScale = 0.5f;
+        /// <summary>directmax=N: a picture drawn frame after frame goes straight into a multisampled target only up to N
+        /// Mpx (Ui/UiPiece; 0: any size, as before 2026-12-08).</summary>
+        public static float DirectMax;
         /// <summary>gcoff=N: N s after start, the collector off (GarbageCollector.GCMode Disabled) for 25 s, then on
         /// again: what the garbage costs (the heap grows meanwhile).</summary>
         public static float GcOffAt;
@@ -303,7 +505,27 @@ namespace SquishSquad.App
         /// and the rig's thread go first on a core they share with one. rignice=N: the rig's thread's. (2026-11-28: one
         /// run gave Ping-Pong 33-41 fps with 10 / -8, but alternated back to back with 0 / 0 on the warm phone both gave
         /// 21-27: not a measured gain, so not the default.)</summary>
-        public static int ShapeNice, RigNice;
+        /// (2026-11-30: the rig's -8 and Unity's main thread -10 by default: both run on the A15's two big cores beside the
+        /// shape threads, the render thread and the rest, and were put off in the middle of a frame; Squish Hop's p95 33.3 ->
+        /// 16.7 ms. Not a gain while the rig's step alone was over a frame, 2026-11-28.)
+        public static int ShapeNice = -6, RigNice = -8;
+        /// <summary>slicework=N: a frame's share of a picture drawn over several (Vector/Gpu/BakeJob), in millions of shaded px.</summary>
+        public static double SliceWork = 3e6;
+        /// <summary>houseroom=kitchen: MY HOUSE opens in that room (measuring one the map or the doors don't reach).</summary>
+        public static string HouseRoom;
+        /// <summary>unlock=sleepover (or a yard game's key: hoop): (measuring, 2026-12-08) "NEW GAME UNLOCKED!"
+        /// (Screens/Unlock) over MY HOUSE once its room is in, as when the item that opens that game is bought (nothing
+        /// bought, nothing saved); unlockat=N: N s after the room is in (default 2); unlockrepeat=1: again each time it's
+        /// gone (LATER pressed by itself 3 s after the buttons are up), so a tour measures it over and over.</summary>
+        public static string Unlock;
+        public static float UnlockAt = 2;
+        public static bool UnlockRepeat;
+        /// <summary>housenice=N: the nice value of the thread that works out a house room (House/View/HouseRoomView.Job).</summary>
+        public static int HouseNice = -4;
+        /// <summary>vsync=N: QualitySettings.vSyncCount (0: the frame rate asked for, Application.targetFrameRate).</summary>
+        public static int VSync;
+        /// <summary>mainnice=N: Unity's main thread's nice value (0: as Android made it).</summary>
+        public static int MainNice = -10;
         /// <summary>memoryless=0: RenderBaked's scratch targets all in memory, as before 2026-11-28 (default: a picture drawn
         /// in one pass gets a memoryless one, its samples in the GPU's tile memory: Vector/Gpu/VectorRenderer.RenderBaked).</summary>
         public static bool Memoryless = true;
@@ -332,6 +554,22 @@ namespace SquishSquad.App
         }
         public static string JsDump(int top, int frames) => _jsDump?.Invoke(null, new object[] { top, frames }) as string;
         static int _vlogN;
+        /// <summary>(2026-12-19, round 6) A line longer than Android's log keeps (Unity cuts it at ~1 KB: the yard's parts were lost
+        /// past "yard: hud") written in pieces: the first as it was (tour.mjs reads its start), the rest "[Perf] (cont) ...",
+        /// each cut at a "; ".</summary>
+        public static void LogLong(string s)
+        {
+            const int Max = 900;
+            bool first = true;
+            while (s.Length > 0)
+            {
+                int cut = s.Length;
+                if (cut > Max) { cut = s.LastIndexOf("; ", Max, System.StringComparison.Ordinal); if (cut <= 0) cut = Max; }
+                Debug.Log(first ? s.Substring(0, cut) : "[Perf] (cont) " + s.Substring(0, cut));
+                first = false;
+                s = cut < s.Length ? s.Substring(cut).TrimStart(';', ' ') : "";
+            }
+        }
         public static void VLogLine(string s) { if (_vlogN++ < 600) Debug.Log("[vlog] " + s); }
         // 2x MSAA on the live creatures (2026-11-27, the A15 in the intro: 4x took 46 ms of GPU a frame, 2x 13.6, no
         // MSAA 14.8; pictures drawn once still get 4x: VectorRenderer.RenderBaked)
@@ -352,10 +590,12 @@ namespace SquishSquad.App
                 if (t is RenderTexture rt)
                 {
                     if (!rt.IsCreated()) continue;
-                    int aa = Mathf.Max(1, rt.antiAliasing);
+                    int aa = SquishSquad.Vector.Gpu.VectorRenderer.Samples(rt.antiAliasing);   // (the samples the GPU gives: the Mali has no 2x)
                     long px = (long)rt.width * rt.height;
-                    b = px * 4 * aa + (aa > 1 ? px * 4 : 0) + (rt.depth > 0 ? px * 4 * aa : 0);
-                    kind = $"RT {rt.width}x{rt.height} aa{aa} d{rt.depth}";
+                    // (round 5: samples and depth kept in the GPU's tile memory (memoryless) take no memory: "ml")
+                    bool mlS = aa > 1 && (rt.memorylessMode & RenderTextureMemoryless.MSAA) != 0, mlD = (rt.memorylessMode & RenderTextureMemoryless.Depth) != 0;
+                    b = (mlS ? 0 : px * 4 * aa) + (aa > 1 ? px * 4 : 0) + (rt.depth > 0 && !mlD ? px * 4 * aa : 0);
+                    kind = $"RT {rt.width}x{rt.height} aa{aa} d{rt.depth}{(mlS || mlD ? " ml" : "")}";
                     rts += b;
                 }
                 else
@@ -369,8 +609,20 @@ namespace SquishSquad.App
                 }
                 rows.Add((b, $"{b / 1048576.0:0.0} MB {kind} '{t.name}'"));
             }
+            // the meshes' buffers too (vertices + indices), as one line
+            long meshes = 0; int meshN = 0;
+            foreach (var m in Resources.FindObjectsOfTypeAll<Mesh>())
+            {
+                meshN++;
+                try
+                {
+                    for (int s = 0; s < m.vertexBufferCount; s++) meshes += (long)m.vertexCount * m.GetVertexBufferStride(s);
+                    for (int s = 0; s < m.subMeshCount; s++) meshes += (long)m.GetIndexCount(s) * (m.indexFormat == UnityEngine.Rendering.IndexFormat.UInt32 ? 4 : 2);
+                }
+                catch (System.Exception) { }
+            }
             rows.Sort((x, y) => y.bytes.CompareTo(x.bytes));
-            var sb = new StringBuilder($"[PerfLab] tex: {rows.Count} textures, {tex / 1048576.0:0} MB in pictures, {rts / 1048576.0:0} MB in render targets");
+            var sb = new StringBuilder($"[PerfLab] tex: {rows.Count} textures, {tex / 1048576.0:0} MB in pictures, {rts / 1048576.0:0} MB in render targets, {meshN} meshes ~{meshes / 1048576.0:0} MB");
             for (int i = 0; i < rows.Count && i < 40; i++) sb.Append("\n  ").Append(rows[i].what);
             Debug.Log(sb.ToString());
         }
@@ -389,8 +641,17 @@ namespace SquishSquad.App
             var cams = Camera.allCameras;
             var rows = new List<(int order, string what, double cover)>();
             double total = 0;
+            var who = new StringBuilder();
             foreach (var r in Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None))
             {
+                if (RWho != null && System.Array.IndexOf(RWho, r.gameObject.name) >= 0)
+                {
+                    var mf = r.GetComponent<MeshFilter>(); var b0 = r.bounds; var up = r.transform.parent;
+                    string path = up != null ? up.name + (up.parent != null ? " < " + up.parent.name : "") : "-";
+                    who.Append("\n  who '").Append(r.gameObject.name).Append("' in ").Append(path)
+                       .Append($": enabled {r.enabled} off {r.forceRenderingOff} active {r.gameObject.activeInHierarchy} order {r.sortingOrder} verts {(mf != null && mf.sharedMesh != null ? mf.sharedMesh.vertexCount : -1)} box {b0.center} {b0.size}");
+                    var up2 = r.GetComponent<SquishSquad.Ui.UiPiece>(); if (up2 != null) who.Append($" opacity {up2.Opacity} waiting {up2.Waiting} tex {up2.TexInfo} flat {(up != null ? up.lossyScale + " at " + up.position : "-")}");
+                }
                 if (!r.enabled || r.forceRenderingOff || !r.gameObject.activeInHierarchy) continue;
                 double cover = 0;
                 foreach (var cam in cams)
@@ -411,6 +672,11 @@ namespace SquishSquad.App
             rows.Sort((x, y) => x.order.CompareTo(y.order));
             var sb = new StringBuilder($"[PerfLab] draw: {rows.Count} renderers, {total:0.0} screens of fill");
             foreach (var row in rows) sb.Append("\n  ").Append(row.what);
+            if (who.Length > 0)
+            {
+                foreach (var cam in cams) who.Append($"\n  camera '{cam.name}' at {cam.transform.position} size {cam.orthographicSize} on {cam.isActiveAndEnabled} rt {cam.targetTexture != null}");
+                sb.Append(who);
+            }
             Debug.Log(sb.ToString());
         }
 
@@ -426,8 +692,32 @@ namespace SquishSquad.App
                 {
                     string pin = ShapeCoresMode == 1 || ShapeCoresMode == 2 ? Cores.PinTo(ShapeCoresMode == 1 ? Cores.LittleMask() : Cores.BigMask()) : "any core";
                     string nice = ShapeNice != 0 ? Cores.Nice(ShapeNice) : "nice 0";
-                    Debug.Log("[Perf] a shape thread: " + pin + ", " + nice);
+                    if (Log) Debug.Log("[Perf] a shape thread: " + pin + ", " + nice);
                 };
+        }
+
+        /// <summary>(rtlog=1) the render textures alive: their count, MB (colour, plus MSAA samples and depth that aren't
+        /// memoryless), the three biggest.</summary>
+        public static string RtMem()
+        {
+            var all = Resources.FindObjectsOfTypeAll<RenderTexture>();
+            long sum = 0; int n = 0;
+            var big = new List<(long b, string s)>();
+            foreach (var r in all)
+            {
+                if (r == null || !r.IsCreated()) continue;
+                n++;
+                long px = (long)r.width * r.height; int aa = Mathf.Max(1, r.antiAliasing);
+                bool mlC = (r.memorylessMode & RenderTextureMemoryless.MSAA) != 0, mlD = (r.memorylessMode & RenderTextureMemoryless.Depth) != 0;
+                long b = px * 4 * (r.useMipMap ? 4 : 3) / 3 + (aa > 1 && !mlC ? px * 4 * aa : 0) + (r.depth > 0 && !mlD ? px * 4 * aa : 0);
+                sum += b;
+                big.Add((b, r.name + " " + r.width + "x" + r.height + (aa > 1 ? " aa" + aa + (mlC ? "ml" : "") : "")));
+            }
+            big.Sort((x, y) => y.b.CompareTo(x.b));
+            var sb = new StringBuilder();
+            sb.Append($"rt {n}: {sum / 1048576.0:0} MB");
+            for (int i = 0; i < Mathf.Min(3, big.Count); i++) sb.Append($", {big[i].s} {big[i].b / 1048576.0:0}");
+            return sb.ToString();
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
@@ -453,6 +743,10 @@ namespace SquishSquad.App
                         case "msaa": Msaa = x >= 4 ? 4 : x >= 2 ? 2 : 1; break;
                         case "log": Log = x != 0; break;
                         case "texdump": TexDumpAt = x; break;
+                        case "heapcensus":
+                            foreach (var t in v.Split(','))
+                                if (float.TryParse(t, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var at)) HeapCensusAt.Add(at);
+                            break;
                         case "fps": Fps = (int)x; break;
                         case "rlist": ListAt = x; break;
                         case "vlog": VLogAt = x; break;
@@ -461,18 +755,68 @@ namespace SquishSquad.App
                         case "bigblur": BigBlur = x != 0; break;
                         case "patterns": Patterns = x != 0; break;
                         case "hopstuck": HopStuckAt = x; break;
+                        case "stillrigs": StillRigs = x != 0; break;
+                        case "daily": Daily = x != 0; break;
+                        case "spin": Spin = Mathf.Clamp((int)x, 0, 7); break;
+                        case "gemjar": GemJar = Mathf.Clamp((int)x, 0, 99999); break;
+                        case "spinfly": SpinFly = x != 0; break;
+                        case "levelup": LevelUp = Mathf.Clamp((int)x, 0, 50); break;
+                        case "levelupfrom": LevelUpFrom = Mathf.Clamp((int)x, 0, 49); break;
+                        case "tut": Tut = Mathf.Clamp((int)x, -1, 9); break;
                         case "holds": Holds = x != 0; break;
                         case "guard": Guard = x != 0; break;
                         case "jsprof": JsProf = x != 0; break;
                         case "bigcore": BigCore = x != 0; break;
                         case "overlap": Overlap = x != 0; break;
                         case "latewait": LateWait = x != 0; break;
+                        case "hoist": Hoist = x != 0; break;
+                        case "mainnice": MainNice = (int)x; break;
+                        case "vsync": VSync = (int)x; break;
+                        case "worldtiles": WorldTiles = x != 0; break;
+                        case "younglog": YoungLog = x != 0; break;
+                        case "bigturn": BigTurn = x != 0; break;
+                        case "halfshown": HalfShown = x != 0; break;
+                        case "gapsay": GapSay = x != 0; break;
+                        case "yardkeep": YardKeep = x != 0; break;
+                        case "youngsmall": YoungSmall = x != 0; break;
+                        case "stillsprites": StillSprites = x != 0; break;
+                        case "stamps": Stamps = x != 0; break;
+                        case "slidebot": SlideBot = x; break;
+                        case "slidepace": SlidePace = (int)x; break;
+                        case "borngroup": BornGroup = x != 0; break;
+                        case "blankskip": BlankSkip = x != 0; break;
+                        case "pickahead": PickAhead = x != 0; break;
+                        case "prepspread": PrepSpread = x != 0; break;
+                        case "tileasync": TileAsync = x != 0; break;
+                        case "clipbox": ClipBox = x != 0; break;
+                        case "hiddenskip": HiddenSkip = x != 0; break;
+                        case "runkeep": RunKeep = x != 0; break;
+                        case "tilekeep": TileKeep = Mathf.Max(1, (int)x); break;
+                        case "skiplate": SkipLate = x != 0; break;
                         case "applycache": ApplyCache = x != 0; break;
                         case "gcslice": GcSlice = x; break;
+                        case "gcdiv": GcDiv = x; break;
+                        case "gctries": GcTries = x; break;
+                        case "allocparts": AllocParts = x != 0; break;
+                        case "rtlog": RtLog = x != 0; break;
+                        case "movegrow": MoveGrow = x != 0; break;
+                        case "movescale": MoveScale = Mathf.Clamp(x, 0.5f, 1f); break;
+                        case "directmax": DirectMax = x; break;
                         case "gcoff": GcOffAt = x; break;
                         case "slowms": SlowMs = x; break;
+                        case "ads": AdsToo = x != 0; break;
                         case "yardall": YardAll = x != 0; break;
                         case "houseall": HouseAll = x != 0; break;
+                        case "slidekmh": SlideKmh = x; break;
+                        case "sleepopen": SleepOpen = x != 0; break;
+                        case "clubopen": ClubOpen = x != 0; break;
+                        case "housesel": HouseSel = x != 0; break;
+                        case "hidegames": HideGames = v.Trim(); break;
+                        case "rwho": RWho = v.Split(','); break;
+                        case "needsoon": NeedSoon = Mathf.Max(0, x); break;
+                        case "picpool": PicPool = x != 0; break;
+                        case "scenepool": SquishSquad.Vector.Vec2Pool.Objects = x != 0; break;
+                        case "opfold": SquishSquad.Vector.SvgScene.FoldOpacity = x != 0; break;
                         case "tiles": Tiles = x != 0; break;
                         case "baked": Baked = x != 0; break;
                         case "roomdump": RoomDump = x != 0; break;
@@ -481,16 +825,28 @@ namespace SquishSquad.App
                         case "crop": Crop = x != 0; break;
                         case "yardruns": YardRuns = x != 0; break;
                         case "yardsprites": YardSprites = x != 0; break;
+                        case "camlite": CamLite = x != 0; break;
                         case "stagedopen": StagedOpen = x != 0; break;
                         case "covers": Covers = x != 0; break;
                         case "gpunoise": GpuNoise = x != 0; break;
+                        case "bootsettle": BootSettle = x != 0; if (!BootSettle) SquishSquad.Creatures.Js.RigHost.SettleMs = 0; break;   // (the boot's thread may have started)
+                        case "packs": Packs = x != 0; SquishSquad.Creatures.Js.Natives.Pack = Packs; break;
+                        case "gpuwarm": GpuWarm = x != 0; break;
                         case "regions": Regions = x != 0; break;
                         case "flatgpu": FlatGpu = x != 0; break;
                         case "shapecores": ShapeCoresMode = (int)x; break;
                         case "shapenice": ShapeNice = (int)x; break;
+                        case "housenice": HouseNice = (int)x; break;
+                        case "slicework": SliceWork = System.Math.Max(0.1, x) * 1e6; break;
                         case "rignice": RigNice = (int)x; break;
                         case "memoryless": Memoryless = x != 0; break;
                         case "batch": Batch = x != 0; break;
+                        case "houseroom": HouseRoom = v.Trim(); break;
+                        case "unlock": Unlock = v.Trim(); break;
+                        case "clubplay": ClubPlay = v.Trim(); break;
+                        case "machinebot": MachineBot = x != 0; break;
+                        case "unlockat": UnlockAt = x; break;
+                        case "unlockrepeat": UnlockRepeat = x != 0; break;
                         case "hide": Hide = v.Split(new[] { ',' }, System.StringSplitOptions.RemoveEmptyEntries); for (int i = 0; i < Hide.Length; i++) Hide[i] = Hide[i].Trim(); break;
                     }
                 }

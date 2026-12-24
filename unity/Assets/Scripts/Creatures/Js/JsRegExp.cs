@@ -74,6 +74,50 @@ namespace SquishSquad.Creatures.Js
             return o.ToString();
         }
 
+        // round 6 (2026-12-19): a creature's step asks ~14 of these a frame (which clip is this name's, is this token a letter)
+        // and read its moving paths with the tokenizer below: no match objects for a yes / no, a short string's answer kept.
+        static readonly Dictionary<Regex, Dictionary<string, bool>> Answers = new Dictionary<Regex, Dictionary<string, bool>>();
+        const int KeptLen = 48, KeptMost = 256;
+        /// <summary>RegExp.prototype.test.</summary>
+        public bool Test(string s)
+        {
+            if (Global || Sticky) return !Exec(s).IsNullish;   // (they move lastIndex)
+            if (s.Length > KeptLen) return Rx.IsMatch(s);
+            if (Source == "[a-zA-Z]") { foreach (char c in s) if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')) return true; if (Flags.Length == 0) return false; }
+            if (!Answers.TryGetValue(Rx, out var kept)) Answers[Rx] = kept = new Dictionary<string, bool>();
+            if (kept.TryGetValue(s, out bool yes)) return yes;
+            if (kept.Count >= KeptMost) kept.Clear();
+            return kept[s] = Rx.IsMatch(s);
+        }
+
+        // The rig's path tokenizer, /[a-zA-Z]|-?\d*\.?\d+(?:e-?\d+)?/g, by hand (rive-rig.js parsePath).
+        const string PathTokens = "[a-zA-Z]|-?\\d*\\.?\\d+(?:e-?\\d+)?";
+        static readonly string[] Letters = new string[128];
+        static bool Digit(string s, int i) => i < s.Length && s[i] >= '0' && s[i] <= '9';
+        public static V PathTokenArray(string s)
+        {
+            var a = new JsArray();
+            int i = 0;
+            while (i < s.Length)
+            {
+                char c = s[i];
+                if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')) { a.Push(Letters[c] ??= c.ToString()); i++; continue; }
+                int e = c == '-' ? i + 1 : i, d0 = e;
+                while (Digit(s, e)) e++;
+                bool any = e > d0;
+                if (e < s.Length && s[e] == '.' && Digit(s, e + 1)) { any = true; e++; while (Digit(s, e)) e++; }
+                if (!any) { i++; continue; }
+                if (e < s.Length && s[e] == 'e')
+                {
+                    int x = e + 1; if (x < s.Length && s[x] == '-') x++;
+                    if (Digit(s, x)) { while (Digit(s, x)) x++; e = x; }
+                }
+                a.Push(s.Substring(i, e - i));
+                i = e;
+            }
+            return a.Len == 0 ? V.Null : a.V;
+        }
+
         /// <summary>RegExp.prototype.exec.</summary>
         public V Exec(string s)
         {
@@ -172,6 +216,7 @@ namespace SquishSquad.Creatures.Js
         public V MatchAllArray(string s)
         {
             LastIndex = 0;
+            if (Source == PathTokens && Flags == "g") return PathTokenArray(s);
             var a = new JsArray();
             var m = Rx.Match(s);
             while (m.Success)

@@ -16,20 +16,115 @@ namespace SquishSquad.Creatures.Js
         //     up.pop(); lo.pop(); return lo.concat(up); };
         // Each point's x and y read once (they're numbers), the same stable merge sort as Array.prototype.sort here
         // (Rt.Builtins MergeSort: the same order whatever the comparator says), the same double arithmetic.
-        public static readonly JsFn HullFn = (s, n, a, b, c, d, r) => Hull(a);
+        public static JsFn HullFn, InsideFn, SegDistFn;
+        internal static void Boot()
+        {
+            HullFn = (s, n, a, b, c, d, r) => Hull(a);
+            InsideFn = (s, n, a, b, c, d, r) => Inside(a, Rt.ToNum(b), Rt.ToNum(c)) ? V.True : V.False;
+            SegDistFn = (s, n, a, b, c, d, r) => (V)SegDist(a, Rt.ToNum(b), Rt.ToNum(c));
+        }
+
+        // ---- the creatures' moves, packed (2026-12-21). rive-rig.js keeps every move of every creature in STATES, each a
+        // `k` of tracks, each track a list of keyframes [t, v, 'ease']: after the boot ~1.4 million small arrays the
+        // garbage collector marks at every collection (its pauses: the yard games' 50-300 ms frames, OPTIMIZATION.md
+        // round 7). PackTracks turns each track into one array of numbers (JsArray.TryPack); kv reads it as it is.
+        // Nothing else changes: code that reads a packed track any other way gets its keyframes back (JsArray.Unpack).
+
+        /// <summary>The eases seen in packed tracks ('io', 's', 'o'...), by the number a packed keyframe keeps.</summary>
+        internal static string[] Eases = new string[8];
+        static int _nEases;
+        static readonly System.Collections.Generic.Dictionary<string, int> _easeCode = new System.Collections.Generic.Dictionary<string, int>();
+        internal static double EaseCode(string e)
+        {
+            lock (_easeCode)
+            {
+                if (_easeCode.TryGetValue(e, out int c)) return c;
+                if (_nEases == Eases.Length) { var a = new string[_nEases * 2]; Array.Copy(Eases, a, _nEases); Eases = a; }
+                Eases[_nEases] = e; _easeCode[e] = _nEases;
+                return _nEases++;
+            }
+        }
+        /// <summary>Tracks packed so far / packed tracks that were read some other way and unpacked (the realm's whole life).</summary>
+        public static int PackedTracks, PackedKeys, Unpacked;
+        /// <summary>Off: no track packed (rig-test PACK=0, PerfLab packs=0), as before 2026-12-21.</summary>
+        public static bool Pack = Environment.GetEnvironmentVariable("PACK") != "0";
+        static V _ez;   // rive-rig.js's EZ (window.RiveRig.EZ: the object kv's own EZ is)
+
+        /// <summary>Packs every move's tracks in window.RiveRig.STATES (RigHost, after the boot). Returns the tracks packed.</summary>
+        public static int PackTracks()
+        {
+            if (!Pack) return 0;
+            var rr = Rt.G("RiveRig");
+            if (!rr.IsObj) return 0;
+            var ez = Rt.Get(rr, "EZ"); var states = Rt.Get(rr, "STATES");
+            if (!ez.IsObj || !states.IsObj) return 0;
+            _ez = ez;
+            int n = 0;
+            var so = (JsObject)states.O;
+            foreach (var name in so.OwnKeys(true))
+            {
+                if (!so.GetOwn(name, out var st) || !st.IsObj || st.IsArr) continue;
+                if (!((JsObject)st.O).GetOwn("k", out var k) || !k.IsObj || k.IsArr) continue;
+                var ko = (JsObject)k.O;
+                foreach (var ch in ko.OwnKeys(true))
+                {
+                    if (!ko.GetOwn(ch, out var tr) || tr.B != V.BArr) continue;
+                    var a = tr.AsArr;
+                    if (a.Packed != null) continue;
+                    if (a.TryPack()) { n++; PackedKeys += a.Len; }
+                }
+            }
+            PackedTracks += n;
+            return n;
+        }
+
+        // rive-rig.js:
+        //   const kv = (K, t) => { if (t <= K[0][0]) return K[0][1]; for (let i = 1; i < K.length; i++) { const b = K[i];
+        //     if (t <= b[0]) { const a = K[i - 1]; return a[1] + (b[1] - a[1]) * EZ[b[2] || 'io']((t - a[0]) / Math.max(1, b[0] - a[0])); } }
+        //     return K[K.length - 1][1]; };
+        // jsc.mjs WRAP: the compiled kv is handed here; a packed track (and a number t) is read here, the same arithmetic in
+        // the same order (Rt.Max, Rt.Add, the ease called through EZ as the JS calls it); anything else goes to the compiled kv.
+        public static V KvWrap(V orig)
+        {
+            JsFn inner = ((JsFunction)orig.O).Fn;
+            return Rt.Fn((s, n, a, b, c, d, r) =>
+            {
+                if (a.B == V.BArr && b.IsNum) { var k = a.AsArr; var p = k.Packed; if (p != null) return Kv(p, k.Len, b.D); }
+                return inner(s, n, a, b, c, d, r);
+            }, 2, "kv", true);
+        }
+        static V Kv(double[] p, int n, double t)
+        {
+            if (t <= p[0]) return p[1];
+            for (int i = 1; i < n; i++)
+            {
+                int j = i * 3;
+                double bt = p[j];
+                if (t <= bt)
+                {
+                    int h = j - 3;
+                    double at = p[h], av = p[h + 1], bv = p[j + 1], e = p[j + 2];
+                    string ease = e < 0 ? null : Eases[(int)e];
+                    V key = string.IsNullOrEmpty(ease) ? (V)"io" : (V)ease;
+                    return Rt.Add((V)av, (V)((bv - av) * Rt.ToNum(Rt.InvokeK(_ez, key, (V)((t - at) / Rt.Max(1D, bt - at))))));
+                }
+            }
+            return p[(n - 1) * 3 + 1];
+        }
 
         [ThreadStatic] static double[] _x, _y;
         [ThreadStatic] static int[] _ord, _tmp, _lo, _up;
+        [ThreadStatic] static V[] _pts;   // (2026-12-04: the points, kept between calls: a new V[n] a call was garbage)
 
         static V Hull(V pv)
         {
             if (!(pv.O is JsArray P)) throw Rt.TypeErr("P.slice is not a function");
             int n = P.Len;
-            if (_x == null || _x.Length < n) { int m = Math.Max(64, n * 2); _x = new double[m]; _y = new double[m]; _ord = new int[m]; _tmp = new int[m]; _lo = new int[m]; _up = new int[m]; }
+            if (_x == null || _x.Length < n) { int m = Math.Max(64, n * 2); _x = new double[m]; _y = new double[m]; _ord = new int[m]; _tmp = new int[m]; _lo = new int[m]; _up = new int[m]; _pts = new V[m]; }
             // (the thread's arrays read once: each [ThreadStatic] read is a call into IL2CPP's thread data, and the sort's
             // comparator and the walk's cross product read them thousands of times a frame: 2026-11-27, simpleperf)
             double[] x = _x, y = _y; int[] ord = _ord, lo = _lo, up = _up;
-            var pts = new V[n];
+            var pts = _pts;
             for (int i = 0; i < n; i++)
             {
                 var p = P.At(i);
@@ -37,7 +132,7 @@ namespace SquishSquad.Creatures.Js
                 // a TypeError, as the JS)
                 if (p.IsNullish || p.IsHole) throw Rt.TypeErr("Cannot read properties of undefined (reading '0')");
                 pts[i] = p;
-                x[i] = Rt.ToNum(Rt.GetIdx(p, 0)); y[i] = Rt.ToNum(Rt.GetIdx(p, 1));
+                x[i] = Rt.ToNum(Rt.GetI(p, 0)); y[i] = Rt.ToNum(Rt.GetI(p, 1));
                 ord[i] = i;
             }
             MergeSort(ord, _tmp, 0, n, x, y);
@@ -71,8 +166,6 @@ namespace SquishSquad.Creatures.Js
         //     dx = a[0] + vx * t - x, dy = a[1] + vy * t - y, d = dx * dx + dy * dy; if (d < m) m = d; } return Math.sqrt(m); };
         //   (its clamp: v < a ? a : v > b ? b : v)
         // The points' x and y read once each, the same double arithmetic in the same order (NaN goes the same way).
-        public static readonly JsFn InsideFn = (s, n, a, b, c, d, r) => Inside(a, Rt.ToNum(b), Rt.ToNum(c)) ? V.True : V.False;
-        public static readonly JsFn SegDistFn = (s, n, a, b, c, d, r) => (V)SegDist(a, Rt.ToNum(b), Rt.ToNum(c));
 
         // (the last outline's points kept: sdist asks inside and then segDist of the same one, thousands of times a mount,
         // and snack-3d.js never changes an outline array once it's made: its outlines come from resample / offset /
@@ -92,7 +185,7 @@ namespace SquishSquad.Creatures.Js
             {
                 var p = O.At(i);
                 if (p.IsNullish || p.IsHole) throw Rt.TypeErr("Cannot read properties of undefined (reading '1')");
-                px[i] = Rt.ToNum(Rt.GetIdx(p, 0)); py[i] = Rt.ToNum(Rt.GetIdx(p, 1));
+                px[i] = Rt.ToNum(Rt.GetI(p, 0)); py[i] = Rt.ToNum(Rt.GetI(p, 1));
             }
             _lastO = O; _lastN = n;
             return n;

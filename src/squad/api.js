@@ -46,3 +46,5 @@ export const levelClaim = (lv) => move('levelClaim', { i: lv });
 export const levelClaimAll = () => move('levelClaimAll');
 // Squishdoku's Blitz: saving a run with gems (functions/squad.js blitzSave); `i`: the gem saves this run has had
 export const blitzSave = (i) => move('blitzSave', { i });
+// The puzzle games' hints past a level's first (functions/squad.js hintGems: HINT_GEMS gems)
+export const hintGems = () => move('hintGems', {});

@@ -82,6 +82,17 @@ namespace SquishSquad.Games.Shared
             var face = f.L(Name + " face"); face.Set("face", _face, _ringW, _ringH, 2); face.Transform = whole; face.Opacity = opacity;
         }
 
+        /// <summary>Its box on the screen (dp: x, y, w, h; the first-run tutorial points at it).</summary>
+        public (float x, float y, float w, float h) Box
+        {
+            get
+            {
+                var a = _at.Apply(new Vec2(0, 0)); var b = _at.Apply(new Vec2(W, H));
+                float x0 = (float)Math.Min(a.X, b.X), y0 = (float)Math.Min(a.Y, b.Y);
+                return (x0, y0, (float)Math.Abs(b.X - a.X), (float)Math.Abs(b.Y - a.Y));
+            }
+        }
+
         /// <summary>A screen point on it (hitSlop 6).</summary>
         public bool Hit(float x, float y)
         {

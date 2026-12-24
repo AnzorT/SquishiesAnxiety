@@ -1,8 +1,12 @@
 // The games' level map (src/sort/LevelMap.js, landscape): Squish Stack's, Squish Sort's (each container's) and Squish
 // Hop's, each with its own levels and banners. The levels run left to right in a gentle wave along the middle of the
 // scroll view, the page scrolling sideways:
-//   a node per level     beaten (gold, its stars under it), the current one (orange, pulsing, a squishy's head bobbing
-//                        beside it), locked (grey, a padlock); the dot on it is its tier
+//   a node per level     beaten (gold, its stars under it), the current one (orange, pulsing), locked (grey, a padlock);
+//                        the dot on it is its tier
+//   the walker           the player's selected character stands on the current level, live (2026-12-08, the user: "instead
+//                        of a bubble of the character have the character appear on the level", on every game's map as on
+//                        Squish Stack's forest); back from beating it, it walks the dotted path to the next one. A map
+//                        with no walker shows a squishy's head bobbing beside the current level, as before
 //   three dots           between two levels, gold up to the current one (none through a band's sign)
 //   a sign per band      its banner (bannerOf), with a picture over it when iconOf draws one (Sort's containers, Hop's
 //                        rooms), standing in the row before the band's first level
@@ -50,7 +54,8 @@ namespace SquishSquad.Games.Shared
         public IReadOnlyList<double> Nodes;
         public IReadOnlyList<(double x, int i)> Signs;
         public Func<double, double> RoadY;
-        /// <summary>The walker: the player's selected character's key (null: none) and its cut-out's height / width.</summary>
+        /// <summary>The walker: the player's selected character's key (null: none) and its cut-out's height / width (the
+        /// map takes them: LevelMap.Walker).</summary>
         public string Walker;
         public float WalkerAr;
         /// <summary>Set by Unity's creature code: whether a creature can walk the road live (else its cut-out stands).</summary>
@@ -72,6 +77,10 @@ namespace SquishSquad.Games.Shared
 
         public Action<int> OnPlay;
         public readonly MapScroll Scroll = new MapScroll();
+        /// <summary>The walker (every map since 2026-12-08): the player's selected character's key, standing on the current
+        /// level (null: none, the head beside it instead), and its cut-out's height / width. Set before Mount.</summary>
+        public string Walker;
+        public float WalkerAr;
         public float ContentW { get; private set; }
 
         struct Point { public float X, Y; public float? Sign; }
@@ -120,6 +129,7 @@ namespace SquishSquad.Games.Shared
             {
                 // the levels on the road (ForestMap.js: x * k, roadY(x) * k), the signs drawn by the road (Draw)
                 _k = (float)(_H / forest.TileH);
+                Walker = forest.Walker; WalkerAr = forest.WalkerAr;
                 for (int i = 0; i < _n; i++) _points[i] = new Point { X = (float)(forest.Nodes[i] * _k), Y = (float)(forest.RoadY(forest.Nodes[i]) * _k) };
                 ContentW = (float)(forest.Width * _k);
                 Scroll.Max = Math.Max(0, ContentW - width);
@@ -166,6 +176,9 @@ namespace SquishSquad.Games.Shared
         float _rowAt = 0.5f;
         public bool HasRooms => _rooms != null;
         const float POST_W = 16;
+        /// <summary>(2026-12-12) A game's own room pictures: (room, the screen's width, its height, the strip's width) to
+        /// the markup of Rooms.Svg's `full` room (Squish Sort's kitchens: Sort/SortKitchens). null: Squishdoku's Rooms.</summary>
+        public Func<string, float, float, float, string> RoomSvg;
 
         /// <summary>royal/WorldBg.js RoomBackdrop: the rooms the levels are played in, behind the map and its header, a
         /// picture a screen wide (Room.js `full`, in daylight) repeated side by side for as long as its levels run, a
@@ -183,7 +196,7 @@ namespace SquishSquad.Games.Shared
                 {
                     float w = (float)Math.Min(_width, x1 - x);
                     var l = f.L($"map room {j} {x:0}");
-                    l.Set(room + "|" + w, () => SquishSquad.Games.Squishdoku.Rooms.Svg(room, "day", _width, screenH, true, w), w, screenH, 0);
+                    l.Set(room + "|" + w, () => RoomSvg != null ? RoomSvg(room, _width, screenH, w) : SquishSquad.Games.Squishdoku.Rooms.Svg(room, "day", _width, screenH, true, w), w, screenH, 0);
                     l.Transform = Affine.Translate(x - sx, 0);
                     l.Opacity = opacity;
                 }
@@ -227,10 +240,54 @@ namespace SquishSquad.Games.Shared
             return o;
         }
 
-        string StateOf(int lv) => lv < _cur ? "done" : lv == _cur ? (_stars(lv) > 0 ? "done" : "current") : "locked";
+        // (Developer mode's "All levels open", DevTools.AllLevels: the levels past the player's can be played too, shown as done)
+        string StateOf(int lv) => lv < _cur ? "done" : lv == _cur ? (_stars(lv) > 0 ? "done" : Gated(lv) ? "locked" : "current") : DevTools.AllLevels ? "done" : "locked";
 
-        // (a forest map: no head by the current level; the app's walker, the selected character's live rig, stands there)
-        string Mascot => _forest == null && _uris.Count > 0 ? _uris[(_cur * 11) % _uris.Count] : null;
+        // ---- the star gates (Games/Shared/StarGate.cs, the user 2026-12-12): a room's first level opens with stars ------
+        Func<int, int> _gateAt;   // the stars level lv's room asks for if lv opens a room, else 0
+        int _have;                // the player's stars in this game
+        /// <summary>A tap on a level held at a gate: (the level, the stars it asks for, the player's).</summary>
+        public Action<int, int, int> OnGated;
+
+        /// <summary>The rooms' gates (StarGate.ByRooms / AtLevels) and the player's stars. null: no gates.</summary>
+        public void SetGates(Func<int, int> gateAt, int have)
+        {
+            _gateAt = gateAt; _have = have;
+            _gates = null;
+        }
+
+        /// <summary>Whether level lv is the player's next one and waits for stars.</summary>
+        public bool Gated(int lv) => StarGate.Holds(lv, _cur, _have, _gateAt);
+
+        // the stars still wanted, over each room's first level not reached yet
+        sealed class GatePill { public int Need, Have; public string Markup; public float W, H; }
+        GatePill[] _gates;
+
+        void DrawGates(LayerFrame f, Affine content, float opacity, Func<float, float, bool> onScreen)
+        {
+            if (_gateAt == null) return;
+            _gates ??= new GatePill[_n];
+            for (int i = 0; i < _n; i++)
+            {
+                int lv = i + 1, need = _gateAt(lv);
+                if (need <= 0 || lv < _cur || need <= _have || !Built(i)) continue;
+                var p = _points[i];
+                if (!onScreen(p.X - 80, p.X + 80)) continue;
+                var g = _gates[i];
+                if (g == null || g.Need != need || g.Have != _have)
+                {
+                    var (m, w, h) = MapArt.Gate(need, _have);
+                    _gates[i] = g = new GatePill { Need = need, Have = _have, Markup = m, W = w, H = h };
+                }
+                var l = f.L(Name(4, i, "map gate "));
+                l.Set(g.Markup, g.W, g.H, 4);
+                l.Transform = content * Affine.Translate(p.X - g.W / 2, p.Y - NODE / 2 - 14 - g.H);
+                l.Opacity = opacity * (float)Math.Max(0, Math.Min(1, _anims[i].T.GetValue()));
+            }
+        }
+
+        // (a map with a walker: no head by the current level; the selected character's live rig stands on it)
+        string Mascot => _forest == null && Walker == null && _uris.Count > 0 ? _uris[(_cur * 11) % _uris.Count] : null;
 
         // ---- mounting: the first 12 nodes now, 10 more every frame, the scroll a timer later -------------------------
         public void Mount()
@@ -297,7 +354,7 @@ namespace SquishSquad.Games.Shared
             bool OnScreen(float x0, float x1) => x1 - sx > -40 && x0 - sx < _width + 40;
             if (_forest != null) DrawForest(f, content, opacity, OnScreen);
             // the dots (2026-11-29: each pair's made once a colour, and kept; they were made every frame, then found unchanged)
-            _names ??= new string[4, _n];
+            _names ??= new string[5, _n];
             if (_forest == null) _dots ??= new Dots[_n];
             for (int i = 0; _forest == null && i < _n - 1; i++)
             {
@@ -384,7 +441,8 @@ namespace SquishSquad.Games.Shared
                     hl.Opacity = op;
                 }
             }
-            if (_forest != null && _forest.Walker != null) DrawWalker(f, content, opacity, OnScreen);
+            DrawGates(f, content, opacity, OnScreen);
+            if (Walker != null) DrawWalker(f, content, opacity, OnScreen);
         }
 
         // (2026-11-29) what the map's layers show, kept between frames: their names, each pair's dots, each sign's banner,
@@ -402,11 +460,12 @@ namespace SquishSquad.Games.Shared
         void SetNode(ScreenLayer l, string key, int lv, string state, int stars, int i, float h) =>
             l.Set(key, () => MapArt.Node(lv, state, stars, TIER_COLORS[Math.Max(0, Math.Min(3, _list[i].Tier))]), NODE, h, 8);
 
-        // ---- the walker (ForestMap.js) ----------------------------------------------------------------------------------
+        // ---- the walker (ForestMap.js; every map since 2026-12-08) -------------------------------------------------------
         // The player's selected character stands on the next level to play and, back on the map after beating it, walks
-        // the road to the new one while the map follows (too far, back down, or never drawn: just there). Live: the
-        // rig turned side-on, its own gait, turned back, a happy bounce (rig/walk.html); without the live creatures (the
-        // tests, a creature not recorded) its cut-out stands there.
+        // the road (a forest map's) or the dotted path (the others': straight from one level's middle to the next's) to
+        // the new one while the map follows (too far, back down, or never drawn: just there). Live: the rig turned
+        // side-on, its own gait, turned back, a happy bounce (rig/walk.html); without the live creatures (the tests, a
+        // creature not recorded) its cut-out stands there.
         const float W_BODY = 52, ON_ROAD = 6, ON_NODE = NODE / 2 - 8;
         const double TURN = 300;
         static readonly Func<double, double> WalkEase = Easing.Bezier(0.3, 0, 0.7, 1);
@@ -417,24 +476,34 @@ namespace SquishSquad.Games.Shared
         bool _walkerLive;
 
         static float Smooth(float u) => u * u * (3 - 2 * u);
-        // its feet at road place x (picture units): stepping down off a level onto the road and up onto the next
+        // a level's middle along the map (content px)
+        float NodeX(int i) => _forest != null ? (float)(_forest.Nodes[i] * _k) : _points[i].X;
+        // where the road (a forest map) or the dotted path (the others: straight between the levels' middles) runs at x
+        float RoadAt(double x)
+        {
+            if (_forest != null) return (float)(_forest.RoadY(x / _k) * _k);
+            if (x <= _points[0].X) return _points[0].Y;
+            for (int i = 1; i < _n; i++)
+                if (x <= _points[i].X) { var a = _points[i - 1]; var b = _points[i]; return (float)(a.Y + (b.Y - a.Y) * (x - a.X) / Math.Max(1e-3, b.X - a.X)); }
+            return _points[_n - 1].Y;
+        }
+        // its feet at x (content px): stepping down off a level onto the road and up onto the next
         (float x, float y) Feet(double x)
         {
             double d = double.MaxValue;
-            foreach (var nx in _forest.Nodes) d = Math.Min(d, Math.Abs(nx - x));
-            float u = (float)Math.Max(0, 1 - d * _k / (NODE * 0.75));
-            return ((float)(x * _k), (float)(_forest.RoadY(x) * _k - (ON_ROAD + (ON_NODE - ON_ROAD) * Smooth(u))));
+            for (int i = 0; i < _n; i++) d = Math.Min(d, Math.Abs(NodeX(i) - x));
+            float u = (float)Math.Max(0, 1 - d / (NODE * 0.75));
+            return ((float)x, RoadAt(x) - (ON_ROAD + (ON_NODE - ON_ROAD) * Smooth(u)));
         }
 
         void DrawWalker(LayerFrame f, Affine content, float opacity, Func<float, float, bool> onScreen)
         {
-            var F = _forest;
             double now = _tk != null ? _tk.Now : 0;
             int target = _cur - 1;
-            if (_walker == null || _walker.Key != F.Walker)
+            if (_walker == null || _walker.Key != Walker)
             {
-                _walkerLive = MapForest.LiveWalker != null && MapForest.LiveWalker(F.Walker);
-                _walker = new CardCreature { Key = F.Walker, Kind = "walk", State = "idle" };
+                _walkerLive = MapForest.LiveWalker != null && MapForest.LiveWalker(Walker);
+                _walker = new CardCreature { Key = Walker, Kind = "walk", State = "idle" };
                 _stand = target; _walkT0 = -1;
             }
             if (_stand < 0) _stand = target;
@@ -446,21 +515,22 @@ namespace SquishSquad.Games.Shared
                 if (far) _stand = target;
                 else if (now - _seenAt >= 650)
                 {
-                    double x0 = F.Nodes[_stand], x1 = F.Nodes[target];
-                    _walkMs = Math.Round(Math.Min(4200, Math.Max(1100, Math.Abs(x1 - x0) * _k / 0.11)));
-                    int n = Math.Max(2, (int)Math.Ceiling(Math.Abs(x1 - x0) / 10) + 1);
+                    // (content px; a forest map's points every 10 picture units, as ForestMap.js)
+                    double x0 = NodeX(_stand), x1 = NodeX(target);
+                    _walkMs = Math.Round(Math.Min(4200, Math.Max(1100, Math.Abs(x1 - x0) / 0.11)));
+                    int n = Math.Max(2, (int)Math.Ceiling(Math.Abs(x1 - x0) / (_forest != null ? 10 * _k : 8)) + 1);
                     _walkPts = new List<(float, float)>();
                     for (int i = 0; i < n; i++) _walkPts.Add(Feet(x0 + (x1 - x0) * i / (n - 1)));
                     _walkTo = target; _walkT0 = now;
                     _walker.WalkSpin = x1 > x0 ? 90 : -90;
                     // the camera: both ends on screen when they fit, else from where it starts
-                    double X0 = x0 * _k, X1 = x1 * _k;
+                    double X0 = x0, X1 = x1;
                     Scroll.ScrollTo(Math.Abs(X1 - X0) < _width - 160 ? (X0 + X1) / 2 - _width / 2 : X1 > X0 ? X0 - 100 : X0 - _width + 100);
                 }
             }
             if (_walkT0 < 0) _seenAt = _stand == target ? -1 : _seenAt;
             // where it is: on its level, or along the road (the steps start once it has turned)
-            (float x, float y) at = Feet(F.Nodes[Math.Min(_stand, _n - 1)]);
+            (float x, float y) at = Feet(NodeX(Math.Min(_stand, _n - 1)));
             if (_walkT0 >= 0)
             {
                 double t = now - _walkT0, u = Math.Max(0, Math.Min(1, (t - TURN) / _walkMs)), e = WalkEase(u);
@@ -500,9 +570,9 @@ namespace SquishSquad.Games.Shared
                 return;
             }
             // (its cut-out, the body W_BODY wide)
-            float ar = F.WalkerAr > 0 ? F.WalkerAr : 1, w = (float)Math.Min(W_BODY, W_BODY * 1.25 / ar), h = w * ar;
+            float ar = WalkerAr > 0 ? WalkerAr : 1, w = (float)Math.Min(W_BODY, W_BODY * 1.25 / ar), h = w * ar;
             var still = f.L("map walker still");
-            still.SetPicture("Stack/art/" + F.Walker, w, h);
+            still.SetPicture("Stack/art/" + Walker, w, h);
             still.Transform = content * Affine.Translate(at.x - w / 2, at.y - h);
             still.Opacity = opacity;
         }
@@ -609,6 +679,7 @@ namespace SquishSquad.Games.Shared
                 var steps = new List<CompositeAnimation>();
                 foreach (var k in new[] { 1, -1, 0.7, -0.7, 0.3, 0 }) steps.Add(Animated.Timing(A.Shake, Fx.Timing(k, 45)));
                 Animated.Sequence(steps).Start();
+                if (Gated(lv)) OnGated?.Invoke(lv, _gateAt(lv), _have);
                 return;
             }
             Snd.Play("sd_select");

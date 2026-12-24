@@ -1,6 +1,6 @@
 // `outs` (2026-12-24, the user: only Snack Shack, Fruit Patch and Pet Shop are in the game): the house's squad holds only
 // creatures that are out (HouseSave.KeyIsOut, which Screens/RosterConfig sets in Unity): a new account's (Nimbo, whose
-// group is off, and Mittens; topped up to four), one that owns many, and a save made with others in the house.
+// group is off, and Mittens), one that owns many, and a save made with others in the house.
 //   dotnet run -c Release --project tools/unity/house-test -- outs
 using System;
 using System.Collections.Generic;
@@ -30,7 +30,9 @@ static class OutsCheck
             foreach (var (what, json, owned) in new[] { ("a new account", (string)null, new[] { "nimbo", "mittens" }), ("nothing owned", null, new string[0]), ("a save with Nimbo, Pip and Jelli in it", old, new[] { "nimbo", "mittens" }), ("many owned", null, new[] { "nimbo", "pip", "frybo", "teddy", "kiwi" }) })
             {
                 var q = Squad(json, owned);
-                Check(q.Count == 4 && q.All(outs.Contains) && owned.Where(outs.Contains).All(q.Contains), what + ": " + string.Join(", ", q));
+                // (only the player's own since 2026-12-19, HouseSave.OwnedOnly: four at most, Mittens when none of them is out)
+                var own = owned.Where(outs.Contains).Take(4).ToList(); if (own.Count == 0) own.Add("mittens");
+                Check(q.SequenceEqual(own), what + ": " + string.Join(", ", q));
             }
         }
         finally { HouseSave.KeyIsOut = was; }

@@ -57,7 +57,13 @@
 
   // inline style: a plain object of camelCase properties, cssText in and out
   var camel = function (s) { return s.trim().replace(/^-webkit-/, 'webkit-').replace(/-([a-z])/g, function (m, c) { return c.toUpperCase(); }); };
-  var kebab = function (s) { return s.replace(/[A-Z]/g, function (c) { return '-' + c.toLowerCase(); }).replace(/^webkit-/, '-webkit-'); };
+  // (2026-12-19, round 6: cssText is read every frame (the yard HUD's pills, an element's style written out): each name's
+  //  kebab form was two regex replaces and a closure a call, now worked out once a name)
+  var KEB = {}, HOP = Object.prototype.hasOwnProperty;
+  var kebab = function (s) {
+    if (HOP.call(KEB, s)) return KEB[s];
+    return (KEB[s] = s.replace(/[A-Z]/g, function (c) { return '-' + c.toLowerCase(); }).replace(/^webkit-/, '-webkit-'));
+  };
   function Style() {}
   Object.defineProperty(Style.prototype, 'cssText', {
     get: function () { var o = []; for (var k in this) if (Object.prototype.hasOwnProperty.call(this, k) && this[k] !== '' && this[k] != null) o.push(kebab(k) + ': ' + this[k] + ';'); return o.join(' '); },
@@ -70,9 +76,42 @@
   function ClassList(el) { this.el = el; }
   ClassList.prototype._get = function () { return (this.el.getAttribute('class') || '').split(/\s+/).filter(Boolean); };
   ClassList.prototype._set = function (a) { this.el.setAttribute('class', a.join(' ')); };
-  ClassList.prototype.contains = function (c) { return this._get().indexOf(c) >= 0; };
-  ClassList.prototype.add = function () { var a = this._get(); for (var i = 0; i < arguments.length; i++) if (a.indexOf(arguments[i]) < 0) a.push(arguments[i]); this._set(a); };
-  ClassList.prototype.remove = function () { var r = [].slice.call(arguments); this._set(this._get().filter(function (c) { return r.indexOf(c) < 0; })); };
+  // (2026-12-19, round 6: contains is asked many times a frame (the games' state, yard-host.js ui()): it split the class
+  //  attribute and filtered it each time; now the attribute is scanned for the name as a whole token, with nothing made.
+  //  The same answers: a token is a run of non-white-space as split(/\s+/) cuts them, compared as === compares)
+  function isWs(k) { return k === 32 || (k >= 9 && k <= 13) || k === 160 || k === 0x1680 || (k >= 0x2000 && k <= 0x200a) || k === 0x2028 || k === 0x2029 || k === 0x202f || k === 0x205f || k === 0x3000 || k === 0xfeff; }
+  function hasToken(s, c) {
+    if (typeof c !== 'string' || c.length === 0 || !s) return false;
+    for (var j = 0; j < c.length; j++) if (isWs(c.charCodeAt(j))) return false;
+    var n = c.length, i = s.indexOf(c);
+    while (i >= 0) {
+      if ((i === 0 || isWs(s.charCodeAt(i - 1))) && (i + n === s.length || isWs(s.charCodeAt(i + n)))) return true;
+      i = s.indexOf(c, i + 1);
+    }
+    return false;
+  }
+  // (a class attribute as _set writes it: single spaces between tokens, none at the ends)
+  function tidy(s) {
+    if (!s) return false;
+    if (s.charCodeAt(0) === 32 || s.charCodeAt(s.length - 1) === 32) return false;
+    for (var i = 0; i < s.length; i++) { var k = s.charCodeAt(i); if (k !== 32 ? isWs(k) : s.charCodeAt(i + 1) === 32) return false; }
+    return true;
+  }
+  ClassList.prototype.contains = function (c) { return hasToken(this.el.getAttribute('class'), c); };
+  ClassList.prototype.add = function () {
+    // (every name there already and the attribute as _set would write it: nothing to write)
+    var s = this.el.getAttribute('class'), all = arguments.length > 0 && tidy(s);
+    for (var i = 0; all && i < arguments.length; i++) all = hasToken(s, arguments[i]);
+    if (all) return;
+    var a = this._get(); for (var i2 = 0; i2 < arguments.length; i2++) if (a.indexOf(arguments[i2]) < 0) a.push(arguments[i2]); this._set(a);
+  };
+  ClassList.prototype.remove = function () {
+    // (none of the names there and the attribute as _set would write it: nothing to write)
+    var s = this.el.getAttribute('class'), none = arguments.length > 0 && tidy(s);
+    for (var i = 0; none && i < arguments.length; i++) none = !hasToken(s, arguments[i]);
+    if (none) return;
+    var r = [].slice.call(arguments); this._set(this._get().filter(function (c) { return r.indexOf(c) < 0; }));
+  };
   ClassList.prototype.toggle = function (c, on) { var has = this.contains(c); if (on === undefined) on = !has; if (on && !has) this.add(c); if (!on && has) this.remove(c); return on; };
 
   var NEXT_ID = 1;
@@ -87,13 +126,14 @@
     this.style = new Style();
     this._listeners = {};
     this.__id = NEXT_ID++;
+    this._av = 0;               // (round 6) its attributes' writes counted: Creatures/Js/DomKeep.cs looks at them again only when it moved
   }
   Element.prototype = Object.create(Node.prototype);
   Element.prototype.setAttribute = function (k, v) {
     k = String(k); v = String(v);
     if (k === 'style') { this.style.cssText = v; return; }
-    for (var i = 0; i < this._attrs.length; i++) if (this._attrs[i][0] === k) { this._attrs[i][1] = v; return; }
-    this._attrs.push([k, v]);
+    for (var i = 0; i < this._attrs.length; i++) if (this._attrs[i][0] === k) { this._attrs[i][1] = v; this._av++; return; }
+    this._attrs.push([k, v]); this._av++;
   };
   Element.prototype.setAttributeNS = function (ns, k, v) { this.setAttribute(k, v); };
   Element.prototype.getAttribute = function (k) {
@@ -105,18 +145,18 @@
   Element.prototype.hasAttribute = function (k) { return this.getAttribute(k) !== null; };
   Element.prototype.removeAttribute = function (k) {
     if (k === 'style') { this.style.cssText = ''; return; }
-    for (var i = 0; i < this._attrs.length; i++) if (this._attrs[i][0] === k) { this._attrs.splice(i, 1); return; }
+    for (var i = 0; i < this._attrs.length; i++) if (this._attrs[i][0] === k) { this._attrs.splice(i, 1); this._av++; return; }
   };
   Object.defineProperty(Element.prototype, 'attributes', { get: function () { return this._attrs.map(function (a) { return { name: a[0], value: a[1], nodeName: a[0], nodeValue: a[1] }; }); } });
   Object.defineProperty(Element.prototype, 'children', { get: function () { return this.childNodes.filter(function (n) { return n.nodeType === 1; }); } });
   Object.defineProperty(Element.prototype, 'childElementCount', { get: function () { return this.children.length; } });
   Object.defineProperty(Element.prototype, 'firstElementChild', { get: function () { return this.children[0] || null; } });
   Object.defineProperty(Element.prototype, 'lastElementChild', { get: function () { var c = this.children; return c[c.length - 1] || null; } });
-  Object.defineProperty(Element.prototype, 'classList', { get: function () { return new ClassList(this); } });
+  Object.defineProperty(Element.prototype, 'classList', { get: function () { return this.__cl || (this.__cl = new ClassList(this)); } });   // (one an element: 2026-12-19)
   Object.defineProperty(Element.prototype, 'id', { get: function () { return this.getAttribute('id') || ''; }, set: function (v) { this.setAttribute('id', v); } });
   Object.defineProperty(Element.prototype, 'className', { get: function () { return this.getAttribute('class') || ''; }, set: function (v) { this.setAttribute('class', v); } });
   Object.defineProperty(Element.prototype, 'textContent', {
-    get: function () { return this.childNodes.map(function (n) { return n.textContent; }).join(''); },
+    get: function () { var k = this.childNodes; if (k.length === 0) return ''; if (k.length === 1) { var t = k[0].textContent; if (typeof t === 'string') return t; } return k.map(function (n) { return n.textContent; }).join(''); },   // (none or one child: nothing made, 2026-12-19)
     set: function (v) { this.childNodes.forEach(function (n) { n.parentNode = null; }); this.childNodes = []; if (v !== '' && v != null) this.appendChild(new Text(v)); }
   });
   Object.defineProperty(Element.prototype, 'innerHTML', {

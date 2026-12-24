@@ -42,6 +42,49 @@ namespace SquishSquad.Ui
         public float Opacity = 1;
     }
 
+    /// <summary>A countdown round a pill-shaped border (the ×2's, 2026-12-23): the whole border is drawn once, all white, and
+    /// the shader (VectorShow's SHOW_SWEEP) colours the part that's gone `Back`, every frame, at the pixel: it was drawn
+    /// again in 90 steps (~15 a second, ~10 px a jump: "very laggy", the user). It starts at the top's middle, clockwise.</summary>
+    public sealed class Sweep
+    {
+        /// <summary>In the piece's own dp: the border's middle line (its centre, half its straight sides, its ends' radius)
+        /// and half the stroke's width.</summary>
+        public float X, Y, Straight, Radius, Half;
+        /// <summary>The spent part's colour, #rrggbb.</summary>
+        public string Back = "#c27a12";
+        /// <summary>What's left, 1..0.</summary>
+        public float Left = 1;
+
+        /// <summary>The border's middle line in a w x h box, `inset` in from its edges, a stroke `width` wide.</summary>
+        public Sweep Set(float w, float h, float inset, float width)
+        {
+            X = w / 2; Y = h / 2; Radius = h / 2 - inset; Straight = w / 2 - inset - Radius; Half = width / 2;
+            return this;
+        }
+        /// <summary>Once round.</summary>
+        public float Length => 4 * Straight + 2 * (float)Math.PI * Radius;
+
+        /// <summary>How far round it's still white, its round end's tip: 0 or less, none of it; past Length by Half, all.</summary>
+        public float Reach => Left * (Length + 2 * Half) - Half;
+
+        string D()
+        {
+            string F(double v) => UiSvg.F(v);
+            float x0 = X - Straight, x1 = X + Straight, y0 = Y - Radius, y1 = Y + Radius;
+            return $"M{F(X)} {F(y0)} H{F(x1)} A{F(Radius)} {F(Radius)} 0 0 1 {F(x1)} {F(y1)} H{F(x0)} A{F(Radius)} {F(Radius)} 0 0 1 {F(x0)} {F(y0)} H{F(X)}";
+        }
+        /// <summary>The border, whole and white (what the piece draws, once).</summary>
+        public string Ring(float w, float h) => $"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{UiSvg.F(w)}\" height=\"{UiSvg.F(h)}\" viewBox=\"0 0 {UiSvg.F(w)} {UiSvg.F(h)}\"><path d=\"{D()} Z\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"{UiSvg.F(2 * Half)}\"/></svg>";
+        /// <summary>As the shader shows it now, as an SVG (the tests, which have no shader).</summary>
+        public string Now(float w, float h)
+        {
+            float on = Reach - Half;   // (its round end goes Half further)
+            string p = $"<path d=\"{D()}\" fill=\"none\" stroke-width=\"{UiSvg.F(2 * Half)}\" ";
+            return $"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{UiSvg.F(w)}\" height=\"{UiSvg.F(h)}\" viewBox=\"0 0 {UiSvg.F(w)} {UiSvg.F(h)}\">{p}stroke=\"{Back}\"/>" +
+                (on > 0 ? $"{p}stroke=\"#ffffff\" stroke-linecap=\"round\" stroke-dasharray=\"{UiSvg.F(on)} {UiSvg.F(Length + 10)}\"/>" : "") + "</svg>";
+        }
+    }
+
     public sealed class UiSvg
     {
         public readonly float W, H;

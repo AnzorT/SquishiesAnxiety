@@ -28,6 +28,10 @@ namespace SquishSquad.Games.Sleep
         /// <summary>Is Shh! Sleepover open (a bed bought), and what its card says to buy when it isn't.</summary>
         public bool Unlocked = true;
         public string NeedText;
+        /// <summary>How many the bed owned holds (HouseBedroom.MaxPlayers: 1..6).</summary>
+        public int Cap = SleepGame.MaxSquad;
+        /// <summary>The next bed up, what it costs, how many it holds (null at the biggest).</summary>
+        public string MoreText;
 
         public static SleepScreen Create(Transform parent, IList<string> owned, Func<string, string> nameOf)
         {
@@ -50,6 +54,12 @@ namespace SquishSquad.Games.Sleep
 
         protected override IScreenView Build(float wDp, float hDp)
         {
+            // the squad's channels and pillows go into the rigs' realm once a frame, when no step is running (SleepLink)
+            SleepPlay.Realm = a => SquishSquad.Creatures.NativeRig.AfterStep(a);
+            // the night's pictures read in the background now, not all in its first frame (under the night's card)
+            ScreenHost.PreloadPictures(SleepPlay.Pictures);
+            // the games page's poster card decoded off the main thread (1508 x 946 PNG bytes; its piece shows once it's in)
+            if (Application.isPlaying) ScreenHost.DecodeAhead(new[] { Unlocked ? SleepFlowView.Poster : SleepFlowView.PosterLock });
             SquishSquad.Games.Shared.HubsData.LoadXml ??= path => Resources.Load<TextAsset>(path)?.text;
             SquishSquad.Ui.Cards.Card.LoadXml ??= n => Resources.Load<TextAsset>("Cards/" + n)?.text;
             if (SquishSquad.Games.Shared.HubsData.Current == null)
@@ -59,13 +69,18 @@ namespace SquishSquad.Games.Sleep
             }
             _view = new SleepFlowView(wDp, hDp, _owned, () => Clock.Now)
             {
-                OnBack = Exit, NameOf = _nameOf ?? (k => k), Energy = Energy, Unlocked = Unlocked,
+                OnBack = Exit, NameOf = _nameOf ?? (k => k), Energy = Energy, Unlocked = Unlocked, Cap = Cap, MoreText = MoreText,
                 Sound = render => SquishSquad.Audio.Snd.Synth(render),
                 Haptic = SquishSquad.Audio.Snd.Haptic,
                 Rested = (keys, gain) => Rested?.Invoke(keys, gain),
                 Coins = n => Coins?.Invoke(n),
+                // Blitz's twist pictures: the next one loaded in the background while a night plays, an old one freed
+                Preload = path => ScreenHost.PreloadPictures(new[] { path }),
+                Forget = path => ScreenHost.ForgetPictures(path),
                 LoadRecord = () => PlayerPrefs.GetString(RecordKey, ""),
                 SaveRecord = r => { PlayerPrefs.SetString(RecordKey, r); PlayerPrefs.Save(); },
+                // the achievements (2026-12-11): the PERFECT hides counted, the record read again
+                Finished = perfect => { SquishSquad.Screens.Achieve.Add("sleep.perfect", perfect); SquishSquad.Screens.Achieve.Poke(); },
             };
             if (!string.IsNullOrEmpty(NeedText)) _view.NeedText = NeedText;
             _view.Open(SleepFlowView.Page.Games);
@@ -90,9 +105,20 @@ namespace SquishSquad.Games.Sleep
         {
             // its pictures freed with it (OPTIMIZATION.md: big pictures go when their part is over)
             ScreenHost.ForgetPictures("Sleep/");
+            ScreenHost.ForgetPictures("Posters/sleepover");
             ScreenHost.ForgetPictures("Characters/still/");
             ScreenHost.ForgetPictures("Yard/page/bg");
         }
+
+        // ---- the first-run tutorial's (App/Tutorial.cs step 7) ----
+        /// <summary>The page shown (null: not made yet), where a thing is (dp, SleepFlowView.BoxOf's; null till it's in),
+        /// who's picked, the night's stars.</summary>
+        public SleepFlowView.Page? Page => _view?.Now;
+        public (float x, float y, float w, float h)? BoxOf(string what) => Settled ? _view?.BoxOf(what) : null;
+        public bool Picked(string key) => _view != null && _view.Picked.Contains(key);
+        public int Stars => _view?.Stars ?? 0;
+        /// <summary>Leaves it, as its back orb on BEDROOM GAMES does (the host's OnExit).</summary>
+        public void Leave() => Exit();
 
         /// <summary>Removes the screen and its camera (the host calls it from OnExit).</summary>
         public void Close() { if (_holder != null) Destroy(_holder); }

@@ -79,11 +79,14 @@ namespace SquishSquad.Games.Sort
             else R("hideAll");
         }
 
-        // a squishy chosen by a tap is held up and wiggles: the rig too (Game.js setSelected)
+        // a squishy chosen by a tap is held up and wiggles: the rig too (Game.js setSelected); out of its door bin while
+        // chosen, back in once let go (SortLevel.Doors.cs)
         void SetSelected(int? k)
         {
             var prev = _selected;
             _selected = k;
+            if (k != null) BinLift(k.Value);
+            if (prev != null && prev != k) SettleLater(prev.Value, 240);
             if (!_rigLive || prev == k) return;
             if (prev != null) R("hold", Rid(prev.Value), null);
             if (k != null) R("hold", Rid(k.Value), "tap");
@@ -102,7 +105,7 @@ namespace SquishSquad.Games.Sort
             {
                 var ks = new List<int>();
                 for (int k = 0; k < Board.Pieces.Count; k++)
-                    if (!_play.Gone.Contains(k) && !_play.Locked.Contains(k) && _play.At[k].IsSlot && k != _selected && !(_touch != null && _touch.K == k)) ks.Add(k);
+                    if (!_play.Gone.Contains(k) && !_play.Locked.Contains(k) && _play.At[k].IsSlot && k != _selected && !(_touch != null && _touch.K == k) && !_binStill[k]) ks.Add(k);
                 if (ks.Count > 0) R("huh", Rid(ks[_huhN++ % ks.Count]));
                 _huhTimer = _tk.SetTimeout(Tick, 2600);
             }

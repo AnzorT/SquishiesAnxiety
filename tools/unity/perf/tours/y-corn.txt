@@ -1,0 +1,44 @@
+start yardall=1 houseall=1
+wait 18
+tap 2197 82
+wait 6
+tap 216 82
+wait 11
+tap 165 100
+wait 4
+tap 1749 894
+wait 7
+tap 2085 87
+wait 4
+# (the yard page since 2026-12: Hoop Shot, Bounce Dunk, Hoop Climb, Penalty Kick, Hopscotch, Bounce Up, Slide, Cornhole, Ping-Pong; a 1390 px drag moves one card, card k then at the left; Ping-Pong, the last, stays at the right)
+drag 1800 600 410 600
+wait 3
+drag 1800 600 410 600
+wait 3
+drag 1800 600 410 600
+wait 3
+drag 1800 600 410 600
+wait 3
+drag 1800 600 410 600
+wait 3
+drag 1800 600 410 600
+wait 3
+drag 1800 600 410 600
+wait 3
+shot corn-card
+step yard-corn open=4
+tap 760 600
+wait 5
+shot corn-intro
+step corn open=3
+tap 1780 738
+wait 3
+swipe 1170 600 900 900 500
+wait 3.5
+swipe 1170 600 1300 950 500
+wait 3.5
+swipe 1170 600 1000 900 500
+wait 3.5
+swipe 1170 600 1100 950 500
+wait 3.5
+shot corn-end

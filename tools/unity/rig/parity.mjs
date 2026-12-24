@@ -29,7 +29,7 @@ const FRAMES = +arg('frames', 420), EVERY = +arg('every', 10), DT = 16, LOG_BB =
 export const RIG_SCRIPTS = ['app/boot.js', 'app/perf.js', 'creatures-v2.js', 'squad-store.js', 'rive-rig.js', 'snack-3d.js', 'fruit-3d.js', 'rive-generic.js',
   'pet-defs.js', 'pet2-defs.js', 'mittens-moves.js', 'house-moves.js', 'house-moves-c.js', 'house-bed-c.js', 'house-water-c.js',
   'house-play-c.js', 'house-b-c.js', 'house-cx.js', 'house-cx-c.js', 'house-walk.js', 'house-walk-c.js', 'house-idle.js', 'house-idle-c.js',
-  'snack2-house.js', 'pet2-house.js', 'fruit-house.js', 'pet-anims.js', 'pet-pokes.js', 'pet-eats.js', 'snack-anims.js', 'snack-pokes.js',
+  'snack2-house.js', 'pet2-house.js', 'fruit-house.js', 'pet-anims.js', 'pet-pokes.js', 'pet-holds.js', 'pet-eats.js', 'snack-anims.js', 'snack-pokes.js',
   'snack-eats.js', 'snack2-anims.js', 'ocean-anims.js', 'pet2-anims.js', 'fruit-anims.js', 'whip-spin.js'];
 // what each creature does, by frame (16 ms each)
 const SCRIPT = [[0, 'idle'], [90, 'dance'], [190, 'hop'], [250, 'squish'], [310, 'idle_waveL'], [370, 'happy']];

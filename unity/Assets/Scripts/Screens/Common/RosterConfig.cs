@@ -126,6 +126,7 @@ namespace SquishSquad.Screens
             Games.Sort.SortDef.KeyIsOut = KeyOut;
             Games.Stack.StackGame.InGames = k => InGames(k);
             Games.Shared.HubsData.InGames = k => InGames(k);
+            Games.Park.ParkRoster.InGames = k => InGames(k);
             House.HouseSave.KeyIsOut = KeyOut;
             // the looks: only the creatures with look pictures get one (the app's rigLookOf), and the last ones read
             Creatures.Js.RigLooks.KeysOf = () => { var k = Roster.LookKeys; return k.Count > 0 ? new List<string>(k) : null; };

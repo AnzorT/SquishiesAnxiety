@@ -261,8 +261,8 @@ static class Program
             await fb.Data.CreateUserProfile(uidA, emailA, 14, "  Mittens ");
             profile = await fb.Data.GetProfile(uidA);
             Assert((string)profile["nickname"] == "Mittens" && D(profile["age"]) == 14, "nickname trimmed, age");
-            Assert(D(profile["coins"]) == 250 && D(profile["totalEarned"]) == 250 && D(profile["generationCredits"]) == 1, "coins as double");
-            Assert((bool)profile["adsFree"] == false && !profile.ContainsKey("tut") && D(profile["level"]) == 1 && D(profile["pxp"]) == 0, "flags");
+            Assert(D(profile["coins"]) == 0 && D(profile["totalEarned"]) == 0 && D(profile["generationCredits"]) == 1, "coins as double (none at sign-up: the tutorial's gift)");
+            Assert((bool)profile["adsFree"] == false && (string)profile["tut"] == "0" && D(profile["level"]) == 1 && D(profile["pxp"]) == 0, "flags");
             var owned = (List<object>)profile["ownedIds"];
             Assert(owned.Count == 1 && (string)owned[0] == "0", "ownedIds ['0']");
             var stats = M(profile["stats"]);
@@ -280,7 +280,7 @@ static class Program
             feed = fb.Data.SubscribeToUserProfile(uidA, TimeSpan.FromSeconds(2));
             feed.Changed += p => feedSeen.Add(p);
             for (int i = 0; i < 50 && !feed.Loaded; i++) await Task.Delay(100);
-            Assert(feed.Loaded && feed.Current != null && D(feed.Current["coins"]) == 250, "first read");
+            Assert(feed.Loaded && feed.Current != null && D(feed.Current["coins"]) == 0, "first read");
             Assert(feedSeen.Count == 1, "one Changed");
             return "";
         });
@@ -299,7 +299,7 @@ static class Program
             await fb.Data.RecordPress(uidA, "12", 800);
             await fb.Data.RecordPress(uidA, "12", 300);
             var p = await fb.Data.GetProfile(uidA);
-            Assert(D(p["coins"]) == 275 && D(p["totalEarned"]) == 275, "coins 250 + 25");
+            Assert(D(p["coins"]) == 25 && D(p["totalEarned"]) == 25, "coins 0 + 25");
             var lobby = M(p["lobby"]);
             Assert((string)lobby["sel"] == "3" && string.Join(",", (List<object>)lobby["seen"]) == "3,5", "lobby.sel / lobby.seen");
             Assert(D(M(p["offerSeen"])["starter"]) == 1763892000000, "offerSeen.starter (ms, as a whole double)");

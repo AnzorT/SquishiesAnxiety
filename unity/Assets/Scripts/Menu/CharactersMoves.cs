@@ -1,14 +1,16 @@
 // The Characters page's MOVES (2026-11-27, the user: "in the characters screen i want to have an option to let the player
 // play the animations in the zip file ASMR Creature Squash Game-project-1-of-2"): the zip's All Creatures Animations page
-// (its groups and moves, as the rig lists them for this creature: tools/unity/rig/native-host.js moves) in the card row's
-// place, with the card row's own ways: a sideways row dragged with the finger, a group's label sticking to the row's left
-// edge while its moves pass under it, a line between groups, the arrows at its ends jumping a group. Each move is a chip
-// in two rows; a tap plays it on the creature on the platform (NativeRig.PlayMove), the one it's in shows gold with a
-// play mark, a chip held shrinks to 92 %. Plain C#, as CharactersModel (tools/unity/pages-test draws it too).
+// (its groups and moves, as the rig lists them for this creature: tools/unity/rig/native-host.js moves) as a list down
+// the page's right side, under the MOVES button at the top right (2026-12-12, the user: "put it at the top right of the
+// screen and make the list appear in a list that goes from up and down"; it was a sideways row in the card row's
+// place): a wood panel, one move a row, dragged up and down with the finger (gliding on after a flick, the wheel too),
+// each group's label sticking to the list's top while its moves pass under it. A tap on a move plays it on the creature
+// on the platform (NativeRig.PlayMove), the one it's in shows gold with a play mark, a row held shrinks to 92 %. Plain
+// C#, as CharactersModel (tools/unity/pages-test draws it too).
 //
-// Speed (OPTIMIZATION.md): every chip, label and line is one small SVG drawn once (CharactersPageView keeps it by its key,
-// SvgKeyed, and lets the least recently drawn go past its cap); per frame only the visible ones are placed, with no
-// markup or strings made. The row's draws are reused lists.
+// Speed (OPTIMIZATION.md): the panel and every row and label are one small SVG each, made and drawn once
+// (CharactersPageView keeps them by their keys, SvgKeyed, and lets the least recently drawn go past its cap); per frame
+// only the visible ones are placed, with no markup or strings made.
 using System;
 using System.Collections.Generic;
 using SquishSquad.Ui;
@@ -18,8 +20,10 @@ namespace SquishSquad.Menu
 {
     public sealed class CharactersMoves
     {
-        public sealed class Move { public string Key, Name; public int Group; public double X, Y, W; }
-        public sealed class Group { public string Name; public double X, W, LabelW; }
+        /// <summary>A move: its row's top in the list (pu, from the list's top at scroll 0); its pictures once made.</summary>
+        public sealed class Move { public string Key, Name; public int Group; public double Y; internal PageDraw? Off, On; }
+        /// <summary>A group: its label's top in the list and the group's height (its label and its moves), pu.</summary>
+        public sealed class Group { public string Name; public double Y, H, LabelW; internal PageDraw? Pic; }
 
         public readonly List<Group> Groups = new List<Group>();
         public readonly List<Move> Moves = new List<Move>();
@@ -36,15 +40,24 @@ namespace SquishSquad.Menu
         /// <summary>The chip under a finger that's down (it shrinks).</summary>
         public string Held;
 
-        // the row (pu): its top, the labels, the two lines of chips; content from Pad to Pad short of its end
-        public const double Top = 284, LabelY = 290, LabelH = 22, ChipH = 30, Row1 = 317, Row2 = 352, Pad = 54, Gap = 8, GroupGap = 30;
+        // the panel (pu): Edge from the page's right edge, from `top` (under the button) down to Bottom (clear of the card
+        // row's labels); the list in its well (Frame in from the panel's edge), the rows Pad in from the well's sides
+        public const double Edge = 16, PanelW = 214, Bottom = 270, Frame = 8, Pad = 6, LabelH = 22, LabelGap = 5, ChipH = 30, Gap = 5, GroupGap = 10;
+        const string Well = "#b9793f";
         static readonly TextStyle ChipText = new TextStyle { Font = "Nunito_800ExtraBold", Size = 12.5f, LetterSpacing = 0.2f, Color = PageText.Ink };
         static readonly TextStyle LabelText = new TextStyle { Font = "Fredoka_700Bold", Size = 12.5f, LetterSpacing = 0.4f, Color = PageText.Ink };
 
-        public CharactersMoves(string list, PageGeom g, double now)
+        /// <summary>The panel's box and the list's (its well's inside, where the rows show), pu.</summary>
+        public readonly double PanelX, PanelY, PanelH, ViewX, ViewY, ViewW, ViewH;
+        double ChipX => ViewX + Pad;
+        double ChipW => ViewW - 2 * Pad;
+
+        public CharactersMoves(string list, PageGeom g, double now, double top)
         {
             _g = g;
             OpenedAt = now;
+            PanelX = g.PgW - Edge - PanelW; PanelY = top; PanelH = Math.Max(80, Bottom - top);
+            ViewX = PanelX + Frame; ViewY = PanelY + Frame; ViewW = PanelW - 2 * Frame; ViewH = PanelH - 2 * Frame;
             Group cur = null;
             foreach (var line in (list ?? "").Split('\n'))
             {
@@ -63,114 +76,101 @@ namespace SquishSquad.Menu
         public int Count => Moves.Count;
         public bool Has(string key) => key != null && _byKey.ContainsKey(key);
 
-        static double ChipW(string name) => Math.Ceiling(PageText.Width(name, ChipText)) + 42;
         static double LabelWidth(string name) => Math.Ceiling(PageText.Width(name, LabelText)) + 26;
 
-        // the moves of a group in two lines, each move on the line that ends sooner (the top one when they're even): the
-        // lines stay packed, without the holes of columns, and read nearly in the list's order
+        // one move a row, the rows of a group under its label; Row (the drag) holds how far the list is scrolled down
         void Layout()
         {
-            double x = Pad;
+            double y = Pad;
             for (int gi = 0; gi < Groups.Count; gi++)
             {
                 var gr = Groups[gi];
-                gr.X = x;
-                gr.LabelW = LabelWidth(gr.Name);
-                double top = x, bottom = x;
+                gr.Y = y;
+                gr.LabelW = Math.Min(ChipW, LabelWidth(gr.Name));
+                y += LabelH + LabelGap;
                 foreach (var m in Moves)
                 {
                     if (m.Group != gi) continue;
-                    m.W = ChipW(m.Name);
-                    if (top <= bottom) { m.X = top; m.Y = Row1; top += m.W + Gap; }
-                    else { m.X = bottom; m.Y = Row2; bottom += m.W + Gap; }
+                    m.Y = y;
+                    y += ChipH + Gap;
                 }
-                x = Math.Max(top, bottom) - Gap;
-                gr.W = Math.Max(x - gr.X, gr.LabelW);
-                x = gr.X + gr.W + GroupGap;
+                gr.H = y - Gap - gr.Y;
+                y = gr.Y + gr.H + GroupGap;
             }
-            double content = x - GroupGap + Pad;
-            Row.Max = Math.Max(0, content - Math.Floor(_g.PgW + 0.5));
+            double content = y - GroupGap + Pad;
+            Row.Max = Math.Max(0, content - ViewH);
         }
 
         // ---- taps --------------------------------------------------------------------------------------------------------
-        /// <summary>The move under (x, y) pu, or null.</summary>
+        /// <summary>Whether (x, y) pu is on the panel (it takes the touches there, the page's under it none).</summary>
+        public bool In(double x, double y) => x >= PanelX && x < PanelX + PanelW && y >= PanelY && y < PanelY + PanelH + 5;
+
+        /// <summary>The move under (x, y) pu, or null (not on a row, or on a label stuck over the rows).</summary>
         public string HitTest(double x, double y)
         {
-            if (y < Row1 - 2 || y > Row2 + ChipH + 2) return null;
-            double cx = x + Row.Value;
-            foreach (var m in Moves) if (cx >= m.X && cx < m.X + m.W && y >= m.Y - 2 && y < m.Y + ChipH + 2) return m.Key;
+            if (x < ChipX || x >= ChipX + ChipW || y < ViewY || y >= ViewY + ViewH) return null;
+            double cy = y - ViewY + Row.Value;
+            foreach (var gr in Groups)
+            {
+                double ly = StuckAt(gr);   // (stuck: its band covers the list's top down to under it)
+                if (ly > gr.Y && cy < ly + LabelH + LabelGap && cy >= gr.Y && cy < gr.Y + gr.H) return null;
+            }
+            foreach (var m in Moves) if (cy >= m.Y - Gap / 2 && cy < m.Y + ChipH + Gap / 2) return m.Key;
             return null;
         }
 
         /// <summary>The chip lit: the move playing if it's one of the list's, else the one tapped while the rig is busy.</summary>
         public string Lit => Has(Now) ? Now : Now == "idle" ? (Has("idle") ? "idle" : null) : Tapped;
 
-        // the arrows: the previous / next group (as the card row's, 380 ms ease-in-out)
-        int GroupAt() { double x0 = Row.Value + 8; int i = 0; for (int j = 0; j < Groups.Count; j++) if (Groups[j].X - Pad <= x0) i = j; return i; }
-        public bool PrevOff => GroupAt() == 0 && Row.Value < 8;
-        public bool NextOff => GroupAt() >= Groups.Count - 1 || Row.Value >= Row.Max - 4;
-        static readonly Func<double, double> EIO = t => t < 0.5 ? 2 * t * t : 1 - Math.Pow(-2 * t + 2, 2) / 2;
+        // a group's label: at its place, or stuck at the list's top while its moves pass under it (within its group)
+        double StuckAt(Group gr) => Math.Max(gr.Y, Math.Min(Row.Value + 3, gr.Y + gr.H - LabelH));
 
-        public void Jump(int dir, double now)
-        {
-            if (Groups.Count == 0) return;
-            int at = GroupAt();
-            if (dir < 0) dir = Row.Value > Groups[at].X - Pad + 8 ? 0 : -1;
-            int i = Math.Max(0, Math.Min(Groups.Count - 1, at + dir));
-            Row.TweenTo(Math.Max(0, Math.Min(Row.Max, Groups[i].X - Pad)), now, 380, EIO);
-        }
-
-        /// <summary>Scrolls so the lit chip shows (when MOVES opens).</summary>
+        /// <summary>Scrolls so the lit row shows (when MOVES opens), under its group's label.</summary>
         public void Reveal(string key)
         {
             if (!_byKey.TryGetValue(key ?? "", out var m)) return;
-            double vw = Math.Floor(_g.PgW + 0.5);
-            if (m.X - Row.Value < Pad || m.X + m.W - Row.Value > vw - Pad) { Row.Value = m.X - Pad - 40; Row.Clamp(); }
+            if (m.Y - Row.Value < LabelH + LabelGap + 3 || m.Y + ChipH - Row.Value > ViewH - Pad) { Row.Value = m.Y - LabelH - LabelGap - 3 - (ChipH + Gap); Row.Clamp(); }
         }
 
         // ---- drawing -------------------------------------------------------------------------------------------------------
-        readonly Dictionary<string, PageDraw> _pics = new Dictionary<string, PageDraw>();
         static readonly Func<double, double> Ease = CssEase.Ease;
 
-        /// <summary>Adds the row's draws (clipped to the row) to `d`.</summary>
+        /// <summary>Adds the panel's draws to `d`: it fades in and drops into place under the button (.26s ease).</summary>
         public void Draw(List<PageDraw> d, double now)
         {
             Row.Tick(now);
             var g = _g;
-            double k = Ease(Math.Min(1, Math.Max(0, now - OpenedAt) / 260)), rise = 14 * (1 - k);
-            double sx = -Row.Value, vw = g.PgW;
+            double k = Ease(Math.Min(1, Math.Max(0, now - OpenedAt) / 260)), drop = -10 * (1 - k);
+            Put(d, Panel(), PanelX, PanelY + drop, k, 1);
             int from = d.Count;
+            double top = ViewY + drop - Row.Value;   // (the list's top at this scroll)
             string lit = Lit;
-            for (int gi = 0; gi < Groups.Count; gi++)
-            {
-                var gr = Groups[gi];
-                if (gr.X + gr.W + sx < -20 || gr.X + sx > vw + 20) continue;
-                if (gi > 0) Put(d, Sep(), gr.X - GroupGap / 2 - 1 + sx, Row1 - 2 + rise, k, 1);
-            }
             foreach (var m in Moves)
             {
-                double x = m.X + sx;
-                if (x + m.W < -20 || x > vw + 20) continue;
+                double y = top + m.Y;
+                if (y + ChipH < ViewY + drop - 4 || y > ViewY + drop + ViewH + 4) continue;
                 bool on = m.Key == lit;
                 double s = m.Key == Held ? PageGeom.HeldScale : 1;
-                Put(d, Chip(m, on), x, m.Y + rise, k, s, m.W, ChipH);
+                Put(d, Chip(m, on), ChipX, y, k, s, ChipW, ChipH);
             }
-            // the labels (sticky: at the row's left edge while their group passes, within their group)
-            for (int gi = 0; gi < Groups.Count; gi++)
+            // the labels (sticky: at the list's top while their group passes under, on a band of the well's colour)
+            foreach (var gr in Groups)
             {
-                var gr = Groups[gi];
-                double lx = Math.Max(gr.X, Math.Min(Row.Value + Pad, gr.X + gr.W - gr.LabelW));
-                if (lx + gr.LabelW + sx < -20 || lx + sx > vw + 20) continue;
-                Put(d, Label(gr), lx + sx, LabelY + rise, k, 1);
+                double ly = StuckAt(gr), y = top + ly;
+                if (y + LabelH < ViewY + drop - 4 || y > ViewY + drop + ViewH + 4) continue;
+                if (ly > gr.Y) Put(d, Band(), ViewX, ViewY + drop, k, 1, 0, 0, (ly - Row.Value + LabelH + LabelGap) / BandH);
+                Put(d, Label(gr), ChipX, y, k, 1);
             }
-            g.ClipTo(d, from, 0, Top, g.PgW, 393 - Top);
+            g.ClipTo(d, from, ViewX, ViewY + drop, ViewW, ViewH);
         }
 
-        // a cached piece at (x, y) pu, on whole pixels; `s` its scale about its middle (w x h pu)
-        void Put(List<PageDraw> d, PageDraw p, double x, double y, double opacity, double s, double w = 0, double h = 0)
+        // a cached piece at (x, y) pu, on whole pixels; `s` its scale about its middle (w x h pu); `sy` its height
+        // stretched from its top (the band)
+        void Put(List<PageDraw> d, PageDraw p, double x, double y, double opacity, double s, double w = 0, double h = 0, double sy = 1)
         {
             double pu = _g.Pu;
             var m = Affine.Translate(Math.Floor(x * pu + 0.5), Math.Floor(y * pu + 0.5)) * p.M;
+            if (sy != 1) m = Affine.Translate(Math.Floor(x * pu + 0.5), Math.Floor(y * pu + 0.5)) * Affine.ScaleBy(1, sy) * Affine.Translate(-Math.Floor(x * pu + 0.5), -Math.Floor(y * pu + 0.5)) * m;
             if (s != 1)
             {
                 double cx = (x + w / 2) * pu, cy = (y + h / 2) * pu;
@@ -184,11 +184,15 @@ namespace SquishSquad.Menu
         // the pieces, each made once (its markup) and drawn once (CharactersPageView, by its key)
         PageDraw Chip(Move m, bool on)
         {
+            var have = on ? m.On : m.Off;
+            if (have.HasValue) return have.Value;
             string key = PageDraw.Keyed + "mv" + (on ? "1|" : "0|") + m.Name;
-            if (_pics.TryGetValue(key, out var p)) return p;
-            double w = m.W;
+            double w = ChipW;
             string name = m.Name;
-            p = _g.Svg(key, 0, 0, w, ChipH + 3, (sv, ox, oy) =>
+            // (a long name in a smaller size, to fit the row)
+            double room = w - 28 - 10, tw = PageText.Width(name, ChipText);
+            var ts = tw <= room ? ChipText : new TextStyle { Font = ChipText.Font, Size = (float)Math.Max(9, ChipText.Size * room / tw), LetterSpacing = ChipText.LetterSpacing, Color = ChipText.Color };
+            var p = _g.Svg(key, 0, 0, w, ChipH + 3, (sv, ox, oy) =>
             {
                 float W = (float)w, H = (float)ChipH;
                 sv.Box(ox, oy, W, H, new BoxStyle
@@ -202,36 +206,58 @@ namespace SquishSquad.Menu
                 // the play mark
                 float px = ox + 13, py = oy + H / 2;
                 sv.Raw($"<path d=\"M{UiSvg.F(px)} {UiSvg.F(py - 5)}L{UiSvg.F(px + 8)} {UiSvg.F(py)}L{UiSvg.F(px)} {UiSvg.F(py + 5)}Z\" fill=\"{(on ? "#6b4426" : "#e2a35c")}\" stroke=\"{(on ? "#6b4426" : "#e2a35c")}\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/>");
-                sv.Text(name, ox + 28, oy + (H - (float)PageText.Line(ChipText)) / 2, ChipText);
+                sv.Text(name, ox + 28, oy + (H - (float)PageText.Line(ts)) / 2, ts);
             });
-            _pics[key] = p;
+            if (on) m.On = p; else m.Off = p;
             return p;
         }
 
         PageDraw Label(Group gr)
         {
+            if (gr.Pic.HasValue) return gr.Pic.Value;
             string key = PageDraw.Keyed + "mg|" + gr.Name;
-            if (_pics.TryGetValue(key, out var p)) return p;
             double w = gr.LabelW;
             string name = gr.Name;
-            p = _g.Svg(key, 0, 0, w, LabelH + 2, (sv, ox, oy) =>
+            var p = _g.Svg(key, 0, 0, w, LabelH + 2, (sv, ox, oy) =>
             {
                 float W = (float)w, H = (float)LabelH;
-                sv.Box(ox, oy, W, H, new BoxStyle { Background = "#fff6e2", Radius = H / 2, BorderWidth = 2, BorderColor = "#8a5a32", Shadows = new[] { new Shadow("#8a5a32", 0, 2, 0) } });
+                sv.Box(ox, oy, W, H, new BoxStyle { Background = "#fff6e2", Radius = H / 2, BorderWidth = 2, BorderColor = "#6b4426", Shadows = new[] { new Shadow("#6b4426", 0, 2, 0) } });
                 sv.Text(name, ox, oy + (H - (float)PageText.Line(LabelText)) / 2, LabelText, W, 0.5f);
             });
-            _pics[key] = p;
+            gr.Pic = p;
             return p;
         }
 
-        PageDraw Sep()
+        // the panel: wood as the MOVES button's (its frame), the list's well inside it, a darker wood
+        PageDraw? _panel, _band;
+        PageDraw Panel()
         {
-            string key = PageDraw.Keyed + "msep";
-            if (_pics.TryGetValue(key, out var p)) return p;
-            p = _g.Svg(key, 0, 0, 2, Row2 + ChipH - Row1 + 4, (sv, ox, oy) =>
-                sv.Raw($"<rect x=\"{UiSvg.F(ox)}\" y=\"{UiSvg.F(oy)}\" width=\"2\" height=\"{UiSvg.F(Row2 + ChipH - Row1 + 4)}\" rx=\"1\" fill=\"#6b4426\" fill-opacity=\"0.28\"/>"));
-            _pics[key] = p;
-            return p;
+            if (_panel.HasValue) return _panel.Value;
+            double w = PanelW, h = PanelH;
+            _panel = _g.Svg(PageDraw.Keyed + "mgpanel", 0, 0, w, h + 5, (sv, ox, oy) =>
+            {
+                float W = (float)w, H = (float)h, F = (float)Frame;
+                sv.Box(ox, oy, W, H, new BoxStyle
+                {
+                    Gradient = new[] { "#f2c28c", "#dc9a5c", "#c27c40" }, Radius = 16, BorderWidth = 3, BorderColor = "#5e3a1e",
+                    Shadows = new[] { new Shadow("#5e3a1e", 0, 5, 0) },
+                });
+                sv.Raw($"<path d=\"M{UiSvg.F(ox + 14)} {UiSvg.F(oy + 4.5f)}h{UiSvg.F(W - 28)}\" stroke=\"#ffffff\" stroke-opacity=\"0.5\" stroke-width=\"2.5\" stroke-linecap=\"round\" fill=\"none\"/>");
+                sv.Box(ox + F - 2, oy + F - 2, W - 2 * F + 4, H - 2 * F + 4, new BoxStyle { Background = Well, Radius = 11, BorderWidth = 2, BorderColor = "#7a4a24" });
+            });
+            return _panel.Value;
+        }
+
+        // the band under a stuck label (the well's colour, the list's width): BandH pu tall, stretched to cover down to
+        // under the label
+        const double BandH = 40;
+        PageDraw Band()
+        {
+            if (_band.HasValue) return _band.Value;
+            double w = ViewW;
+            _band = _g.Svg(PageDraw.Keyed + "mgband", 0, 0, w, BandH, (sv, ox, oy) =>
+                sv.Raw($"<rect x=\"{UiSvg.F(ox)}\" y=\"{UiSvg.F(oy)}\" width=\"{UiSvg.F((float)w)}\" height=\"{UiSvg.F((float)BandH)}\" fill=\"{Well}\"/>"), 0);
+            return _band.Value;
         }
     }
 }

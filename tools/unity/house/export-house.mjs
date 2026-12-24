@@ -25,6 +25,7 @@ import { fileURLToPath } from 'node:url';
 import { openHouse, launch, buildWeb, REPO, WORK } from './harness.mjs';
 import { loadFixtures } from './fixtures.mjs';
 import { exportDisco } from './export-disco.mjs';
+import { needsRow } from './needs-text.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const OUT = path.join(REPO, 'unity/Assets/Resources/House');
@@ -149,6 +150,13 @@ function picture(uri) {
   return name;
 }
 
+const ROOM_LEVELS = { kitchen: 3, bathroom: 4, bedroom: 5 };
+// the catalog's levels as the Unity port has them (TUTORIAL_PLAN "Catalog levels", 2026-12-16): in each room the
+// tutorial buys in, what it buys at the room's level (the living room's wall, floor and ceiling at 2, the kitchen's
+// fridge at 3, the bathroom's tub at 4, the bedroom's bed at 5) and every other item of that room a level more at the least
+const TUT_ROOMS = { LIV: [2, ['LIV-001', 'LIV-005', 'LIV-009']], KIT: [3, ['KIT-015']], BTH: [4, ['BTH-015']], BED: [5, ['BED-015']] };
+const tutorialLevel = r => { const t = TUT_ROOMS[r.room]; return !t ? r : { ...r, lv: t[1].includes(r.id) ? t[0] : Math.max(r.lv, t[0] + 1) }; };
+
 async function main() {
   const fixtures = loadFixtures().filter(f => !ONLY || f.name === ONLY);
   const b = await launch();
@@ -161,6 +169,9 @@ async function main() {
     const H = await openHouse(b, fx, { room: fx.room || 'living' });
     // every write of the save, with the virtual time (the first one is the house as loaded)
     await H.ready();
+    // the rooms' levels as the Unity port has them (TUTORIAL_PLAN, 2026-12-16: the first-run tutorial opens the kitchen at
+    // level 3, the bedroom at 5; the web page's are 2 and 6): the catalog's `unlock` and the shells' door-lock keys
+    await H.page.evaluate(L => { const R = window.__sh.X.ROOMS; for (const k in L) if (R[k]) R[k].unlock = L[k]; }, ROOM_LEVELS);
     await H.frames(1, 0);
     // the menu's framing (Main Menu.dc.html .mm-house-in): the 852 x 393 house box scaled to the menu frame's width
     // (bare menu frame = the whole screen, 832 x 384 on the A15): scale((832 / 852).toFixed(4)) from the top-left
@@ -241,7 +252,7 @@ async function main() {
   await exportDisco(b);
   await b.close();
   const picIndex = {}; for (const [name, p] of pics) picIndex[name] = { kind: p.kind, why: p.why || [], vb: p.svg ? ((/viewBox="([^"]+)"/.exec(p.svg) || [])[1] || '') : '', pngK: p.kind === 'png' ? PNG_K : 0 };
-  fs.writeFileSync(path.join(OUT, 'catalog.json'), JSON.stringify(tables.rows));
+  fs.writeFileSync(path.join(OUT, 'catalog.json'), JSON.stringify(tables.rows.map(needsRow).map(tutorialLevel)));   // (the app's three needs: needs-text.mjs)
   fs.writeFileSync(path.join(OUT, 'room-template.html'), roomTemplate());
   fs.writeFileSync(path.join(OUT, 'house-cat.json'), JSON.stringify(tables.cat));
   fs.writeFileSync(path.join(OUT, 'house-pieces.json'), JSON.stringify({ variants, renders, grads, gls, foods, pics: picIndex }));

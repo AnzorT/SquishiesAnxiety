@@ -7,6 +7,7 @@
 //       shot, its pieces drawn with the reference rasteriser (tools/unity/vector-test) and compared with Chrome's
 //       screenshot: the share of pixels that differ visibly (any channel > 24), outside the shot's masks.
 //   dotnet run -c Release --project tools/unity/screens-test -- render <dir> <preview> <ms> [ms:x:y ...]
+//   dotnet run -c Release --project tools/unity/screens-test -- bench <preview> <from ms> <to ms>   (Bench.cs)
 //       one screen drawn to a PNG with no app screenshot to compare (Render.cs)
 //   dotnet run --project tools/unity/screens-test -- emu
 //       the screens' writes (the daily claims, the chest, the nickname, feedback, spinWheel) through the Unity Backend
@@ -36,12 +37,33 @@ static partial class Program
         UiFont.ParseJson = j => JsonSerializer.Deserialize<UiFontData>(j, opts);
         Roster.ReadText = n => File.Exists(Res(n + ".json")) ? File.ReadAllText(Res(n + ".json")) : File.Exists(Res(n + ".xml")) ? File.ReadAllText(Res(n + ".xml")) : null;
         string mode = args.Length > 0 ? args[0] : "shots";
+        if (Environment.GetEnvironmentVariable("ADS") == "1") SquishSquad.Ui.AdHook.Available = true;   // (render: a build with ads, e.g. the spin's WATCH AD)
         if (mode == "emu") return await Emu.Run();
+        if (mode == "bench") return Bench(args[1], double.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture), double.Parse(args[3], System.Globalization.CultureInfo.InvariantCulture));
+        if (mode == "achcheck") return AchCheck();
+        if (mode == "unlock") return Unlock(args[1], args[2], args.Length > 3 ? args[3] : "scr-spin", args.Length > 4 ? int.Parse(args[4]) : 30, args.Length > 5 && args[5] == "short");
+        if (mode == "badges") return Badges(args[1], args.Length > 2 ? float.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture) : 1, args.Skip(3).ToArray());
+        if (mode == "menu8")
+        {
+            // (the tutorial's step 8 film: the menu's parts the A15 screenshot predates, in its px: the daily challenges'
+            // orb, the crest's look and number at a level)
+            int lv = args.Length > 2 ? int.Parse(args[2]) : 5;
+            float k = SquishSquad.Menu.HudArt.K * 2.8125f;
+            var orb = SquishSquad.Menu.HudArt.Orb(SquishSquad.Menu.HudArt.OrbIcons.Daily("od"), 0.977099f * 2.8125f);
+            File.WriteAllText(Path.Combine(args[1], "orb-daily.svg"), orb.Markup);
+            float cs = Math.Min(324.275f / 120f, 280.305f / 104f);
+            File.WriteAllText(Path.Combine(args[1], "crest-art.svg"), SquishSquad.Menu.LevelLooks.Crest(lv, cs).Markup);
+            File.WriteAllText(Path.Combine(args[1], "crest-text.svg"), SquishSquad.Menu.HudArt.CrestText(lv, true, 0.15, cs).Markup);
+            Console.WriteLine($"orb {orb.W} x {orb.H}; crest scale {cs}, origin {1982.748f + (324.275f - 120 * cs) / 2}, {766.718f + (280.305f - 104 * cs) / 2}; pitch px {SquishSquad.Menu.HudArt.OrbPitch * 0.977099f * 2.8125f}");
+            return 0;
+        }
+        if (mode == "movie") return Movie(args[1], args[2], double.Parse(args[3], System.Globalization.CultureInfo.InvariantCulture), args.Length > 4 ? double.Parse(args[4], System.Globalization.CultureInfo.InvariantCulture) : 33.3, args.Length > 5 ? double.Parse(args[5], System.Globalization.CultureInfo.InvariantCulture) : 1);
         if (mode == "render") return Render(args[1], args[2], args.Length > 3 ? double.Parse(args[3], System.Globalization.CultureInfo.InvariantCulture) : 1000, args.Skip(4).ToArray());
         return Shots(args.Length > 1 ? args[1] : "screens-shots", args.Skip(2).ToArray());
     }
 
-    const float W = 832, H = 384;
+    // (SCREEN_W: another window width in dp, e.g. 683 for 16:9 or 512 for 4:3, render only; 2026-12-08)
+    static readonly float W = float.Parse(Environment.GetEnvironmentVariable("SCREEN_W") ?? "832", System.Globalization.CultureInfo.InvariantCulture), H = 384;
     /// <summary>The virtual clock's start (tools/unity/rig/virtual-clock.js T0: 2026-11-13 12:00 UTC), the page's time zone UTC.</summary>
     static readonly DateTime T0 = new DateTime(2026, 11, 13, 12, 0, 0, DateTimeKind.Unspecified);
 
@@ -52,7 +74,9 @@ static partial class Program
         switch (preview)
         {
             case "scr-achievements":
-            case "scr-achievements-new": return new AchievementsView(all, profile, W, H, t);
+            case "scr-achievements-new": return new AchievementsView(all, profile, W, H, t, new AchLocal());
+            case "scr-achievements-demo": return new AchievementsView(all, DemoProfile(), W, H, t, DemoLocal(), 2);
+            case "scr-achievements-demo-house": return new AchievementsView(all, DemoProfile(), W, H, t, DemoLocal(), AchievementList.Compute(all, DemoProfile(), DemoLocal()).FindIndex(e => e.Key == "v_bedroom"));
         }
         return Extra(preview, profile, t, all, now);
     }
@@ -82,7 +106,7 @@ static partial class Program
             events = events.OrderBy(e => e.ms).ThenBy(e => e.tap == null ? 1 : 0).ToList();
             foreach (var (ms, tap) in events)
             {
-                while (t.Now < ms) t.Tick(Math.Min(t.Now + 16, ms));
+                Frames(t, view, ms);
                 if (tap != null && tap.Length == 4)
                 {
                     view.Down(tap[0], tap[1]);
@@ -107,10 +131,13 @@ static partial class Program
 
     // ---- drawing and comparing (as tools/unity/auth-test) -----------------------------------------------------------------
     static readonly Dictionary<string, (int, int, float[])> Images = new Dictionary<string, (int, int, float[])>();
+    /// <summary>A picture let go (a film's frame sequence: one frame each, never all kept).</summary>
+    public static void Forget(string href) => Images.Remove(href);
     public static (int, int, float[]) LoadImage(string href)
     {
         if (Images.TryGetValue(href, out var c)) return c;
         var f = Res(href + ".png");
+        if (!File.Exists(f)) f = Res(href + ".bytes");   // (a picture kept as bytes: "Tutorial/xp-games.png" is xp-games.png.bytes)
         if (!File.Exists(f)) return (0, 0, null);
         var (w, h, rgba) = Png.Read(f);
         var px = new float[w * h * 4];

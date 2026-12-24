@@ -1,18 +1,20 @@
 // One level of Squish Hop and the ones after it, as develop's src/hop/Game.js plays it (regular levels), sideways
 // (REDESIGN_V8, 2026-11-17: the Crib's top bar, the goal strip and the arrow keys in a column on the left only as wide as
-// the goal card needs, the board in the middle on the room's floor, RESTART and HINT at the bottom right). A
-// line-by-line port: the same state, the same Animated timings, springs and easings (SquishSquad.Anim is React Native's
-// Animated in C#), the same geometry (BoardGeometry), the same rules (Engine, Levels).
-//   The board fluffs in back to front, the hopper drops in, the friends pop up; LEVEL n (and a new twist's banner).
+// the goal card needs, the board in the middle on the room's floor, HINT at the bottom right; no RESTART since
+// 2026-12-12, the user). A line-by-line port: the same state, the same Animated timings, springs and easings
+// (SquishSquad.Anim is React Native's Animated in C#), the same geometry (BoardGeometry), the same rules (Engine, Levels).
+//   The board fluffs in back to front, the hopper drops in, the friends pop up; LEVEL n. A twist's first level: its
+//   intro card first, once (HopLevel.Intro.cs: the user, 2026-12-12).
 //   Swipe (a hop each half a tile of drag, so a long one can turn corners), tap a cushion next to the squishy or press
 //   an arrow key: it crouches, stretches up and over and lands with a squash (Pieces.js freshPose juicy), the cushion it
 //   left puffs away (a pile loses its top one), bubbles boing it on, friends hop for joy and fly to the goal card; a
 //   bump squishes it against the way it can't go and it shakes its head (the goal card or the BEAT pill shakes for
 //   why). The ★ opens once every other cushion is cleared; on it, three happy jumps, the friends cheer in the goal card,
-//   the result card 1300 ms later. Nowhere left to hop: it droops, looks left and right, sweats and sways, STUCK! 1400 ms
-//   later. No UNDO (2026-11-17); RESTART throbs once no full clear is left; the first HINT asks first, then glows the
-//   next hop and lights its arrow key (going back to the last spot a full clear still had, if needed). The back button
-//   pauses.
+//   the result card 1300 ms later (its NEXT held at a room's star gate: Games/Shared/StarGate). Nowhere left to hop: it
+//   droops, looks left and right, sweats and sways; 1400 ms later the rescue offer (Blitz's save card: an ad once, or
+//   gems; saved, the hops since the last spot a full clear was possible from are taken back), NO THANKS: STUCK!. No UNDO
+//   (2026-11-17), no RESTART (2026-12-12); the first HINT asks first, then glows the next hop and lights its arrow key
+//   (going back to the last spot a full clear still had, if needed). The back button pauses.
 // No UnityEngine here: HopGame shows its layers (HopLayer) and cards in Unity, tools/unity/hop-test draws them.
 // Sounds and haptics through Audio/Snd.cs, ads through Ui/AdHook. Not ported: the board moving when the
 // screen's layout changes mid-level. Profile is kept in memory (signed in: a copy of the account's, and each outcome is
@@ -44,7 +46,7 @@ namespace SquishSquad.Games.Hop
         /// view's background) in its box snapped to the pixel grid. 0: as laid out.</summary>
         public static float PixelSnap;
         /// <summary>The left column's width (HopHud.LeftW: the goal card's needs; Blitz 230) and the right one's (138:
-        /// RESTART / HINT at the bottom; Blitz 150: the glass).</summary>
+        /// HINT at the bottom; Blitz 150: kept so the board stays the size it was, its clock now at the top middle).</summary>
         public float LeftW { get; private set; } = 230;
         public float RightW => _blitz ? BlitzRightW : 138;
         public float AreaW => W - LeftW - RightW;
@@ -58,17 +60,27 @@ namespace SquishSquad.Games.Hop
         // one hop's leg: onto the cell it lands on, and on over each bubble it boings off. The wind-up on the cushion,
         // then the flight (tools/rig/hop.html leg); a boing off a bubble has no wind-up. (Game.js: 190 / 170; 220 / 195
         // since 2026-11-26; 340 / 230 since 2026-11-27, the user: "I expect to see him get ready for the jump and
-        // jumping": the crouch was over in 3 frames)
-        public const double LEG_MS = 340, BOING_LEG_MS = 230;
+        // jumping": the crouch was over in 3 frames; 270 / 195 since 2026-12-05, the user: "the jumping animation isn't
+        // fast enough", the next cushion tapped before the hop was over)
+        public const double LEG_MS = 270, BOING_LEG_MS = 195;
+        // a hop tapped ahead (while the last one was still going, or as it landed: CHAIN_MS): the wind-up all but skipped,
+        // so a run of taps hops along at the player's pace
+        public const double QUICK_LEG_MS = 200, QUICK_BOING_LEG_MS = 170;
+        // the share of a leg spent winding up on the cushion (tools/rig/hop.html leg's `go`; a boing's is the page's SPRING)
+        public const double WIND = 0.33, QUICK_WIND = 0.15;
+        const double CHAIN_MS = 120;
         const double HOP_H = 0.6;      // the first leg's arc, in tiles (a boing's: 0.8)
         const double LAND_MS = 360;    // the landing's squash and wobble
         const double NO_MS = 560;      // a bump's shake of the head
         const double HAP_MS = 760;     // a friend's happy hop and flight to the goal card
-        const double JOY_MS = 1150;    // the win's three jumps (Blitz: BLITZ_JOY_MS, before the next board drops in)
+        // the win's three jumps (Blitz: BLITZ_JOY_MS, before the next board drops in); 1150 before 2026-12-05, the user:
+        // "running really fast, should be a little slow". The result card comes up as the last one lands (RESULT_AT).
+        const double JOY_MS = 1800;
         const double BLITZ_JOY_MS = 900;
+        const double JOY_AT = 160, RESULT_AT = JOY_AT + JOY_MS;
         const double LOOK_MS = 850;    // stuck: the look left and right (then the sad sway, SAD_SWAY_AT)
         const double STUCK_CARD_MS = 1400;   // stuck: when the STUCK card comes up, once the sway has begun
-        const double CHEER_MS = 1050;  // the friends cheering in the goal card
+        const double CHEER_MS = 1650;  // the friends cheering in the goal card (in step with the win's jumps: 1050 before)
 
         /// <summary>`rig`: the rig page's calls (HopLevel.Rigs.cs), from the first board on.</summary>
         public HopLevel(float screenW, float screenH, int startLv, IList<HopSquishy> cast, IDictionary<string, object> profile, Ticker ticker, bool blitz = false, Func<int, int> seedOf = null, Action<string, object[]> rig = null)
@@ -93,7 +105,7 @@ namespace SquishSquad.Games.Hop
 
         // ---- the level ----------------------------------------------------------------------------------------------
         int _lv, _round;
-        bool _fresh = true;          // a new go that also forgets the hint (not RESTART / RETRY)
+        bool _fresh = true;          // a new go that also forgets the hint (not a RETRY)
         LevelSpec _spec;
         Level _board;
         RoomInfo _room;
@@ -177,8 +189,10 @@ namespace SquishSquad.Games.Hop
             public List<HopState> Hist = new List<HopState>();
             public List<int> Moves = new List<int>();
             public bool Hinted, Busy, Over, Won, Feasible = true;
-            // the RESTARTs and RETRYs on this level (the stars: develop, 2026-11-16)
+            // the RETRYs and rescues on this level (the stars: develop, 2026-11-16; RESTART went 2026-12-12)
             public int Takebacks;
+            // the hints on this level (more than Engine.FREE_HINTS: a star off)
+            public int Hints;
             public List<Action> Queue = new List<Action>();
             public int Shown;
             public int[] Life;
@@ -187,18 +201,18 @@ namespace SquishSquad.Games.Hop
         }
         readonly GState G = new GState();
 
-        struct ViewState { public int Hops, Moves, Left, Got, Cur, Takebacks; public bool Feasible, Hinted; }
+        struct ViewState { public int Hops, Moves, Left, Got, Cur, Takebacks, Hints; public bool Feasible, Hinted; }
         ViewState _view;
         int _shown, _playerZ = 10, _glow = -1, _glowKey;
         string _phase = "load";       // load | play | won | stuck
         bool _stuck, _paused, _hintAsk;
         HopCards.Result _result;
-        bool Blocked => _paused || _hintAsk || _result != null || _stuck || _blitzCard != null;
+        bool Blocked => _paused || _hintAsk || _result != null || _stuck || _blitzCard != null || _intro;
         public string Phase => _phase;
 
         void Sync()
         {
-            _view = new ViewState { Hops = G.St.Hops, Moves = G.Moves.Count, Left = Engine.LeftOf(_board, G.St.Life), Got = G.St.Got, Cur = G.St.Cur, Feasible = G.Feasible, Hinted = G.Hinted, Takebacks = G.Takebacks };
+            _view = new ViewState { Hops = G.St.Hops, Moves = G.Moves.Count, Left = Engine.LeftOf(_board, G.St.Life), Got = G.St.Got, Cur = G.St.Cur, Feasible = G.Feasible, Hinted = G.Hinted, Takebacks = G.Takebacks, Hints = G.Hints };
         }
 
         // timers, cleared on a new go and on leaving
@@ -385,7 +399,9 @@ namespace SquishSquad.Games.Hop
             Snd.Play("st_lift");
             Snd.Tap();
             SetCell(prev.Cur, nxt.Life[prev.Cur]);
-            R("hop", "p", Legs(m, nxt), (double)d);
+            // tapped ahead: the player is already on to the next cushion, so this one goes at once
+            bool quick = _queued || _tk.Now - _landedAt < CHAIN_MS;
+            R("hop", "p", Legs(m, nxt, quick), (double)d);
             // onto each cell in turn; a bubble pops as it boings you on
             void Step(int k)
             {
@@ -393,7 +409,7 @@ namespace SquishSquad.Games.Hop
                 int c = m.Cells[k];
                 bool last = k == m.Cells.Length - 1;
                 if (k > 0) Snd.Play("st_lift", rate: 1.5);
-                MoveTo(_player, _pw, _ph, c, last ? LEG_MS : BOING_LEG_MS, last ? nxt.Life[c] : 1, k > 0 ? 0.8 : HOP_H, () =>
+                MoveTo(_player, _pw, _ph, c, LegMs(last, quick), last ? nxt.Life[c] : 1, k > 0 ? 0.8 : HOP_H, () =>
                 {
                     if (!_alive || G.St != nxt) return;
                     if (!last) SetCell(c, nxt.Life[c]);
@@ -402,6 +418,7 @@ namespace SquishSquad.Games.Hop
             }
             void Landed()
             {
+                _landedAt = _tk.Now;
                 // a puff of dust off the cushion it lands on (a rig puffs its own, round its feet: this layer is over it)
                 var q = BoardGeometry.StandOn(B, nxt.Cur, nxt.Life[nxt.Cur] == 2 ? HopArt.PILE_TOP : 0);
                 if (!RigsOn) Spray("puff", q.X, q.Y, q.S / 60);
@@ -440,8 +457,14 @@ namespace SquishSquad.Games.Hop
             if (G.Busy || G.Over || G.Queue.Count == 0) return;
             var fn = G.Queue[0];
             G.Queue.RemoveAt(0);
-            fn();
+            _queued = true;
+            try { fn(); } finally { _queued = false; }
         }
+        bool _queued;                  // a queued tap is being played (Hop: a quick hop)
+        double _landedAt = -1e9;       // when the last hop landed (the ticker's ms)
+
+        // a leg's length: onto the cushion it stops on, or onto a bubble it boings off; `quick`: tapped ahead
+        static double LegMs(bool last, bool quick) => last ? (quick ? QUICK_LEG_MS : LEG_MS) : (quick ? QUICK_BOING_LEG_MS : BOING_LEG_MS);
 
         void Input(Action fn)
         {
@@ -458,9 +481,9 @@ namespace SquishSquad.Games.Hop
         (double x, double y, double size) SlotMid(int k)
         {
             int j = Array.IndexOf(_slotOrder, k);
-            var (sx, sy) = HopHud.SlotAt(_friends.Count, j, HopHud.GoalW(LeftW));
+            var (sx, sy) = HopHud.SlotAt(_friends.Count, j);
             float size = HopHud.SlotSize(_friends.Count);
-            return (HopHud.GoalX + sx + size / 2 - LeftW, HopHud.GoalY(_blitz) + sy + size / 2, size);
+            return (HopHud.GoalX(W, _friends.Count) + sx + size / 2 - LeftW, HopHud.GoalY(_blitz) + sy + size / 2, size);
         }
 
         // a friend hopped onto: a squeak, a happy little hop (popping up behind the hopper) with a wiggle, then off to its
@@ -521,15 +544,6 @@ namespace SquishSquad.Games.Hop
             MoveTo(_player, _pw, _ph, target.Cur, ms, target.Life[target.Cur], 0.5, done);
         }
 
-        // the same board again from the start (the hint stays taken)
-        void Restart()
-        {
-            if (G.St.Hops == 0 && !G.Over) return;
-            G.Takebacks += 1;
-            _fresh = false;
-            NewRound();
-        }
-
         // Can every cushion still be cleared? With one full clear (every level from 5), only by following it; on the
         // first few, the solver looks.
         bool OnSolution()
@@ -546,11 +560,13 @@ namespace SquishSquad.Games.Hop
         }
 
         // ---- the hint -------------------------------------------------------------------------------------------------
+        // HINT (2026-12-15, the user): the level's first for a rewarded ad (free with Remove Ads), then gems (HintOffer); no
+        // card first. Up to 3 cost no star, a 4th takes one off (2026-12-17: Engine.StarsFor), said as it's given
+        readonly global::SquishSquad.Games.Shared.HintOffer _hints = new global::SquishSquad.Games.Shared.HintOffer();
         void AskHint()
         {
             if (G.Won || G.Busy || _phase != "play") return;
-            if (G.Hinted) WatchHint();
-            else SetHintAsk(true);
+            _hints.Press(AdsFree, () => AdReady, back => AdHook.Show(back), Profile, () => Later(200, GiveHint), m => Say(m, small: true));
         }
         void WatchHint()
         {
@@ -581,6 +597,7 @@ namespace SquishSquad.Games.Hop
                 CheerUp();
             }
             G.Hinted = true;
+            if (++G.Hints == Engine.FREE_HINTS + 1) Say("4th hint: one star less", small: true);
             int back = 0, d = -1;
             if (_spec.Sols == 1)
             {
@@ -627,14 +644,14 @@ namespace SquishSquad.Games.Hop
             Snd.Play("st_land");
             Timing(_starGone, 1, 420, Easing.Out(Easing.Quad)).Start();
             Spray("spark", q.X, q.Y - B.T * 0.5, q.S / 60);
-            Later(160, () =>
+            Later(JOY_AT, () =>
             {
                 Snd.Play("sd_solve");
                 if (!_blitz) Snd.Play("sd_confetti");
                 Snd.Win();
                 if (!_blitz) Spray("confetti", q.X, q.Y - B.T * 0.6, 1);
                 // three happy jumps on the ★, the last one higher with a spin round, sparkles as each lands; the friends
-                // cheer in the goal card (all of it over before the result card, at 1.3 s)
+                // cheer in the goal card (all of it over before the result card, at RESULT_AT)
                 double ms = _blitz ? BLITZ_JOY_MS : JOY_MS;
                 _player.LiftH.SetValue(B.T * 0.55);
                 Play(_player.Joy, ms);
@@ -647,7 +664,7 @@ namespace SquishSquad.Games.Hop
             });
             if (_blitz) { BlitzCleared(); return; }
             int left = Engine.LeftOf(_board, G.St.Life);
-            var outc = Levels.AfterLevel(Profile, _spec, new HopResult { Takebacks = G.Takebacks, Hinted = G.Hinted });
+            var outc = Levels.AfterLevel(Profile, _spec, new HopResult { Takebacks = G.Takebacks, Hinted = G.Hinted, Hints = G.Hints });
             HopSave.Paid(outc, Profile);   // (signed in: saveHop)
             Apply(outc.Update);
             var res = new HopCards.Result
@@ -657,10 +674,11 @@ namespace SquishSquad.Games.Hop
                 After = outc.After != null ? new XpLevel(outc.After.Level, outc.After.Into, outc.After.Need) : default,
                 Hops = G.Moves.Count, Left = left, Hinted = G.Hinted,
             };
-            Later(1300, () => SetResult(res));
+            Later(RESULT_AT, () => SetResult(res));
         }
 
-        /// <summary>(tests: PerfLab hopstuck=N) stuck now, as if no hop were left: the sad look, then the STUCK card.</summary>
+        /// <summary>(tests: PerfLab hopstuck=N) stuck now, as if no hop were left: the sad look, then the rescue card
+        /// (2026-12-12; NO THANKS: STUCK!).</summary>
         public void ForceStuck() { if (!G.Over) GoStuck(); }
 
         void GoStuck()
@@ -671,7 +689,8 @@ namespace SquishSquad.Games.Hop
             Snd.Play("sd_wrong");
             Snd.Wrong();
             Sadden();
-            Later(STUCK_CARD_MS, () => { if (G.Over && !G.Won) SetStuck(true); });
+            // (the user, 2026-12-12: the rescue offer before the fail card; NO THANKS: STUCK!)
+            Later(STUCK_CARD_MS, () => { if (G.Over && !G.Won) OfferSave("stuck"); });
         }
 
         // the profile update as Firestore takes it: dotted field paths ("hop.best.12") into nested maps
@@ -706,11 +725,15 @@ namespace SquishSquad.Games.Hop
             ClearTimers();
             bool forget = _fresh;
             _fresh = true;
+            if (forget && !_blitz) ResetRescue();
+            _intro = false;
+            Close(ref _introCard);
+            Close(ref _gateCard);
             G.St = Engine.NewState(_board);
             G.Hist = new List<HopState>();
             G.Moves = new List<int>();
             G.OkAt = new List<bool> { true };
-            if (forget) { G.Hinted = false; G.Takebacks = 0; }
+            if (forget) { G.Hinted = false; G.Hints = 0; G.Takebacks = 0; _hints.NewLevel(); }
             G.Over = false;
             G.Won = false;
             G.Busy = false;
@@ -741,11 +764,9 @@ namespace SquishSquad.Games.Hop
             _phase = "play";
             if (forget)
             {
-                Say($"LEVEL {_spec.Lv}", chips: new[] { Levels.TIER_NAMES[_spec.Tier], _room.Name.ToUpperInvariant() }, hold: 800);
-                var rec = Levels.Record(Profile);
-                bool seen = rec.Best != null && rec.Best.ContainsKey(Js.KeyOf(_spec.Lv)) && Js.Truthy(rec.Best[Js.KeyOf(_spec.Lv)]);
-                var news = _spec.News != null && !seen && Levels.TWISTS.TryGetValue(_spec.News, out var tw) ? tw : null;
-                if (news != null) Later(1500, () => { Snd.Play("st_news"); Say(news.Text, small: true, sub: news.Sub, hold: 1700, ink: "#0c5a9c"); });
+                // (no LEVEL n / tier / room banner since 2026-12-15, the user: the goal plaque is at the top middle)
+                // a twist met for the first time: its intro card (HopLevel.Intro.cs; the user, 2026-12-12), the board waiting
+                if (IntroDue()) { _intro = true; Later(900, ShowIntro); }
             }
             _hudKey = null;
         }
@@ -858,12 +879,16 @@ namespace SquishSquad.Games.Hop
             NewRound();
         }
 
-        /// <summary>Android's back (Escape): the hint card closes, a pause resumes, the result or STUCK! leaves, play pauses.</summary>
+        /// <summary>Android's back (Escape): the hint card, a twist's intro or the gate card closes, a pause resumes, the rescue
+        /// is turned down (Blitz: the run ends), the result or STUCK! leaves (Blitz's instructions too), play pauses.</summary>
         public void Back()
         {
             if (_hintAsk) SetHintAsk(false);
+            else if (_intro) CloseIntro();
+            else if (_gateCard != null) Close(ref _gateCard);
             else if (_paused) Resume();
-            else if (_blitzCard == "save") EndRun();
+            else if (_blitzCard == "save") { if (_blitz) EndRun(); else NoThanks(); }
+            else if (_blitzCard == "intro") Leave();
             else if (_result != null || _stuck || _blitzCard == "over") Leave();
             else if (_blitz && _phase != "play") return;
             else Pause();
@@ -895,7 +920,8 @@ namespace SquishSquad.Games.Hop
             _result = res;
             if (res == null) { Close(ref _resultCard, true); return; }
             Close(ref _resultCard, true);
-            _resultCard = Open(HopCards.ResultCard(W, H, res, _lv >= Levels.LEVELS, () => GoTo(_lv + 1), () => GoTo(_lv), Leave, Trio()), RESULT);
+            // (NEXT waits at a room's star gate: HopLevel.Intro.cs Next)
+            _resultCard = Open(HopCards.ResultCard(W, H, res, _lv >= Levels.LEVELS, Next, () => GoTo(_lv), Leave, Trio()), RESULT);
         }
 
         void SetStuck(bool on)
@@ -1028,11 +1054,13 @@ namespace SquishSquad.Games.Hop
         (float x, float y) _beatAt;
         int _beatNext = -1;
         string _backTopKey = "back-top";
-        bool _throbOn;
         KeyLoop[] _bubbleBob, _fBreathe, _fPeek;
-        KeyLoop _starBob, _pBreathe, _glowPulse, _sway, _sweatLoop, _throb;
+        KeyLoop _starBob, _pBreathe, _glowPulse, _sway, _sweatLoop;
         readonly List<Btn> _btns = new List<Btn>();
-        Btn _restartBtn, _hintBtn;
+        Btn _hintBtn;
+        HopLayer _hintTv;
+        string _hintLook;
+        global::SquishSquad.Games.Shared.HintArt _hintArt;
         readonly Btn[] _keys = new Btn[4];
         readonly HopLayer[] _arrows = new HopLayer[4];
         readonly bool?[] _arrowLit = new bool?[4];
@@ -1049,17 +1077,16 @@ namespace SquishSquad.Games.Hop
             _beat = Add("beat pill", O_HUD + 1);
             _backLip = Add("back lip", O_HUD + 20).Svg(LoadXml("back-lip"), 48, 48, 4);
             _backTop = Add("back top", O_HUD + 21).Svg(LoadXml("back-top"), 48, 52, 4);
-            // the right column (138 wide, paddingBottom 10): RESTART over HINT, 120 x 55 each (paddingLeft 6, paddingRight
-            // 12), 10 apart, at the bottom (no UNDO since 2026-11-17, the user). Blitz: the rule and the board's clock on
-            // the glass instead
+            // the right column (138 wide, paddingBottom 10): HINT, 120 x 55 (paddingLeft 6, paddingRight 12), at the bottom
+            // (no UNDO since 2026-11-17, the user; no RESTART since 2026-12-12, the user: "remove the RESTART button": a
+            // board that can't be cleared any more plays on until the hopper is stuck, then the rescue offer). Blitz: its
+            // clock at the top middle instead (HopBlitz)
             if (!_blitz)
             {
                 float bx = W - RightW + 6;
-                _restartBtn = new Btn(this, "btn-restart-off", bx, H - 10 - 55 - 10 - 55, 120, 50, 5, O_BUTTONS, () => Restart());
                 _hintBtn = new Btn(this, "btn-hint-off", bx, H - 10 - 55, 120, 50, 5, O_BUTTONS + 2, () => AskHint());
-                _btns.Add(_restartBtn);
                 _btns.Add(_hintBtn);
-                _throb = new KeyLoop(THROB_MS, THROB_AT, THROB_V);
+                _hintTv = Add("hint tv", O_BUTTONS + 4);
             }
             // the arrow keys (DPad), bottom left (the user, 2026-11-17): a cross of four 50 x 41 keys (a 37 tall ring on a 4
             // dp lip), each row 40 below the last; a hop each press, as soon as the finger lands
@@ -1092,7 +1119,8 @@ namespace SquishSquad.Games.Hop
             _friends = HopRoster.FriendsOf(_cast, _hopper, _board.Friends.Length, _blitz ? 101 + _idx * 31 + (_seed & 1023) : _lv);
             _slotOrder = Enumerable.Range(0, _board.Friends.Length).OrderBy(k => _board.Order[_board.Friends[k]]).ToArray();
             var g = RoomGeom();
-            B = BoardGeometry.Layout(_board.W, _board.H, AreaW, H, g.floorY);
+            // (the board starts under the goal plaque, with room for a friend standing on its back row: 2026-12-15)
+            B = BoardGeometry.Layout(_board.W, _board.H, AreaW, H, Math.Max(g.floorY, HopHud.GoalY(_blitz) + HopHud.GoalH + 62));
             _cells = new List<int>();
             for (int i = 0; i < _board.Life.Length; i++) if (_board.Life[i] > 0) _cells.Add(i);
             _pw = (float)(B.T * PLAYER_W);
@@ -1148,7 +1176,8 @@ namespace SquishSquad.Games.Hop
             var copies = new List<double>();
             for (int k = 1; t0 + ih + (k - 1) * step < H; k++) copies.Add(ih + (k - 1) * step - (_room.Floor + 0.05) * ih);
             copies.Reverse();
-            string pic(string layer) => $"Hop/rooms/{_room.Key}-{layer}";
+            // (the rooms' pictures are Squishdoku's: the same pictures, kept once, 2026-12-16)
+            string pic(string layer) => $"Squishdoku/rooms/{_room.Key}-{layer}";
             _copies = copies.Select((top, k) => Snapped(Add("floor " + k, O_ROOM + 1 + k), pic("base"), iw, ih, t0 + top)).ToArray();
             int o = O_ROOM + 1 + copies.Count;
             var under = Phases(_room.Key, "under");
@@ -1382,7 +1411,8 @@ namespace SquishSquad.Games.Hop
             double bt = _bannerT.GetValue();
             _banner.Opacity = (float)Piecewise(bt, BANNER_OP_IN, BANNER_OP);
             double bs = Piecewise(bt, BANNER_IN, BANNER_S), br = Piecewise(bt, BANNER_IN, BANNER_R);
-            _banner.Transform = area * Affine.Translate(0, 4) * About(_bannerW, _bannerH, Affine.ScaleBy(bs, bs) * Affine.Rotate(br));
+            // (Blitz: under the board's clock at the top middle)
+            _banner.Transform = area * Affine.Translate(0, _blitz ? CLOCK_Y + CLOCK_GH + 6 : 4) * About(_bannerW, _bannerH, Affine.ScaleBy(bs, bs) * Affine.Rotate(br));
             _banner.Visible = _bannerW > 0;
 
             // the effects
@@ -1394,10 +1424,12 @@ namespace SquishSquad.Games.Hop
                 for (int i = 0; i < ls.Count; i++) { ls[i].Transform = burst.Layers[i].Transform; ls[i].Opacity = burst.Layers[i].Opacity; ls[i].Order = O_FX + Math.Min(b, 100); }
             }
 
-            // the HUD: the stars still possible (off a full clear, it takes at least one more RESTART)
+            // the HUD: the stars still possible (off a full clear, it takes at least one more RETRY or rescue)
             var hud = new HopHud.Hud
             {
-                Room = _room.Name, Tier = _spec.Tier, Stars = Engine.StarsFor(_view.Takebacks + (_view.Feasible ? 0 : 1), _view.Hinted), NextBeat = nextBeat,
+                // (2026-12-14, the user: the level widget "same as in stack's": "Level n" over the tier's chip, as Squish
+                // Stack has it, in place of the room's name)
+                Room = "Level " + _lv.ToString(System.Globalization.CultureInfo.InvariantCulture), Tier = _spec.Tier, Stars = Engine.StarsFor(_view.Takebacks + (_view.Feasible ? 0 : 1), _view.Hints), NextBeat = nextBeat,
                 Beats = _spec.Beats, Dance = _room.Dance, Friends = _board.Friends.Length, ToOpen = toOpen,
             };
             if (_blitz)
@@ -1406,7 +1438,7 @@ namespace SquishSquad.Games.Hop
                 int bestRun = (int)Js.ToNumber(Levels.Record(Profile).BlitzTop);
                 hud.Blitz = true; hud.Room = "Blitz Mode"; hud.Cleared = _cleared; hud.Best = Math.Max(bestRun, _cleared); hud.BestBeaten = _cleared > bestRun && bestRun > 0;
             }
-            float goalW = HopHud.GoalW(LeftW), goalY = HopHud.GoalY(_blitz);
+            float goalW = HopHud.GoalW(_board.Friends.Length), goalY = HopHud.GoalY(_blitz), goalX = HopHud.GoalX(W, _board.Friends.Length);
             string key = $"{LeftW}|{hud.Room}|{hud.Tier}|{hud.Stars}|{hud.NextBeat}|{hud.Beats}|{hud.ToOpen}|{hud.Friends}|{hud.Cleared}|{hud.Best}|{hud.BestBeaten}";
             if (key != _hudKey)
             {
@@ -1417,7 +1449,7 @@ namespace SquishSquad.Games.Hop
             double shakeX = Piecewise(_shake.GetValue(), SHAKE_IN, SHAKE_X);
             // (the BEAT pill's own shake moves the whole column's drawing: Unity draws the pill into it)
             double beatX = Piecewise(_beatShake.GetValue(), SHAKE_IN, SHAKE_X);
-            _goal.Transform = Affine.Translate(HopHud.GoalX + shakeX, goalY);
+            _goal.Transform = Affine.Translate(goalX + shakeX, goalY);
             float ssz = HopHud.SlotSize(_board.Friends.Length);
             double cheer = _slotCheer.GetValue();
             for (int j = 0; j < _slotOrder.Length; j++)
@@ -1428,8 +1460,9 @@ namespace SquishSquad.Games.Hop
                 int cell = _board.Friends[k];
                 bool got = (_shown & _board.Fbit[cell]) != 0;
                 string sk = got ? "1" : "0";
-                if (_slotKey[k] != sk) { _slotKey[k] = sk; _slots[k].Svg(HopHud.Slot(ssz, c.Happy, c.Picture, got, _board.Order[cell]), ssz, ssz, 7); }
-                var (sx, sy) = HopHud.SlotAt(_board.Friends.Length, j, goalW);
+                // (the friend's current art, the user, 2026-12-12: its still, else its cut-out; drawn once a look)
+                if (_slotKey[k] != sk) { _slotKey[k] = sk; _slots[k].Svg(HopHud.Slot(ssz, HopArt.StillOr(c.Key, null), c.Picture, got, _board.Order[cell]), ssz, ssz, 7); }
+                var (sx, sy) = HopHud.SlotAt(_board.Friends.Length, j);
                 double pop = _slotPop[k].GetValue();
                 // Game.js Slot: on a win the friends cheer, three jumps with a wiggle, the last a spin, each a little after
                 // the one before
@@ -1438,7 +1471,7 @@ namespace SquishSquad.Games.Hop
                 double cy = Piecewise(cheer, at, new[] { 0, 0, -J, 0, -J, 0, -J * 1.3, 0, 0 });
                 double cr = Piecewise(cheer, at, new[] { 0.0, 0, 14, 0, -14, 0, 180, 360, 360 });
                 double cs = pop * Piecewise(cheer, at, new[] { 1, 1, 1.18, 0.92, 1.18, 0.92, 1.25, 1, 1 });
-                _slots[k].Transform = Affine.Translate(HopHud.GoalX + shakeX + sx, goalY + sy) * About(ssz, ssz, Affine.Translate(0, cy) * Affine.Rotate(cr) * Affine.ScaleBy(cs, cs));
+                _slots[k].Transform = Affine.Translate(goalX + shakeX + sx, goalY + sy) * About(ssz, ssz, Affine.Translate(0, cy) * Affine.Rotate(cr) * Affine.ScaleBy(cs, cs));
             }
             if (_spec.Beats)
             {
@@ -1467,15 +1500,23 @@ namespace SquishSquad.Games.Hop
             }
             if (!_blitz)
             {
-                // RESTART throbs once the board can't be cleared from here (it was a line of text)
-                bool stranded = !_view.Feasible && _phase == "play";
-                if (stranded && !_throbOn) { _throbOn = true; _throb.Mount(); }
-                else if (!stranded && _throbOn) { _throbOn = false; _throb.Unmount(); }
-                _restartBtn.Scale = _throbOn ? _throb.Value : 1;
-                _restartBtn.SetLook(!(playing || _phase == "stuck") || _view.Hops == 0 ? "btn-restart-off" : "btn-restart-on");
-                _hintBtn.SetLook(!playing || (_view.Hinted && !AdsFree && !AdReady) ? "btn-hint-off" : "btn-hint-on");
-                _restartBtn.Draw();
+                // the hint's look: the ad's gold with its TV rocking, then the gems' cyan (HintArt)
+                string hl = _hints.Look + (!playing || _hints.Paying ? "-off" : "");
+                if (hl != _hintLook)
+                {
+                    _hintLook = hl;
+                    _hintArt = global::SquishSquad.Games.Shared.HintArt.Make(_hints.Look, 120, 17, hl.EndsWith("-off", StringComparison.Ordinal));
+                    _hintBtn.SetArt(hl, _hintArt.Lip, _hintArt.Face, _hintArt.W, _hintArt.RingH);
+                    if (_hintArt.Tv != null) _hintTv.Svg(_hintArt.Tv, _hintArt.TvSize, _hintArt.TvSize, 3);
+                }
                 _hintBtn.Draw();
+                _hintTv.Opacity = _hintArt.Tv != null ? 1 : 0;
+                if (_hintArt.Tv != null)
+                {
+                    float ts = _hintArt.TvSize;
+                    _hintTv.Transform = _hintBtn.FaceAt * Affine.Translate(_hintArt.TvX, _hintArt.TvY) * About(ts, ts, Affine.Rotate(global::SquishSquad.Games.Shared.HintArt.TvTurn(_tk.Now)));
+                }
+                RefreshSave();   // (the rescue card's row, while it's up)
             }
             else BlitzDraw();
 
@@ -1563,25 +1604,6 @@ namespace SquishSquad.Games.Hop
         // the key's arrow, 22 dp, turned the key's way (the hint's way: on gold)
         static string KeyArrow(int d, bool lit) =>
             $"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"22\" height=\"22\" viewBox=\"0 0 22 22\"><g transform=\"scale({UiSvg.F(22 / 24.0)}) rotate({d * 90} 12 12)\"><path d=\"M5 15.5 L12 8.5 L19 15.5\" fill=\"none\" stroke=\"{(lit ? "#9c4d06" : "#6b4426")}\" stroke-width=\"4.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></g></svg>";
-
-        // RESTART's throb (Game.js Pulse: up 420 ms, down 520 ms, idleLoop.js stepKeys)
-        static readonly (double ms, double[] at, double[] v) THROB = StepKeys(1, (1.08, 420, Easing.Out(Easing.Quad)), (1, 520, Easing.InOut(Easing.Quad)));
-        static double THROB_MS => THROB.ms;
-        static double[] THROB_AT => THROB.at;
-        static double[] THROB_V => THROB.v;
-        static (double, double[], double[]) StepKeys(double from, params (double to, double d, Func<double, double> ease)[] steps)
-        {
-            double ms = 0; foreach (var st in steps) ms += st.d;
-            var at = new List<double> { 0 }; var vs = new List<double> { from };
-            double t = 0, v = from;
-            foreach (var (to, d, ease) in steps)
-            {
-                int k = to == v || ease == null ? 1 : (int)Math.Max(1, Math.Min(8, Math.Ceiling(d / 16)));
-                for (int i = 1; i <= k; i++) { at.Add((t + d * i / k) / ms); vs.Add(k == 1 ? to : v + (to - v) * ease((double)i / k)); }
-                t += d; v = to;
-            }
-            return (ms, at.ToArray(), vs.ToArray());
-        }
 
         static double Lerp(double v, double i0, double i1, double o0, double o1) => o0 + (v - i0) / (i1 - i0) * (o1 - o0);
         // Animated's interpolate with "extend" at both ends
@@ -1697,7 +1719,8 @@ namespace SquishSquad.Games.Hop
         /// <summary>Goes to level `lv` as the game's own setLv does (tests: the app's level switched in its state).</summary>
         public void Switch(int lv) { _fresh = true; SetLevel(Levels.ClampLv(lv)); }
 
-        /// <summary>Opens a card as the game would (tests): "result" (Preview.js's sample), "stuck", "pause", "hint".</summary>
+        /// <summary>Opens a card as the game would (tests): "stuck", "rescue" (the offer before it), "pause", "hint",
+        /// "intro" (this level's twist's, or the first twist's), "gate" (the next room's).</summary>
         public void ShowCard(string which)
         {
             switch (which)
@@ -1705,6 +1728,11 @@ namespace SquishSquad.Games.Hop
                 case "pause": Pause(); break;
                 case "hint": AskHint(); break;
                 case "stuck": _phase = "stuck"; G.Over = true; SetStuck(true); break;
+                case "rescue": _phase = "stuck"; G.Over = true; OfferSave("stuck"); break;
+                case "intro":
+                    if (_spec.News == null) break;
+                    _intro = true; ShowIntro(); break;
+                case "gate": _gateCard = Open(HopCards.GateCard(W, H, Math.Max(1, RoomGates(_lv + 1)), (int)Levels.StarsOf(Levels.Record(Profile)), Leave, () => Close(ref _gateCard)), GATE); break;
             }
         }
 
@@ -1717,8 +1745,6 @@ namespace SquishSquad.Games.Hop
             readonly float _x, _y, _w, _h, _lipH;
             public readonly Action Action;
             public Action OnDown;
-            /// <summary>Game.js Pulse round it (RESTART's throb).</summary>
-            public double Scale = 1;
             readonly AnimatedValue _t = new AnimatedValue(0);
             public bool On { get; private set; }
             string _look;
@@ -1730,6 +1756,16 @@ namespace SquishSquad.Games.Hop
                 _lip = g.Add(look + " lip", order);
                 _face = g.Add(look + " face", order + 1);
                 SetLook(look);
+            }
+
+            /// <summary>Its own pictures (the hint's: HintArt) in place of an exported look; `key` names them.</summary>
+            public void SetArt(string key, string lip, string face, float w, float h)
+            {
+                if (key == _look) return;
+                _look = key;
+                On = !key.EndsWith("-off", StringComparison.Ordinal);
+                _lip.Svg(lip, w, h);
+                _face.Svg(face, w, h);
             }
 
             public void SetLook(string key)
@@ -1749,7 +1785,7 @@ namespace SquishSquad.Games.Hop
                 else Animated.Spring(_t, new SpringConfig { ToValue = 0, Friction = 3.5, Tension = 260, UseNativeDriver = true }).Start();
             }
 
-            Affine Whole { get { double s = global::SquishSquad.Ui.Cards.Press.ScaleAt(_t.GetValue()) * Scale; return Affine.Translate(_x, _y) * About(_w, _h + _lipH, Affine.ScaleBy(s, s)); } }
+            Affine Whole { get { double s = global::SquishSquad.Ui.Cards.Press.ScaleAt(_t.GetValue()); return Affine.Translate(_x, _y) * About(_w, _h + _lipH, Affine.ScaleBy(s, s)); } }
             /// <summary>Where the face (the ring) is now (it shrinks with the lip; it doesn't move down).</summary>
             public Affine FaceAt => Whole;
 

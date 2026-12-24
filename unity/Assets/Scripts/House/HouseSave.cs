@@ -30,8 +30,9 @@ namespace SquishSquad.House
 
         static readonly string[] PICK = { "mittens", "pip", "boba", "jelli", "mallow", "scoop" };
         static readonly string[] HOME = { "living", "living", "kitchen", "bedroom", "backyard", "dance" };
-        static readonly double[][] SEEDN = { new double[] { 30, 70, 80, 60 }, new double[] { 85, 32, 60, 70 }, new double[] { 70, 80, 28, 50 }, new double[] { 60, 55, 75, 24 }, new double[] { 38, 90, 65, 35 }, new double[] { 80, 30, 36, 75 } };
-        static readonly string[] NK = { "h", "c", "e", "f" };
+        static readonly double[][] SEEDN = { new double[] { 30, 70, 80 }, new double[] { 85, 32, 60 }, new double[] { 70, 80, 28 }, new double[] { 60, 55, 75 }, new double[] { 38, 90, 65 }, new double[] { 80, 30, 36 } };
+        /// <summary>The needs a creature's N holds, in order (HouseNeeds.Keys; another key in an old save is left behind).</summary>
+        static readonly string[] NK = HouseNeeds.Keys;
         public static readonly Dictionary<string, string> RCODE = new Dictionary<string, string> { { "living", "LIV" }, { "kitchen", "KIT" }, { "bathroom", "BTH" }, { "bedroom", "BED" }, { "backyard", "YRD" }, { "dance", "CLB" }, { "movie", "MOV" }, { "beach", "BCH" } };
         public static readonly Dictionary<string, string> RMAP = new Dictionary<string, string> { { "MOV", "movie" }, { "LIV", "living" }, { "KIT", "kitchen" }, { "BTH", "bathroom" }, { "BED", "bedroom" }, { "YRD", "backyard" }, { "CLB", "dance" }, { "BCH", "beach" } };
         static readonly Dictionary<string, object[][]> WSTART = new Dictionary<string, object[][]>
@@ -57,8 +58,17 @@ namespace SquishSquad.House
 
         // ---- the page's helpers ----
         public JObj Room(string rk) => D.Room(rk);
-        public bool IsOpen(string rk) { var R = D.Room(rk); return H != null && HouseJson.Truthy(H.Obj("open")?[rk]) && R != null && Level >= R.Num("unlock"); }
+        // (a room opened stays open: the rooms' levels moved on 2026-12-16 for the first-run tutorial, the kitchen from 2 to 3
+        // and the bedroom from 6 to 5; a player who had the kitchen at level 2 keeps it. UnlockRooms only opens one at its level)
+        public bool IsOpen(string rk) { var R = D.Room(rk); return H != null && HouseJson.Truthy(H.Obj("open")?[rk]) && R != null; }
         public JObj RnReg(string id) => D.Pieces.Obj("R:" + id);
+        /// <summary>Is one of these catalog ids owned.</summary>
+        public bool OwnsAny(List<string> ids)
+        {
+            var owned = H?.Obj("owned"); if (owned == null) return false;
+            foreach (var id in ids) if (owned.Num("R:" + id) > 0) return true;
+            return false;
+        }
         public double BackY(JObj A) => 100 + A.Num("d") / 2 * Geo.FS * Geo.SA * Geo.SAt(101) + 1;
         string HomeFor(int i) { var h = HOME[i % HOME.Length]; return IsOpen(h) ? h : "living"; }
 
@@ -75,6 +85,7 @@ namespace SquishSquad.House
             Loaded = s0 as JObj;
             InitH(Loaded);
             // (2026-12-01) the needs dropped for the time since the house was last saved (HouseNeeds: the away rates)
+            HouseNeeds.Gate(this);
             NeedsAwayMs = HouseNeeds.ApplyAway(H.Obj("needs"), Loaded != null && Loaded[HouseNeeds.TimeKey] is double nt ? nt : 0, HouseNeeds.NowMs());
             // init(): rnRegAll (prune), wall pieces not snapped to a side wall face the front
             RnPrune();
@@ -184,6 +195,26 @@ namespace SquishSquad.House
         /// </summary>
         public bool SeedStarters = true;
 
+        /// <summary>
+        /// (2026-12-19, the user: "I registered as a new player and I was already given furnitures which we are not
+        /// supposed to have at all, we are supposed to start with nothing"; it overrules SeedStarters' ruling of
+        /// 2026-11-27.) A room opening for the first time comes with no furniture: none of its starter pieces (RSTART),
+        /// and of its wall pieces (WSTART) only its window, part of the room's structure (the bathroom's mirror and the
+        /// club's neon sign aren't given either). Its toys (the bathroom's duck, the beach's ball) are the room's, not furniture. A saved house loads as it was. False: the page's rooms (with SeedStarters).
+        /// </summary>
+        public bool StartEmpty = true;
+
+        /// <summary>
+        /// (2026-12-19, the user: a new player's house had "characters that I did not own and characters that are not
+        /// supposed to be in the game") Only the player's own creatures live in the house: the page's pick filled the
+        /// squad up to 4 with its favourites and the roster. None owned (offline, a profile not read yet): Mittens alone.
+        /// False: the page's pick.
+        /// </summary>
+        public bool OwnedOnly = true;
+
+        // a window (the room's structure: "Structural: Windows", "...: Windows & Pass-Through", "...: Windows & Balcony")
+        bool Structural(string id) => D.Row(id)?.Str("cat") is string c && c.StartsWith("Structural", StringComparison.Ordinal);
+
         public string UnlockRooms()
         {
             string opened = null;
@@ -194,7 +225,7 @@ namespace SquishSquad.House
                 H.Obj("open")[rk] = 1.0;
                 var surf = H.Obj("surf"); if (!HouseJson.Truthy(surf[rk])) surf[rk] = new JObj();
                 if (!HouseJson.Truthy(H.Obj("rooms")[rk])) H.Obj("rooms")[rk] = RnStart(rk);
-                else if (SeedStarters && H.Obj("rooms")[rk] is List<object> had && !had.Exists(IsFloorPiece)) StartFloor(rk, had);
+                else if (SeedStarters && !StartEmpty && H.Obj("rooms")[rk] is List<object> had && !had.Exists(IsFloorPiece)) StartFloor(rk, had);
                 if (!HouseJson.Truthy(H.Obj("toys")[rk]))
                 {
                     var T = new List<object>(); var rt = R.Arr("toys");
@@ -209,26 +240,61 @@ namespace SquishSquad.House
         public List<object> RnStart(string rk)
         {
             var outL = new List<object>();
-            StartFloor(rk, outL);
-            if (WSTART.TryGetValue(rk, out var ws)) foreach (var w in ws) WallStart(rk, outL, (string)w[0], w.Length > 1 ? (double?)w[1] : null, w.Length > 2 ? (string)w[2] : null, false);
+            if (!StartEmpty) StartFloor(rk, outL);
+            if (WSTART.TryGetValue(rk, out var ws))
+                foreach (var w in ws)
+                    if (!StartEmpty || Structural((string)w[0])) WallStart(rk, outL, (string)w[0], w.Length > 1 ? (double?)w[1] : null, w.Length > 2 ? (string)w[2] : null, false);
             return outL;
         }
 
         /// <summary>rnStart's floor half: the room's tier-1 starter pieces (RSTART's slots) at its start spots, added to L.</summary>
         void StartFloor(string rk, List<object> L)
         {
-            var R = D.Room(rk); var pos = R?.Arr("start") ?? new List<object>(); var code = RCODE[rk]; var used = new List<string>();
-            var cand = D.Rows.FindAll(r => r.Str("room") == code && r.Num("tier") == 1 && RnReg(r.Str("id")) is JObj A && A.Str("rL") == "floor" && !A.Truthy("flat"));
-            if (RSTART.TryGetValue(rk, out var slots))
-                foreach (var sl in slots) { var r = cand.Find(c => !used.Contains(c.Str("id")) && c.Str("slotName") == sl); if (r != null) used.Add(r.Str("id")); }
+            var used = StartPieces(rk);
             var owned = H.Obj("owned");
             for (int i = 0; i < used.Count; i++)
             {
-                double x, y;
-                if (i < pos.Count && pos[i] is List<object> p) { x = (double)p[1]; y = (double)p[2]; } else { x = 300 + i * 120; y = 230; }
+                // (2026-12-16, TUTORIAL_PLAN "Starter furniture": the fridge, the tub and the bed are bought, not given: the
+                // first-run tutorial buys them, its skip gives them, GiveStart; their spots stay theirs. Unity's, like SeedStarters)
+                if (SeedStarters && Array.IndexOf(Bought, D.Row(used[i])?.Str("slotName")) >= 0) continue;   // (off: the page's load exactly)
+                var (x, y) = StartAt(rk, i);
                 var t = "R:" + used[i]; owned[t] = (owned.Truthy(t) ? owned.Num(t) : 0) + 1;
                 L.Add(Item(Uid(), t, x, y, 330));
             }
+        }
+        /// <summary>The starter slots a new room doesn't come with: what opens its game (Feed Squad, Bubble Scrub, Shh!
+        /// Sleepover) is bought.</summary>
+        public static readonly string[] Bought = { "Fridge Progression", "Primary Tub", "Primary Bed" };
+        // the room's tier-1 starter pieces, in RSTART's order (each one's start spot is its place in the list)
+        List<string> StartPieces(string rk)
+        {
+            var code = RCODE[rk]; var used = new List<string>();
+            var cand = D.Rows.FindAll(r => r.Str("room") == code && r.Num("tier") == 1 && RnReg(r.Str("id")) is JObj A && A.Str("rL") == "floor" && !A.Truthy("flat"));
+            if (RSTART.TryGetValue(rk, out var slots))
+                foreach (var sl in slots) { var r = cand.Find(c => !used.Contains(c.Str("id")) && c.Str("slotName") == sl); if (r != null) used.Add(r.Str("id")); }
+            return used;
+        }
+        (double x, double y) StartAt(string rk, int i)
+        {
+            var pos = D.Room(rk)?.Arr("start") ?? new List<object>();
+            return i < pos.Count && pos[i] is List<object> p ? ((double)p[1], (double)p[2]) : (300 + i * 120, 230);
+        }
+        /// <summary>A starter piece given (the tutorial's skip: the tub and the bed), owned and standing on its start spot
+        /// in its room (open). False: not one of the room's starters, or the room isn't open.</summary>
+        public bool GiveStart(string rk, string id) => PutStart(rk, id, true);
+        /// <summary>A bought starter piece (the fridge, the tub, the bed: Bought) put on its start spot, when none of it is
+        /// out in the room yet (HouseShop.PlaceR: no moving it about, it goes where the room had it).</summary>
+        public bool PlaceStart(string rk, string id) => H.Obj("rooms")[rk] is List<object> L && !L.Exists(o => o is JObj j && j.Str("t") == "R:" + id) && PutStart(rk, id, false);
+        bool PutStart(string rk, string id, bool own)
+        {
+            int i = StartPieces(rk).IndexOf(id);
+            if (i < 0 || !IsOpen(rk) || !(H.Obj("rooms")[rk] is List<object> L)) return false;
+            var (x, y) = StartAt(rk, i);
+            var t = "R:" + id;
+            if (own) { var owned = H.Obj("owned"); owned[t] = (owned.Truthy(t) ? owned.Num(t) : 0) + 1; }
+            L.Add(Item(Uid(), t, x, y, 330));
+            HouseNeeds.Gate(this);
+            return true;
         }
 
         /// <summary>A piece standing on the floor (a renovation piece whose layer is the floor), not a window or a light.</summary>
@@ -260,15 +326,19 @@ namespace SquishSquad.House
         /// tools/unity's tests: every one, as the page).</summary>
         public static Func<string, bool> KeyIsOut;
 
-        // pick(): up to 4 creatures, the player's own first, then the page's favourites, then the roster (only ones that
-        // are out: the page's favourites have Ocean Pals among them)
+        // pick(): up to 4 creatures, the player's own first, then the page's favourites, then the roster (OwnedOnly: the
+        // player's own only, Mittens when there are none); only ones that are out
         void Pick(IList<int> owned)
         {
             Cs.Clear(); var seen = new HashSet<string>(); const int n = 4;
             void Add(JObj c, int id) { if (c != null && c.Truthy("art") && !seen.Contains(c.Str("key")) && Cs.Count < n && (KeyIsOut == null || KeyIsOut(c.Str("key")))) { seen.Add(c.Str("key")); Cs.Add(new Creature { Key = c.Str("key"), Name = c.Str("name"), Id = id }); } }
             if (owned != null) foreach (var id in owned) if (id >= 0 && id < D.Roster.Count) Add(D.Roster[id], id);
-            foreach (var k in PICK) { int i = D.Roster.FindIndex(c => c.Str("key") == k); if (i >= 0) Add(D.Roster[i], i); }
-            for (int i = 0; i < D.Roster.Count; i++) Add(D.Roster[i], i);
+            if (!OwnedOnly)
+            {
+                foreach (var k in PICK) { int i = D.Roster.FindIndex(c => c.Str("key") == k); if (i >= 0) Add(D.Roster[i], i); }
+                for (int i = 0; i < D.Roster.Count; i++) Add(D.Roster[i], i);
+            }
+            else if (Cs.Count == 0) { int i = D.Roster.FindIndex(c => c.Str("key") == PICK[0]); if (i >= 0) Add(D.Roster[i], i); }
             var cr = H.Obj("cr"); var needs = H.Obj("needs");
             for (int i = 0; i < Cs.Count; i++)
             {
@@ -276,7 +346,7 @@ namespace SquishSquad.House
                 var saved = cr[c.Key]; c.Room = HouseJson.Truthy(saved) && IsOpen(HouseJson.JsString(saved)) ? HouseJson.JsString(saved) : HomeFor(i);
                 c.Home = HomeFor(i);   // (H.home is never loaded: initH doesn't carry it over)
                 c.N = (double[])SEEDN[i % SEEDN.Length].Clone();
-                if (needs[c.Key] is JObj nv) for (int k = 0; k < 4; k++) if (nv.Has(NK[k])) c.N[k] = nv[NK[k]] is double dv ? dv : double.NaN;
+                if (needs[c.Key] is JObj nv) for (int k = 0; k < NK.Length; k++) if (nv.Has(NK[k])) c.N[k] = nv[NK[k]] is double dv ? dv : double.NaN;
             }
         }
 
@@ -428,7 +498,7 @@ namespace SquishSquad.House
             {
                 H.Obj("cr")[c.Key] = c.Room;
                 if (!string.IsNullOrEmpty(c.Home)) H.Ensure("home")[c.Key] = c.Home;
-                var n = new JObj(); for (int k = 0; k < 4; k++) n[NK[k]] = R1(c.N[k]); H.Obj("needs")[c.Key] = n;
+                var n = new JObj(); for (int k = 0; k < NK.Length; k++) n[NK[k]] = R1(c.N[k]); H.Obj("needs")[c.Key] = n;
             }
             return H;
         }

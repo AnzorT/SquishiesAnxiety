@@ -193,6 +193,45 @@ namespace SquishSquad.Games.Shared
             return s.Markup;
         }
 
+        // ---- (2026-11-30) the bones as pictures drawn once, for Unity: the boxes one picture, the shine's band one a height,
+        // moved over each box and cut to it on screen (UiPiece.ClipRect). As one picture they were drawn again every frame they
+        // were up (2340 x 1080, 4x: ~15 ms of the A15's GPU), over the frames the view behind them is made in.
+        /// <summary>Unity draws them so (a host sets it); the tests draw Markup.</summary>
+        public static bool Live;
+        public struct Shine { public float X, Y, W, H; public Box Box; public string Svg; }
+        /// <summary>The boxes alone.</summary>
+        public static string Boxes(List<Box> boxes, float w, float h)
+        {
+            var s = new UiSvg(w, h);
+            foreach (var b in boxes) if (b.Y <= h) s.Box(b.X, b.Y, b.W, b.H, new BoxStyle { Background = "rgba(107,68,38,0.22)", Radius = b.R });
+            return s.Markup;
+        }
+        static readonly Dictionary<float, (float pad, string svg)> Bands = new Dictionary<float, (float, string)>();
+        static (float pad, string svg) Band(float boxH)
+        {
+            if (Bands.TryGetValue(boxH, out var g)) return g;
+            float h = boxH + 20, pad = (float)Math.Ceiling(Math.Tan(14 * Math.PI / 180) * h / 2) + 1;
+            var s = new UiSvg(BAND + 2 * pad, h);
+            var id = s.NewId("shine");
+            s.Def($"<linearGradient id=\"{id}\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"0\"><stop offset=\"0\" stop-color=\"#ffffff\" stop-opacity=\"0\"/><stop offset=\"0.5\" stop-color=\"#ffffff\" stop-opacity=\"0.75\"/><stop offset=\"1\" stop-color=\"#ffffff\" stop-opacity=\"0\"/></linearGradient>");
+            double cx = pad + BAND / 2, cy = h / 2;
+            s.Raw($"<g transform=\"translate({UiSvg.F(cx)} {UiSvg.F(cy)}) skewX(-14) translate({UiSvg.F(-cx)} {UiSvg.F(-cy)})\"><rect x=\"{UiSvg.F(pad)}\" y=\"0\" width=\"{UiSvg.F(BAND)}\" height=\"{UiSvg.F(h)}\" fill=\"url(#{id})\" opacity=\"0.2\"/></g>");
+            return Bands[boxH] = (pad, s.Markup);
+        }
+        /// <summary>Each box's shine now (`bx`: the band's x in a box; null: where the shared sweep has it).</summary>
+        public static void Shines(List<Box> boxes, float h, float winW, List<Shine> into, double? at = null)
+        {
+            double bx = at ?? BandX(winW);
+            foreach (var b in boxes)
+            {
+                if (b.Y > h) continue;
+                double x0 = b.X + bx;
+                if (x0 > b.X + b.W + 40 || x0 + BAND < b.X - 40) continue;
+                var (pad, svg) = Band(b.H);
+                into.Add(new Shine { X = (float)(x0 - pad), Y = b.Y - 10, W = BAND + 2 * pad, H = b.H + 20, Box = b, Svg = svg });
+            }
+        }
+
         /// <summary>A key that changes when the bones' picture does (the shine moved).</summary>
         public static string Key(string kind, float winW) => kind + "|" + Math.Round(BandX(winW), 2);
     }

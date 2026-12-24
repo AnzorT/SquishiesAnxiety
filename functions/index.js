@@ -619,25 +619,7 @@ exports.oauth = onRequest(async (req, res) => {
       // age is asked here: the provider's own age rules stand in
       const userRef = db.collection('users').doc(uid);
       if (!(await userRef.get()).exists) {
-        await userRef.set({
-          email: who.email || null,
-          age: null,
-          nickname: oauth.nicknameOf(who.name),
-          provider,
-          coins: 250,
-          totalEarned: 250,
-          adsFree: false,
-          generationCredits: 1,
-          // Nimbo (0) and Mittens (1): Nimbo's group can be switched off (config/roster), Mittens is the intro's
-          // creature (2026-11-21; the app's src/data/creatures.js NEW_PLAYER_CREATURE_IDS). No `tut`: the old
-          // tutorial is gone
-          ownedIds: ['0', '1'],
-          stats: { presses: 0, longestHoldMs: 0, playTime: {} },
-          achievements: { speedTap: false, watchAd: false },
-          level: 1,
-          pxp: 0,
-          createdAt: FieldValue.serverTimestamp(),
-        });
+        await userRef.set(newProfile({ email: who.email || null, age: null, nickname: oauth.nicknameOf(who.name), provider }));
       }
       const token = await auth.createCustomToken(uid, { provider });
       logger.info(`[${uid}] ${provider} sign-in`);
@@ -650,6 +632,30 @@ exports.oauth = onRequest(async (req, res) => {
   }
 });
 
+// A new player's profile, as Register makes it (the app's createUserProfile, Backend/UserData.cs) and the
+// OAuth sign-up above: `who` gives email, age, nickname (and provider). Also Developer mode's "Reset
+// everything" (testWallet reset: 'all'), which keeps who the player is and what they paid for.
+function newProfile(who) {
+  return {
+    ...who,
+    // no coins at sign-up: the app's first-run tutorial gives the first 200 (its welcome gift; 2026-12-15)
+    coins: 0,
+    totalEarned: 0,
+    adsFree: false,
+    generationCredits: 1,
+    // Nimbo (0) and Mittens (1): Nimbo's group can be switched off (config/roster), Mittens is the intro's
+    // creature (2026-11-21; the app's src/data/creatures.js NEW_PLAYER_CREATURE_IDS)
+    ownedIds: ['0', '1'],
+    // the Unity app's first-run tutorial from its first step (2026-12-15, TUTORIAL_PLAN.md)
+    tut: '0',
+    stats: { presses: 0, longestHoldMs: 0, playTime: {} },
+    achievements: { speedTap: false, watchAd: false },
+    level: 1,
+    pxp: 0,
+    createdAt: FieldValue.serverTimestamp(),
+  };
+}
+
 // --- The test wallet (REDESIGN_V6 step 9, ruling 5) ---------------------------
 //
 // Sets coins, gems and the level (as the XP that reaches it) for testing — only for an account with the
@@ -661,6 +667,14 @@ exports.oauth = onRequest(async (req, res) => {
 // count kept), `streak: 'reset'` starts it over at day 1, and `road:
 // 'replay'` makes every reached level's prize claimable again and brings the
 // LEVEL UP card back for the level (`lvSeen` one below it).
+// (2026-12-17, the full-screen Developer mode) A level set is the level as if
+// reached and seen: `lvSeen` at it (no LEVEL UP card paying every level
+// between; "Claim prizes again" brings it back) and the road's prizes above
+// it no longer claimed (a lower level's road shows them waiting again).
+// `reset: 'all'` makes the account new again: the profile as a new player's
+// (its email, age, nickname, provider, phone for reminders, paid Remove Ads
+// and creation credits kept), its Crib and Squad House saves gone, the
+// tutorial from its first step. Its creations (customCreatures) stay.
 exports.testWallet = onCall(async (request) => {
   const uid = request.auth && request.auth.uid;
   if (!uid) throw new HttpsError('unauthenticated', 'Sign in first.');
@@ -675,9 +689,26 @@ exports.testWallet = onCall(async (request) => {
   const update = {};
   if (d.coins != null) update.coins = n(d.coins, 0, 99999999);
   if (d.gems != null) update.gems = n(d.gems, 0, 99999999);
+  if (d.reset === 'all') {
+    const p = (await userRef.get()).data() || {};
+    const keep = {};
+    for (const k of ['email', 'age', 'nickname', 'provider', 'push']) if (p[k] !== undefined) keep[k] = p[k];
+    const fresh = newProfile(keep);
+    // (paid for: kept as they are)
+    for (const k of ['adsFree', 'generationCredits', 'paidCredits']) if (p[k] !== undefined) fresh[k] = p[k];
+    await admin.firestore().recursiveDelete(userRef.collection('crib'));
+    await userRef.set(fresh);
+    logger.info(`[${uid}] test wallet: reset everything`);
+    return { ok: true, reset: true, coins: 0, level: 1, pxp: 0 };
+  }
   if (d.level != null) {
+    const cfg = await levelsCfg();
     update.level = n(d.level, 1, 999);
-    update.pxp = squad.xpToReach(update.level, await levelsCfg());
+    update.pxp = squad.xpToReach(update.level, cfg);
+    update.lvSeen = update.level;
+    const got = ((await userRef.get()).data() || {}).levelGot || {};
+    const kept = Object.fromEntries(Object.entries(got).filter(([k]) => Number(k) <= update.level));
+    if (Object.keys(kept).length !== Object.keys(got).length) update.levelGot = Object.keys(kept).length ? kept : FieldValue.delete();
   }
   if (d.streak === 'reset') update.shopStreak = FieldValue.delete();
   if (d.streak === 'next' || d.road === 'replay') {
@@ -712,7 +743,8 @@ exports.pushReminders = onSchedule({ schedule: '0 * * * *', timeZone: 'Etc/UTC' 
     users.where('push.hour', '==', h).get(),
     users.where('push.noon', '==', h).get(),
     users.where('freeAt', '>', now - 36e5).where('freeAt', '<=', now).get(),
-    // (2026-12-01) a creature got hungry, smelly or sleepy in the last hour (push.need: the house's next need)
+    // (2026-12-01) a creature got hungry, smelly or sleepy in the last hour (push.need: the house's next need;
+    // one marked local, 2026-12-08, the phone reminds of itself: reminders.js plan leaves it)
     users.where('push.need.at', '>', now - 36e5).where('push.need.at', '<=', now).get(),
   ]);
   const who = new Map();

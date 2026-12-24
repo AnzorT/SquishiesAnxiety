@@ -14,6 +14,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { launch, openHouse, REPO } from './harness.mjs';
 import { loadFixtures } from './fixtures.mjs';
+import { needsText } from './needs-text.mjs';
 import { fontData, HERE as UI, snap } from '../ui/snap-page.mjs';
 
 const OUT = path.join(REPO, 'unity/Assets/Resources/House');
@@ -98,6 +99,7 @@ for (const c of codes.slice(1)) {
 const lockedId = await L1.page.evaluate(() => window.__sh.rows.find((r) => r.room === 'LIV' && r.lv > 1).id);
 await set(L1, { cRm: 'LIV', det: lockedId }); await L1.frames(2);
 await cut(L1, 'lock-icon', `(d) => { const b = d.querySelector('button[aria-label="Close"]').parentElement; const s = [...b.querySelectorAll('svg')].find((e) => e.closest('div') && /Unlocks at level/.test(e.parentElement.textContent)); return s; }`);
+for (const id of Object.keys(out.rows)) out.rows[id] = out.rows[id].map(needsText);   // (the app's three needs: needs-text.mjs)
 fs.writeFileSync(path.join(OUT, 'shop.json'), JSON.stringify(out));
 console.log(`catalog: ${Object.keys(out.rows).length} rows (${Object.values(out.rows).filter((r) => r[0]).length} tagged, ${Object.values(out.rows).filter((r) => r[4]).length} surfaces, ${Object.values(out.rows).filter((r) => !r[5]).length} not placeable); ${Object.keys(out.pieces).length} pieces`);
 for (const e of [...new Set([...(L1.errs || [])])].slice(0, 5)) console.log('  page error:', String(e).slice(0, 160));

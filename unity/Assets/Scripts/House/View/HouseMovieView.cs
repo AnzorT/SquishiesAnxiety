@@ -58,6 +58,16 @@ namespace SquishSquad.House.View
             var a = go.AddComponent<AudioSource>(); a.clip = Resources.Load<AudioClip>("House/audio/" + clip); a.loop = true; a.playOnAwake = false; return a;
         }
 
+        /// <summary>(2026-12-11) The room's loops stopped while a game is over the house (the Dance Club's games play their
+        /// own songs over it): the speakers' groove, every TV's channel. Update starts them again when the room's back.</summary>
+        public void Hush()
+        {
+            if (_groove != null && _groove.isPlaying) _groove.Stop();
+            if (_tvs.Count == 0) return;
+            foreach (var t in _tvs.Values) if (t.src != null) { t.src.Stop(); Object.Destroy(t.src.gameObject); }
+            _tvs.Clear();
+        }
+
         public void Update(double now)
         {
             bool sound = SquishSquad.Audio.Sfx.EffectsOn;

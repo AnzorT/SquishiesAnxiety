@@ -31,7 +31,7 @@ public class RewardedAds {
         this.activity = activity;
         this.unitId = unitId;
         this.listener = listener;
-        activity.runOnUiThread(() -> MobileAds.initialize(activity, status -> load()));
+        activity.runOnUiThread(() -> { TestDevices.apply(); MobileAds.initialize(activity, status -> load()); });
     }
 
     private void load() {
