@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Squish Squad</title>
+<meta name="claude:search" content="Squish Squad, a cute squishy creature collecting game, playable in the browser. Squish plush creatures, open chests, decorate a house with a yard, and play mini-games: Squishdoku puzzles, Squish Sort, Squish Stack and Squish Hop. A cartoon phone game shown in landscape, with a storybook house on the start screen.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- The show build's page (tools/web/show.mjs): it downloads the game's packs, then runs the app (app.html) in a phone
+     held sideways, at the Galaxy A15's screen in dp (832 x 384), scaled to fit. -->
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap');
+  :root {
+    --plum: #3b1465; --cream: #fff4d8; --gold: #ffcf3f; --gold-deep: #c47a12; --wood: #5b3216; --wood-dark: #2e1709;
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    overflow: hidden; color: var(--cream); font: 600 16px/1.3 'Baloo 2', 'Trebuchet MS', sans-serif;
+    background: #6f9c3f url('frame/house-bg.jpg') center / cover;
+    -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none;
+  }
+  .page {
+    height: 100%; display: flex; flex-direction: column; gap: 8px;
+    padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  }
+  .stage { flex: 1; min-height: 0; position: relative; }
+  .phone {
+    position: absolute; left: 50%; top: 50%; width: 856px; height: 408px; transform: translate(-50%, -50%); transform-origin: center;
+    background: #120c0a; border-radius: 34px; box-shadow: 0 0 0 3px #4a2c17, 0 26px 60px rgba(30, 12, 0, .5);
+  }
+  .phone iframe, .start { position: absolute; left: 12px; top: 12px; width: 832px; height: 384px; border: 0; border-radius: 22px; }
+  .phone iframe { background: #3a2210; display: block; }
+  .start {
+    overflow: hidden; background: url('frame/house-bg.jpg') center / cover; z-index: 1; transition: opacity .35s;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px;
+  }
+  .start.gone { opacity: 0; pointer-events: none; }
+  .start img { width: 620px; }
+  .play {
+    font: 800 34px/1 'Baloo 2', 'Trebuchet MS', sans-serif; color: var(--wood-dark); min-width: 230px; height: 74px; padding: 6px 34px 0;
+    border: 4px solid var(--plum); border-radius: 38px; cursor: pointer; background: linear-gradient(#ffe98a, var(--gold) 55%, #f6ac1f);
+    box-shadow: inset 0 3px 0 rgba(255, 255, 255, .7), 0 6px 0 var(--gold-deep), 0 12px 18px rgba(40, 10, 60, .35);
+  }
+  .play:active { transform: translateY(4px); box-shadow: inset 0 3px 0 rgba(255, 255, 255, .7), 0 2px 0 var(--gold-deep); }
+  .load { width: 330px; height: 74px; text-align: center; font-size: 20px; color: var(--plum); font-weight: 800; }
+  .load progress { appearance: none; -webkit-appearance: none; display: block; width: 100%; height: 26px; margin-bottom: 6px; border: 4px solid var(--plum); border-radius: 14px; overflow: hidden; background: var(--cream); }
+  .load progress::-webkit-progress-bar { background: var(--cream); }
+  .load progress::-webkit-progress-value { background: linear-gradient(#ff9ccb, #f0509a); }
+  .load progress::-moz-progress-bar { background: #f0509a; }
+  [hidden] { display: none !important; }
+  .bar { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; }
+  .bar button {
+    font: inherit; color: var(--cream); background: var(--wood); border: 2px solid var(--wood-dark); border-radius: 22px;
+    min-height: 44px; padding: 2px 18px 0; cursor: pointer;
+  }
+  .bar button:hover { background: #6f4120; }
+  .bar button[aria-pressed="true"] { background: var(--gold); color: var(--wood-dark); }
+  button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  .who { display: flex; gap: 4px; }
+  .turn { display: none; width: 100%; text-align: center; color: #fff; text-shadow: 0 1px 3px #1c2b05, 0 0 8px #1c2b05; }
+  @media (orientation: portrait) and (max-width: 700px) { .turn { display: block; } }
+  /* a phone held sideways: the game gets the whole height, the buttons stand beside it */
+  @media (max-height: 460px) {
+    .page { flex-direction: row; padding-block: max(4px, env(safe-area-inset-top)) max(4px, env(safe-area-inset-bottom)); }
+    .bar { flex-direction: column; flex-wrap: nowrap; width: 84px; gap: 6px; }
+    .bar button { width: 84px; min-height: 40px; padding: 2px 4px 0; font-size: 14px; line-height: 1.05; }
+    .who { flex-direction: column; }
+  }
+  @media (prefers-reduced-motion: reduce) { .start { transition: none; } }
+</style>
+</head>
+<body>
+<main class="page">
+  <div class="stage" id="stage">
+    <div class="phone" id="phone">
+      <div class="start" id="start">
+        <img src="frame/logo.png" alt="Squish Squad">
+        <button type="button" class="play" id="play" hidden>PLAY</button>
+        <div class="load" id="load"><progress id="progress" max="1" value="0" aria-label="Loading"></progress><span id="note">Loading…</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="bar">
+    <span class="turn">Turn your phone sideways for a bigger view</span>
+    <button type="button" id="back" title="The phone's back button (Esc)">Back</button>
+    <div class="who" role="group" aria-label="Player">
+      <button type="button" data-player="mid">Level 12 player</button>
+      <button type="button" data-player="new">New player</button>
+    </div>
+    <button type="button" id="over">Start over</button>
+    <button type="button" id="full">Full screen</button>
+  </div>
+</main>
+<script>
+{
+  const $ = (id) => document.getElementById(id);
+  const stage = $('stage'), phone = $('phone'), start = $('start');
+  const W = 856, H = 408;
+
+  // ---- the phone, scaled to the window ----
+  function fit() {
+    const s = Math.max(0.2, Math.min(stage.clientWidth / W, stage.clientHeight / H));
+    phone.style.transform = `translate(-50%, -50%) scale(${s})`;
+  }
+  new ResizeObserver(fit).observe(stage);
+  fit();
+
+  // ---- the packs (tools/web/show.mjs), which pics.js in the game's pages reads through window.__webPack ----
+  const KEYS = 'squishshow.keys', WHO = 'squishshow.player';
+  const read = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const store = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* no storage here */ } };
+  const saved = new Set(JSON.parse(read(KEYS) || '[]'));
+  let index = null;
+  const blobs = [], urls = {}, arrived = [], landed = [], hooks = new Set();
+  const gate = (i) => arrived[i] || (arrived[i] = new Promise((r) => { landed[i] = r; }));
+  window.__webPack = {
+    base: new URL('.', location.href).href,
+    has: (k) => !!index.files[k],
+    type: (k) => index.files[k][3],
+    blob(k) { const [i, at, len, type] = index.files[k]; return index.packs[i].text ? new Blob([blobs[i].substr(at, len)], { type }) : blobs[i].slice(at, at + len, type); },
+    url(k) { return urls[k] || (blobs[index.files[k][0]] != null ? (urls[k] = URL.createObjectURL(this.blob(k))) : null); },
+    when(k) { return gate(index.files[k][0]).then(() => this.url(k)); },
+    onPack: (f) => hooks.add(f),
+    saved(k) { if (!saved.has(k)) { saved.add(k); store(KEYS, JSON.stringify([...saved])); } },
+  };
+  function bytes(b64) {
+    const s = atob(b64), a = new Uint8Array(s.length);
+    for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i);
+    return a;
+  }
+  async function get(url, onBytes) {
+    for (let tries = 0; ; tries++) {
+      try {
+        const r = await fetch(url);
+        if (!r.ok) throw new Error(`${r.status}`);
+        let n = 0;
+        const parts = [], from = r.body.getReader(), dec = new TextDecoder();
+        for (;;) {
+          const { done, value } = await from.read();
+          if (done) break;
+          n += value.length;
+          parts.push(dec.decode(value, { stream: true }));
+          if (onBytes) onBytes(n);
+        }
+        return parts.join('') + dec.decode();
+      } catch (e) {
+        if (tries >= 3) throw e;
+        await new Promise((r) => setTimeout(r, 800 * (tries + 1)));
+      }
+    }
+  }
+  async function load() {
+    index = JSON.parse(await get('packs/index.json'));
+    const first = index.packs.filter((p) => p.rank === 0), total = first.reduce((a, p) => a + p.size, 0), got = [];
+    const show = () => {
+      const v = got.reduce((a, n) => a + (n || 0), 0) / total;
+      $('progress').value = v;
+      $('note').textContent = `Loading… ${Math.min(99, Math.floor(v * 100))}%`;
+    };
+    const queue = index.packs.map((p, i) => i);
+    const one = async () => {
+      for (let i; (i = queue.shift()) !== undefined;) {
+        const p = index.packs[i];
+        const text = await get(p.file, p.rank ? null : (n) => { got[i] = n; show(); });
+        blobs[i] = p.text ? text : new Blob([bytes(text)]);
+        gate(i); landed[i]();
+        hooks.forEach((f) => { try { f(); } catch (e) { hooks.delete(f); } });
+      }
+    };
+    const rest = Promise.all([one(), one(), one(), one()]);
+    await Promise.race([Promise.all(first.map((p) => gate(index.packs.indexOf(p)))), rest]);
+    $('load').hidden = true;
+    $('play').hidden = false;
+    window.__showReady = true;
+    rest.then(() => { window.__showAll = true; }, (e) => console.warn('[show] some art did not load', e));
+  }
+  load().catch(() => { $('note').textContent = "The game didn't load. Reload the page to try again."; });
+
+  // ---- the game ----
+  let app = null, player = read(WHO) === 'new' ? 'new' : 'mid';
+  window.__squishShow = { get player() { return player; } };
+  const mark = () => document.querySelectorAll('[data-player]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.player === player));
+  mark();
+  function open() {
+    if (app) app.remove();
+    app = document.createElement('iframe');
+    app.title = 'Squish Squad';
+    app.allow = 'autoplay; fullscreen';
+    app.src = 'app.html';
+    phone.append(app);
+    start.classList.add('gone');
+    app.addEventListener('load', () => app.contentWindow.focus());
+  }
+  function over() {
+    if (app) app.remove();
+    app = null;
+    try { saved.forEach((k) => localStorage.removeItem(k)); } catch (e) { /* no storage here */ }
+    saved.clear();
+    store(KEYS, '[]');
+    store(WHO, player);
+    start.classList.remove('gone');
+  }
+  $('play').addEventListener('click', open);
+  $('over').addEventListener('click', over);
+  document.querySelectorAll('[data-player]').forEach((b) => b.addEventListener('click', () => {
+    if (player === b.dataset.player) return;
+    player = b.dataset.player;
+    mark();
+    over();
+  }));
+  // the phone's back button: the app's own (src/web/setup.js window.__webBack)
+  const back = () => { try { app.contentWindow.__webBack(); } catch (e) { /* not started */ } };
+  $('back').addEventListener('click', back);
+  addEventListener('keydown', (e) => { if (e.key === 'Escape') back(); });
+  $('full').hidden = !document.documentElement.requestFullscreen;
+  $('full').addEventListener('click', () => {
+    const p = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+    if (p) p.catch(() => { $('full').hidden = true; });
+  });
+}
+</script>
+</body>
+</html>

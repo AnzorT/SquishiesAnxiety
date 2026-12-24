@@ -66,6 +66,7 @@ tools/design-v6/
 # rig thumbnails (regenerate with node tools/rig/thumbs.mjs)
 tools/rig/out/
 dist-demo/
+dist-show/
 
 # design project zips over GitHub's 100 MB limit (kept on disk only)
 /ASMR Creature Squash Game-project-*.zip

@@ -44,12 +44,22 @@ const WEB_SWAPS = {
 // keep the profile in the page. Other builds never see these files.
 const DEMO = process.env.EXPO_PUBLIC_DEMO === '1';
 const DEMO_SWAPS = { 'App.js': 'src/web/Demo.js', 'src/firebase/firestore.js': 'src/web/demo/store.js', 'src/squad/api.js': 'src/web/demo/api.js' };
+// The show build (src/web/show, tools/web/show.mjs): the whole app from a link, with no account and no server. A build
+// with EXPO_PUBLIC_SHOW=1 gets the page's own stand-ins for Firebase and the Cloud Functions.
+const SHOW = process.env.EXPO_PUBLIC_SHOW === '1';
+if (SHOW) {
+  ['app', 'auth', 'firestore'].forEach((m) => {
+    WEB_SWAPS[`@react-native-firebase/${m}`] = `src/web/show/${m}.js`;
+  });
+}
+const SHOW_SWAPS = { 'src/firebase/callFunction.js': 'src/web/show/callFunction.js' };
 config.resolver.resolveRequest = (context, name, platform) => {
   if (platform === 'web' && WEB_SWAPS[name]) return { type: 'sourceFile', filePath: path.join(__dirname, WEB_SWAPS[name]) };
   const found = context.resolveRequest(context, name, platform);
-  if (DEMO && platform === 'web' && found && found.type === 'sourceFile') {
+  if ((DEMO || SHOW) && platform === 'web' && found && found.type === 'sourceFile') {
     const rel = path.relative(__dirname, found.filePath).split(path.sep).join('/');
-    if (DEMO_SWAPS[rel]) return { type: 'sourceFile', filePath: path.join(__dirname, DEMO_SWAPS[rel]) };
+    const swap = (DEMO ? DEMO_SWAPS : SHOW_SWAPS)[rel];
+    if (swap) return { type: 'sourceFile', filePath: path.join(__dirname, swap) };
   }
   return found;
 };
