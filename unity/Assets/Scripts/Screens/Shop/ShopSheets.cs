@@ -157,7 +157,7 @@ namespace SquishSquad.Screens
                 flow.Draw(s, 12 + 80 + 8, y + (rh - fh) / 2, fw);
                 y += rh + 10;
             }
-            string note = "Each chest holds only pals of its own rarity. Common and Rare chests can upgrade on your first smash, and then hold the rarity they became. Duplicates turn into coins." + (earned ? " Rainbow pals come only from their group's Rainbow chest." : "");
+            string note = "Each chest holds only pals of its own rarity. Common and Rare chests can upgrade on your first smash, and then hold the rarity they became (Common: " + ShopData.UpgradeOdds("common") + "; Rare: " + ShopData.UpgradeOdds("rare") + "). Duplicates turn into coins." + (earned ? " Rainbow pals come only from their group's Rainbow chest." : "");
             var nf = new TextFlow(note, OddsNote, 0);
             float nh = nf.Measure(vw).h;
             // (a Text in a column with alignItems center: as wide as its longest line, centred)

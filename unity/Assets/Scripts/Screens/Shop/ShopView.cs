@@ -283,10 +283,15 @@ namespace SquishSquad.Screens
             var T = ShopData.Sizes[ShopData.SizeI(size)];
             var w = Wallet;
             double have = T.Cur == "gems" ? w.gems : w.coins;
-            if (have < T.Price) { OpenSheet(new Sheet { Type = "broke", Cur = T.Cur, Need = T.Price - have }); return; }
+            if (have < T.Price && !(have >= 300 && TutorialChest(gk, size))) { OpenSheet(new Sheet { Type = "broke", Cur = T.Cur, Need = T.Price - have }); return; }
             Audio.Snd.Play("coin");
             OpenGroup("groupChest", new Dictionary<string, object> { ["group"] = gk, ["size"] = size }, _ => T.Price - have, gk, size);
         }
+
+        /// <summary>The first-run tutorial's chest, not bought yet: from 300 coins up the server takes what there is
+        /// (functions/squad.js TUT_CHEST: a player who had the tutorial's coins from when a Common was 300).</summary>
+        bool TutorialChest(string gk, string size) =>
+            gk == "snack" && size == "common" && Prof.Str(Prof.Get(_profile, "tut")) == "2" && !Prof.Truthy(Prof.Get(Prof.Map(Prof.Get(_profile, "tutPaid")), "chest"));
 
         void OpenRainbow(string gk)
         {

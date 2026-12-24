@@ -5,6 +5,7 @@
 //   Shots: daily, chests, deals, gems, jar-<0..100> (Deals with the gem jar that full) and scroll-<dp> (the Deals row
 //   scrolled that far: past the gem jar to the bundles, Special offers' until 2026-12-08; scroll-9999 its end), owned-<dp>
 //   (the same for a player with ads off and the Starter pack bought: no Remove Ads card, the thank-you line at the end).
+//   sheet-<size> (a Snack Shack chest's sheet: its price, what it can upgrade to).
 //   jarwait (its videos watched: the time to the next ones), jarpour-<from>-<ms> (2026-12-24): a video watched with
 //   <from> gems in the jar, <ms> after its gems came: the pour; it prints how often its jar and meter were drawn.
 //   jarfill-<from>-<to>-<ms> (2026-12-19): the jar filling from `from` gems (seen last time) to `to` (in it now),
@@ -41,7 +42,7 @@ static partial class Program
         {
             bool owned = name.StartsWith("owned-"), scrolled = name.StartsWith("scroll-") || owned, fill = name.StartsWith("jarfill-");
             bool jarShot = name.StartsWith("jar-") || name == "jarwait" || name.StartsWith("jarpour-");
-            string tab = jarShot || scrolled || fill ? "deals" : name;
+            string tab = jarShot || scrolled || fill ? "deals" : name.StartsWith("sheet-") ? "chests" : name;
             var t = new Ticker(0);
             Ticker.Default = t;
             var player = ShopPlayer(20000);
@@ -104,6 +105,16 @@ static partial class Program
                     }
                 }
                 Console.WriteLine($"{name}: the pour's jar drawn {jars}x, its meter {meters}x");
+            }
+            // sheet-<size>: a Snack Shack chest's sheet
+            if (name.StartsWith("sheet-"))
+            {
+                view.ShowGroup("snack");
+                void Run(double ms) { double end = t.Now + ms; while (t.Now < end) { t.Tick(t.Now + 16); Frame(view); } }
+                Run(100);
+                var b = view.BoxOf("art:snack:" + name.Substring(6)).Value;
+                view.Down(b.Cx, b.Cy); view.Up(b.Cx, b.Cy);
+                Run(1000);
             }
             var svg = Pieces.Compose(view.Pieces(), W, H);
             int w = (int)(W * 2), h = (int)(H * 2);
