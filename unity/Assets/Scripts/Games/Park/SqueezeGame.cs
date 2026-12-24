@@ -97,7 +97,7 @@ namespace SquishSquad.Games.Park
         {
             get
             {
-                yield return "Park/games/squeeze-yard"; yield return "Park/games/lawn";
+                yield return "Park/games/squeeze-sky"; yield return "Park/games/squeeze-clouds"; yield return "Park/games/squeeze-far"; yield return "Park/games/squeeze-trees"; yield return "Park/games/squeeze-fence"; yield return "Park/games/lawn";
                 foreach (var st in STYLES) foreach (var sh in SHAPES) { yield return WallPic(st, sh, false); yield return WallPic(st, sh, true); }
             }
         }
@@ -390,8 +390,15 @@ namespace SquishSquad.Games.Park
         public void Draw(ParkCanvas c)
         {
             double t = R.Clock;
-            // the yard behind: Squish Stack's look (2026-12-14, YARD_SCENERY.md: the yard games' YG.yard, drawn once into a picture)
-            c.Img("sky", "Park/games/squeeze-yard", 1561, 720, ParkCanvas.At(-140, 0));
+            // the yard behind: Squish Stack's look (2026-12-14, YARD_SCENERY.md: the yard games' YG.yard), in layers that slide
+            // past at their own speeds, the further the slower (2026-12-24, the user: "the trees and fence in the background are
+            // not moving at all, neither are the clouds"): pictures drawn ahead (squeeze-yard.mjs), only moved here. The clouds
+            // drift on their own too
+            c.Img("sky", "Park/games/squeeze-sky", 1561, 400, ParkCanvas.At(-140, 0));
+            Strip(c, "clouds", "Park/games/squeeze-clouds", 0, 180, _scroll * 0.05 + t * 14);
+            Strip(c, "far", "Park/games/squeeze-far", 220, 180, _scroll * 0.16);
+            Strip(c, "trees", "Park/games/squeeze-trees", 80, 320, _scroll * 0.4);
+            Strip(c, "fence", "Park/games/squeeze-fence", 280, 120, _scroll * 0.6);
             c.Img("lawn", "Park/games/lawn", 1880, 328, ParkCanvas.At(-140 - (_scroll % STRIPE), LAWN_Y));
             for (int i = 0; i < _tufts.Count; i++) { var tf = _tufts[i]; if (!tf.Front) DrawTuft(c, i, tf); }
             // in a hole: behind that wall, in front of the others
@@ -418,6 +425,16 @@ namespace SquishSquad.Games.Park
                 lx -= 8;
             }
         }
+        // a layer of the yard, `off` units along: its picture comes round every REPEAT units and is 4 longer (squeeze-yard.mjs),
+        // a second one after it as the first runs out
+        const double REPEAT = 1620;
+        static void Strip(ParkCanvas c, string id, string pic, double y, double h, double off)
+        {
+            double x = ParkCanvas.X0 - off % REPEAT;
+            c.Img(id, pic, REPEAT + 4, h, ParkCanvas.At(x, y));
+            if (x + REPEAT < ParkCanvas.X1) c.Img(ParkCanvas.N(id, 2), pic, REPEAT + 4, h, ParkCanvas.At(x + REPEAT, y));
+        }
+
         void DrawTuft(ParkCanvas c, int i, Tuft tf)
         {
             string key = ParkCanvas.K("sqtuft", tf.Front, tf.Fl ?? "");
