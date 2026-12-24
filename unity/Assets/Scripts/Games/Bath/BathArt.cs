@@ -33,7 +33,7 @@ namespace SquishSquad.Games.Bath
             ["tub-back-4"] = new double[] { 261, 296, 648, 68 }, ["tub-front-4"] = new double[] { 253, 296, 664, 226 },
             ["tub-back-5"] = new double[] { 234, 296, 702, 68 }, ["tub-front-5"] = new double[] { 226, 296, 718, 226 },
             ["tub-back-6"] = new double[] { 199, 296, 772, 68 }, ["tub-front-6"] = new double[] { 191, 296, 788, 226 },
-            ["taps"] = new double[] { 298, 262, 120, 74 }, ["shower"] = new double[] { 834, 144, 54, 162 }, ["shower-head"] = new double[] { 834, 118, 64, 64 },
+            ["taps"] = new double[] { 298, 262, 120, 74 }, ["shower"] = new double[] { 846, 88, 44, 232 }, ["shower-head"] = new double[] { 764, 92, 136, 272 },
             ["mat"] = new double[] { 28, 466, 288, 62 }, ["towel"] = new double[] { 884, 474, 174, 58 },
             ["foam"] = new double[] { -17, -17, 34, 34 }, ["mud"] = new double[] { -24, -24, 48, 48 }, ["ear"] = new double[] { -15, -15, 30, 30 },
             ["head"] = new double[] { -26, -26, 52, 44 }, ["mudsmall"] = new double[] { -13, -13, 26, 26 },
@@ -42,7 +42,7 @@ namespace SquishSquad.Games.Bath
             ["steam"] = new double[] { -12, -12, 24, 24 }, ["pop"] = new double[] { -12, -12, 24, 24 }, ["dripdot"] = new double[] { -4, -4, 8, 8 },
             ["ring-far"] = new double[] { -203, -19, 406, 20 }, ["ring-near"] = new double[] { -203, -1, 406, 20 },
             ["crown"] = new double[] { -52, -106, 72, 112 }, ["gel"] = new double[] { -12, -13, 24, 25 }, ["gloss"] = new double[] { -50, 0, 100, 100 },
-            ["spray"] = new double[] { -74, 0, 148, 144 }, ["shower-hand"] = new double[] { -23, -33, 46, 46 }, ["hose-o"] = new double[] { -5, -5, 30, 10 }, ["hose-i"] = new double[] { -5, -5, 30, 10 },
+            ["spray"] = new double[] { -92, 0, 184, 196 }, ["shower-hand"] = new double[] { -46, -108, 170, 126 }, ["hose-o"] = new double[] { -7, -7, 34, 14 }, ["hose-i"] = new double[] { -7, -7, 34, 14 },
             ["sponge"] = new double[] { -27, -19, 54, 38 }, ["bottle"] = new double[] { -22, -24, 44, 56 }, ["stream"] = new double[] { -6, -45, 12, 46 },
             // (2026-12-24, wash-art.mjs: your hands washing it, the soap bubbles, the glow behind the one picked, its arrow)
             ["wash-sponge"] = new double[] { -52, -40, 122, 122 }, ["wash-bottle"] = new double[] { -40, -112, 130, 118 }, ["wash-hand"] = new double[] { -42, -54, 80, 108 },
@@ -68,7 +68,7 @@ namespace SquishSquad.Games.Bath
         {
             ["sponge"] = $"<rect x=\"-15\" y=\"-10\" width=\"30\" height=\"20\" rx=\"6\" fill=\"#ffe36e\" stroke=\"{BR}\" stroke-width=\"2.4\"/><rect x=\"-15\" y=\"4\" width=\"30\" height=\"6\" rx=\"3\" fill=\"#7fcf7a\" stroke=\"{BR}\" stroke-width=\"2\"/><circle cx=\"-6\" cy=\"-3\" r=\"1.8\" fill=\"#e0b53a\"/><circle cx=\"3\" cy=\"-5\" r=\"1.8\" fill=\"#e0b53a\"/><circle cx=\"8\" cy=\"0\" r=\"1.6\" fill=\"#e0b53a\"/>",
             ["shampoo"] = $"<rect x=\"-9\" y=\"-12\" width=\"18\" height=\"24\" rx=\"5\" fill=\"#ff9ec4\" stroke=\"{BR}\" stroke-width=\"2.4\"/><rect x=\"-4\" y=\"-18\" width=\"8\" height=\"7\" fill=\"#fff\" stroke=\"{BR}\" stroke-width=\"2\"/><circle cx=\"8\" cy=\"-16\" r=\"4\" fill=\"#fff\" stroke=\"#9fd8f0\" stroke-width=\"1.5\"/>",
-            ["rinse"] = $"<g transform=\"rotate(-30)\"><rect x=\"-4\" y=\"0\" width=\"8\" height=\"18\" rx=\"3\" fill=\"#dfe8ec\" stroke=\"{BR}\" stroke-width=\"2\"/><ellipse cy=\"-2\" rx=\"14\" ry=\"7\" fill=\"#dfe8ec\" stroke=\"{BR}\" stroke-width=\"2.2\"/></g><path d=\"M4 10v6M10 8v6M-2 12v6\" stroke=\"#5ab0d8\" stroke-width=\"2.6\" stroke-linecap=\"round\"/>",
+            ["rinse"] = $"<g transform=\"translate(3 -4) rotate(18)\"><path d=\"M0 -5L3 -16\" stroke=\"{BR}\" stroke-width=\"8\" stroke-linecap=\"round\"/><path d=\"M0 -5L3 -16\" stroke=\"#dfe8ec\" stroke-width=\"4\" stroke-linecap=\"round\"/><path d=\"M-13 3Q-12 -7 0 -8Q12 -7 13 3Z\" fill=\"#eef5f8\" stroke=\"{BR}\" stroke-width=\"2.2\" stroke-linejoin=\"round\"/></g><path d=\"M-9 4l-3 8M-1 6l-2 9M7 8l0 8\" stroke=\"#3fa9e0\" stroke-width=\"3\" stroke-linecap=\"round\"/>",
         };
         public const string TubIcon = "<path d=\"M-11 -2h22q0 9-11 9t-11-9z\" fill=\"#fff\" stroke=\"#4a2a18\" stroke-width=\"2\"/><circle cx=\"-4\" cy=\"-6\" r=\"3\" fill=\"#bfe9fa\" stroke=\"#4a2a18\" stroke-width=\"1.2\"/><circle cx=\"3\" cy=\"-7\" r=\"2.4\" fill=\"#bfe9fa\" stroke=\"#4a2a18\" stroke-width=\"1.2\"/>";
         public const string Thermo = "<rect x=\"-5\" y=\"-15\" width=\"10\" height=\"22\" rx=\"5\" fill=\"#fff6e4\" stroke=\"#4a2a18\" stroke-width=\"2.2\"/><circle cy=\"9\" r=\"7\" fill=\"#5aa9ff\" stroke=\"#4a2a18\" stroke-width=\"2.2\"/><rect x=\"-2\" y=\"-4\" width=\"4\" height=\"12\" fill=\"#5aa9ff\"/>";

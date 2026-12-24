@@ -88,7 +88,7 @@ namespace SquishSquad.Games.Bath
         // ---- where things are (game.js) ------------------------------------------------------------------------------------
         const double TubS = 220, TubK = TubS / 300, TubY = 384, WL = 343;
         static readonly double[] TubX = { 460, 600, 750 };
-        static readonly double[] TapP = { 328, 312 }, HookP = { 866, 150 };
+        static readonly double[] TapP = { 328, 312 }, HookP = { 804, 142 }, OutletP = { 868, 314 };   // (the shower's head on the wall; its hose's outlet)
         // the six tubs (tubs.mjs): the rim's half width (the sketch's 293) and its shape (the superellipse's power: 2 an
         // oval, more a squarer rim); the water 22 in from the rim
         static readonly double[] TubHw = { 262, 280, 293, 318, 345, 380 }, TubPw = { 2, 5, 2, 6, 8, 2 };
@@ -164,8 +164,8 @@ namespace SquishSquad.Games.Bath
         }
 
         Pc _room, _roomR, _hose, _head, _tubBack, _tubFront, _taps, _mat, _towel, _spray, _shHand;
-        readonly Pc[] _drip = new Pc[3], _hoseO = new Pc[13], _hoseI = new Pc[13];
-        readonly double[] _hoseP = new double[28];
+        readonly Pc[] _drip = new Pc[3], _hoseO = new Pc[18], _hoseI = new Pc[18];
+        readonly double[] _hoseP = new double[38];
         int _tierFor = -1, _tubFor = -1;
 
         void Build()
@@ -515,14 +515,16 @@ namespace SquishSquad.Games.Bath
 
         // the shower in your hand, once anyone's ready for it: a cone of water under its head washes the suds it stays on off
         // the ones that are; where it hits the water it rings. Left alone it hangs over the nearest one ready
-        const double ShowerK = 1.35;
+        // (2026-12-24, the user: "the shower thing of water doesn't look like one": a real hand shower, wash-art.mjs, as big as
+        // the sponge's and the bottle's hands; its hose from the handle's end, HoseX, HoseY)
+        const double HoseX = 78, HoseY = -91;
         bool InSpray(double x, double y) { double dy = y - _py; return dy > -14 && dy < 176 && Math.Abs(x - _px) < 24 + dy * 0.33; }
         void Rinse(double dt)
         {
             Cr near = null; double best = 1e9;
             foreach (var c in _seat) { if (c == null) continue; c.Spray = false; if (c.Rinse && Math.Abs(c.X - _px) < best) { best = Math.Abs(c.X - _px); near = c; } }
             if (near == null || _endAt > 0) { _tool = null; _touched = false; if (_down) _down = false; return; }
-            if (_tool != "rinse") { _tool = "rinse"; _px = HookP[0]; _py = HookP[1] + 20; Snd(BathSounds.RinseF); }
+            if (_tool != "rinse") { _tool = "rinse"; _px = HookP[0]; _py = HookP[1]; Snd(BathSounds.RinseF); }
             if (!_down)
             {
                 if (!_touched || best > near.S * 0.45) { double k = 1 - Math.Exp(-dt * 5); _px = Lerp(_px, near.X + 10 + 40 * Math.Sin(_now * 2.2), k); _py = Lerp(_py, near.Y - near.S * 1.02, k); }
@@ -541,7 +543,7 @@ namespace SquishSquad.Games.Bath
                 bool on = c.Spray = Math.Abs(_px - c.X) < c.S * 0.5 && _py < c.Y - 0.2 * c.S; any |= on;
                 Face(c, smile: 0.9, close: on ? 0.85 : 0.2, hap: on ? 0.15 : 0.4, open: on ? 0.12 : 0);
             }
-            if (any && _t - _lastSpray > 0.04) { _lastSpray = _t; double hx = _px + (Rnd() - 0.5) * 70, hy = _py + 84 + Rnd() * 40; AddPart(PDrop, hx, hy, (hx - _px) * 4 + (Rnd() - 0.5) * 80, -140 - Rnd() * 120, 0.55, 3.5); }
+            if (any && _t - _lastSpray > 0.04) { _lastSpray = _t; for (int i = 0; i < 2; i++) { double hx = _px + (Rnd() - 0.5) * 100, hy = _py + 80 + Rnd() * 50; AddPart(PDrop, hx, hy, (hx - _px) * 4 + (Rnd() - 0.5) * 80, -140 - Rnd() * 140, 0.55, 3.4 + Rnd() * 2); } }
             if (_py + 130 > 334 && Math.Abs(_px - 585) < Wr - 21 && _t - _lastRip > 0.3) { _lastRip = _t; Ripple(_px, 0.6); }
             foreach (var c in _seat) if (c != null && c.Rinse && FoamLeft(c) < 5) Finish(c);
         }
@@ -977,7 +979,10 @@ namespace SquishSquad.Games.Bath
             PlaceGlow();
             int nt = 0; foreach (var c in _all) if (c.Shown && c.InTub && nt < _tubOrder.Length) { int j = nt++; while (j > 0 && _tubOrder[j - 1].Z > c.Z) { _tubOrder[j] = _tubOrder[j - 1]; j--; } _tubOrder[j] = c; }
             for (int i = 0; i < nt; i++) { AddCr(_tubOrder[i]); if (_tubOrder[i].Seat >= 0) FaceLayer(_tubOrder[i]); }
+            // (the shower's water falls into the tub, behind its front; held lower than its rim: in front of it)
+            bool rain = held && _down && !Cold; if (rain && _py < WL - 60) Rain();
             Place(_tubFront, 0, 0);
+            if (rain && _py >= WL - 60) Rain();
             foreach (var r in _rips) if (r.On) PlaceRing(r, r.Near, false);
             foreach (var c in _all) if (c.Shown && c.Wet && c.H == null && c.InTub) AddWaist(c);
             PlaceFloes();
@@ -1137,13 +1142,12 @@ namespace SquishSquad.Games.Bath
             }
         }
 
-        // the hose from the hook behind the squishy, into the water and up to your hand (game.js drawHand): a rope of short
-        // pieces along its curve
+        // the hose from its outlet on the wall to the end of the handle, hanging behind the squishies: short pieces along its curve
         void HoseRope()
         {
-            double ex = _px, ey = _py - 28 * ShowerK;
-            double x0 = HookP[0], y0 = HookP[1] + 8, c1x = HookP[0] + 4, c1y = 300, c2x = ex + 70, c2y = 410, x3 = ex + 22, y3 = 352;
-            int n = _hoseO.Length - 1;
+            // (out of the handle the way it points, then down to a loop under the outlet; equal steps, so no piece is stretched)
+            double x0 = OutletP[0], y0 = OutletP[1], x3 = _px + HoseX, y3 = _py + HoseY, c1x = x0 + 14, c1y = y0 + 110, c2x = x3 + 60, c2y = y3 - 34;
+            int n = _hoseO.Length;
             _hoseP[0] = x0; _hoseP[1] = y0;
             for (int i = 1; i <= n; i++)
             {
@@ -1151,10 +1155,9 @@ namespace SquishSquad.Games.Bath
                 _hoseP[2 * i] = u * u * u * x0 + 3 * u * u * t * c1x + 3 * u * t * t * c2x + t * t * t * x3;
                 _hoseP[2 * i + 1] = u * u * u * y0 + 3 * u * u * t * c1y + 3 * u * t * t * c2y + t * t * t * y3;
             }
-            _hoseP[2 * n + 2] = ex; _hoseP[2 * n + 3] = ey;
             // (all the dark edges, then all the light middles: no dark band where two pieces meet)
-            for (int i = 0; i <= n; i++) Seg(_hoseO[i], _hoseP[2 * i], _hoseP[2 * i + 1], _hoseP[2 * i + 2], _hoseP[2 * i + 3]);
-            for (int i = 0; i <= n; i++) Seg(_hoseI[i], _hoseP[2 * i], _hoseP[2 * i + 1], _hoseP[2 * i + 2], _hoseP[2 * i + 3]);
+            for (int i = 0; i < n; i++) Seg(_hoseO[i], _hoseP[2 * i], _hoseP[2 * i + 1], _hoseP[2 * i + 2], _hoseP[2 * i + 3]);
+            for (int i = 0; i < n; i++) Seg(_hoseI[i], _hoseP[2 * i], _hoseP[2 * i + 1], _hoseP[2 * i + 2], _hoseP[2 * i + 3]);
         }
         void Seg(Pc p, double ax, double ay, double bx, double by)
         {
@@ -1162,13 +1165,13 @@ namespace SquishSquad.Games.Bath
             Place(p, ax, ay, Math.Atan2(by - ay, bx - ax) * 180 / Math.PI, Math.Max(0.05, len / 20), 1);
         }
 
+        void Rain() { Use(_spray, SprayN[(int)(_t * 20) % 3]); Place(_spray, _px, _py); }
         // the shower in your hand
         void Shower()
         {
             if (_tool != "rinse") return;
-            if (_down && !Cold) { Use(_spray, SprayN[(int)(_t * 12) % 3]); Place(_spray, _px, _py, 0, 1.28, 1.2); }
-            else for (int i = 0; i < 3; i++) { double o = (_now * 1.3 + i * 0.37) % 1; Place(_drip[i], _px + (i - 1) * 9, _py + 8 + o * 44, 0, 1, 1, 1 - o); }
-            Place(_shHand, _px, _py, _down ? Math.Sin(_t * 30) * 2.4 : 0, ShowerK, ShowerK);
+            if (!_down || Cold) for (int i = 0; i < 3; i++) { double o = (_now * 1.3 + i * 0.37) % 1; Place(_drip[i], _px + (i - 1) * 17, _py + 14 + o * 44, 0, 1, 1, 1 - o); }
+            Place(_shHand, _px, _py, _down ? Math.Sin(_t * 30) * 1.2 : 0);
         }
 
         // ---- the HUD (anchored to the screen's edges, as the sketch's stage) ------------------------------------------------
