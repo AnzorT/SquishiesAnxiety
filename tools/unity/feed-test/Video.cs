@@ -45,8 +45,8 @@ static partial class Program
         FeedHowTo.ReadText = ReadText;
         var seen = new HashSet<string>(); HowToOverlay.WasSeen = k => seen.Contains(k); HowToOverlay.MarkSeen = k => seen.Add(k);
         var m = new Film { Dir = dir, Max = (int)(seconds * 30) }; m.Tk = new Ticker(m.Now); Ticker.Default = m.Tk;
-        var squad = new[] { "mittens", "frybo", "bao", "mallow", "peachy", "pip" };
-        var food = new Dictionary<string, double> { ["mittens"] = 34, ["frybo"] = 48, ["bao"] = 66, ["mallow"] = 71, ["peachy"] = 83, ["pip"] = 92 };
+        var squad = new[] { "mittens", "frybo", "bao", "mallow", "peachy", "poppy" };
+        var food = new Dictionary<string, double> { ["mittens"] = 34, ["frybo"] = 48, ["bao"] = 66, ["mallow"] = 71, ["peachy"] = 83, ["poppy"] = 92 };
         var stock = new Dictionary<string, int>(); foreach (var f in FoodLists.Foods) stock[f] = 3 + f.Length % 3; int ver = 0;
         var rig = new Live();
         var game = new FeedView(W0, H0, squad, squad[0], null, ReadText, () => m.Now)

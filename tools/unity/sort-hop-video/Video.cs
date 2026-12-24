@@ -136,12 +136,13 @@ static class Program
     static List<HopSquishy> HopCast()
     {
         // (RosterConfig.InGames: no heroes, no season-pass creature)
-        var shop = JsonDocument.Parse(Text("Shop/shop.json")).RootElement; var hidden = shop.GetProperty("hidden").EnumerateArray().Select(h => h.GetString()).ToHashSet();
+        var shop = JsonDocument.Parse(Text("Shop/shop.json")).RootElement; 
+        bool In(JsonElement c) => new[] { "snack", "fruit", "pet" }.Contains(c.GetProperty("set").GetString()) && c.GetProperty("id").ToString() != "15";   // (the groups in the game: ../shared/InGame.cs)
         // (what isn't released, for Sort's: RosterConfig.IdOut / KeyOut)
-        var hiddenOnes = shop.GetProperty("roster").EnumerateArray().Where(c => hidden.Contains(c.GetProperty("set").GetString()) || hidden.Contains(c.GetProperty("id").GetString())).ToList();
+        var hiddenOnes = shop.GetProperty("roster").EnumerateArray().Where(c => !In(c)).ToList();
         var hiddenIds = hiddenOnes.Select(c => c.GetProperty("id").GetString()).ToHashSet(); var hiddenKeys = hiddenOnes.Select(c => c.GetProperty("key").GetString()).ToHashSet();
-        var outs = shop.GetProperty("roster").EnumerateArray().Where(c => hidden.Contains(c.GetProperty("set").GetString()) || hidden.Contains(c.GetProperty("id").GetString()) || c.GetProperty("pass").GetBoolean()).Select(c => c.GetProperty("key").GetString()).ToHashSet();
-        SortLevel.IdIsOut = id => !hiddenIds.Contains(id); SortDef.KeyIsOut = k => !hiddenKeys.Contains(k);
+        var outs = shop.GetProperty("roster").EnumerateArray().Where(c => !In(c) || c.GetProperty("pass").GetBoolean()).Select(c => c.GetProperty("key").GetString()).ToHashSet();
+        SortLevel.IdIsOut = id => !hiddenIds.Contains(id); SortDef.KeyIsOut = k => !hiddenKeys.Contains(k); HubsData.InGames = k => !hiddenKeys.Contains(k);
         var j = JsonDocument.Parse(Text("Hop/hop.json")).RootElement; var heads = j.GetProperty("heads").EnumerateArray().Select(h => h.GetString()).ToHashSet();
         return j.GetProperty("cast").EnumerateArray().Where(c => !outs.Contains(c.GetProperty("key").GetString())).Select(c =>
         {

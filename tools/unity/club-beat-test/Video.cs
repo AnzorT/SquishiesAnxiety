@@ -15,7 +15,7 @@ static partial class Program
     {
         BootRig(); Directory.CreateDirectory(dir);
         double now = 1000; string save = ""; int coins = 0; var photos = new TestPhotos();
-        var v = new BeatFlowView(SW, SH, Own12, () => now) { NameOf = Cap, Photos = photos, StillSize = StillSizeOf, LoadSave = () => save, SaveSave = s => save = s, Coins = c => coins += c };
+        var v = new BeatFlowView(SW, SH, Array.ConvertAll(Own12, x => x == "nimbo" ? "peachy" : x), () => now) { NameOf = Cap, Photos = photos, StillSize = StillSizeOf, LoadSave = () => save, SaveSave = s => save = s, Coins = c => coins += c };
         const BindingFlags BF = BindingFlags.NonPublic | BindingFlags.Instance;
         double P(string n) => Convert.ToDouble(typeof(BeatFlowView).GetField(n, BF).GetValue(v));
         double k = P("_k"), ox = P("_ox"), oy = P("_oy");

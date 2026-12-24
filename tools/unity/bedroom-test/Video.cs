@@ -22,7 +22,7 @@ static partial class Program
     {
         BootRig(); Clear(dir); ResetRigs();
         Card.LoadXml = n => File.ReadAllText(Path.Combine(Res, "Cards", n + ".xml"));
-        string rec = ""; var en = new Dictionary<string, double> { ["mittens"] = 42, ["bao"] = 55, ["mallow"] = 38, ["frybo"] = 71, ["biscuit"] = 64, ["pip"] = 83 };
+        string rec = ""; var en = new Dictionary<string, double> { ["mittens"] = 42, ["bao"] = 55, ["mallow"] = 38, ["frybo"] = 71, ["biscuit"] = 64, ["poppy"] = 83 };
         var m = new Film { Dir = dir, Max = (int)(seconds * 30) }; m.Tk = new Ticker(m.Now); Ticker.Default = m.Tk;
         int coins = 0;
         var v = new SleepFlowView(W, H, en.Keys.ToArray(), () => m.Now)

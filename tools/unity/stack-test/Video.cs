@@ -55,6 +55,7 @@ static class VideoTest
         Bones.Live = true;
         CardPieces.CanLive = _ => true;
         CardPieces.MakeLive = (_, c) => { var r = new Rig { C = c }; Rig.All.Add(r); return r; };
+        StackGame.InGames = HubsData.InGames = InGame.Key;   // (only the creatures in the game, as RosterConfig has it in the app)
         StackGame.Profile = new Dictionary<string, object>
         {
             ["coins"] = 100.0, ["gems"] = 20.0, ["ownedIds"] = new List<object> { "1" },
