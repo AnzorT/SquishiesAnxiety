@@ -45,6 +45,7 @@ static partial class Program
             case "markup": return Markup(only);
             case "starters": return Starters();
             case "needs": return NeedsCheck.Run();
+            case "outs": return OutsCheck.Run();
             case "emu": return Emu.Run().GetAwaiter().GetResult();
             case "chrome": return Chrome.Run();
             case "camera": return CameraLayers.Run(args[1], args[2]);

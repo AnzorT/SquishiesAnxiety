@@ -72,7 +72,8 @@ namespace SquishSquad.Screens
         {
             ShopData.Ensure();
             var sel = Prof.Get(Prof.Map(Prof.Get(p, "lobby")), "sel");
-            string id = sel != null && Prof.Owns(p, Prof.IsNum(sel) ? Prof.JsStr(Prof.D(sel)) : sel.ToString()) ? (Prof.IsNum(sel) ? Prof.JsStr(Prof.D(sel)) : sel.ToString()) : Prof.Owns(p, "1") ? "1" : "0";
+            string id = sel == null ? null : Prof.IsNum(sel) ? Prof.JsStr(Prof.D(sel)) : sel.ToString();
+            if (id == null || !Prof.Owns(p, id) || !RosterConfig.IdOut(id)) id = "1";   // (Mittens: one that's out, config/roster)
             return ShopData.ById.TryGetValue(id, out var c) ? c.Key : null;
         }
 

@@ -23,10 +23,11 @@ namespace SquishSquad.Menu
         {
             UiFont.ReadJson ??= n => Resources.Load<TextAsset>("Fonts/" + n)?.text;
             UiFont.ParseJson ??= j => JsonUtility.FromJson<UiFontData>(j);
-            // only the creatures that are out (config/roster, Screens/RosterConfig), as the app's page shows them
+            // only the creatures that are out (config/roster, Screens/RosterConfig), as the app's page shows them (by the
+            // app's id: the page's own differ from 15 on, which left Truffle out as the retired Prickle)
             CharactersLayout l;
             using (SquishSquad.App.PerfLog.Span("chars: roster"))
-                l = LevelPassPage.Roster?.Only(c => SquishSquad.Screens.RosterConfig.IdOut(c.id.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+                l = LevelPassPage.Roster?.Only(c => SquishSquad.Screens.RosterConfig.IdOut(c.appId));
             using (SquishSquad.App.PerfLog.Span("chars: page made"))
                 return l == null ? null : new CharactersPage(l, parent, w, h, nowMs, order);
         }

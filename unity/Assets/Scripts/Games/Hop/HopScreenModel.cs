@@ -54,7 +54,7 @@ namespace SquishSquad.Games.Hop
             var list = new List<MapLevel>();
             foreach (var l in Levels.LEVEL_LIST) list.Add(new MapLevel(l.Band, l.Tier));
             // the rooms behind the map (HopScreen.js roomOf), the row on their floor (ROW_ON_FLOOR)
-            var map = new LevelMap(list, w, top, h, HubsData.Arts(HubsData.Current.hopCast), BannerOf, RoomOf, roomOf: i => Levels.LEVEL_LIST[i].Room, rowAt: 0.75f);
+            var map = new LevelMap(list, w, top, h, HubsData.OutArts(HubsData.Current.hopCast), BannerOf, RoomOf, roomOf: i => Levels.LEVEL_LIST[i].Room, rowAt: 0.75f);
             Refresh(map);
             return map;
         }

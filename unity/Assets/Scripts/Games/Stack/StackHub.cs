@@ -28,7 +28,7 @@ namespace SquishSquad.Games.Stack
             Section(_profile, "stack")["seen"] = true;
             StackSave.Record(new Dictionary<string, object> { { "stack.seen", true } });   // StackScreen.js
         }
-        public static List<string> Cast => HubsData.Arts(HubsData.Current.stackCast);
+        public static List<string> Cast => HubsData.OutArts(HubsData.Current.stackCast);
 
         internal static IDictionary<string, object> Section(IDictionary<string, object> profile, string key)
         {

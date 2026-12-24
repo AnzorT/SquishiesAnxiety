@@ -103,6 +103,9 @@ namespace SquishSquad.Screens
             StartGems = Prof.Num(Prof.Map(j["start"])["gems"]);
             RainbowMode = (string)j["rainbow"]; SetRewards = Prof.Truthy(j["setRewards"]);
             // (functions/squad.js's defaults; config/roster, once read, overrides them: RosterConfig)
+#if UNITY_5_3_OR_NEWER
+            Hidden = Hidden.Union(OffUntilRead).ToArray();
+#endif
             _hiddenDefault = Hidden; _copiesDefault = Copies; _rainbowDefault = RainbowMode; _setRewardsDefault = SetRewards;
             ByKey = All.GroupBy(c => c.Key).ToDictionary(g => g.Key, g => g.First());
             Swaps = Prof.List(j["swaps"]).Select(Prof.Map).Select(m => (Prof.Num(m["coins"]), Prof.Num(m["gems"]))).ToList();
@@ -117,6 +120,10 @@ namespace SquishSquad.Screens
         // ---- config/roster (App.js rosterCfg: RosterConfig reads it) -----------------------------------------------------
         public static Dictionary<string, SquadCreature> ByKey;
         static string[] _hiddenDefault; static double[] _copiesDefault; static string _rainbowDefault; static bool _setRewardsDefault;
+        // (2026-12-24, the user: only Snack Shack, Fruit Patch and Pet Shop are in the game) the other groups are off in the
+        // app until config/roster says otherwise: until it has arrived, offline, or when it can't be read, the defaults
+        // alone (the Heroes) let every other group's creatures in
+        static readonly string[] OffUntilRead = { "ocean", "forest", "sky", "dream", "bakery", "spooky", "heroes", "elemental" };
         // functions/squad.js RETIRED: out of the design (Prickle, id 15), never out again (one owned stays the player's)
         static readonly string[] RETIRED = { "15" };
 

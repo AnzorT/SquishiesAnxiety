@@ -792,3 +792,15 @@ Firebase console messages (Messaging) reach every phone too (announcements, no c
   UnityEngine), which `shop-test unlockframes` uses to draw the whole unlock frame by frame with the rig.
 - [x] **Blitz cards' unit** (board / round / puzzle): the code already said the right word per game (`StackBlitz`
   puzzle, `SortBlitz` round, `HopBlitz` board); its row in `UNITY_SYNC_DEVELOP.md` is ✅ now.
+
+## Only the groups that are switched on (2026-12-24, branch `claude/gracious-curie-cv9ghw`)
+
+Only Snack Shack, Fruits and Pet Shop are in the game now (`config/roster`'s `hidden` lists the rest). The house's
+squad, the menu's creature, the level maps' heads, the results, the yard games, the start-up squad and the hub pictures
+ignored that; they follow it now, through `RosterConfig` (`HouseSave.KeyIsOut`, `HubsData.InGames`). Before the switches
+are read, `ShopData.OffUntilRead` is what's off: **take a group out of it when that group is released**. Checked with
+`house-test outs`; not run in Unity or on the A15 yet.
+
+- **Left: the Movie Room's films.** `StreamingAssets/Movies/*.mp4` are ready-made videos and still show creatures of
+  other groups (Lumi, Zappi, a ghost, a jellyfish, ...). They'd have to be made again, or left out until then.
+- New accounts are still given Nimbo (Sky & Stars) by the server: owned, but not shown until that group is on.

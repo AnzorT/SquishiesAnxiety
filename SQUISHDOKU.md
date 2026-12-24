@@ -298,7 +298,7 @@ The user's list, from a screenshot of the hub.
 - The two modes are **REGULAR MODE** and **BLITZ MODE** cards in the app's new design: a wood plaque like the Game
   Park's game card, the name in the menu's lettering, a picture in a gold-ringed window, and one line under it.
   - The pictures are the Game Park clip's last frame, as is for Regular and turned electric blue with lightning bolts
-    for Blitz (`tools/squishdoku/mode-art.mjs` -> `assets/squishdoku/mode-*.jpg`).
+    for Blitz (`tools/games/mode-art.mjs` -> `assets/squishdoku/mode-*.jpg`).
 - No PLAY or GO buttons: the whole card is tapped.
 - REGULAR MODE's line is the progress bar and "25/600" on one row. "Level 25 of 600" and "Beat the clock…" are gone.
 - BLITZ MODE's only line is the best run: "BEST: 12".

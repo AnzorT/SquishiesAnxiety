@@ -202,6 +202,7 @@ namespace SquishSquad.House.View
         void PopOut(string key, double x, double now)
         {
             var q = ScreenQuad(); if (q == null || string.IsNullOrEmpty(key)) return;
+            if (!SquishSquad.Screens.RosterConfig.KeyOut(key)) return;   // (the films' stars that aren't in the game yet: config/roster)
             double u = Math.Max(0, Math.Min(1, x / 320)), px = q[0].x + (q[1].x - q[0].x) * u, py = q[0].y + (q[1].y - q[0].y) * u;
             double hs = Math.Sqrt(Math.Pow(q[3].x - q[0].x, 2) + Math.Pow(q[3].y - q[0].y, 2)), sz = Math.Max(40, hs * 0.8), cx = (q[0].x + q[2].x) / 2, dx = (cx - px) * 0.25;
             string F(double v) => v.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
