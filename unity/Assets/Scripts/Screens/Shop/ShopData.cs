@@ -342,11 +342,6 @@ namespace SquishSquad.Screens
             return (l != null && l.Count > 0 ? l : Prof.List(DefaultOffers["streak"])).Select(Prof.Map).ToList();
         }
 
-        /// <summary>The gem jar's gems: Backend/GemJar (a game finished adds some, up to 500; 2026-12-19, before: a gem
-        /// per `per` coins earned since it was last broken, up to 1500).</summary>
-        public static double JarGems(IDictionary<string, object> p, IDictionary<string, object> jar) =>
-            jar == null ? 0 : SquishSquad.Backend.GemJar.Gems(p, jar);
-
         /// <summary>A chest of `size` as it's given (squad.js givenSize; data.js shownSize).</summary>
         public static string ShownSize(string t) { Ensure(); return t == "set" && RainbowMode == "chest" ? "legendary" : t; }
 

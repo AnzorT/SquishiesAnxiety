@@ -494,14 +494,58 @@ m = S.MOVES.streakClaim({ shopStreak: { count: 2, last: '2026-10-19' } }, { offe
 assert.strictEqual(m.result.kind, 'chest');
 assert.strictEqual(m.result.chest.group, S.lineup(D20)[2]);
 assert.strictEqual(m.result.chest.size, 'common');
-// the jar: its jarFill gems, up to 500; before jarFill, a gem per 25 coins earned since it was broken
+// the jar: 100 gems a video, 3 videos every 5 hours, free at 1500; never sold
 const JAR = OFF.offers.find((o) => o.kind === 'jar');
-assert.strictEqual(S.jarGems({ totalEarned: 2500 }, JAR), 100);
-assert.strictEqual(S.jarGems({ totalEarned: 2500, jarBase: 2000 }, JAR), 20);
-assert.strictEqual(S.jarGems({ totalEarned: 1e7 }, JAR), 500);
-assert.strictEqual(S.jarGems({ totalEarned: 1e7, jarFill: 30 }, JAR), 30);
-assert.strictEqual(S.jarGems({ jarFill: 0 }, JAR), 0);
-assert.strictEqual(S.jarGems({ jarFill: 9999 }, { ...JAR, max: 1500 }), 500);
+assert.strictEqual(JAR.product, undefined);
+{
+  const H = 3600e3;
+  const t0 = 1e12;
+  let p = { gems: 7 };
+  const go = (move, now, offers = null) => {
+    const r = S.MOVES[move](p, { now, offers });
+    if (!r.error) p = { ...p, ...r.set };
+    return r.error || r.result;
+  };
+  assert.deepStrictEqual(S.jarOf(p, JAR, t0), { gems: 0, max: 1500, add: 100, videos: 3, left: 3, resetAt: 0, full: false });
+  assert.deepStrictEqual(go('jarVideo', t0), { from: 0, gems: 100, max: 1500, left: 2, full: false });
+  go('jarVideo', t0 + H);
+  assert.strictEqual(go('jarVideo', t0 + 2 * H).left, 0);
+  // the window runs from its first video, not its last
+  assert.strictEqual(S.jarOf(p, JAR, t0 + 2 * H).resetAt, t0 + 5 * H);
+  assert.strictEqual(go('jarVideo', t0 + 5 * H - 1), 'jar_wait');
+  // over: 3 again; and 3 again after a window with only 1 watched
+  assert.strictEqual(go('jarVideo', t0 + 5 * H).left, 2);
+  assert.strictEqual(S.jarOf(p, JAR, t0 + 10 * H).left, 3);
+  assert.strictEqual(go('jarVideo', t0 + 10 * H).left, 2);
+  assert.strictEqual(p.gemJar.gems, 500);
+  assert.strictEqual(p.gems, 7);
+  assert.strictEqual(go('jarClaim', t0 + 10 * H), 'jar_not_full');
+  // 15 videos fill it; no more until it's opened
+  let now = t0 + 10 * H;
+  let r;
+  while (p.gemJar.gems < 1500) {
+    r = go('jarVideo', now);
+    if (r === 'jar_wait') now += 5 * H;
+  }
+  assert.strictEqual(r.full, true);
+  assert.strictEqual(go('jarVideo', now + 5 * H), 'jar_full');
+  const { at, n } = p.gemJar;
+  assert.deepStrictEqual(go('jarClaim', now), { granted: 'gems', gems: 1500, offer: 'jar' });
+  assert.strictEqual(p.gems, 1507);
+  assert.deepStrictEqual(p.gemJar, { gems: 0, at, n }); // the window runs on
+  assert.strictEqual(go('jarClaim', now), 'jar_not_full');
+  // an old config/offers row (no new numbers) works the same; one switched off doesn't
+  p = {};
+  assert.strictEqual(go('jarVideo', t0, { offers: [{ id: 'jar', kind: 'jar', product: 'offer_gem_jar', max: 500, per: 25 }] }).max, 1500);
+  assert.strictEqual(go('jarVideo', t0, { offers: [{ id: 'jar', kind: 'jar', enabled: false }] }), 'jar_off');
+  // the gems the jar held before (jarFill, or a gem per 25 coins; up to 500) carry over, once
+  assert.strictEqual(S.jarOf({ jarFill: 370, totalEarned: 1e7 }, JAR, t0).gems, 370);
+  assert.strictEqual(S.jarOf({ jarFill: 9999 }, JAR, t0).gems, 500);
+  assert.strictEqual(S.jarOf({ totalEarned: 2500, jarBase: 2000 }, JAR, t0).gems, 20);
+  p = { jarFill: 500 };
+  assert.strictEqual(go('jarVideo', t0).gems, 600);
+  assert.strictEqual(S.jarOf({ ...p, jarFill: 500, gemJar: { ...p.gemJar, gems: 0 } }, JAR, t0).gems, 0);
+}
 // a broken config falls back to the design's
 assert.strictEqual(S.offersOf({ offers: 'x' }).offers.length, OFF.offers.length);
 

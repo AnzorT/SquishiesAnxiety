@@ -38,13 +38,9 @@ assert.deepStrictEqual(g.update.set.offersBought, { starter: true });
 // two chests: the first and second HOT groups
 g = P.grantFor({ productId: 'offer_mega', profile: {}, rosterIds: ALL, artIds: ALL, day: DAY, random: seq(0.3) });
 assert.deepStrictEqual(g.result.chests.map((c) => c.group), S.lineup(DAY).slice(0, 2));
-// the jar: its gems, and it starts over
-g = P.grantFor({ productId: 'offer_gem_jar', profile: { gems: 1, totalEarned: 2500 }, rosterIds: [] });
-assert.strictEqual(g.result.gems, 100);
-assert.deepStrictEqual(g.update.set, { gems: 101, jarBase: 2500, jarFill: 0, offersBought: { jar: true } });
-// (2026-12-19) the jar's gems come from jarFill once the app has written it, up to 500
-g = P.grantFor({ productId: 'offer_gem_jar', profile: { gems: 1, totalEarned: 2500, jarFill: 70 }, rosterIds: [] });
-assert.deepStrictEqual(g.update.set, { gems: 71, jarBase: 2500, jarFill: 0, offersBought: { jar: true } });
+// the jar is never sold, even where config/offers still names its old product
+assert.strictEqual(P.grantFor({ productId: 'offer_gem_jar', profile: { gems: 1 }, rosterIds: [] }).error, 'unknown_product');
+assert.strictEqual(P.grantFor({ productId: 'offer_gem_jar', profile: { gems: 1 }, rosterIds: [], offers: { offers: [{ id: 'jar', kind: 'jar', product: 'offer_gem_jar', enabled: true }] } }).error, 'unknown_product');
 // the pass
 g = P.grantFor({ productId: 'offer_pass_spooky', profile: {}, rosterIds: [] });
 assert.deepStrictEqual(g.update.set.passPrem, { spooky: true });

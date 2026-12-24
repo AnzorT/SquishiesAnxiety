@@ -31,9 +31,10 @@
 //   passGot              { [season]: { [node]: true } } — pass rewards claimed
 //   passPrem             { [season]: true } — the pass bought (verifyPurchase)
 //   shopStreak           { count, last } — the Deals tab's 7-day streak
-//   jarBase              totalEarned when the gem jar was last broken
-//   jarFill              the gem jar's gems (the app adds them as games are
-//                        finished; breaking the jar sets 0)
+//   gemJar               { gems, at, n } — the gem jar: the gems in it, when its
+//                        video window started (ms) and the videos watched in it
+//   jarBase, jarFill     the jar before 2026-12-24 (sold; filled by games):
+//                        read once, for the gems it held (jarHeld)
 //   offersBought         { [offer id]: true } — one-time offers bought
 //   gemFirst             { g1: true … } — packs whose first-buy double is used
 //   copies               { [id]: n } — copies found of creatures not
@@ -338,9 +339,9 @@ const passXpFor = (size) => 20 + SIZE_I[size] * 15;
 //               consumable, enabled, order, name, tag, off, was, style,
 //               once, windowHours (one-time offers: shown that long from
 //               the player's first sight), gems, coins, chests: [size],
-//               max (the jar: up to `max` gems, never more than JAR_MAX;
-//               per: a gem per `per` coins earned, for a profile from before
-//               jarFill), season, ends (the pass) } — an offer with a
+//               add, videos, hours (the jar, never sold: `add` gems a video,
+//               `videos` of them every `hours`; it holds JAR_MAX), season,
+//               ends (the pass) } — an offer with a
 //               negative order shows above the daily streak
 //   packs[]   { product, gems, name, tag, icons } — the Gems tab
 //   pass      { season, name, ends, nodes: [{ xp, k: 'coins'|'gems'|'chest',
@@ -352,7 +353,7 @@ const DEFAULT_OFFERS = {
     { id: 'starter', kind: 'bundle', product: 'offer_starter', usd: 1.99, consumable: false, enabled: true, order: 1, name: 'Starter pack', off: '80% OFF', was: '$9.99', tag: 'BEST VALUE', style: 'green', once: true, windowHours: 48, gems: 500, coins: 5000, chests: ['epic'] },
     { id: 'collector', kind: 'bundle', product: 'offer_collector', usd: 9.99, consumable: true, enabled: true, order: 2, name: 'Collector bundle', off: '60% OFF', was: '$24.99', tag: 'MOST POPULAR', style: 'blue', gems: 1200, coins: 10000, chests: ['legendary'] },
     { id: 'mega', kind: 'bundle', product: 'offer_mega', usd: 19.99, consumable: true, enabled: true, order: 3, name: 'Mega bundle', off: '66% OFF', was: '$59.99', style: 'pink', gems: 2800, coins: 25000, chests: ['set', 'set'] },
-    { id: 'jar', kind: 'jar', product: 'offer_gem_jar', usd: 2.99, consumable: true, enabled: true, order: 0, name: 'Gem jar', max: 500, per: 25 },
+    { id: 'jar', kind: 'jar', enabled: true, order: 0, name: 'Gem jar', max: 1500, add: 100, videos: 3, hours: 5 },
     { id: 'pass', kind: 'pass', product: 'offer_pass_spooky', usd: 1.99, consumable: false, enabled: true, order: 4 },
     // first, above the daily streak (a negative order); $0.99 (user, 2026-10-24)
     { id: 'noads', kind: 'noads', product: 'remove_ads', consumable: false, enabled: true, order: -1, name: 'Remove ads', tag: 'BEST DEAL' },
@@ -390,17 +391,31 @@ function offersOf(cfg) {
     streak: Array.isArray(c.streak) && c.streak.length ? c.streak : DEFAULT_OFFERS.streak,
   };
 }
-// The gem jar (2026-12-19, the user: "gem jar holds max 500 gems, gems are
-// added each time a minigame is completed"): the app adds gems to `jarFill`
-// as games are finished (unity Backend/GemJar.cs), up to JAR_MAX; breaking it
-// pays them and empties it. A profile from before jarFill still reads as
-// before: a gem per `per` coins earned since it was last broken.
-const JAR_MAX = 500;
-function jarGems(p, jar) {
-  if (!jar) return 0;
-  const max = Math.min(num(jar.max) || JAR_MAX, JAR_MAX);
-  if (p.jarFill !== undefined && p.jarFill !== null) return Math.max(0, Math.min(max, Math.floor(num(p.jarFill))));
-  return Math.max(0, Math.min(max, Math.floor((num(p.totalEarned) - num(p.jarBase)) / (num(jar.per) || 25))));
+// The gem jar (2026-12-24, the user: no real money for it any more, no gems
+// from finished games): each rewarded video puts `add` gems in it, and once it
+// holds JAR_MAX they're the player's for free. `videos` videos every `hours`:
+// the window starts with its first video, and when it's over the count starts
+// again however many were watched. `jar` is its offer. JAR_MAX isn't read from
+// config/offers: a document from before still has the sold jar's `max`.
+//   → { gems, max, add, videos, left (videos now), resetAt (the window's end,
+//       0 when none is running), full }
+const JAR_MAX = 1500;
+function jarOf(p, jar, now) {
+  const j = jar || {};
+  const g = p && p.gemJar && typeof p.gemJar === 'object' ? p.gemJar : null;
+  const add = num(j.add) || 100;
+  const videos = num(j.videos) || 3;
+  const at = num(g && g.at);
+  const ends = at + (num(j.hours) || 5) * 3600e3;
+  const running = at > 0 && now < ends;
+  const gems = Math.max(0, Math.min(JAR_MAX, g ? num(g.gems) : jarHeld(p || {})));
+  return { gems, max: JAR_MAX, add, videos, left: running ? Math.max(0, videos - num(g.n)) : videos, resetAt: running ? ends : 0, full: gems >= JAR_MAX };
+}
+// What the jar held before its first video (up to 500, its size then): the gems
+// games put in it (`jarFill`), or a gem per 25 coins earned before that.
+function jarHeld(p) {
+  const had = p.jarFill !== undefined && p.jarFill !== null ? num(p.jarFill) : (num(p.totalEarned) - num(p.jarBase)) / 25;
+  return Math.max(0, Math.min(500, Math.floor(had)));
 }
 
 // --- reading a profile -------------------------------------------------------
@@ -875,6 +890,32 @@ function adChest(p, args) {
   return openGroup(p, lineup(args.day, args.hidden)[1], 'rare', args, { adChests: { day: args.day, n: n + 1 } });
 }
 
+// The gem jar's offer, while it's on.
+const jarOffer = (cfg) => offersOf(cfg).offers.find((o) => o.kind === 'jar' && o.enabled !== false) || null;
+
+// A video for the gem jar (the app plays it first, for Remove Ads players
+// too): its gems go into the jar.
+function jarVideo(p, { now, offers }) {
+  const offer = jarOffer(offers);
+  if (!offer) return bad('jar_off');
+  const j = jarOf(p, offer, now);
+  if (j.full) return bad('jar_full');
+  if (!j.left) return bad('jar_wait');
+  const gems = Math.min(j.max, j.gems + j.add);
+  const gemJar = { gems, at: j.resetAt ? p.gemJar.at : now, n: j.videos - j.left + 1 };
+  return { set: { gemJar }, result: { from: j.gems, gems, max: j.max, left: j.left - 1, full: gems >= j.max } };
+}
+
+// The full jar's gems, free. It starts over empty; the video window runs on.
+// (The result is what breaking it always answered: the app's smash shows it.)
+function jarClaim(p, { now, offers }) {
+  const offer = jarOffer(offers);
+  if (!offer) return bad('jar_off');
+  const j = jarOf(p, offer, now);
+  if (!j.full) return bad('jar_not_full');
+  return { set: { gems: num(p.gems) + j.gems, gemJar: { ...p.gemJar, gems: 0 } }, result: { granted: 'gems', gems: j.gems, offer: offer.id } };
+}
+
 // The daily deal: a Legendary of the first HOT group and 2,000 coins, at
 // half price, once a day.
 function dealChest(p, args) {
@@ -953,7 +994,7 @@ function dailyGift(p, { day, reward }) {
 const start = (p) => ({ set: {}, result: { gems: num(p.gems) } });
 
 // (no buyCreature: squishies aren't sold for coins any more, 2026-10-24)
-const MOVES = { start, dailyGift, buyChest, videoChest, openChest, grow, equip, swap, blitzSave, hintGems, groupChest, freeChest, adChest, dealChest, passClaim, streakClaim, levelClaim, levelClaimAll, rainbowChest };
+const MOVES = { start, dailyGift, buyChest, videoChest, openChest, grow, equip, swap, blitzSave, hintGems, groupChest, freeChest, adChest, dealChest, jarVideo, jarClaim, passClaim, streakClaim, levelClaim, levelClaimAll, rainbowChest };
 
 module.exports = {
   RARITY,
@@ -1014,7 +1055,7 @@ module.exports = {
   openGroup,
   DEFAULT_OFFERS,
   offersOf,
-  jarGems,
+  jarOf,
   DEFAULT_LEVELS,
   levelsOf,
   prizeGroup,

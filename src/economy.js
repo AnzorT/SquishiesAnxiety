@@ -41,7 +41,8 @@ const product = (key) => PRODUCTS[key] || offerProducts[key];
 export function setOfferProducts(cfg) {
   const next = {};
   ((cfg && Array.isArray(cfg.offers) && cfg.offers) || []).forEach((o) => {
-    if (o && o.id && typeof o.product === 'string' && /^offer_[a-z0-9_]+$/.test(o.product)) {
+    // (never the gem jar: free since 2026-12-24)
+    if (o && o.id && o.kind !== 'jar' && typeof o.product === 'string' && /^offer_[a-z0-9_]+$/.test(o.product)) {
       next[`offer:${o.id}`] = { base: o.product, usd: typeof o.usd === 'number' ? o.usd : null, consumable: !!o.consumable };
     }
   });

@@ -82,6 +82,7 @@ namespace SquishSquad.Backend
                 foreach (var e in offers.OfType<IDictionary<string, object>>())
                 {
                     if (!e.TryGetValue("id", out var id) || id == null) continue;
+                    if (e.TryGetValue("kind", out var kd) && kd is string ks && ks == "jar") continue;   // (the gem jar is never sold: free since 2026-12-24)
                     if (!(e.TryGetValue("product", out var pr) && pr is string product && Regex.IsMatch(product, "^offer_[a-z0-9_]+$"))) continue;
                     next["offer:" + id] = new P
                     {

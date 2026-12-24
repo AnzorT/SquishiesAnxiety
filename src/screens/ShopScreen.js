@@ -294,7 +294,6 @@ function ShopScreen({ profile, creatures, offers = null, hidden = HIDDEN, setRew
       if (!r) return;
       if (r.granted === 'bundle') smashAll(r.chests);
       else if (r.granted === 'pass') flash('Season pass unlocked!');
-      else if (r.granted === 'gems' && r.offer) flash(`Gem jar broken: +${fmt(r.gems)} gems!`);
     },
     [onBuyProduct, smashAll, flash],
   );

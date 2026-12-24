@@ -1,10 +1,10 @@
-// The Shop's gem jar (2026-12-19, the user: "gem jar holds max 500 gems, gems are added each time a minigame is
-// completed, show the jar filling from the previous amount"). The jar holds the profile's `jarFill` gems, up to Max;
-// every game finished adds PerGame (Played: a puzzle level won, a park quick game's run ended, a Stress Squish visit
-// that earned coins, a house game played). Breaking it (the jar offer, real money: functions/purchases.js) pays what's
-// in it and empties it (jarFill 0). functions/squad.js jarGems reads it the same way.
-// Before, it filled with a gem per 25 coins earned since it was last broken (totalEarned − jarBase, up to 1500): a
-// profile without jarFill still reads that way (now up to Max), and the first game finished carries it over.
+// The Shop's gem jar (2026-12-24, the user: no real money for it any more): each rewarded video puts gems in it, and
+// once it's full they're the player's for free. The rules and the counts are the server's (functions/squad.js jarOf,
+// jarVideo, jarClaim: the profile's `gemJar` { gems, at, n }); this reads them the same way, for the card.
+//   3 videos every 5 hours, 100 gems each, 1500 gems full (the offer's `videos`, `hours`, `add`). The window starts with
+//   its first video; when it's over there are 3 again, however many were watched.
+// Before (2026-12-19) it held 500, filled as games were finished and was sold: a player's gems from then (jarFill, or a
+// gem per 25 coins earned) are carried over until their first video writes gemJar.
 // No UnityEngine here.
 using System;
 using System.Collections.Generic;
@@ -13,40 +13,40 @@ namespace SquishSquad.Backend
 {
     public static class GemJar
     {
-        public const double Max = 500;
-        public const double PerGame = 10;
+        public const double Max = 1500;
+        const double OldMax = 500;
 
-        /// <summary>The menu's live profile (MenuScreen sets it); null: Played does nothing.</summary>
-        public static Func<IDictionary<string, object>> Profile;
-
-        /// <summary>The most the jar holds: the offer's `max` (config/offers), never more than Max.</summary>
-        public static double MaxOf(IDictionary<string, object> jar)
+        public struct State
         {
-            double m = Num(jar, "max");
-            return m > 0 ? Math.Min(m, Max) : Max;
+            /// <summary>The gems in it, what one video adds, the videos of a window, those left now, when they're all back
+            /// (ms since 1970; 0: no window running).</summary>
+            public double Gems, Add, ResetAt;
+            public int Videos, Left;
+            public bool Full => Gems >= Max;
         }
 
-        /// <summary>The gems in the jar (`jar`: the offer, or null for the defaults).</summary>
-        public static double Gems(IDictionary<string, object> p, IDictionary<string, object> jar)
+        /// <summary>The jar now (`jar`: its offer in config/offers, or null for the defaults).</summary>
+        public static State Of(IDictionary<string, object> p, IDictionary<string, object> jar, double nowMs)
         {
-            double max = MaxOf(jar);
-            if (p != null && p.TryGetValue("jarFill", out var f) && f != null)
-                return Math.Max(0, Math.Min(max, Math.Floor(ToNum(f))));
-            double per = Num(jar, "per"); if (per <= 0) per = 25;
-            return Math.Max(0, Math.Min(max, Math.Floor((Num(p, "totalEarned") - Num(p, "jarBase")) / per)));
+            IDictionary<string, object> g = null;
+            if (p != null && p.TryGetValue("gemJar", out var gv)) g = gv as IDictionary<string, object>;
+            var s = new State { Add = Or(Num(jar, "add"), 100), Videos = (int)Or(Num(jar, "videos"), 3) };
+            double at = Num(g, "at"), ends = at + Or(Num(jar, "hours"), 5) * 3600e3;
+            bool running = at > 0 && nowMs < ends;
+            s.Gems = Math.Max(0, Math.Min(Max, g != null ? Num(g, "gems") : Held(p)));
+            s.Left = running ? Math.Max(0, s.Videos - (int)Num(g, "n")) : s.Videos;
+            s.ResetAt = running ? ends : 0;
+            return s;
         }
 
-        /// <summary>A game finished: PerGame gems into the jar, on the menu's profile at once and on the account (signed
-        /// in; offline, the dev menu, nothing: the jar is bought with real money).</summary>
-        public static void Played(string game)
+        // what the jar of before held (squad.js jarHeld)
+        static double Held(IDictionary<string, object> p)
         {
-            var p = Profile?.Invoke();
-            if (p == null || !GameSaves.SignedIn) return;
-            double had = Gems(p, null), now = Math.Min(Max, had + PerGame);
-            if (now == had && p.ContainsKey("jarFill")) return;   // full
-            p["jarFill"] = now;
-            _ = GameSaves.FillJar(now);
+            double had = p != null && p.TryGetValue("jarFill", out var f) && f != null ? ToNum(f) : (Num(p, "totalEarned") - Num(p, "jarBase")) / 25;
+            return Math.Max(0, Math.Min(OldMax, Math.Floor(had)));
         }
+
+        static double Or(double v, double d) => v > 0 ? v : d;
 
         static double Num(IDictionary<string, object> d, string k) =>
             d != null && d.TryGetValue(k, out var v) && v != null ? ToNum(v) : 0;

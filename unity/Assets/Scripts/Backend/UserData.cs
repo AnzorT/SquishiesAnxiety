@@ -195,9 +195,6 @@ namespace SquishSquad.Backend
             return QuietUpdate("cribCoins", uid, u);
         }
 
-        /// <summary>The gem jar's gems (Backend/GemJar: a game finished adds some; up to its Max).</summary>
-        public Task SetJarFill(string uid, double n) => QuietUpdate("fillJar", uid, new Dictionary<string, object> { { "jarFill", n } });
-
         public Task NoteCribBuy(string uid) => QuietUpdate("noteCribBuy", uid, new Dictionary<string, object> { { "cribBuys", Inc(1) } });
 
         public Task SetCribSize(string uid, double n) => QuietUpdate("setCribSize", uid, new Dictionary<string, object> { { "cribSize", n } });

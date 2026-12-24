@@ -48,14 +48,14 @@ namespace SquishSquad.Screens
                 OnBuyProduct = OnBuyProduct,
                 OnSquad = (move, args) => _fb != null ? ShopWrites.Squad(_fb.Functions, move, args, DateTime.Now) : Task.FromException<IDictionary<string, object>>(new SquadError("offline")),
             };
-            // the Rare chest for a video (2026-12-16): the rewarded ad (App/Ads.cs; asking if one's ready starts it loading)
+            // the Rare chest and the gem jar for a video (2026-12-16, -24): the rewarded ad (App/Ads.cs; asking if one's ready starts it loading)
             if (SquishSquad.Ui.AdHook.Available)
             {
                 SquishSquad.Ui.AdHook.Ready();
                 v.AdReady = () => SquishSquad.Ui.AdHook.Ready();
                 v.ShowAd = () =>
                 {
-                    var done = new TaskCompletionSource<bool>();   // (a video closed early never completes it: no chest)
+                    var done = new TaskCompletionSource<bool>();   // (a video closed early never completes it: nothing given)
                     SquishSquad.Ui.AdHook.Show(() => done.TrySetResult(true));
                     return done.Task;
                 };

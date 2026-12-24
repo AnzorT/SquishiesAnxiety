@@ -94,8 +94,6 @@ namespace SquishSquad.Games.Park
                     PlayerPrefs.Save();
                     if (coins > 0) Earn?.Invoke(coins);
                     if (xp > 0) EarnXp?.Invoke(xp);
-                    // a run played to its end: gems into the Shop's gem jar (not one left early)
-                    if (_view != null && !_view.LeftEarly) SquishSquad.Backend.GemJar.Played(_id);
                 },
             };
             ScreenHost.PreloadPictures(game.Pictures);
