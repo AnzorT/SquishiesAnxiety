@@ -453,6 +453,12 @@ namespace SquishSquad.House.View
             var S = _room.Save;
             _yard = SquishSquad.Games.Yard.View.YardScreen.Create(transform.parent, _ownedKeys, null, PlayerKey,
                 g => !HouseYard.Locked(g, S.H.Obj("owned"), S.D), g => HouseYard.NeedText(g, S.D));
+            // (2026-12-24, the user) it can't play while its needs are too low, or one is empty
+            _yard.TooLow = k =>
+            {
+                var why = _sim.CantPlay(k); if (why == null) return null;
+                return (HouseNeeds.Word(why), HouseNeeds.PlayText(NameOf(k), why, _sim.Cs.Exists(c => c.Key == k)));
+            };
             _yard.OnExit = () => { _yard = null; if (_camera != null) _camera.enabled = true; _squad?.Freeze(false); };
         }
 

@@ -18,7 +18,7 @@ static class NeedsCheck
     {
         _bad = 0;
         var nowWas = HouseNeeds.NowMs;
-        try { Rules(); SaveRoundTrip(); Crib(); Push(); }
+        try { Rules(); SaveRoundTrip(); Crib(); Push(); TooLow(); }
         finally { HouseNeeds.NowMs = nowWas; }
         Console.WriteLine(_bad == 0 ? "needs: all ok" : $"needs: {_bad} failed");
         return _bad;
@@ -118,6 +118,24 @@ static class NeedsCheck
         var sim = new HouseCreatures(later, new HouseWalk(File.ReadAllText(Path.Combine(Program.Res, "walk.json"))));
         sim.Init(0, "living");
         Check(sim.Cs.All(c => later.Cs.Find(x => x.Key == c.Key) is var e && e != null && Near(c.N["h"], e.N[0], 1e-9)), "HouseCreatures.Init takes the dropped needs");
+    }
+
+    // ---- too worn out for the yard games: the four's average under PlayMin, or one of them empty ----
+    static void TooLow()
+    {
+        string Why(double h, double c, double e, double f) => HouseNeeds.CantPlay(k => k == "h" ? h : k == "c" ? c : k == "e" ? e : f);
+        Check(Why(90, 90, 90, 90) == null, "all well: plays");
+        Check(Why(30, 30, 30, 30) == null && Why(29, 30, 30, 30) == "h", "an average of 30 plays, just under doesn't");
+        Check(Why(5, 90, 90, 90) == null, "one low, the others fine: plays");
+        Check(Why(90, 0, 90, 90) == "c" && Why(90, 90, 0.4, 90) == "e" && Why(90, 90, 90, 0) == "f", "one empty: locked, whichever it is");
+        Check(Why(20, 30, 10, 40) == "e", "all low: the lowest is the one named");
+        var d = Program.Data(); var fx = (JObj)HouseJson.Parse(File.ReadAllText(Path.Combine(Program.Repo, "tools/unity/house/fixtures", "lv12.json")));
+        var hs = new HouseSave(d); hs.Load(fx["house"] as string, 12, new List<int> { 0 }, "living");
+        var sim = new HouseCreatures(hs, new HouseWalk(File.ReadAllText(Path.Combine(Program.Res, "walk.json")))); sim.Init(0, "living");
+        var c = sim.Cs[0]; foreach (var k in HouseNeeds.Keys) c.N[k] = 80;
+        Check(sim.CantPlay(c.Key) == null && sim.CantPlay("zznew") == null, "in the house and well, or never seen there: plays");
+        c.N["h"] = 0; Check(sim.CantPlay(c.Key) == "h", "starving: locked"); sim.RaiseNeed(c.Key, "h", 14); Check(sim.CantPlay(c.Key) == null, "  fed once: plays again");
+        sim.RaiseNeed("zzaway", "e", -100); Check(sim.CantPlay("zzaway") == "e", "one not living here, its sleep empty: locked");
     }
 
     // ---- the crib: a low need shown on the rig, and stopped ----

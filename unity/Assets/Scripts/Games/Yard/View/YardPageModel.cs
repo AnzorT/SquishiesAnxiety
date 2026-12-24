@@ -54,6 +54,9 @@ namespace SquishSquad.Games.Yard.View
         /// <summary>Is the game open (a toy of it bought: HouseYard.Locked), its best (0: none).</summary>
         public Func<string, bool> Open = _ => true;
         public Func<string, int> Best = _ => 0;
+        /// <summary>(2026-12-24) The creature is too worn out to play: "hungry", "smelly"... (null: it can), and what a tap on
+        /// a game says. The bought games' PLAY is grey ("TOO HUNGRY") under a padlock, the subtitle says it too.</summary>
+        public string LowWord, LowText;
         /// <summary>A creature in a poster: the rig's picture for (game, slot) as SVG in a w x w box (the rig's own
         /// svg, x / y / width / height set), or null (none drawn). `grey`: the locked poster's filter applied.</summary>
         public Func<string, int, bool, string> Creature;
@@ -78,7 +81,7 @@ namespace SquishSquad.Games.Yard.View
             // the subtitle: "<open> of <n> ready · your creature plays every game" (main-menu.js openGames; the yard page
             // keeps the design's note)
             int nOpen = 0; foreach (var g in L.games) if (Open(g.id)) nOpen++;
-            string sub = nOpen + " of " + L.games.Length + " ready · your creature plays every game";
+            string sub = nOpen + " of " + L.games.Length + " ready · your creature " + (LowWord != null ? "is too " + LowWord + " to play" : "plays every game");
             var st = new TextStyle { Font = "Nunito_700Bold", Size = 11.5f, Color = Css(L.sub.color) };
             var sb = L.sub.box;
             d.Add(G.Svg("sub:" + sub, sb[0], sb[1], PageText.Width(sub, st) + 2, sb[3], (s, x, y) => s.Text(sub, x, y + (sb[3] - (float)PageText.Line(st)) / 2, st)));
@@ -104,7 +107,8 @@ namespace SquishSquad.Games.Yard.View
                 string chip = best > 0 ? "★ Best " + best.ToString(CultureInfo.InvariantCulture) : op ? "New!" : "Locked";
                 var cb = !op && g.chipLock != null && g.chipLock.Length == 4 ? g.chipLock : g.chip;
                 d.Add(Chip("chip:" + g.id + chip, chip, cx + cb[0] + cb[2], cy + cb[1]));
-                if (!op) d.Add(G.Pic("lock:" + g.id, L.padlock, cx + L.padlockAt[0], cy + L.padlockAt[1]));
+                if (op && LowWord != null) d.Add(LowPill(g, cx, cy));
+                if (!op || LowWord != null) d.Add(G.Pic("lock:" + g.id, L.padlock, cx + L.padlockAt[0], cy + L.padlockAt[1]));
                 // held: the whole card (its poster, creatures, chip and padlock) shrinks about its middle
                 if (Held == Hit.Card && HeldGame == g.id) G.Shrink(d, c0, cx + g.box[2] / 2, cy + g.box[3] / 2);
             }
@@ -125,6 +129,19 @@ namespace SquishSquad.Games.Yard.View
                 s.Box(x, y0, w, h, new BoxStyle { Background = c.bg, Radius = 999 });
                 if (ring.Success) s.Box(x, y0, w, h, new BoxStyle { Radius = 999, BorderWidth = 1, BorderColor = ring.Value });
                 s.Text(text, x, y0 + c.padY + (c.h - (float)PageText.Line(ts)) / 2, ts, w, 0.5f);
+            });
+        }
+
+        // over PLAY while the creature is too worn out: a grey pill of its size, saying why
+        PageDraw LowPill(YardPageLayout.Game g, double cx, double cy)
+        {
+            var b = g.play; string text = "TOO " + LowWord.ToUpperInvariant();
+            var ts = PageText.White(15);
+            return G.Svg("low:" + g.id + text, cx + b[0] - 2, cy + b[1] - 2, b[2] + 4, b[3] + 5, (s, x, y) =>
+            {
+                float w = b[2] + 4, h = b[3] + 5;
+                s.Box(x, y, w, h, new BoxStyle { Gradient = new[] { "#d8d2d6", "#a79ea5" }, Radius = 999, BorderWidth = 2.5f, BorderColor = PageText.Ink });
+                s.Text(text, x, y + (h - (float)PageText.Line(ts)) / 2, ts, w, 0.5f);
             });
         }
 

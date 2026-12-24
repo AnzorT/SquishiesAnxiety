@@ -37,6 +37,27 @@ namespace SquishSquad.House
         public const int FullPace = 4;
         public static double Pace(int living) => living <= FullPace ? 1 : FullPace / (double)living;
 
+        // ---- too worn out for the yard games (2026-12-24, the user: locked while its needs are under a mark or one of
+        // them is empty; the kitchen's and the bedroom's games stay open, they are how it's fed and rested) ----
+        /// <summary>The four needs' average under this: it can't play. One of them under Empty (it shows as 0): neither.</summary>
+        public const double PlayMin = 30, Empty = 1;
+        /// <summary>Why a creature can't play the yard games: its lowest need ("h", "c", "e", "f"), or null when it can.</summary>
+        public static string CantPlay(Func<string, double> need)
+        {
+            double sum = 0, least = double.MaxValue; string low = null;
+            foreach (var k in Keys) { double v = Clamp(need(k)); sum += v; if (v < least) { least = v; low = k; } }
+            return least < Empty || sum / Keys.Length < PlayMin ? low : null;
+        }
+        /// <summary>What a locked game's tap says: why, and what helps (only one living in the house can wash or play there).</summary>
+        public static string PlayText(string name, string kind, bool livesHere)
+        {
+            string s = name + " is too " + Word(kind) + " to play. ";
+            if (kind == "h") return s + "Feed them in the Kitchen!";
+            if (kind == "e") return s + "Let them sleep in the Bedroom!";
+            if (!livesHere) return s + "GATHER them into the house first!";
+            return s + (kind == "c" ? "Wash them in the Bathroom!" : "Let them dance or play at home!");
+        }
+
         /// <summary>The device clock, ms since 1970 UTC (a test sets its own).</summary>
         public static Func<double> NowMs = () => Math.Floor((DateTime.UtcNow - Epoch).TotalMilliseconds);
         static readonly DateTime Epoch = new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc);

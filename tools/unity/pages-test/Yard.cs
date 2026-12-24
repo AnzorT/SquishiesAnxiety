@@ -25,5 +25,11 @@ static partial class Program
             Console.WriteLine($"{s.GetProperty("name").GetString()}: scroll {m.Scroll} of {m.ScrollMax:0.##} (app {L.scrollMax})");
             yield return Scene(s.GetProperty("name").GetString(), s.GetProperty("file").GetString(), null, "Yard/page", m.Draw(5000), new[] { W, H });
         }
+        // the creature too worn out to play (HouseNeeds.CantPlay; no comparison), a bought game tapped; the longest words
+        var low = new YardPageModel(L, W, H) { Open = id => id != "soccer", LowWord = "hungry" };
+        low.Toast("Mittens is too hungry to play. Feed them in the Kitchen!", 4000);
+        yield return Scene("yard-low", null, null, "Yard/page", low.Draw(5000), new[] { W, H });
+        low.LowWord = "sleepy"; low.Scroll = 1520; low.Toast("Dragon Fruit is too sleepy to play. Let them sleep in the Bedroom!", 4000);
+        yield return Scene("yard-low-end", null, null, "Yard/page", low.Draw(5000), new[] { W, H });
     }
 }

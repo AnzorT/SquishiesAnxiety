@@ -48,6 +48,16 @@ a place on the map.
 - **Care** (2026-12-24, the user): over 4 living here, everyone's needs drop slower, open and away (`HouseNeeds.Pace`:
   4 / how many), so 30 are about as much care as 4; the phone's reminder is timed by it.
 
+## Too worn out for the yard games: in the code (2026-12-24, branch `claude/epic-fermat-739goo`)
+
+The user's request: the crib's mini-games but the kitchen's and the bedroom's are locked for a creature whose needs are
+under a mark, or with one of them empty. Those are the seven yard games, played by the menu's creature.
+
+- `HouseNeeds.CantPlay`: the average of the four needs (hunger, clean, sleep, fun) under `PlayMin` (30), or any one empty.
+- The page opens, its bought games with a grey "TOO HUNGRY" (smelly, sleepy, bored) for PLAY and a padlock; a tap says
+  what helps. Looked up as the page opens and after each game; playing costs no needs.
+- Checked off Unity: `house-test -- needs`, `pages-test -- yd` (`yard-low`). [ ] To see in the Editor and on the A15.
+
 ## The bedroom's games, Shh! Sleepover, and the squad's needs: in the code (2026-12-01, branch `ccr-4d97c36d-5fded9`)
 
 The user's request (2026-12-01): the bedroom's button top right opens a list of the bedroom's games, as the backyard's

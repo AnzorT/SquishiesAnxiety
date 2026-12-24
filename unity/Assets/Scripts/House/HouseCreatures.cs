@@ -419,6 +419,9 @@ namespace SquishSquad.House
             return HouseNeeds.Start;
         }
 
+        /// <summary>Why a creature can't play the yard games now (HouseNeeds.CantPlay: its lowest need), or null.</summary>
+        public string CantPlay(string key) => HouseNeeds.CantPlay(k => NeedOf(key, k));
+
         /// <summary>A game raised (or lowered) a creature's need (the feeding game: "h"; the sleepover: "e"), kept in
         /// 0..100, and the house saved. A creature that isn't in the house's squad keeps it in the save's needs.</summary>
         public void RaiseNeed(string key, string need, double amount)

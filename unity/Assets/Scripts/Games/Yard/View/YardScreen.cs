@@ -52,6 +52,10 @@ namespace SquishSquad.Games.Yard.View
             return s;
         }
 
+        /// <summary>Whether the creature that plays is too worn out to (its needs in the house: HouseNeeds.CantPlay): the word
+        /// for why and what a tap on a game says; null when it can. Asked as the page opens: they don't change under it.</summary>
+        public Func<string, (string word, string text)?> TooLow;
+
         double Now => Time.unscaledTimeAsDouble * 1000;
         string PlayerKey => _player != null && _roster.Contains(_player) ? _player : _roster.Contains("mittens") ? "mittens" : _roster[0];
 
@@ -571,6 +575,8 @@ namespace SquishSquad.Games.Yard.View
                 Creature = PosterCreature,
                 Scroll = _pageScroll,
             };
+            var low = SquishSquad.App.PerfLab.YardAll ? null : TooLow?.Invoke(PlayerKey);
+            if (low.HasValue) { _page.LowWord = low.Value.word; _page.LowText = low.Value.text; }
             _pv = new CharactersPageView(YardPageLayout.Root, _root, O);
         }
         double _pageScroll;
@@ -650,6 +656,7 @@ namespace SquishSquad.Games.Yard.View
             if (k == YardPageModel.Hit.Back) { Sfx("tap"); Exit(); return; }
             if (k != YardPageModel.Hit.Card || !NAMES.ContainsKey(id)) return;
             if (!_page.Open(id)) { _page.Toast(_need?.Invoke(id) ?? NAMES[id] + " opens with the Backyard", now); return; }
+            if (_page.LowWord != null) { _page.Toast(_page.LowText, now); return; }   // (too hungry, smelly, sleepy or bored to play)
             Sfx("pop"); Play(id);
         }
 
