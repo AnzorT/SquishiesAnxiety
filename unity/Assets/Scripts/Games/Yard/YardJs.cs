@@ -211,8 +211,20 @@ namespace SquishSquad.Games.Yard
         public static void Pointer(string type, double x, double y) => Call("pointer", type, x, y);
         /// <summary>A card's button: "play", "iback", "back", ("opt", i), ("res", i).</summary>
         public static void Click(string what, int i = 0) { var el = Call("el", what, i); if (!el.IsNullish) Call("click", el); }
-        /// <summary>One of a game's own buttons (Hopscotch's), pressed.</summary>
-        public static void Press(int i) { var el = Call("el", "btn", i); if (!el.IsNullish) Call("press", el); }
+        /// <summary>One of a game's own buttons (Hopscotch's), pressed: the i-th of the drawn row (YardUi.Bar). The host's
+        /// 'btn' counts every button of the HUD, its back button too (2026-12-24: Hop did nothing, Split hopped, Leap
+        /// split), so that one is passed over here.</summary>
+        public static void Press(int i)
+        {
+            var back = Call("el", "back");
+            for (int k = 0; ; k++)
+            {
+                var el = Call("el", "btn", k);
+                if (el.IsNullish) return;
+                if (ReferenceEquals(el.O, back.O)) continue;
+                if (i-- == 0) { Call("press", el); return; }
+            }
+        }
         /// <summary>One of Slide & Splash's lane arrows, pressed (it moves you a lane on pointerdown).</summary>
         public static void PadPress(int i) { var el = Call("el", "pad", i); if (!el.IsNullish) Call("press", el); }
         /// <summary>(measuring only, PerfLab slidekmh) the game's speed held at `v` while it rides (its `_setV` test hook;

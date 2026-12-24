@@ -53,9 +53,7 @@ static class Program
         if (gm == null || Covered) return;
         if (howTo != null && howTo.Open) { Clocked(() => howTo.Down((float)x, (float)y)); press = "howto"; return; }
         press = gm.Hit(x, y);
-        // NOT as the app: YardScreen passes this row's index as it is, but the host's el('btn', i) (yard-host.js) counts the
-        // HUD's back button first, so there Hop presses nothing, Split hops and Leap splits. Here the button under the finger.
-        if (press != null && press.StartsWith("btn:")) { YardJs.Press(int.Parse(press.Substring(4)) + 1); return; }
+        if (press != null && press.StartsWith("btn:")) { YardJs.Press(int.Parse(press.Substring(4))); return; }
         if (press != null && press.StartsWith("pad:")) { YardJs.PadPress(int.Parse(press.Substring(4))); return; }
         if (press == null) { press = "game"; var (sx, sy) = gm.G.ToStage(x, y); YardJs.Pointer("pointerdown", sx, sy); }
     }
@@ -176,7 +174,7 @@ static class Program
                     phaseAt = now; nextTap = now + 700; botAt = 0;
                 }
                 if (u.Phase == "result" && u.Res != null) u.Res.Paid(resCoins, false, true, resBonus);
-                Clocked(() => { htClock.Tick(now); if (howTo != null && u.Phase == "intro" && last != "intro" && !gm.Picking) howTo.Show(); });
+                Clocked(() => { htClock.Tick(now); if (howTo != null && u.Phase == "intro" && last != "intro" && !gm.Picking) { if (htSeen) HowToClosed(); else { htSeen = true; howTo.Show(); } } });   // (YardScreen.HowToFrame: once, not after PLAY AGAIN)
                 last = u.Phase;
                 gm.Held = fDown && press != null && press != "game" && press != "howto" ? press : null;
                 _hud = gm.Draw(u, now).ToList();
@@ -206,7 +204,7 @@ static class Program
         }
         else YardJs.Click("play");
     }
-    static double _pickAt; static int _introStep;
+    static double _pickAt; static int _introStep; static bool htSeen;
     static void Intro(double t)
     {
         if (fDown || now - fUpAt < 500) return;

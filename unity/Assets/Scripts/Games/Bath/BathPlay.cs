@@ -163,14 +163,14 @@ namespace SquishSquad.Games.Bath
             _list.Add(p.P);
         }
 
-        Pc _room, _hose, _head, _tubBack, _tubFront, _taps, _mat, _towel, _spray, _shHand;
+        Pc _room, _roomR, _hose, _head, _tubBack, _tubFront, _taps, _mat, _towel, _spray, _shHand;
         readonly Pc[] _drip = new Pc[3], _hoseO = new Pc[13], _hoseI = new Pc[13];
         readonly double[] _hoseP = new double[28];
         int _tierFor = -1, _tubFor = -1;
 
         void Build()
         {
-            _room = NewPc("room"); _hose = NewPc("hose"); _head = NewPc("head"); _tubBack = NewPc("tub back"); _tubFront = NewPc("tub front");
+            _room = NewPc("room"); _roomR = NewPc("room r"); _hose = NewPc("hose"); _head = NewPc("head"); _tubBack = NewPc("tub back"); _tubFront = NewPc("tub front");
             _taps = NewPc("taps"); _mat = NewPc("mat"); _towel = NewPc("towel");
             _spray = NewPc("spray"); _shHand = NewPc("shower hand"); BuildWash(); BuildCold();
             Use(_hose, "shower"); Use(_head, "shower-head"); Use(_taps, "taps"); Use(_mat, "mat"); Use(_towel, "towel");
@@ -959,9 +959,12 @@ namespace SquishSquad.Games.Bath
         {
             var L = _list; L.Clear();
             int tier = Math.Max(1, Math.Min(5, Tier));
-            if (_tierFor != tier) { _tierFor = tier; Use(_room, "room-" + tier); }
+            if (_tierFor != tier) { _tierFor = tier; Use(_room, "room-" + tier); Use(_roomR, "room-" + tier); }
             if (_tubFor != TubN) { _tubFor = TubN; Use(_tubBack, "tub-back-" + TubN); Use(_tubFront, "tub-front-" + TubN); }
             Place(_room, 0, 0);
+            // (moved aside, the room ends inside the screen: the same picture again, turned over at its right edge, goes on
+            // from there; bare mint showed as it slid back in, 2026-12-24)
+            if (_cam < 0) Place(_roomR, 2 * BathArt.StageW - 1, 0, 0, -1);
             bool held = Mode == "play" && _tool == "rinse";
             Place(_hose, 0, 0); if (!held) Place(_head, 0, 0);
             Place(_tubBack, 0, 0);
