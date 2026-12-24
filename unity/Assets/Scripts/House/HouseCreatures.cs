@@ -326,7 +326,7 @@ namespace SquishSquad.House
             if (OnBeach) BTick(now);
             PieceTick(now);   // (the page: rnTick every 0.5 s and the rolling toy, after the squad)
             if (Party && now > PartyEnd) EndParty(now);
-            double rate = NeedRate * dt;
+            double rate = NeedRate * dt * HouseNeeds.Pace(Cs.Count);
             foreach (var c in Cs) foreach (var k in NeedKeys) c.N[k] = Math.Max(0, (c.N.TryGetValue(k, out var v) ? v : 0) - DECAY[k] * rate);
             // (the spent particles out, in order: RemoveAll's lambda was a new closure every frame)
             int keep = 0;
@@ -360,7 +360,7 @@ namespace SquishSquad.House
             {
                 _needList.Clear();
                 foreach (var c in Cs) _needList.Add(new KeyValuePair<string, IDictionary<string, double>>(c.Key, c.N));
-                var next = HouseNeeds.NextLow(_needList, HouseNeeds.NowMs());
+                var next = HouseNeeds.NextLow(_needList, HouseNeeds.NowMs(), HouseNeeds.Pace(Cs.Count));
                 string name = null; if (next.Any) foreach (var c in Cs) if (c.Key == next.Key) { name = c.Name; break; }
                 try { hook(next, name); } catch (Exception) { }
             }

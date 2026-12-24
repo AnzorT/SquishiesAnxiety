@@ -74,6 +74,21 @@ static class GatherCheck
         Check(b.Gather(pick, "beach") == HouseCreatures.GatherResult.Ok, "all 30 to the beach"); b.Enter("beach", null, null, now); Check(b.Vis.Count == 30, "  all there"); Tick(b, 20000);
         b.Enter(best, null, null, now); Check(b.Vis.Count == 30, "  back to the " + best + ": all 30 come home");
         var few = pick.Take(12).ToList(); b.Gather(few, best); b.Gather(few, "living"); b.Enter("living", null, null, now); Check(b.Vis.Count == 12 && b.Cs.Count(c => c.Room == best) == 18, "12 sent to the living room, 18 stay");
+        // the care: 30 need about as much as 4 (open, away, the reminder)
+        double Drop(HouseCreatures m) { foreach (var c in m.Cs) c.N["h"] = 90; m.NeedRate = 1; Tick(m, 100000); return m.Cs.Sum(c => 90 - c.N["h"]); }
+        var four = Open(fx["house"] as string, owned, lv); var all = Open(json, owned, lv); now = 0; double d4 = Drop(four); now = 0; double d30 = Drop(all);
+        Check(four.Cs.Count == 4 && all.Cs.Count == 30 && d4 > 1 && Math.Abs(d30 / d4 - 1) < 0.01, $"open: 4 lose {d4:0.0} hunger in all, 30 lose {d30:0.0}");
+        var clock = HouseNeeds.NowMs; const double T0 = 1.7e12;
+        try
+        {
+            HouseNeeds.NowMs = () => T0; HouseNeeds.Next next = default; HouseCreatures.NeedsSaved = (x, _) => next = x;
+            foreach (var c in all.Cs) foreach (var k in HouseNeeds.Keys) c.N[k] = 90;
+            all.SyncSave(); var js = all.S.ToJsonKeepingUnknown();
+            Check(Math.Abs((next.At - T0) / 3600e3 - 60 / 7.0 * 7.5) < 0.1, $"the reminder with 30: in {(next.At - T0) / 3600e3:0} h (4: 9 h)");
+            HouseNeeds.NowMs = () => T0 + 10 * 3600e3; var back = Open(js, owned, lv);
+            Check(back.Cs.All(c => Math.Abs(c.N["h"] - (90 - 70 / 7.5)) < 0.2), $"10 h away with 30: hunger 90 -> {back.Cs[0].N["h"]:0.0} (4: 20)");
+        }
+        finally { HouseNeeds.NowMs = clock; HouseCreatures.NeedsSaved = null; }
         Console.WriteLine(_bad == 0 ? "gather: all ok" : $"gather: {_bad} failed");
         return _bad;
     }

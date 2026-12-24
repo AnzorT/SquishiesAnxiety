@@ -45,7 +45,8 @@ a place on the map.
 - [ ] **In the Editor and on the A15:** GATHER on the map, 30 in the Dance Room (walking, a party, tapping a picture:
   the swap to its rig), shadows and name tags in place. **Not measured yet** (`house.sh`): 4 in a room before / after,
   then 30; 30 cut-outs are ~0.4 MB of texture each. If it's slow: `houselive=3`.
-- [ ] **Open:** needs drop as before for everyone living here, so 30 friends are a lot of care.
+- **Care** (2026-12-24, the user): over 4 living here, everyone's needs drop slower, open and away (`HouseNeeds.Pace`:
+  4 / how many), so 30 are about as much care as 4; the phone's reminder is timed by it.
 
 ## The bedroom's games, Shh! Sleepover, and the squad's needs: in the code (2026-12-01, branch `ccr-4d97c36d-5fded9`)
 

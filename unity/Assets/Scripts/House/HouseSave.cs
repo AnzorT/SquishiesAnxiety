@@ -75,7 +75,7 @@ namespace SquishSquad.House
             Loaded = s0 as JObj;
             InitH(Loaded);
             // (2026-12-01) the needs dropped for the time since the house was last saved (HouseNeeds: the away rates)
-            NeedsAwayMs = HouseNeeds.ApplyAway(H.Obj("needs"), Loaded != null && Loaded[HouseNeeds.TimeKey] is double nt ? nt : 0, HouseNeeds.NowMs());
+            NeedsAwayMs = HouseNeeds.ApplyAway(H.Obj("needs"), Loaded != null && Loaded[HouseNeeds.TimeKey] is double nt ? nt : 0, HouseNeeds.NowMs(), HouseNeeds.Pace(CrewIds()?.Count ?? 4));
             // init(): rnRegAll (prune), wall pieces not snapped to a side wall face the front
             RnPrune();
             foreach (var rk in H.Obj("rooms").Keys) foreach (var it in Items(rk)) { var A = D.CatOf(it.Str("t")); if (A != null && A.Has("reno") && HouseJson.Truthy(A["mount"]) && !HouseJson.Truthy(it["w"])) it["r"] = 0.0; }

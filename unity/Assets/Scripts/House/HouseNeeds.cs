@@ -32,6 +32,11 @@ namespace SquishSquad.House
         /// <summary>The ones the crib shows and the phone is reminded of: hungry, smelly, sleepy.</summary>
         public static readonly string[] Shown = { "h", "c", "e" };
 
+        /// <summary>(2026-12-24, the user) The more live in the house, the slower each one's needs drop, open or away: up to
+        /// FullPace of them as before, more share the same total, so 30 are about as much care as 4.</summary>
+        public const int FullPace = 4;
+        public static double Pace(int living) => living <= FullPace ? 1 : FullPace / (double)living;
+
         /// <summary>The device clock, ms since 1970 UTC (a test sets its own).</summary>
         public static Func<double> NowMs = () => Math.Floor((DateTime.UtcNow - Epoch).TotalMilliseconds);
         static readonly DateTime Epoch = new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc);
@@ -53,14 +58,14 @@ namespace SquishSquad.House
 
         /// <summary>The save's needs (creature key → { h, c, e, f }) after the time away since `fromMs` (the save's "nt").
         /// Returns the time counted (ms). Nothing changes for a save without a time.</summary>
-        public static double ApplyAway(JObj needs, double fromMs, double nowMs)
+        public static double ApplyAway(JObj needs, double fromMs, double nowMs, double pace = 1)
         {
             double ms = AwayMs(fromMs, nowMs);
             if (needs == null || ms <= 0) return 0;
             foreach (var key in needs.Keys)
             {
                 if (!(needs[key] is JObj n)) continue;
-                foreach (var k in Keys) if (n[k] is double v && !double.IsNaN(v)) n[k] = After(v, k, ms);
+                foreach (var k in Keys) if (n[k] is double v && !double.IsNaN(v)) n[k] = After(v, k, ms * pace);
             }
             return ms;
         }
@@ -85,7 +90,7 @@ namespace SquishSquad.House
 
         /// <summary>When the next of h, c or e falls under Low at the away rates, from values as they are at `nowMs`.
         /// One already under Low is 'now' (the lowest of those first). Ties: hunger, then clean, then sleep.</summary>
-        public static Next NextLow(IEnumerable<KeyValuePair<string, IDictionary<string, double>>> squad, double nowMs)
+        public static Next NextLow(IEnumerable<KeyValuePair<string, IDictionary<string, double>>> squad, double nowMs, double pace = 1)
         {
             var best = new Next { At = double.MaxValue };
             double lowest = double.MaxValue;
@@ -101,7 +106,7 @@ namespace SquishSquad.House
                         continue;
                     }
                     if (best.Now) continue;
-                    double at = nowMs + (v - Low) / PerHour(k) * 3600e3;
+                    double at = nowMs + (v - Low) / (PerHour(k) * pace) * 3600e3;
                     if (at < best.At) best = new Next { Any = true, At = at, Kind = k, Key = kv.Key };
                 }
             }
