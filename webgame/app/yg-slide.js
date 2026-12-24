@@ -36,9 +36,14 @@
     let d = 'M' + P2(pts[0]); for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; d += 'Q' + P2(a) + ' ' + P2(m); } return d + 'Z'; };
   const rnd = sd => () => (sd = (sd * 9301 + 49297) % 233280) / 233280;
   // ---------- tuning ----------
-  let VB = 40; const LANES = [-0.6, 0, 0.6]; const KV = 10, VMIN = 30, VMAX = 135, DEC = 0, LMAX = 0.6, RW = 0.2 * 80 / HW, CS = 480, LEN = 43200, RS = LEN - 370, RH = 40, SH = 56, WH = 40, GA = 900, GF = 560, K = 80;
+  let VB = 40; const LANES = [-0.6, 0, 0.6]; const KV = 10, VMIN = 30, VMAX = 135, DEC = 0, LMAX = 0.6, RW = 0.2 * 80 / HW, CS = 480, RH = 40, SH = 56, WH = 40, GA = 900, GF = 560, K = 80;
   const T0 = -150, SD0 = -40, ST0 = -96;   // the tower's deck (T0..SD0) and where you sit on it
-  const SECT = [[0, 'meadow'], [7400, 'garden'], [16500, 'farm'], [26000, 'sprinkle'], [35000, 'final']], secAt = s => { let n = 'meadow'; for (const [a, b] of SECT) if (s >= a) n = b; return n; };
+  // the run's length: the one picked on the sheet (G._len: Unity's 1,500 / 2,300 / 3,100 m, 14.4 a metre: yard-host.js lens),
+  // else 43,200 as designed; the end ramp and the sections move with it. Set as the game is made and at each start (reset).
+  // (2026-12-13; it was a hand edit of the compiled S_yg_slide_js.cs, lost when that was compiled again: kept here since)
+  const LONG = 44640; let LEN = 43200, RS = LEN - 370, SECT = [];
+  const setLen = n => { LEN = n || 43200; RS = LEN - 370; const f = LEN / 43200; SECT = [[0, 'meadow'], [7400 * f, 'garden'], [16500 * f, 'farm'], [26000 * f, 'sprinkle'], [35000 * f, 'final']]; };
+  const secAt = s => { let n = 'meadow'; for (const [a, b] of SECT) if (s >= a) n = b; return n; };
   const HT = 700, DS1 = 8840, HS = s => s > RS ? SH + RH * Math.pow(cl((s - RS) / (LEN - RS), 0, 1), 2) : s <= SD0 ? HT : s >= DS1 ? SH : SH + (HT - SH) * (0.5 + 0.5 * Math.cos(Math.PI * (s - SD0) / (DS1 - SD0)));   // the chute's height: one level all the way, the lip curves up
   const TIERS = [[0, 'Splish!', '#bfe8ff'], [42, 'Splash!', '#8fe0ff'], [60, 'Big Splash!', '#7ee0d6'], [80, 'Mega Splash!', '#ffe36e'], [100, 'TIDAL WAVE!', '#ff8fc8']], tierOf = v => { v = Math.round(v); let t = TIERS[0]; for (const q of TIERS) if (v >= q[0]) t = q; return t; };
   // what's on the slide: hs = half length (px along), hw = half width (across, l units; the chute is +-1), hh = height (px), k = kind
@@ -144,10 +149,10 @@
         sx = px - a.side * 1.2, sy = py + 1.5, dx = cx - sx, dy = cy - sy, L = Math.hypot(dx, dy);
       if (L > RT) { const f = RT / L, ox = sx + dx * f - cx, oy = sy + dy * f - cy; p[kX] = ox / kx; p[kY] = I.mapHand && I.toM ? I.toM(0, pawY + oy)[1] - 76 : oy; } });
     last = { armL: p.armL || 0, armR: p.armR || 0 }; return p; }; }); ctx.creature = (k, o) => { const c = mk0.call(ctx, k, o); if (c.I && c.I.D && c.I.D.wing) { const p0 = c.pose.bind(c), ph = Math.random() * 6; c.pose = p => { if (p && (p.armL > 115 || p.armR > 115)) { const f = 80 + 36 * Math.sin(performance.now() / 1000 * 26 + ph); p = Object.assign({}, p); if (p.armL > 115) p.armL = f; if (p.armR > 115) p.armR = f; } return p0(p); }; } else { const NT = c.I ? NOTUBE(c.I) : null; if (NT) { const p0 = c.pose.bind(c); c.pose = p => p0(NT(p)); if (c.I.E && c.I.E.armT) c.I.E.armT.forEach(e => e.style.display = 'none'); } } return c; }; }
-      const { bg, fg, W, H } = ctx; css(); let look = ctx.G._opt || 'orange';
+      const { bg, fg, W, H } = ctx; css(); let look = ctx.G._opt || 'orange'; setLen(ctx.G._len);
       const slideBg = S('rect', { x: -20, y: -20, width: W + 40, height: H + 40, fill: '#84c35b' }, bg);
       const wL = S('g', {}, bg), gMow = S('g', {}, wL), gLawn = S('g', {}, wL), gLawnFar = S('g', {}, wL); S('defs', {}, bg).innerHTML = '<linearGradient id="ygsSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a9dcf7"/><stop offset="1" stop-color="#e6f6fd"/></linearGradient>';
-      { let m = ''; for (let s = -3000; s < LEN + 3000; s += 220) m += quad(s, s + 110, -40, 46, 0); S('path', { d: m, fill: '#8ec866' }, gMow); }
+      { let m = ''; for (let s = -3000; s < LONG + 3000; s += 220) m += quad(s, s + 110, -40, 46, 0); S('path', { d: m, fill: '#8ec866' }, gMow); }
       const skyR = S('rect', { x: -20, y: -20, width: W + 40, height: H + 40, fill: 'url(#ygsSky)' }, bg);
       const wB = S('g', {}, bg), gCloud = S('g', {}, wB), gStart = S('g', {}, wB), gGround = S('g', {}, wB), gEnd = S('g', {}, wB), gDecal = S('g', {}, wB), gShadow = S('g', {}, wB), gBack = S('g', {}, wB);
       const scB = S('g', { style: 'display:none' }, bg);
@@ -314,7 +319,7 @@
       // how often the rigs are drawn (OPTIMIZATION.md): `n` friends' frames apart, taking turns, yours `m` (moving and turning go on every frame); 0: the friends held still
       let warm = 0; function pace(n, m) { const P = window.__ygPace; if (n && P) { n = Math.floor(P / 10); m = P % 10; } friends.forEach((f, i) => { const I = f.c.I; if (I) { I.sqHold = !n; I.sqEvery = n || 2; I.sqK = i; } }); if (me.I) { me.I.sqEvery = m || 1; me.I.sqK = 0; } }
       function lane(d) { const o = st.lane; st.lane = cl(st.lane + d, 0, 2); st.tgt = LANES[st.lane]; if (st.lane !== o && st.phase === 'ride') { const p = scr(st.s, st.l, st.h); ctx.burst(p[0] - 14, p[1] + 6, 'drop', 5, { col: '#ffffff', v: 90 }); } }
-      function reset() { Object.assign(st, { lane: 1, lv: 0, phase: 'ready', s: ST0, l: 0, tgt: 0, h: HS(ST0), ha: 0, vh: 0, v: 0, top: 0, lc: 0, sc: ST0, stun: 0, boostT: 0, punch: 0, nitro: 0, mud: 0, boosts: 0, bonks: 0, shake: 0, toldPool: 0, k: 0, fan: 0 });
+      function reset() { setLen(ctx.G._len); Object.assign(st, { lane: 1, lv: 0, phase: 'ready', s: ST0, l: 0, tgt: 0, h: HS(ST0), ha: 0, vh: 0, v: 0, top: 0, lc: 0, sc: ST0, stun: 0, boostT: 0, punch: 0, nitro: 0, mud: 0, boosts: 0, bonks: 0, shake: 0, toldPool: 0, k: 0, fan: 0 });
         alive.forEach(despawn); alive = []; items = gen(1234 + Math.floor(Math.random() * 9000)); nextI = 0; for (const i of [...chunks.keys()]) dropChunk(i); buildStatic(); me.hide(false); me.play('idle'); }
       // ---------- input: drag (up / right = far side, down / left = near side) ----------
       let drag = null; const api = {
