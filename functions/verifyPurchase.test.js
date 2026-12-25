@@ -51,13 +51,16 @@ const { FieldValue } = admin.firestore;
 const logger = { info() {}, warn() {}, error() {} };
 
 // --- a fake Google Play ------------------------------------------------------
-const play = {}; // purchase token → ProductPurchase
+const play = {}; // purchase token → ProductPurchase (+ `app`: the package it was bought in, default the RN app's)
 const playCalls = [];
-async function playApi(tokenPath, method = 'GET') {
+const playApps = []; // the package each call asked under
+async function playApi(tokenPath, method = 'GET', packageName) {
   playCalls.push(`${method} ${tokenPath}`);
+  playApps.push(packageName);
   const token = decodeURIComponent(tokenPath.split('/tokens/')[1].split(':')[0]);
   const p = play[token];
-  if (!p) {
+  // (Google Play only finds a token under the app it was bought in)
+  if (!p || (p.app || 'com.plushcrush.app') !== packageName) {
     const e = new Error('not found');
     e.status = 404;
     throw e;
@@ -193,6 +196,19 @@ const profile = async (uid) => (await db.collection('users').doc(uid).get()).dat
   await fails(as('bob', { platform: 'android', productId: 'gems', purchaseToken: 't1' }), 'invalid-argument', 'an unknown product');
   await fails(as('bob', { platform: 'android', productId: 'creature_keys', purchaseToken: 't1' }), 'invalid-argument', 'not a price level');
   await fails(as('bob', { platform: 'android', productId: 'creature_key_0', purchaseToken: 't1' }), 'invalid-argument', 'a zero price level');
+
+  // the Unity app (com.plushcrush.unity) names its package; the RN app sends none
+  play.U1 = { app: 'com.plushcrush.unity', purchaseState: 0, consumptionState: 0, obfuscatedExternalAccountId: sha256('bob') };
+  await fails(as('bob', { platform: 'android', productId: 'gems_80', purchaseToken: 'U1' }), 'not-found', 'a Unity purchase looked up under the RN app');
+  await fails(as('bob', { platform: 'android', productId: 'gems_80', purchaseToken: 'U1', packageName: 'com.evil.app' }), 'invalid-argument', 'an app that isn\'t ours');
+  const gemsBefore = (await profile('bob')).gems || 0;
+  playApps.length = 0;
+  r = await as('bob', { platform: 'android', productId: 'gems_80', purchaseToken: 'U1', packageName: 'com.plushcrush.unity' });
+  assert.deepStrictEqual(r, { granted: 'gems', gems: 160, doubled: true }, 'a Unity app purchase (the first 80 pack, doubled)');
+  assert.strictEqual((await profile('bob')).gems, gemsBefore + 160);
+  assert.ok(playCalls.includes('POST gems_80/tokens/U1:consume'), 'consumed');
+  assert.deepStrictEqual(playApps, ['com.plushcrush.unity', 'com.plushcrush.unity'], 'looked up and consumed under the Unity app');
+  await db.collection('users').doc('bob').update({ gems: gemsBefore, gemFirst: FieldValue.delete() });
 
   // price levels (config/pricing): each grants what its base product does
   const bobAcct = sha256('bob');

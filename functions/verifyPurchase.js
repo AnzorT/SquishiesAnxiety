@@ -5,7 +5,9 @@
 // grant — and, for Google Play, acknowledges or consumes it. (On iOS the app
 // finishes the transaction once this answers.)
 //
-//   Android: { platform: 'android', productId, purchaseToken }
+//   Android: { platform: 'android', productId, purchaseToken, packageName }
+//            — packageName: the app it was bought in (purchases.js
+//            PACKAGE_NAMES); left out, the React Native app's
 //   iOS:     { platform: 'ios', productId, jws } — the StoreKit 2 signed
 //            transaction (react-native-iap's verificationResultIOS)
 //
@@ -13,7 +15,7 @@
 // tested against the Firestore emulator with fakes: verifyPurchase.test.js.
 
 const { SignedDataVerifier, Environment } = require('@apple/app-store-server-library');
-const { CREATURE_KEY, BUNDLE_ID, baseProduct, isConsumable, sha256, checkPlayPurchase, checkAppleTransaction, grantFor } = require('./purchases');
+const { CREATURE_KEY, BUNDLE_ID, PACKAGE_NAME, PACKAGE_NAMES, baseProduct, isConsumable, sha256, checkPlayPurchase, checkAppleTransaction, grantFor } = require('./purchases');
 const { hiddenOf, outIds, setRewardsOf, copiesOf, rainbowOf } = require('./squad');
 const { dayKey } = require('./dailySpin');
 
@@ -41,8 +43,8 @@ function makeVerifyApple({ roots, onlineChecks = true, appAppleId = () => 0 }) {
   };
 }
 
-// playApi(path, method) → Google Play Developer API purchases.products call
-//   (index.js); verifyApple(jws) → the decoded, verified transaction.
+// playApi(path, method, packageName) → Google Play Developer API
+//   purchases.products call for that app (index.js); verifyApple(jws) → the decoded, verified transaction.
 function makeVerifyPurchase({ db, FieldValue, HttpsError, logger, playApi, verifyApple }) {
   return async function verifyPurchase(request) {
     const uid = request.auth && request.auth.uid;
@@ -58,12 +60,15 @@ function makeVerifyPurchase({ db, FieldValue, HttpsError, logger, playApi, verif
     let recordId;
     let play = null;
     let tokenPath = null;
+    let packageName = null;
     if (platform === 'android') {
       const token = data.purchaseToken;
       if (typeof token !== 'string' || !token) throw new HttpsError('invalid-argument', 'Missing purchase token.');
+      packageName = data.packageName == null ? PACKAGE_NAME : data.packageName;
+      if (!PACKAGE_NAMES.includes(packageName)) throw new HttpsError('invalid-argument', 'Unknown app.');
       tokenPath = `${encodeURIComponent(productId)}/tokens/${encodeURIComponent(token)}`;
       try {
-        play = await playApi(tokenPath);
+        play = await playApi(tokenPath, 'GET', packageName);
       } catch (e) {
         logger.error(`[${uid}] Google Play couldn't look up ${productId}`, e.message);
         throw new HttpsError(e.status === 404 || e.status === 400 ? 'not-found' : 'unavailable', 'Google Play could not confirm this purchase.');
@@ -153,9 +158,9 @@ function makeVerifyPurchase({ db, FieldValue, HttpsError, logger, playApi, verif
     if (platform === 'android') {
       try {
         if (isConsumable(productId, offers)) {
-          if (play.consumptionState !== 1) await playApi(`${tokenPath}:consume`, 'POST');
+          if (play.consumptionState !== 1) await playApi(`${tokenPath}:consume`, 'POST', packageName);
         } else if (play.acknowledgementState !== 1) {
-          await playApi(`${tokenPath}:acknowledge`, 'POST');
+          await playApi(`${tokenPath}:acknowledge`, 'POST', packageName);
         }
       } catch (e) {
         logger.warn(`[${uid}] couldn't acknowledge/consume ${productId}`, e.message);

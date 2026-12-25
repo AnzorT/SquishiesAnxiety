@@ -216,6 +216,7 @@ public class PlayBilling implements PurchasesUpdatedListener {
                 for (String id : p.getProducts()) products.put(id);
                 m.put("products", products);
                 m.put("purchaseToken", p.getPurchaseToken());
+                m.put("packageName", p.getPackageName());
                 m.put("orderId", p.getOrderId());
                 int state = p.getPurchaseState();
                 m.put("state", state == Purchase.PurchaseState.PURCHASED ? "purchased" : state == Purchase.PurchaseState.PENDING ? "pending" : "unknown");
