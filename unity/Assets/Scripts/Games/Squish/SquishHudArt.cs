@@ -7,7 +7,6 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using System.Text.RegularExpressions;
 using SquishSquad.Ui;
 using SquishSquad.Ui.Cards;
 
@@ -24,11 +23,35 @@ namespace SquishSquad.Games.Squish
     /// <summary>The screen's layout in dp for a screen w x h (landscape), from the A15's measured boxes (hud.json).</summary>
     public sealed class SquishLayout
     {
-        public const float SidePanelW = 210, GearSize = 42, GearRight = 14, Edge = 14;
+        // (2026-12-15, the user's list #21: no side panel now; the gear at the screen's top right, the boosts in a row at
+        // the bottom, the stage centred on the whole width above them)
+        public const float GearSize = 42, GearRight = 14, Edge = 14;
+        /// <summary>HOW TO PLAY's "?" orb (HowToOverlay.HelpOrb, 62 x 66, drawn as wide as the gear), left of the gear.</summary>
+        public const float HelpW = GearSize, HelpH = GearSize * 66f / 62, HelpGap = 14;
         public readonly float W, H, StageSize, StageAreaW;
-        public readonly HudBox Stage, Back, Pill, Gear, GearGlyph, GearHalo, SettingsHand, SettingsHint, Boosts, Settings, Punish, CloseX;
+        /// <summary>Each boost button's width (the three share the screen's width).</summary>
+        public readonly float AdButtonW;
+        /// <summary>The creature drawn this much of as big as it goes (2026-12-19, the user: "about 10% smaller"), 2D and 3D.</summary>
+        public const float CreatureScale = 0.9f;
+        public readonly HudBox Stage, Back, Pill, PillCoin, Gear, GearGlyph, GearHalo, SettingsHand, SettingsHint, Settings, Punish, CloseX, AdStrip, Help;
         public readonly HudBox[] HintHands = new HudBox[2], HintLabels = new HudBox[2], HintRings = new HudBox[2];
+        /// <summary>The ×2 / ×3 / ×4 boosts' buttons (each its whole picture: face and lip), and their TVs.</summary>
+        public readonly HudBox[] Ads = new HudBox[3], AdTvs = new HudBox[3];
+        /// <summary>The 2D creature's box (its rig's 0-100 box, on the playroom's floor).</summary>
+        public readonly HudBox Creature;
         public readonly Dictionary<string, HudBox> A15 = new Dictionary<string, HudBox>();
+
+        /// <summary>Squish 2D's creature as big as it goes (the user, 2026-12-15: "as big as possible in height, the width
+        /// following"): the rig's square box sized so the creature itself (`top`..`bottom` of the box at rest, SquishFit)
+        /// runs from CreatureTop under the screen's top to just above the ad row, centred; never wider than the screen.</summary>
+        public HudBox CreatureFit(float top, float bottom)
+        {
+            float room = AdStrip.Y - 4 - CreatureTop, cs = room * 100 / Math.Max(40, bottom - top);
+            cs = Math.Min(cs, W - 2 * Edge) * CreatureScale;   // (its feet where they were: on the floor above the row)
+            float y = AdStrip.Y - 4 - bottom / 100 * cs;
+            return new HudBox((float)Math.Round((W - cs) / 2), y, cs, cs);
+        }
+        public const float CreatureTop = 8;
 
         public SquishLayout(float w, float h, IDictionary<string, object> hudJson)
         {
@@ -38,24 +61,45 @@ namespace SquishSquad.Games.Squish
                 var a = (IList<object>)kv.Value;
                 A15[kv.Key] = new HudBox(F(a[0]), F(a[1]), F(a[2]), F(a[3]));
             }
-            // STAGE_SIZE: the screen's shorter side, capped for tablets; centred in the stage area (flex: 1 beside
-            // the 210 dp panel)
-            StageSize = Math.Min((float)Math.Round(Math.Min(w, h)), 420);
-            StageAreaW = w - SidePanelW;
-            Stage = new HudBox((StageAreaW - StageSize) / 2, (h - StageSize) / 2, StageSize, StageSize);
+            // the bottom row: three boosts side by side on their strip, the strip the screen's width (2026-12-19, the user:
+            // "its width match parent"), the three sharing it
+            float rowW = w - 2 * SquishPlayArt.StripPad;
+            AdButtonW = (float)Math.Floor((rowW - 2 * SquishPlayArt.AdGap) / 3);
+            var look = SquishPlayArt.AdLook(SquishPlayArt.AdLabel(0), AdButtonW);
+            float bw = look.RingW, bh = look.H;
+            rowW = 3 * bw + 2 * SquishPlayArt.AdGap;
+            // (the strip sits on the screen's bottom edge, open there: SquishPlayArt.Strip; the buttons StripBottom above the edge)
+            float rx = (w - rowW) / 2, ry = h - SquishPlayArt.StripBottom - bh;
+            AdStrip = new HudBox(0, ry - SquishPlayArt.StripPadV, w, h - (ry - SquishPlayArt.StripPadV));
+            var (tx, ty) = look.IconAt(SquishPlayArt.AdTv);
+            for (int i = 0; i < 3; i++)
+            {
+                Ads[i] = new HudBox(rx + i * (bw + SquishPlayArt.AdGap), ry, bw, bh);
+                AdTvs[i] = new HudBox(Ads[i].X + tx, Ads[i].Y + ty, SquishPlayArt.AdTv, SquishPlayArt.AdTv);
+            }
+            // STAGE_SIZE: from the top to the row's strip, capped for tablets; centred across the screen (the card's feet
+            // just above the strip)
+            StageSize = (float)Math.Round(Math.Min((float)Math.Round(Math.Min(w, AdStrip.Y - 4)), 420) * CreatureScale);
+            StageAreaW = w;
+            Stage = new HudBox((float)Math.Round((w - StageSize) / 2), Math.Max(10, (AdStrip.Y + 6 - StageSize) / 2), StageSize, StageSize);
             var s15 = A15["stage"];
-            // top left: the back orb and the pill (left 14, top 14)
+            // top left: the back orb and the coins' plaque beside it
             Back = A15["back"];
-            Pill = A15["coinPill"];
-            // the gear: right 14 of the stage area; the halo round it, the settings hint under it
-            float dxArea = StageAreaW - (832 - SidePanelW);
-            Gear = A15["gear"].Move(dxArea, 0);
-            GearGlyph = A15["gearGlyphBox"].Move(dxArea, 0);
-            GearHalo = A15["gearHalo"].Move(dxArea, 0);
-            SettingsHand = A15["hand-0"].Move(dxArea, 0);
-            SettingsHint = A15["hint-0"].Move(dxArea, 0);
+            Pill = new HudBox(Back.X + Back.W + 8, Back.Y + (Back.H - SquishPlayArt.PillH) / 2 + 1, 100, SquishPlayArt.PillH);
+            PillCoin = new HudBox(Pill.X + SquishPlayArt.CoinX, Pill.Y + SquishPlayArt.CoinY, SquishPlayArt.CoinSize, SquishPlayArt.CoinSize);
+            // the gear: right 14 of the screen; the halo round it, the settings hint under it
+            float dx = w - GearRight - A15["gear"].W - A15["gear"].X;
+            Gear = A15["gear"].Move(dx, 0);
+            GearGlyph = A15["gearGlyphBox"].Move(dx, 0);
+            GearHalo = A15["gearHalo"].Move(dx, 0);
+            // (the "?" clear of the gear's halo as it pulses)
+            Help = new HudBox(Gear.X - HelpGap - HelpW, Gear.Y, HelpW, HelpH);
+            SettingsHand = A15["hand-0"].Move(dx, 0);
+            var sh = A15["hint-0"].Move(dx, 0);
+            SettingsHint = sh.X + sh.W > w - 6 ? sh.Move(w - 6 - (sh.X + sh.W), 0) : sh;
+            // the 2D creature: as tall as the screen allows (CreatureFit), here for a creature of the roster's middle
+            Creature = CreatureFit(SquishFit.Default.Top, SquishFit.Default.Bottom);
             // the stage's gesture hints: 4 % in from its sides, at half its height
-            float k = StageSize / s15.W;
             for (int i = 0; i < 2; i++)
             {
                 bool left = i == 0;
@@ -69,9 +113,6 @@ namespace SquishSquad.Games.Squish
                 HintLabels[i] = Place(A15["hint-" + (i + 1)]);
                 HintRings[i] = Place(A15["ring-" + i]);
             }
-            // the boosts' panel: right edge, centred (under the invisible bonus banner)
-            var b15 = A15["boosts"];
-            Boosts = new HudBox(w - (832 - b15.X), h / 2 + (b15.Y - 192), b15.W, b15.H);
             // the settings card: right 14 of the screen, under the gear
             var c15 = A15["settings"];
             Settings = new HudBox(w - (832 - c15.X), c15.Y, c15.W, c15.H);
@@ -98,8 +139,7 @@ namespace SquishSquad.Games.Squish
         public static string FmtNum(double n)
         {
             double v = Math.Floor(n + 0.5);
-            string s = Math.Abs(v).ToString("0", CultureInfo.InvariantCulture);
-            s = Regex.Replace(s, @"\B(?=(\d{3})+(?!\d))", ",");
+            string s = Math.Abs(v).ToString("#,0", CultureInfo.InvariantCulture);
             return v < 0 ? "-" + s : s;
         }
 

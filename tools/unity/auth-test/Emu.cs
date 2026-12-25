@@ -90,10 +90,11 @@ static class Emu
         Check(m.Error == "" && m.Submitting && user != null && user.Email == email, "signed up and in (the button stays on its dots until the screen goes)");
         Check(states.Count >= 2 && states.Last()?.Uid == user?.Uid, "AuthStateChanged told the app");
         Check(user != null && user.NeedsVerification, "a new email account needs verifying");
-        Check(store.Read("squish.auth.keepSignedIn") == "0", "\"Keep me signed in\" unticked was saved");
+        // (c88e276: the box is on the log in tab only; a new account always stays signed in, whatever it was before)
+        Check(store.Read("squish.auth.keepSignedIn") == "1", "a new account stays signed in (the box is the log in tab's)");
         var profile = await fb.Data.GetProfile(user.Uid);
-        Check(profile != null && (string)profile["nickname"] == "Mia" && (double)profile["age"] == 14 && (string)profile["email"] == email && (double)profile["coins"] == 250 && !profile.ContainsKey("tut"),   // (develop: no tutorial flag)
-            "createUserProfile: nickname \"Mia\" (trimmed), age 14, 250 coins, the tutorial's start");
+        Check(profile != null && (string)profile["nickname"] == "Mia" && (double)profile["age"] == 14 && (string)profile["email"] == email && (double)profile["coins"] == 0 && (string)profile["tut"] == "0",
+            "createUserProfile: nickname \"Mia\" (trimmed), age 14, no coins (the tutorial's gift gives them), the tutorial's start");
         var codes = await OobCodes(http);
         Check(codes.Any(c => (string)c["email"] == email && (string)c["requestType"] == "VERIFY_EMAIL"), "the verification mail was sent");
         Check(AppStage.Of(true, true, user, false) == AppStage.Verify, "AppStage: the verify screen");
@@ -127,7 +128,7 @@ static class Emu
         Check(AppStage.Of(true, true, fb.Auth.CurrentUser, false) == AppStage.Menu, "AppStage: the menu");
 
         Console.WriteLine("keep me signed in, sign out, log in:");
-        Check(await new FirebaseAuth(cfg, http, store).Start() == null, "unticked: the next start begins signed out");
+        Check((await new FirebaseAuth(cfg, http, store).Start())?.Email == email, "a new account: the next start is still signed in");
         await fb.Auth.SignOut();
         Check(fb.Auth.CurrentUser == null && states.Last() == null && AppStage.Of(true, true, null, false) == AppStage.Auth, "signed out: the log in screen");
         var wrong = new AuthModel { Email = email, Password = "nope-nope" };
@@ -136,11 +137,66 @@ static class Emu
         var nobody = new AuthModel { Email = $"nobody-{run}@example.com", Password = pwd };
         await nobody.Submit(backend);
         Check((nobody.Error == "No account found with that email." || nobody.Error == "Incorrect email or password.") && !nobody.Submitting, "no such account: " + nobody.Error);
+        var unticked = new AuthModel { Email = email, Password = pwd, Keep = false };
+        await unticked.Submit(backend);
+        Check(unticked.Error == "" && store.Read("squish.auth.keepSignedIn") == "0", "logged in, \"Keep me signed in\" unticked: saved");
+        Check(await new FirebaseAuth(cfg, http, store).Start() == null, "unticked: the next start begins signed out");
+        await fb.Auth.SignOut();
         var login = new AuthModel { Email = "  " + email + " ", Password = pwd, Keep = true };
         await login.Submit(backend);
         Check(login.Error == "" && fb.Auth.CurrentUser?.Email == email && !fb.Auth.CurrentUser.NeedsVerification, "logged in (the email trimmed), verified");
         Check(store.Read("squish.auth.keepSignedIn") == "1" && (await new FirebaseAuth(cfg, http, store).Start())?.Email == email, "ticked: the next start is still signed in");
         Check(AppStage.Of(true, true, fb.Auth.CurrentUser, false) == AppStage.Menu, "AppStage: straight to the menu");
+
+        // A debug build (the editor, a Development Build: AppFlow sets SkipEmailVerify from Debug.isDebugBuild): a new
+        // account plays at once, no email is sent, no verify screen. A release build is everything above.
+        Console.WriteLine("debug build (no email verification):");
+        await fb.Auth.SignOut();
+        var devEmail = $"unity-dev-{run}@example.com";
+        AuthModel.SkipEmailVerify = true;
+        try
+        {
+            var dev = new AuthModel { Register = true, Age = "14", Nickname = "Dev", Email = devEmail, Password = pwd };
+            await dev.Submit(backend);
+            var du = fb.Auth.CurrentUser;
+            Check(dev.Error == "" && du?.Email == devEmail, "registered and signed in");
+            codes = await OobCodes(http);
+            Check(!codes.Any(c => (string)c["email"] == devEmail), "no verification mail sent");
+            Check(AppStage.Of(true, true, du, AuthModel.SkipEmailVerify) == AppStage.Menu, "AppStage: straight to the menu, no verify screen");
+        }
+        finally { AuthModel.SkipEmailVerify = false; }
+
+        // The tester gate (Backend/AppVersion.cs): config/version's `latest`, read signed out by the loading screen.
+        Console.WriteLine("version gate:");
+        Check(AppVersion.Compare("1.0", "1.0.0", out var vok) == 0 && vok, "1.0 == 1.0.0");
+        Check(AppVersion.Compare("1.10.0", "1.9.9", out _) == 1 && AppVersion.Compare("1.0.0", "1.0.1", out _) == -1 && AppVersion.Compare("2.0.0", "10.0.0", out _) == -1, "1.10.0 > 1.9.9, 1.0.0 < 1.0.1, 2 < 10 (as numbers)");
+        Check(AppVersion.IsOutdated("1.0.0", "1.0.1") && !AppVersion.IsOutdated("1.0.1", "1.0.1") && !AppVersion.IsOutdated("1.1.0", "1.0.9"), "out of date only when older than latest");
+        Check(!AppVersion.IsOutdated("1.0.0", null) && !AppVersion.IsOutdated("1.0.0", "") && !AppVersion.IsOutdated("1.0.0", "soon"), "no latest, or one that isn't a version: nobody stopped");
+        await fb.Auth.SignOut();
+        var anon = new FirebaseClient(cfg, new MemoryAuthStore(), http);
+        await anon.Auth.Start();
+        Check(await AppVersion.FetchLatest(anon) == null, "no config/version yet: null (nobody stopped)");
+        var put = await http.Send(new HttpRequest
+        {
+            Method = "PATCH",
+            Url = $"http://{Host}:8080/v1/projects/demo-squish/databases/(default)/documents/config/version",
+            Headers = { ["Authorization"] = "Bearer owner" },   // (the emulator's admin: the console's edit)
+            Body = Json.Write(new Dictionary<string, object> { { "fields", new Dictionary<string, object> { { "latest", new Dictionary<string, object> { { "stringValue", "1.0.1" } } } } } }),
+        });
+        Check(put.Ok, "config/version set to 1.0.1 (as in the console)");
+        var latest = await AppVersion.FetchLatest(anon);
+        Check(latest == "1.0.1", $"signed out, the loading screen reads it: {latest}");
+        Check(AppVersion.IsOutdated("1.0.0", latest), "an app at 1.0.0: the Update needed pop-up");
+        bool refused = false;
+        try { await anon.Data.ReadConfig("levels"); } catch (Exception) { refused = true; }
+        Check(refused, "the other config docs are still refused signed out");
+        var tamper = await http.Send(new HttpRequest
+        {
+            Method = "PATCH",
+            Url = $"http://{Host}:8080/v1/projects/demo-squish/databases/(default)/documents/config/version",
+            Body = Json.Write(new Dictionary<string, object> { { "fields", new Dictionary<string, object> { { "latest", new Dictionary<string, object> { { "stringValue", "0.0.1" } } } } } }),
+        });
+        Check(!tamper.Ok, $"nobody can change it from an app ({tamper.Status})");
 
         Console.WriteLine($"\n{pass} passed, {fail} failed; {http.Requests} requests, all to {Host}");
         foreach (var f in Failures) Console.WriteLine("  failed: " + f);

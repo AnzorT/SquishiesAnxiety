@@ -82,6 +82,48 @@ namespace SquishSquad.Games.Squish
             }
         }
 
+        // --- a tap's and a hold's coins (2026-12-15, the user: "1 coin for tapping, 2 for holding"; TUTORIAL_PLAN.md) ------
+        public const int TapCoins = 1, HoldCoins = 2, TapsPerSecond = 3;
+        public const double HoldPayMs = 500;
+
+        /// <summary>A gain with the boost and the streak on it, as the rubbing's (at least 1).</summary>
+        public static int Scaled(int n, bool bonusLive, double bonusMultiplier, double coinMultiplier) =>
+            (int)Math.Max(1, SquishToy.JsRound(n * (bonusLive ? bonusMultiplier : 1) * (coinMultiplier != 0 ? coinMultiplier : 1)));
+
+        /// <summary>A press: held HoldPayMs it pays HoldCoins (once); lifted sooner it's a tap and pays TapCoins, at most
+        /// TapsPerSecond a second (spamming taps doesn't beat rubbing).</summary>
+        public sealed class TapPay
+        {
+            readonly double[] _taps = new double[TapsPerSecond];
+            int _n;
+            public bool HoldPaid;
+
+            public void Down() => HoldPaid = false;
+
+            /// <summary>While held: the hold's coins once it has been held long enough (0: none now).</summary>
+            public int Held(double holdMs)
+            {
+                if (HoldPaid || holdMs < HoldPayMs) return 0;
+                HoldPaid = true;
+                return HoldCoins;
+            }
+
+            /// <summary>Lifted: a tap's coin (not a hold), unless TapsPerSecond were paid in the last second.</summary>
+            public int Up(double now, double holdMs)
+            {
+                if (HoldPaid || holdMs >= HoldPayMs) return 0;
+                int recent = 0;
+                for (int i = 0; i < _n; i++) if (now - _taps[i] < 1000) recent++;
+                if (recent >= TapsPerSecond) return 0;
+                // (the oldest slot taken)
+                int slot = 0;
+                if (_n < TapsPerSecond) slot = _n++;
+                else for (int i = 1; i < _n; i++) if (_taps[i] < _taps[slot]) slot = i;
+                _taps[slot] = now;
+                return TapCoins;
+            }
+        }
+
         // --- the abuse guard (registerAbuseTap) --------------------------------------------------------------------------
         public sealed class AbuseGuard
         {
@@ -166,21 +208,23 @@ namespace SquishSquad.Games.Squish
         }
 
         // --- the daily challenges (src/progression.js) -------------------------------------------------------------------
+        /// <summary>What every daily challenge pays (Screens/Common/Progression.CHALLENGE_COINS).</summary>
+        const int CHALLENGE_COINS = 100;
         sealed class Def { public string Id, Ev; public int[] Goals; public Func<int, string> Title; public int Reward; }
         static readonly Def[] Game =
         {
-            new Def { Id = "g_squish", Ev = "squish", Goals = new[] { 50, 80, 120 }, Title = n => $"Squish {n} times", Reward = 60 },
-            new Def { Id = "g_earn", Ev = "earn", Goals = new[] { 200, 300, 500 }, Title = n => $"Earn {n} coins squishing", Reward = 80 },
-            new Def { Id = "g_ad", Ev = "ad", Goals = new[] { 1 }, Title = _ => "Watch 1 bonus video", Reward = 40 },
+            new Def { Id = "g_squish", Ev = "squish", Goals = new[] { 50, 80, 120 }, Title = n => $"Squish {n} times", Reward = CHALLENGE_COINS },
+            new Def { Id = "g_earn", Ev = "earn", Goals = new[] { 200, 300, 500 }, Title = n => $"Earn {n} coins squishing", Reward = CHALLENGE_COINS },
+            new Def { Id = "g_ad", Ev = "ad", Goals = new[] { 1 }, Title = _ => "Watch 1 bonus video", Reward = CHALLENGE_COINS },
         };
         static readonly Def[] Crib =
         {
-            new Def { Id = "c_bath", Ev = "bath", Goals = new[] { 2, 3 }, Title = n => $"Give {n} friends a bath", Reward = 60 },
-            new Def { Id = "c_feed", Ev = "feed", Goals = new[] { 2, 3 }, Title = n => $"Feed {n} friends a snack", Reward = 60 },
-            new Def { Id = "c_sleep", Ev = "sleep", Goals = new[] { 1, 2 }, Title = n => $"Tuck {n} {(n > 1 ? "friends" : "friend")} into bed", Reward = 50 },
-            new Def { Id = "c_dance", Ev = "dance", Goals = new[] { 2, 3 }, Title = n => $"Send {n} friends to dance", Reward = 50 },
-            new Def { Id = "c_tv", Ev = "tv", Goals = new[] { 2 }, Title = n => $"Watch TV with {n} friends", Reward = 40 },
-            new Def { Id = "c_play", Ev = "play", Goals = new[] { 2, 3 }, Title = n => $"Send {n} friends out to play", Reward = 40 },
+            new Def { Id = "c_bath", Ev = "bath", Goals = new[] { 2, 3 }, Title = n => $"Give {n} friends a bath", Reward = CHALLENGE_COINS },
+            new Def { Id = "c_feed", Ev = "feed", Goals = new[] { 2, 3 }, Title = n => $"Feed {n} friends a snack", Reward = CHALLENGE_COINS },
+            new Def { Id = "c_sleep", Ev = "sleep", Goals = new[] { 1, 2 }, Title = n => $"Tuck {n} {(n > 1 ? "friends" : "friend")} into bed", Reward = CHALLENGE_COINS },
+            new Def { Id = "c_dance", Ev = "dance", Goals = new[] { 2, 3 }, Title = n => $"Send {n} friends to dance", Reward = CHALLENGE_COINS },
+            new Def { Id = "c_tv", Ev = "tv", Goals = new[] { 2 }, Title = n => $"Watch TV with {n} friends", Reward = CHALLENGE_COINS },
+            new Def { Id = "c_play", Ev = "play", Goals = new[] { 2, 3 }, Title = n => $"Send {n} friends out to play", Reward = CHALLENGE_COINS },
         };
         static readonly string[] CribEvents = { "bath", "feed", "sleep", "dance", "tv", "play" };
 

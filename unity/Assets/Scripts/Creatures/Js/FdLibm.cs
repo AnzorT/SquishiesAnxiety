@@ -8,6 +8,26 @@ namespace SquishSquad.Creatures.Js
 {
     public static class FdLibm
     {
+        // (the tables: set by Boot, no static constructor in an IL2CPP build: Rt.Boot)
+        internal static void Boot()
+        {
+            if (T != null) return;
+            Npio2Hw = MakeNpio2();
+            T = new double[] { 3.33333333333334091986e-01, 1.33333333333201242699e-01, 5.39682539762260521377e-02, 2.18694882948595424599e-02,
+            8.86323982359930005737e-03, 3.59207910759131235356e-03, 1.45620945432529025516e-03, 5.88041240820264096874e-04, 2.46463134818469906812e-04,
+            7.81794442939557092300e-05, 7.14072491382608190305e-05, -1.85586374855275456654e-05, 2.59073051863633712884e-05 };
+            AtanHi = new double[] { 4.63647609000806093515e-01, 7.85398163397448278999e-01, 9.82793723247329054082e-01, 1.57079632679489655800e+00 };
+            AtanLo = new double[] { 2.26987774529616870924e-17, 3.06161699786838301793e-17, 1.39033110312309984516e-17, 6.12323399573676603587e-17 };
+            AT = new double[] { 3.33333333333329318027e-01, -1.99999999998764832476e-01, 1.42857142725034663711e-01, -1.11111104054623557880e-01,
+            9.09088713343650656196e-02, -7.69187620504482999495e-02, 6.66107313738753120669e-02, -5.83357013379057348645e-02, 4.97687799461593236017e-02,
+            -3.65315727442169155270e-02, 1.62858201153657823623e-02 };
+            Bp = new double[] { 1.0, 1.5 };
+            DpH = new double[] { 0.0, 5.84962487220764160156e-01 };
+            DpL = new double[] { 0.0, 1.35003920212974897128e-08 };
+        }
+#if !ENABLE_IL2CPP || UNITY_EDITOR
+        static FdLibm() { Boot(); }
+#endif
         static int Hi(double x) => (int)(BitConverter.DoubleToInt64Bits(x) >> 32);
         static uint Lo(double x) => (uint)BitConverter.DoubleToInt64Bits(x);
         static double Make(int hi, uint lo) => BitConverter.Int64BitsToDouble(((long)hi << 32) | lo);
@@ -37,7 +57,7 @@ namespace SquishSquad.Creatures.Js
 
         const double InvPio2 = 6.36619772367581382433e-01, Pio2_1 = 1.57079632673412561417e+00, Pio2_1t = 6.07710050650619224932e-11,
             Pio2_2 = 6.07710050630396597660e-11, Pio2_2t = 2.02226624879595063154e-21, Pio2_3 = 2.02226624871116645580e-21, Pio2_3t = 8.47842766036889956997e-32;
-        static readonly int[] Npio2Hw = MakeNpio2();
+        static int[] Npio2Hw;
         static int[] MakeNpio2() { var t = new int[32]; for (int n = 1; n <= 32; n++) t[n - 1] = Hi(n * (Math.PI / 2)); return t; }
 
         // __ieee754_rem_pio2 for |x| up to 2^19 pi/2 (beyond: -1, the caller uses the platform's)
@@ -121,9 +141,7 @@ namespace SquishSquad.Creatures.Js
         static double SetHi(double x, int hi) => Make(hi, Lo(x));
 
         // ---- tan (k_tan.c)
-        static readonly double[] T = { 3.33333333333334091986e-01, 1.33333333333201242699e-01, 5.39682539762260521377e-02, 2.18694882948595424599e-02,
-            8.86323982359930005737e-03, 3.59207910759131235356e-03, 1.45620945432529025516e-03, 5.88041240820264096874e-04, 2.46463134818469906812e-04,
-            7.81794442939557092300e-05, 7.14072491382608190305e-05, -1.85586374855275456654e-05, 2.59073051863633712884e-05 };
+        static double[] T;
         const double Pio4 = 7.85398163397448278999e-01, Pio4lo = 3.06161699786838301793e-17;
         static double KernelTan(double x, double y, int iy)
         {
@@ -177,11 +195,9 @@ namespace SquishSquad.Creatures.Js
         }
 
         // ---- atan, atan2 (s_atan.c, e_atan2.c)
-        static readonly double[] AtanHi = { 4.63647609000806093515e-01, 7.85398163397448278999e-01, 9.82793723247329054082e-01, 1.57079632679489655800e+00 };
-        static readonly double[] AtanLo = { 2.26987774529616870924e-17, 3.06161699786838301793e-17, 1.39033110312309984516e-17, 6.12323399573676603587e-17 };
-        static readonly double[] AT = { 3.33333333333329318027e-01, -1.99999999998764832476e-01, 1.42857142725034663711e-01, -1.11111104054623557880e-01,
-            9.09088713343650656196e-02, -7.69187620504482999495e-02, 6.66107313738753120669e-02, -5.83357013379057348645e-02, 4.97687799461593236017e-02,
-            -3.65315727442169155270e-02, 1.62858201153657823623e-02 };
+        static double[] AtanHi;
+        static double[] AtanLo;
+        static double[] AT;
         public static double Atan(double x)
         {
             int hx = Hi(x), ix = hx & 0x7fffffff, id;
@@ -433,7 +449,7 @@ namespace SquishSquad.Creatures.Js
         public static double Cosh(double x) => Math.Cosh(x);
         public static double Tanh(double x) => Math.Tanh(x);
         // ---- pow (e_pow.c)
-        static readonly double[] Bp = { 1.0, 1.5 }, DpH = { 0.0, 5.84962487220764160156e-01 }, DpL = { 0.0, 1.35003920212974897128e-08 };
+        static double[] Bp, DpH, DpL;
         const double Two53 = 9007199254740992.0, Huge = 1.0e300,
             L1 = 5.99999999999994648725e-01, L2 = 4.28571428578550184252e-01, L3 = 3.33333329818377432918e-01, L4 = 2.72728123808534006489e-01,
             L5 = 2.30660745775561754067e-01, L6 = 2.06975017800338417784e-01, Lg2_ = 6.93147180559945286227e-01, Lg2H = 6.93147182464599609375e-01,

@@ -1,0 +1,19 @@
+start
+wait 18
+tap 2197 82
+wait 6
+tap 339 942
+wait 5
+taps 1.2 759,615 759,615 759,615 759,615 2250,615 2250,615 2250,615 2250,615
+step hop-hub open=3
+tap 1935 894
+wait 5
+step hop-road open=3
+tap 614 515
+wait 5
+step hop open=4
+tap 1170 796
+wait 8
+shot hop
+taps 0.7 365,866 232,755 99,866 232,977 365,866 232,755 99,866 232,977 365,866 365,866 232,755 99,866
+wait 3

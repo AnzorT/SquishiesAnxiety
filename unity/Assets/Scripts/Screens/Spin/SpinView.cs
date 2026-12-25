@@ -11,10 +11,16 @@
 // spin a day, MAX_AD_SPINS; the server counts it too) and "Continue to my squad", in the games' gold and white.
 // No ads in Unity yet: the bonus spin is offered only with Remove Ads (`adsFree`, where the app skips the video); for
 // other players only Continue shows (the app plays a rewarded video first).
+// Collect on coins or gems (Unity only, the user's ask of 2026-12-04): the card goes, the prize's counter (the menu's
+// wood pill with its coin or gem, HudArt) drops in at the top right, and the coins burst out of where the button was,
+// hover a moment and fly into it one after another, its number counting up as each lands, then "+500" under it, and
+// then it goes back up off the screen (the user, the same day). It starts from the wallet the host gives (Coins / Gems);
+// the flight is Screens/Common/PurseFly.cs (the LEVEL UP screen's COLLECT flies the same way, 2026-12-08).
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using SquishSquad.Anim;
+using SquishSquad.Menu;
 using SquishSquad.Ui;
 using SquishSquad.Ui.Cards;
 using SquishSquad.Ui.Screens;
@@ -84,6 +90,11 @@ namespace SquishSquad.Screens
         public Action OnDone;
         /// <summary>The Mystery Box's Open: the host smashes the chest the server opened (under the treasure vault).</summary>
         public Action<IDictionary<string, object>> OnOpenChest;
+        /// <summary>The player's coins and gems before this screen's prizes (the host's profile): a collected prize's
+        /// counter counts up from them, and they grow with each one.</summary>
+        public double Coins, Gems;
+        /// <summary>false: Collect just closes the card, as before (PerfLab spinfly=0, for an A/B on the phone).</summary>
+        public bool Fly = true;
 
         /// <summary>'idle' | 'spinning' | 'prize' | 'done' | 'adReady' | 'error'</summary>
         public string Phase { get; private set; } = "idle";
@@ -120,6 +131,7 @@ namespace SquishSquad.Screens
         {
             if (_busy) return;
             _busy = true;
+            _closing = false;
             Phase = "spinning";
             _whirl = Audio.Snd.Loop("whirlLoop");
             // whirl straight away (ramping up) while the server decides
@@ -158,6 +170,9 @@ namespace SquishSquad.Screens
                     Result = res;
                     Phase = "prize";
                     Audio.Snd.Play(res.Jackpot ? "jackpot" : "win");
+                    // (the counting's sounds loaded while the card's up, not as the first coin lands; after its pop-in,
+                    // not in the frame it starts: the A15's first measuring run, 12 ms of loading in that 50 ms frame)
+                    if (Fly && IsPurse(res)) _t.SetTimeout(() => Audio.Snd.Preload(new[] { LandSound(res.Kind), "coin" }), 600);
                     _pop.SetValue(0);
                     Motion.Timing(_pop, 1, 450, Motion.OutQuad).Start();
                 });
@@ -167,6 +182,7 @@ namespace SquishSquad.Screens
         void Collect()
         {
             if (Result != null && Result.Kind == "chest" && Result.Chest != null) OnOpenChest?.Invoke(Result.Chest);
+            else if (Fly && IsPurse(Result)) StartFly();
             Phase = "done";
         }
         void WatchAd() { if (AdsFree) Phase = "adReady"; else Ui.AdHook.Show(() => Phase = "adReady"); }
@@ -402,7 +418,9 @@ namespace SquishSquad.Screens
             float B = HUB + 8;
             Add(Piece("hub", HubSvg(hub, live), B, B + 5, S / 2 - B / 2, S / 2 - B / 2, 1, _pressed == "hub" && live ? About(B, B + 5, Affine.ScaleBy(0.92, 0.92)) : (Affine?)null, 4));
             SidePieces(list);
-            if (Phase == "prize" && Result != null) Card(list);
+            if (Result != null && (Phase == "prize" || (_closing && _pop.GetValue() > 0.001))) Card(list);
+            Purse(list);
+            Stage(list);
             return list;
         }
 
@@ -478,7 +496,9 @@ namespace SquishSquad.Screens
 
         void Card(List<ScreenPiece> list)
         {
-            list.Add(_kept.Piece("scrim", "", () => new UiSvg(W, H).Box(0, 0, W, H, new BoxStyle { Background = "rgba(50,24,6,0.55)" }), 0, 0, 1, null, 0));
+            double pop = _pop.GetValue();
+            // (collected: the scrim fades with the card as it goes)
+            list.Add(_kept.Piece("scrim", "", () => new UiSvg(W, H).Box(0, 0, W, H, new BoxStyle { Background = "rgba(50,24,6,0.55)" }), 0, 0, _closing ? (float)pop : 1, null, 0));
             var cb = CardBox(out float fh);
             // (the card is made from the result: kept while it's the same)
             string group = Prof.Str(Prof.Get(Result.Chest, "group")) ?? Group;
@@ -486,8 +506,8 @@ namespace SquishSquad.Screens
             float y = 3 + 20;   // (the collect button's top: as CardSvg adds it up)
             y += LH(CardTitle) + 12;
             y += RowH + 12 + 2;
-            double pop = _pop.GetValue();
-            double sc = Motion.Lerp(pop, new[] { 0, 0.6, 1 }, new[] { 0.7, 1.06, 1 });
+            // popping in (a little past full size, then back), or shrinking away as it fades once collected
+            double sc = _closing ? 0.85 + 0.15 * pop : Motion.Lerp(pop, new[] { 0, 0.6, 1 }, new[] { 0.7, 1.06, 1 });
             var about = About(cb.W, cb.H, Affine.ScaleBy(sc, sc));
             list.Add(Piece("card", card, cb.W, cb.H, cb.X, cb.Y, (float)pop, about, 8));
             // Collect / Open, scaling with the card (its place in the card's box)
@@ -537,6 +557,41 @@ namespace SquishSquad.Screens
         }
 
         static string Inner(string svg) { int a = svg.IndexOf('>') + 1, b = svg.LastIndexOf("</svg>", StringComparison.Ordinal); return svg.Substring(a, b - a); }
+
+        // ---- Collect: the prize flies into its counter (Screens/Common/PurseFly.cs) -------------------------------------
+        // ms from Collect: the card fades (CARD_OUT) as the prize flies
+        const double CARD_OUT = 180;
+        PurseFly _fly;
+        PurseFly Flyer => _fly ??= new PurseFly(_t, W);
+        bool _closing;
+
+        static bool IsPurse(SpinResult r) => r != null && PurseFly.IsPurse(r.Kind, r.Amount);
+        static string LandSound(string kind) => PurseFly.LandSound(kind);
+
+        void StartFly()
+        {
+            // where the button was (its middle, as Hit finds it)
+            var cb = CardBox(out float fh);
+            var b = CollectBtn;
+            float fx = cb.X + 23 + b.W / 2, fy = cb.Y + fh - 3 - 18 - b.H / 2;
+            string kind = Result.Kind;
+            double from = kind == "gems" ? Gems : Coins;
+            if (kind == "gems") Gems = from + Result.Amount; else Coins = from + Result.Amount;
+            _closing = true;
+            _pop.StopAnimation();
+            Motion.Timing(_pop, 0, CARD_OUT, Motion.OutQuad).Start();
+            Flyer.Start(kind, from, Result.Amount, fx, fy);
+        }
+
+        // the counter (once a prize was collected) and the coins on their way into it
+        void Purse(List<ScreenPiece> list) => _fly?.Pieces(list);
+
+        // while the card's up: the counter's drawings it will need, drawn hidden one a frame (PurseFly.Stage)
+        void Stage(List<ScreenPiece> list)
+        {
+            if (Phase != "prize" || !IsPurse(Result) || _pop.GetValue() < 0.999) { _fly?.Unstage(); return; }
+            Flyer.Stage(list, Result.Kind, Result.Kind == "gems" ? Gems : Coins, Result.Amount);
+        }
 
         // (the pieces' ids, made once)
         static readonly string[] STUD = Ids("stud", 16), BULB = Ids("bulb", 16), LABEL = Ids("label", 8);

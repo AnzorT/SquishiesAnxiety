@@ -18,9 +18,7 @@ namespace SquishSquad.Menu
         public Pic rays, halo, arrowL, arrowR;
         public Dot dotOn, dotOff;
         public float[] dots;          // each dot's box at rest (x, y, w, h, ...), pu: only to check the formulas
-        public Go go;
-        public Pic goDim;
-        public Card[] cards;
+        public Card[] cards;          // (no PLAY button since 2026-12-04: the whole card is the button)
 
         [Serializable]
         public class Ref
@@ -74,18 +72,11 @@ namespace SquishSquad.Menu
         }
 
         [Serializable]
-        public class Go : Pic
-        {
-            public float[] box;       // the PLAY button, px relative to its card's box (the slot)
-        }
-
-        [Serializable]
         public class Card
         {
             public string id;
             public Pic card;          // relative to the slot's box
             public float[] win;       // the window, px relative to the slot's box
-            public float[] go;        // the PLAY button, px relative to the slot's box
             public Pic over;          // the window's inner shadow, relative to the window's box
             public Pic mask;          // the window's shape, relative to the window's box
             public bool hasClip;

@@ -1,13 +1,19 @@
 // Squish Hop's cards over the game (src/hop/Cards.js), built from the shared card pieces (SquishSquad.Ui.Cards):
 //   Result  the win: the title pops, the stars pop in one by one (STEP 480 ms apart), the coins count up, the XP bar
 //           fills, LEVEL n!, "LEVEL n+1 UNLOCKED · ROOM" (or NEXT: ...) pops, the buttons slide in
-//   Stuck   nowhere left to hop: the title and the hopper's sad head pop, the head rocks; RETRY
-//   Pause   RESUME / RESTART / LEVELS
+//   Rescue  stuck, before STUCK! (the user, 2026-12-12: a rescue offer before the fail card): Blitz's save card
+//           (Squishdoku's SdBlitzCards): SAVE IT once with an ad, SAVE FOR gems (each save twice the last), NO THANKS
+//   Stuck   nowhere left to hop: the title and the hopper's sad body pop, it rocks; RETRY
+//   Gate    NEXT held at a room's star gate (Games/Shared/StarGate): the stars still wanted; LEVELS / OK
+//   Pause   RESUME / QUIT
 //   Hint    the hint costs an ad (free with Remove Ads) and one star
-// Every delay is the app's. (How to play, RulesCard, is the level map's, not the level's: not here.)
+// Every delay is the app's. (How to play, a twist's intro and Blitz's instructions: HopHowTo.)
 using System;
 using System.Collections.Generic;
+using SquishSquad.Games.Shared;
+using SquishSquad.Games.Squishdoku;
 using SquishSquad.Ui;
+using SquishSquad.Ui.Blitz;
 using SquishSquad.Ui.Cards;
 using SquishSquad.Vector;
 
@@ -59,6 +65,43 @@ namespace SquishSquad.Games.Hop
             c.Left.Add(new TextItem("This level gives one star less", Cost));
             var watch = new CardButton(new CardArt.ButtonLook("gold", adsFree ? "SHOW ME" : adReady ? "▶ WATCH AD" : "LOADING AD…", 17, 18, 12) { Disabled = !adsFree && !adReady }, onWatch);
             c.Right.Add(new ButtonsItem(true, watch, Wide("white", "NO THANKS", 15, onClose)));
+            return c;
+        }
+
+        /// <summary>The rescue offer before STUCK! (the user, 2026-12-12; GAMES.md: "the same as Blitz's save"): Blitz's
+        /// save card with NO THANKS for END RUN. `s.Why`: why it's stuck.</summary>
+        public static BroadCard RescueCard(float screenW, float screenH, SdBlitzCards.SaveState s, Action onAd, Action onGems, Action onNo)
+        {
+            var c = new BroadCard(screenW, screenH) { Tint = BlitzCards.Tint, RetriggerOnHide = true };
+            c.Add(new TitleItem(new CardArt.Title("OOPS!", 34, "pink")) { Pop = new PopIn(40) });
+            if (s.Why != null) c.Add(new TextItem(s.Why, BlitzCards.SmallText));
+            c.Add(new TextItem($"Save level {s.Board} and keep hopping?", BlitzCards.Body, 6));
+            c.Add(new TextItem("The hops that left cushions you can't clear are taken back.", BlitzCards.SmallText));
+            c.Add(new ButtonRowItem(10, 10, true, RescueRow(s, onAd, onGems, onNo)));
+            return c;
+        }
+
+        /// <summary>The rescue card's row for `s`: Blitz's (SAVE IT / SAVE FOR gems) with NO THANKS last.</summary>
+        public static RowButton[] RescueRow(SdBlitzCards.SaveState s, Action onAd, Action onGems, Action onNo)
+        {
+            var row = SdBlitzCards.SaveRow(s, onAd, onGems, onNo);
+            row[row.Length - 1] = new RowButton { Flex = true, MaxW = 220, Button = new CardButton(new CardArt.ButtonLook("white", "NO THANKS", 15, 8, 11) { Disabled = s.Saving }, onNo) };
+            return row;
+        }
+
+        /// <summary>The next room waits for stars (Games/Shared/StarGate, the user, 2026-12-12: the stars "a required field
+        /// in order to progress to the next room"): how many more, LEVELS (to the map, to win more) and OK.
+        /// `onLevels` null: OK only (on the map).</summary>
+        public static Card GateCard(float screenW, float screenH, int need, int have, Action onLevels, Action onOk)
+        {
+            var c = new Card(screenW, screenH) { RetriggerOnHide = true };
+            c.Left.Add(new TitleItem(new CardArt.Title("NEXT ROOM", 28, "gold")) { Pop = new PopIn(40) });
+            c.Left.Add(new TextItem(StarGate.Message(need, have), Body, 6));
+            c.Left.Add(new TextItem("Win levels again with fewer RETRYs for more ★", Cost));
+            var buttons = new List<CardButton>();
+            if (onLevels != null) buttons.Add(Wide("gold", "LEVELS", 17, onLevels));
+            buttons.Add(Wide(onLevels != null ? "white" : "gold", "OK", 17, onOk));
+            c.Right.Add(new ButtonsItem(true, buttons.ToArray()));
             return c;
         }
     }

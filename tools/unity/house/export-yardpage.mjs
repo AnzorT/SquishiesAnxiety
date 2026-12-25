@@ -12,13 +12,15 @@
 // (SquishApp.menu.games('yard')). Every piece is cut on its own (the rest of the page hidden, background transparent),
 // as tools/unity/export-pages.mjs cuts the Characters page:
 //   bg.jpg            the page's wood (.mm-page2 with its children hidden)
-//   head.png          the back orb and the "Yard Games" lettering (the "n of 7 ready" line is drawn by Unity)
+//   head.png          the back orb and the "Yard Games" lettering (the "n of 9 ready" line is drawn by Unity)
 //   card/<id>-open|lock.png   each game's card with its toy bought or not: the frame, the poster's drawing under the
 //                     creatures (open, or under the lock's saturate(.3) brightness(.78)), the name, the toy, PLAY or the
 //                     "Buy <toy> in the Backyard catalog (n coins)" box; the best chip left out (drawn by Unity)
 //   poster/<id>-open|lock-<n>.png   the poster's drawing in front of its n-th creature (yg-intros.js: the creatures are
 //                     the player's rig posed in the poster, YardGames.posterRig; Unity draws them in between)
 //   padlock.png       the locked card's padlock (over the poster)
+// (2026-12-11: the page's cards are the games' poster cards now, tools/unity/game-posters, Resources/Yard/page/posters:
+// the card/ and poster/ cuts and the creature slots are still measured for yardpage.json, but their pictures aren't kept)
 // and yardpage.json: where each piece goes (page px, the page at scale H / 393 as .mm-pg), the list's padding and gap,
 // the chip's and the subtitle's styles, each poster's creature slots (their transform in the card, size, pose, yaw).
 import fs from 'node:fs';
@@ -34,8 +36,8 @@ const SHOTS = path.join(REPO, 'webgame/test/out/unity-pages');
 const REF = { w: 832, h: 384, dpr: 2.8125 };
 const K = REF.h / 393, U = K * REF.dpr;   // the page's scale and px per page px
 const r4 = v => Math.round(v * 1e4) / 1e4;
-const GAMES = ['hoop', 'soccer', 'hop', 'tramp', 'slide', 'corn', 'pong'];
-const TOY = { hoop: 'YRD-102', soccer: 'YRD-104', hop: 'YRD-101', tramp: 'YRD-120', slide: 'YRD-123', corn: 'YRD-037', pong: 'YRD-057' };
+const GAMES = ['hoop', 'dunk', 'climb', 'soccer', 'hop', 'tramp', 'slide', 'corn', 'pong'];
+const TOY = { hoop: 'YRD-102', dunk: 'YRD-102', climb: 'YRD-102', soccer: 'YRD-104', hop: 'YRD-101', tramp: 'YRD-120', slide: 'YRD-123', corn: 'YRD-037', pong: 'YRD-057' };
 
 function trimBox(png) {
   const { width: W, height: H, data } = png;
@@ -198,17 +200,21 @@ for (const g of L.games) {
 // ---- the app's screenshots to compare with: hoop and tramp bought (tramp's best 240), at the start and scrolled ----
 L.shots = [];
 await open(['hoop', 'tramp']);
+// (the games open: the hoop opens three, Hoop Shot, Bounce Dunk and Hoop Climb)
+const openIds = await page.evaluate(() => [...document.querySelectorAll('.sq-ygc')].filter(c => !c.classList.contains('lock')).map(c => c.dataset.g));
 for (const [name, scroll] of [['yard-start', 0], ['yard-mid', 700], ['yard-end', 99999]]) {
   const s = await page.evaluate(v => { const gr = document.querySelector('.mm-gr'); gr.scrollLeft = v; return gr.scrollLeft; }, scroll);
   await page.waitForTimeout(80);
   fs.writeFileSync(path.join(SHOTS, name + '.png'), await page.screenshot());
-  L.shots.push({ name, file: name + '.png', scroll: r4(s), owned: ['hoop', 'tramp'], best: { tramp: 240 } });
+  L.shots.push({ name, file: name + '.png', scroll: r4(s), owned: openIds, best: { tramp: 240 } });
 }
 L.scrollMax = await page.evaluate(() => { const gr = document.querySelector('.mm-gr'); return gr.scrollWidth - gr.clientWidth; });
 for (const g of L.games) for (const sl of g.slots) { sl.poseK = Object.keys(sl.pose); sl.poseV = Object.values(sl.pose); }
 fs.writeFileSync(path.join(OUT, 'yardpage.json'), JSON.stringify(L, null, 1));
 // the pictures recompressed losslessly (Pillow's optimize)
 execFileSync('python3', ['-c', 'import sys,os,io\nfrom PIL import Image\nfor r,_,fs in os.walk(sys.argv[1]):\n  for f in fs:\n    if f.endswith(".png.bytes"):\n      p=os.path.join(r,f);b=open(p,"rb").read();o=io.BytesIO();Image.open(io.BytesIO(b)).save(o,format="PNG",optimize=True)\n      if len(o.getvalue())<len(b): open(p,"wb").write(o.getvalue())', OUT]);
+// (the cards' cuts: not used since the poster cards, 2026-12-11)
+for (const d of ['card', 'poster']) fs.rmSync(path.join(OUT, d), { recursive: true, force: true });
 if (errs.length) console.log('page errors:', errs.slice(0, 5).join(' | '));
 console.log('yard page ->', path.relative(REPO, OUT), '·', L.games.map(g => g.id + ':' + g.segs + ' segs, ' + g.slots.length + ' creatures').join(', '));
 await browser.close();

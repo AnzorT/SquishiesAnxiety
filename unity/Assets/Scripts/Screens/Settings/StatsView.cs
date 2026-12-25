@@ -32,13 +32,13 @@ namespace SquishSquad.Screens
             var pt = Prof.Map(Prof.Get(stats, "playTime")) ?? new Dictionary<string, object>();
             _ranked = pt.Where(kv => Prof.Num(kv.Value) > 0 && !kv.Key.StartsWith("custom:"))
                 .Select(kv => (c: creatures.FirstOrDefault(c => c.Id == kv.Key), ms: Prof.Num(kv.Value)))
-                .Where(x => x.c != null).OrderByDescending(x => x.ms).ToList();
+                .Where(x => x.c != null && RosterConfig.IsOut(x.c.Set, x.c.Id)).OrderByDescending(x => x.ms).ToList();
             _totalMs = pt.Values.Sum(v => Math.Max(0, Prof.Num(v)));
             var roster = creatures.Where(c => c.Id.All(char.IsDigit)).ToList();
             var ownedIds = Prof.Owned(profile);
             int owned = roster.Count(c => ownedIds.Contains(c.Id));
             int rosterSize = roster.Count > 0 ? roster.Count : creatures.Count;
-            var ach = AchievementList.Compute(creatures, profile, 0);
+            var ach = AchievementList.Compute(creatures, profile, Achieve.Local());
             double maxMult = Prof.Num(Prof.Get(profile, "maxMult"));
             _tiles = new List<(string, string)>
             {

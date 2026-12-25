@@ -165,6 +165,8 @@ namespace SquishSquad.Ui.Cards
         public override void Measure(float colW)
         {
             W = TW; H = TH;
+            // (laid out again while it's up, the card narrowing as the ×2 goes: its characters stay as they are)
+            if (_mounted) return;
             if (_stamp && _stampL == null)
             {
                 const float b = 3.5f;
@@ -221,9 +223,11 @@ namespace SquishSquad.Ui.Cards
         }
 
         // ---- the run ----------------------------------------------------------------------------------------------------
+        bool _mounted;
         public override void Mount()
         {
             Unmount();
+            _mounted = true;
             _tk = Ticker.Default;
             _mountAt = _tk.Now;
             _went = _ok = _on = false;
@@ -249,7 +253,7 @@ namespace SquishSquad.Ui.Cards
             _timers.Clear();
             _shapesA?.Stop();
             foreach (var o in _one) { o.Spin.Unmount(); o.Rig = null; o.C = null; }
-            _on = false;
+            _on = false; _mounted = false;
             Rebuild();
         }
 

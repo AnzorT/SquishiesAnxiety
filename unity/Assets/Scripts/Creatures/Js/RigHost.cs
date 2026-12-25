@@ -15,6 +15,12 @@ namespace SquishSquad.Creatures.Js
         /// <summary>Script errors at boot (the app goes on without a script that throws, as the page does).</summary>
         public static readonly List<string> BootErrors = new List<string>();
 
+        /// <summary>(round 6, 2026-12-19) How far the boot moves the clock once the scripts have run. Some wait for others with a
+        /// 25-30 ms timer: pet-holds.js then makes every creature's held-food moves, 1.2-1.4 s and ~140 MB on the A16, all in the
+        /// first step that reached its timer, and the menu's opening waited for that step (one frame of 1.1-1.4 s under the launch
+        /// loading screen). Unity sets it (NativeRig: the boot has its own thread); 0: as the page (the tests' comparisons).</summary>
+        public static double SettleMs;
+
         /// <summary>Runs the scripts (once). readFile: the files the rig fetch()es (a creature's art), null when missing.</summary>
         public static bool Boot(Func<string, string> readFile) => RigThread.Run(() => BootHere(readFile));
         static bool BootHere(Func<string, string> readFile)
@@ -40,6 +46,10 @@ namespace SquishSquad.Creatures.Js
                         Rt.Invoke(_live, "install", rf);
                     }
                 }
+                // (before anybody can ask for a creature: the clock on, so what the scripts left for a moment later is done here)
+                for (double t = 0; t < SettleMs; t += 16) { JsStrBuf.ResetCat(); Rt.Invoke(_live, "frame", 16.0); Rt.RunMicrotasks(); }
+                // (2026-12-21: every move's tracks as packed numbers, the collector's ~1.4 million keyframe arrays gone; Natives.PackTracks)
+                try { Natives.PackTracks(); } catch (Exception e) { BootErrors.Add("pack: " + e.Message); }
                 _booted = true;
                 // the creatures' border looks as known now (RigLooks: config/roster's, or the last one read)
                 RigLooks.Push();
@@ -133,6 +143,71 @@ namespace SquishSquad.Creatures.Js
             if (l == null || l.Count == 0) return Array.Empty<string>();
             var o = new string[l.Count]; for (int i = 0; i < l.Count; i++) o[i] = Rt.ToStr(l.At(i)); return o;
         });
+        /// <summary>A move's length in ms (RiveRig.STATES[move@key], else STATES[move]: its `dur`), -1 if the creature has no
+        /// such move or it loops. Read once, not per frame (the intro's look: its prompt comes as the move ends).</summary>
+        public static double MoveMs(string move, string key) => RigThread.Run(() =>
+        {
+            var rr = Rt.G("RiveRig");
+            if (rr.IsNullish) return -1.0;
+            var st = Rt.Get(rr, "STATES");
+            if (st.IsNullish) return -1.0;
+            var m = key != null ? Rt.Get(st, move + "@" + key) : default;
+            if (m.IsNullish) m = Rt.Get(st, move);
+            if (m.IsNullish) return -1.0;
+            var d = Rt.Get(m, "dur");
+            if (d.IsNullish) return -1.0;
+            double ms = Rt.ToNum(d);
+            return double.IsNaN(ms) || ms <= 0 ? -1.0 : ms;
+        });
+        // ---- Squish 2D's anger (2026-12-19, the user: "he should only get angry if I hold at the same spot for too long,
+        // sliding while touching resets the angry meter"). rive-rig.js: a hold move (hold_*) held past its hold[2] ms
+        // breaks free as <move>_mad (the angry face, the shove), I.holdBroke till the finger lifts; its clock runs from
+        // the press, and a move to another spot (I.follow) keeps it running. Read and set here on the rig's own instance
+        // (native-host.js ctl(id)._I), after the step (NativeRig.AfterStep).
+        static V Inst(int id)
+        {
+            var c = Rt.Invoke(Rt.G("__native"), "ctl", id);
+            return c.IsNullish ? V.Null : Rt.Get(c, "_I");
+        }
+        static V HoldMove(V I)
+        {
+            var cur = Rt.Get(I, "cur");
+            if (cur.IsNullish) return V.Null;
+            var st = Rt.Get(Rt.G("RiveRig"), "STATES");
+            if (st.IsNullish) return V.Null;
+            string name = Rt.ToStr(Rt.Get(cur, "name"));
+            var key = Rt.Get(I, "key");
+            var s = key.IsNullish ? V.Null : Rt.Get(st, name + "@" + Rt.ToStr(key));
+            if (s.IsNullish) s = Rt.Get(st, name);
+            return s.IsNullish ? V.Null : Rt.Get(s, "hold");
+        }
+        /// <summary>0: no hold, 1: a finger holding a spot (its hold move), 2: held too long, broken free (angry).</summary>
+        public static int HoldState(int id) => RigThread.Run(() =>
+        {
+            var I = Inst(id);
+            if (I.IsNullish) return 0;
+            if (Rt.Truthy(Rt.Get(I, "holdBroke"))) return 2;
+            return Rt.Truthy(Rt.Get(I, "holdOn")) ? 1 : 0;
+        });
+        /// <summary>The finger moved on: the held-too-long clock starts over. The hold move's clock is put back into the
+        /// first round of its protest loop at the same point of the loop (no jump in the pose, no events again), and the
+        /// press's time is moved up with it, so a move onto another spot (the follow) starts that spot's clock afresh too.</summary>
+        public static void Calm(int id) => RigThread.Run(() =>
+        {
+            var I = Inst(id);
+            if (I.IsNullish || !Rt.Truthy(Rt.Get(I, "holdOn")) || Rt.Truthy(Rt.Get(I, "holdBroke"))) return;
+            var hold = HoldMove(I);
+            if (hold.IsNullish) return;
+            double A = Rt.ToNum(Rt.Get(hold, "0")), B = Rt.ToNum(Rt.Get(hold, "1")), L = B - A;
+            if (!(L > 0)) return;
+            double now = Rt.ToNum(Rt.Invoke(_live, "now"));
+            Rt.Set(I, "pressT", now - A);
+            var cur = Rt.Get(I, "cur");
+            double t = now - Rt.ToNum(Rt.Get(cur, "t0"));
+            if (!(t > B)) return;
+            Rt.Set(cur, "t0", now - (A + (t - A) % L));
+            Rt.Set(I, "hcy", 0);
+        });
         /// <summary>The creature's body box at rest [x, y, w, h] (native-host.js restBox), null until it's drawn.</summary>
         public static double[] RestBox(int id) => RigThread.Run(() =>
         {
@@ -152,5 +227,58 @@ namespace SquishSquad.Creatures.Js
 
         /// <summary>Calls one of native-host.js's helpers (__native.name(args)).</summary>
         public static V Native(string name, params V[] args) => RigThread.Run(() => Rt.InvokeSpread(Rt.G("__native"), name, new JsArray(args).V));
+
+        /// <summary>Something hugged in the creature's paws (2026-12-03, Shh! Sleepover's pillow held to the mouth when
+        /// somebody's at the door, as the prototype's squad.js does it: rigProp / pillows). `body`: its markup in the
+        /// creature's own 0-100 box, centred on 0, 0, lying along x; the rig draws it in its prop part every frame
+        /// (rive-rig's I.propFn) where the paws are in that very frame: at their middle, 6 below (its top kept under the
+        /// eyes), tilted with them, as long as they're apart (x 0.9-1.75), over the body and the face and under the
+        /// front paw (propArm, propK -1.5).
+        /// Any creature: the rig's own W.pawL / pawR. null: put away.</summary>
+        public static void Hug(int id, string body) => RigThread.Run(() =>
+        {
+            var c = Rt.Invoke(Rt.G("__native"), "ctl", id); if (c.IsNullish) return;
+            var I = Rt.Get(c, "_I"); if (I.IsNullish) return;
+            if (body == null) { Rt.Set(I, "propFn", V.Null); Rt.Set(I, "propArm", V.Null); return; }
+            var sb = new System.Text.StringBuilder(body.Length + 96);
+            Rt.Set(I, "propK", -1.5); Rt.Set(I, "propArm", "armL");
+            Rt.Set(I, "propFn", Rt.Fn((self, argc, a0, a1, a2, a3, rest) => HugAt(a0, body, sb), 2, "hug", false));
+        });
+
+        static V HugAt(V I, string body, System.Text.StringBuilder sb)
+        {
+            var W = Rt.Get(I, "W"); if (W.IsNullish) return "";
+            V pl = Rt.Get(W, "pawL"), pr = Rt.Get(W, "pawR"); if (pl.IsNullish || pr.IsNullish) return "";
+            double ax = Rt.ToNum(Rt.GetIdx(pl, 0)), ay = Rt.ToNum(Rt.GetIdx(pl, 1)), bx = Rt.ToNum(Rt.GetIdx(pr, 0)), by = Rt.ToNum(Rt.GetIdx(pr, 1));
+            if (double.IsNaN(ax + ay + bx + by)) return "";
+            // under the front paw: the arm drawn first of those over the head (the prototype's propArm getter; the
+            // rig's order is last frame's, so a swap shows a frame late)
+            string o = Rt.ToStr(Rt.Get(I, "order"));
+            int l = o.IndexOf("armL", StringComparison.Ordinal), r = o.IndexOf("armR", StringComparison.Ordinal), h = o.IndexOf("head", StringComparison.Ordinal);
+            bool nl = l > h, nr = r > h;
+            Rt.Set(I, "propArm", nl == nr ? (l < r ? "armL" : "armR") : nl ? "armL" : "armR");
+            // an upper arm is there or it isn't (the rig fades it in as the paw moves off the body: half faded, it
+            // left a see-through smudge across the pillow; the prototype's pillows() does the same)
+            var E = Rt.Get(I, "E"); var arms = E.IsNullish ? default : Rt.Get(E, "armT");
+            if (arms.O is JsArray at)
+                for (int i = 0; i < at.Count; i++)
+                {
+                    var e = at.At(i); if (e.IsNullish) continue;
+                    string on = Rt.ToNum(Rt.Invoke(e, "getAttribute", "opacity")) > 0.4 ? "1" : "0";
+                    Rt.Invoke(e, "setAttribute", "opacity", on);
+                    if (Rt.Get(I, "olTubes").O is JsArray tl)
+                        for (int j = 0; j < tl.Count; j++) { var t = tl.At(j); if (ReferenceEquals(Rt.Get(t, "e").O, e.O)) { var tp = Rt.Get(t, "p"); if (!tp.IsNullish) Rt.Invoke(tp, "setAttribute", "opacity", on); } }
+                }
+            double dx = bx - ax, dy = by - ay; if (dx < 0) { dx = -dx; dy = -dy; }
+            double mx = (ax + bx) / 2, my = (ay + by) / 2 + 6, len = Math.Max(0.9, Math.Min(1.75, (dx + 12) / 43));
+            // its top just under the eyes (a short creature's paws are level with them: it peeks over, not hides)
+            V el = Rt.Get(W, "eyeL"), er = Rt.Get(W, "eyeR");
+            if (!el.IsNullish && !er.IsNullish) { double ey = Math.Max(Rt.ToNum(Rt.GetIdx(el, 1)), Rt.ToNum(Rt.GetIdx(er, 1))); if (!double.IsNaN(ey)) my = Math.Max(my, ey + 17); }
+            double ang = Math.Max(-25, Math.Min(25, Math.Atan2(dy, Math.Max(1, dx)) * 180 / Math.PI));
+            var ci = System.Globalization.CultureInfo.InvariantCulture;
+            sb.Clear().Append("<g transform=\"translate(").Append(mx.ToString("0.##", ci)).Append(' ').Append(my.ToString("0.##", ci))
+                .Append(") rotate(").Append(ang.ToString("0.#", ci)).Append(") scale(").Append(len.ToString("0.###", ci)).Append(" 1)\">").Append(body).Append("</g>");
+            return sb.ToString();
+        }
     }
 }

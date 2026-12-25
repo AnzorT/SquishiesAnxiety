@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The backyard games' videos off Unity (Video.cs): the page of the games, the card pressed, the loading cover, HOW TO
+       PLAY, a bot playing by the game's own touches; one SVG a frame, tools/unity/videos/render.mjs makes the mp4. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <NoWarn>CS0162;CS0164;CS0168;CS0219;CS8321;CS1998;CS8632;CS0414;CS0649;CS0169</NoWarn>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <A>../../../../unity/Assets/Scripts/</A>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(A)Games/Yard/*.cs;$(A)Games/Yard/View/YardGameArt.cs;$(A)Games/Yard/View/YardPageModel.cs" />
+    <Compile Include="$(A)Ui/Screens/**/*.cs" />
+    <Compile Include="$(A)Menu/HudArt.cs;$(A)Menu/LevelLooks.cs;$(A)Menu/IntroArt.cs;$(A)Menu/IntroRain.cs;$(A)Menu/ParkPlaque.cs;$(A)Menu/ParkModel.cs;$(A)Menu/ParkLayout.cs;$(A)Menu/CharactersPageKit.cs;$(A)Menu/CharactersModel.cs;$(A)Menu/CharactersMoves.cs;$(A)Menu/CharactersLayout.cs;$(A)Menu/LevelPassLayout.cs;$(A)Menu/LevelPassModel.cs" />
+    <Compile Include="$(A)Screens/**/*.cs" Exclude="$(A)Screens/**/*Screen.cs;$(A)Screens/**/*Host.cs;$(A)Screens/Unlock/**" />
+    <Compile Include="$(A)Ui/Cards/*.cs" Exclude="$(A)Ui/Cards/CardPieces.cs" />
+    <Compile Include="$(A)Games/Shared/HowToOverlay.cs;$(A)Games/Shared/CardOverlay.cs;$(A)Games/Shared/PosterCard.cs;$(A)Games/Sort/PlayerXp.cs;$(A)Games/Sort/JsMath.cs;$(A)Ui/AdHook.cs" />
+    <Compile Include="$(A)Audio/WebSynth.cs;$(A)Audio/ChestSounds.cs;$(A)Audio/Snd.cs" />
+    <Compile Include="$(A)ThirdParty/Yoga/**/*.cs" />
+    <Compile Include="$(A)Backend/**/*.cs" Exclude="$(A)Backend/Unity/**" />
+    <Compile Include="$(A)Ui/UiSvg.cs;$(A)Ui/UiFont.cs;$(A)Ui/SvgText.cs" />
+    <Compile Include="$(A)Vector/*.cs" />
+    <Compile Include="$(A)Creatures/Js/*.cs;$(A)Creatures/Js/Gen/*.cs;$(A)Creatures/RigTree.cs" />
+    <Compile Include="$(A)Games/Park/*.cs" Exclude="$(A)Games/Park/ParkGameScreen.cs" />
+    <Compile Include="$(A)Games/Bath/BathRigPoints.cs" />
+    <Compile Include="$(A)House/HouseWalk.cs;$(A)House/HouseJson.cs" />
+    <Compile Include="$(A)Anim/*.cs" />
+    <Compile Include="../../park-games/PerfLogStub.cs" />
+    <Compile Include="*.cs" />
+  </ItemGroup>
+</Project>

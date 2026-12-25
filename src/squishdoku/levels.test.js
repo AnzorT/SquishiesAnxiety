@@ -82,10 +82,15 @@ ok(`${HEARTS} hearts from level ${HEARTS_FROM} (the first 7×7), free mistakes b
   assert.equal(levelSpec(600).hearts, HEARTS);
 });
 
-ok('the clock stops growing at effort 30 (2.5 ×)', () => {
+ok('the clock stops growing at effort 30 (1.9 ×)', () => {
   const top = LEVEL_LIST.findIndex((x) => x.n === 9 && x.effort > 30) + 1;
   assert.ok(top > 0, 'a 9×9 past effort 30');
-  assert.equal(levelSpec(top).limitMs, 1050 * 1000); // 420 s × 2.5
+  assert.equal(levelSpec(top).limitMs, 400 * 1000); // 420 s × 1.9 × 0.5, to 5 s
+});
+
+ok('level 30 (a 6×6, effort 1) has 1:15, 1:00 with HEAD START (2026-12-08)', () => {
+  assert.equal(levelSpec(30).limitMs, 75 * 1000);
+  assert.equal(levelSpec(30, true).limitMs, 60 * 1000);
 });
 
 ok('a chapter is one room; time moves on through it', () => {
@@ -117,10 +122,11 @@ ok('Blitz is endless: sizes climb to 8x8, clocks are short and shrink, then stop
   assert.equal(sizes[0], 4);
   assert.equal(sizes[39], 8);
   assert.equal(blitzSpec(0).ms, BLITZ_SECS[4] * 1000);
-  // every clock is shorter than Regular's 3-creature time (A) for a size
+  // every clock is under half of Regular's clock for a size (until 2026-12-08: under Regular's 3-creature
+  // time, A, which went under Blitz's when Regular's clocks were halved)
   [4, 5, 6, 7, 8].forEach((n) => {
     const lv = LEVEL_LIST.findIndex((l) => l.n === n) + 1;
-    assert.ok(BLITZ_SECS[n] * 1000 < levelSpec(lv).aMs, n);
+    assert.ok(BLITZ_SECS[n] * 1000 < levelSpec(lv).limitMs / 2, n);
   });
   assert.ok(blitzSpec(20).ms < blitzSpec(14).ms);
   assert.equal(blitzSpec(200).ms, Math.round(BLITZ_SECS[8] * 0.75) * 1000);

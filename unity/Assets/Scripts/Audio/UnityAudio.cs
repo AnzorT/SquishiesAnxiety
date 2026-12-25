@@ -11,7 +11,7 @@ using UnityEngine;
 
 namespace SquishSquad.Audio
 {
-    public sealed class UnityAudio : MonoBehaviour, ISoundBackend
+    public sealed class UnityAudio : MonoBehaviour, ISoundBackend, ISoundEnds
     {
         static UnityAudio _instance;
         static bool _quitting;
@@ -40,6 +40,7 @@ namespace SquishSquad.Audio
             public AudioSource Src;
             public string File;
             public bool Paused;
+            public bool Heard;   // seen playing (Ended: a song that has started and since stopped by itself)
         }
 
         readonly Dictionary<int, Player> _players = new Dictionary<int, Player>();
@@ -94,8 +95,9 @@ namespace SquishSquad.Audio
             using (SquishSquad.App.PerfLog.Span("audio: clip"))
                 clip = Clip(file);
             if (clip == null) return 0;
-            using (SquishSquad.App.PerfLog.Span("audio: clip data"))
-                if (clip.loadState == AudioDataLoadState.Unloaded) clip.LoadAudioData();
+            long t0 = SquishSquad.App.PerfLog.Mark();
+            if (clip.loadState == AudioDataLoadState.Unloaded) clip.LoadAudioData();
+            SquishSquad.App.PerfLog.Add("audio: clip data", t0, file, 0);
             using (SquishSquad.App.PerfLog.Span("audio: player"))
                 return CreateWith(clip, file, init);
         }
@@ -175,6 +177,15 @@ namespace SquishSquad.Audio
 
         // Mixing with other apps and ducking them is Android's default for a game's audio focus; nothing to set.
         public void SetMode() { }
+
+        /// <summary>ISoundEnds: a sound seen playing that has stopped by itself (not paused, not unloaded): its end.
+        /// (A streamed clip may not be playing yet right after its Play: it counts once it has been.)</summary>
+        public bool Ended(int sound)
+        {
+            if (!_players.TryGetValue(sound, out var p) || p.Paused || p.Src.loop) return false;
+            if (p.Src.isPlaying) { p.Heard = true; return false; }
+            return p.Heard;
+        }
 
         /// <summary>Whether a sound is audible now (the dev panel, tests in the editor).</summary>
         public bool IsPlaying(int sound) => _players.TryGetValue(sound, out var p) && p.Src.isPlaying;

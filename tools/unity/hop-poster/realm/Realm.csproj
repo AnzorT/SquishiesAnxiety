@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The rig's realm (Creatures/Js and its generated scripts) as its own library, as Unity has it (SquishSquad.Rig.asmdef):
+       built once, so changing the poster doesn't compile 25 MB of generated code again. -->
+  <PropertyGroup>
+    <OutputType>Library</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <Optimize>true</Optimize>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <NoWarn>CS0162;CS0164;CS0168;CS0219;CS8321;CS1998;CS0649;CS0414;CS0169</NoWarn>
+    <AssemblyName>SquishSquad.Rig</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../../../unity/Assets/Scripts/Creatures/Js/*.cs" />
+    <Compile Include="../../../../unity/Assets/Scripts/Creatures/Js/Gen/*.cs" />
+  </ItemGroup>
+</Project>

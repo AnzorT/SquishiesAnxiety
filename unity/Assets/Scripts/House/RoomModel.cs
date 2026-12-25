@@ -50,7 +50,7 @@ namespace SquishSquad.House
             var lx = H.Obj("lx")?[rk]; if (lx != null) sf["lx"] = lx;
             var lz = H.Obj("lz")?[rk]; if (HouseJson.Truthy(lz) && !(lz is double z && z == 1)) sf["lz"] = lz;
             var R = D.Room(rk); var locks = new List<string>(); lockOf = new JObj();
-            foreach (var d in R.Arr("doors")) { var to = ((JObj)d).Str("to"); var R2 = D.Room(to); double lv = R2 != null && S.Level < R2.Num("unlock") ? R2.Num("unlock") : 0; lockOf[to] = lv; locks.Add(lv != 0 ? HouseJson.JsString(R2["unlock"]) : "0"); }
+            foreach (var d in R.Arr("doors")) { var to = ((JObj)d).Str("to"); var R2 = D.Room(to); double lv = R2 != null && S.Level < R2.Num("unlock") && !S.IsOpen(to) ? R2.Num("unlock") : 0; lockOf[to] = lv; locks.Add(lv != 0 ? HouseJson.JsString(R2["unlock"]) : "0"); }
             var vals = new List<string>(); foreach (var sl in D.SlotsOf(rk)) vals.Add(HouseJson.JsString(HouseJson.Or(sf[sl], D.Def[sl])));
             double kf = HouseGeo.BIGR.TryGetValue(rk, out var k0) ? k0 : 1;
             var win = sf["win"] as string;

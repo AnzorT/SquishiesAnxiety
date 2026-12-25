@@ -25,7 +25,7 @@ static class BlitzFlowTest
         Console.WriteLine("Squishdoku's Blitz");
         SdLevel.Profile = BlitzTest.PreviewPlayer();
         var tk = new Ticker(0);
-        var g = BlitzTest.Make(tk, null);
+        var g = BlitzTest.Make(tk, null, false);
         g.Save = true;
         bool exited = false;
         g.OnExit = () => exited = true;
@@ -34,7 +34,9 @@ static class BlitzFlowTest
         void Right(int r) => g.TapCell(r * g.Puzzle.N + Sol(r));
         void Wrong(int r) => g.TapCell(r * g.Puzzle.N + (Sol(r) + 1) % g.Puzzle.N);
         int open() { int n = 0; foreach (var c in g.Cards) if (c.Visible) n++; return n; }
-        Check(g.Phase == "countdown", "a run opens with the countdown");
+        Check(g.Phase == "rules" && open() == 1, "a run opens with BLITZ MODE's rules card (no countdown yet)");
+        g.Press("START");
+        Check(g.Phase == "countdown", "START: the countdown");
         Run(250); Check(g.Count == "3", "3 at 200 ms");
         Run(2100); Check(g.Count == "GO!", "GO! at 2300 ms");
         Run(500); Check(g.Phase == "countdown" && g.Board.IsPlaced(Sol(0)), "the first row's creature is given once the board has landed (2788 ms)");
@@ -65,7 +67,9 @@ static class BlitzFlowTest
         Run(3000);
         g.Press("PLAY AGAIN");
         Run(50);
-        Check(g.Phase == "countdown" && g.Idx == 0 && g.ClearedShown == 0, "PLAY AGAIN: a new run from board 1, with its countdown");
+        Check(g.Phase == "rules" && g.Idx == 0 && g.ClearedShown == 0, "PLAY AGAIN: a new run from board 1, its rules card first");
+        g.Press("START"); Run(50);
+        Check(g.Phase == "countdown", "START: its countdown");
         Run(3200);
         Check(g.Phase == "play", "playing");
         Run(Levels.BlitzSpecOf(0).Ms + 200);
@@ -149,6 +153,8 @@ static class BlitzFlowTest
         var b0 = s.Hub.Blitz;
         s.Tap(b0.x + 100, b0.y + 100); S(100);
         Check(s.View == "blitz" && s.Blitz != null, "BLITZ MODE: a run");
+        S(300);
+        Check(s.Blitz.Phase == "rules" && s.Press("START"), "its rules card: START");
         S(4000);
         s.Back(); S(50); s.Press("QUIT");
         S(100);

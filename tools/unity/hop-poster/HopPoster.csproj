@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Squish Hop's Game Park card picture (Poster.cs): a real level played from the Unity code (hop-test's HopLevel
+       harness, ../hop-test/*.cs) with its characters as the app's live rigs (the compiled realm, Creatures/Js and its Gen,
+       driving tools/rig/hop.html through Creatures/RigStage.cs, as stage-test does), no HUD. Its own project so hop-test
+       stays without the realm (25 MB of generated code). -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <Optimize>true</Optimize>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <NoWarn>CS0162;CS0164;CS0168;CS0219;CS8321;CS1998;CS0649;CS0414;CS0169</NoWarn>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <StartupObject>HopPoster</StartupObject>
+    <AssemblyName>SquishSquad.Runtime</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- the rig's stage (as stage-test); the realm is realm/Realm.csproj (its internals are the game assembly's: named so) -->
+    <Compile Include="../../../unity/Assets/Scripts/Creatures/RigTree.cs;../../../unity/Assets/Scripts/Creatures/RigStage.cs" />
+    <!-- hop-test's (HopLevel and what it needs, its Screen / Render / LoadCast) -->
+    <Compile Include="../../../unity/Assets/Scripts/Ui/UiFont.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Ui/UiSvg.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Ui/Cards/*.cs" Exclude="../../../unity/Assets/Scripts/Ui/Cards/CardPieces.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Ui/Blitz/*.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Anim/*.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Audio/Snd.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Ui/AdHook.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Games/Hop/*.cs" Exclude="../../../unity/Assets/Scripts/Games/Hop/HopGame.cs;../../../unity/Assets/Scripts/Games/Hop/HopMesh.cs;../../../unity/Assets/Scripts/Games/Hop/HopScreen.cs;../../../unity/Assets/Scripts/Games/Hop/HopScreenModel.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Games/Squishdoku/SdGeometry.cs;../../../unity/Assets/Scripts/Games/Squishdoku/SdArt.cs;../../../unity/Assets/Scripts/Games/Squishdoku/SdClock.cs;../../../unity/Assets/Scripts/Games/Squishdoku/SdBlitzCards.cs;../../../unity/Assets/Scripts/Games/Squishdoku/SdSave.cs;../../../unity/Assets/Scripts/Games/Squishdoku/Engine.cs;../../../unity/Assets/Scripts/Games/Squishdoku/Js.cs;../../../unity/Assets/Scripts/Games/Squishdoku/LevelData.g.cs;../../../unity/Assets/Scripts/Games/Squishdoku/Levels.cs;../../../unity/Assets/Scripts/Games/Squishdoku/PlayerXp.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Games/Shared/StarGate.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Games/Shared/HintKit.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Vector/*.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Backend/OfflineWallet.cs" />
+    <Compile Include="../vector-test/ReferenceRaster.cs" />
+    <Compile Include="../vector-test/Png.cs" />
+    <Compile Include="../hop-test/*.cs" />
+    <Compile Include="*.cs" />
+    <ProjectReference Include="realm/Realm.csproj" />
+  </ItemGroup>
+</Project>

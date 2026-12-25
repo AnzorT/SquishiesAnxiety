@@ -33,8 +33,9 @@ namespace SquishSquad.Menu
         /// <summary>The Squish Sort fridge level the player is on (sort.fridge in the profile once it's wired).</summary>
         public static int SortLevel
         {
-            get => Mathf.Clamp(PlayerPrefs.GetInt("sort.level", 1), 1, 50);
-            set { PlayerPrefs.SetInt("sort.level", Mathf.Clamp(value, 1, 50)); PlayerPrefs.Save(); }
+            // (100 levels since 2026-12-12: Games/Sort/Levels.LEVELS)
+            get => Mathf.Clamp(PlayerPrefs.GetInt("sort.level", 1), 1, SquishSquad.Games.Sort.Levels.LEVELS);
+            set { PlayerPrefs.SetInt("sort.level", Mathf.Clamp(value, 1, SquishSquad.Games.Sort.Levels.LEVELS)); PlayerPrefs.Save(); }
         }
 
         /// <summary>The Squish Hop level the player was last on (hop.lv in the profile once it's wired).</summary>
@@ -42,6 +43,15 @@ namespace SquishSquad.Menu
         {
             get => Mathf.Clamp(PlayerPrefs.GetInt("hop.level", 1), 1, 100);
             set { PlayerPrefs.SetInt("hop.level", Mathf.Clamp(value, 1, 100)); PlayerPrefs.Save(); }
+        }
+
+        /// <summary>Whether this device has watched the game intro through (to its TAP TO START) once: the first time
+        /// there's no Skip, from the second time there is (the user, 2026-12-12: "if its the 1st time watching the intro,
+        /// they will not have an option to skip it, only in the 2nd time they watch it").</summary>
+        public static bool IntroSeen
+        {
+            get => PlayerPrefs.GetInt("menu.introSeen", 0) == 1;
+            set { PlayerPrefs.SetInt("menu.introSeen", value ? 1 : 0); PlayerPrefs.Save(); }
         }
 
         // 2026-11-21 (webgame/patches.mjs: the menu's world and the house ask the app's SquishWeatherNow before their own

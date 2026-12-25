@@ -217,6 +217,10 @@ static partial class Program
         {
             if (hs.Cur != rk) hs.EnterRoom(rk);
             var nk = rk == "beach" ? "bedroom" : rk; hs.H.Obj("night")?.Remove(nk);
+            // ROOM_PUT="R:YRD-121@x,y;R:YRD-120@x,y" (2026-12-14): pieces put in the room first, to look at them there
+            var put = Environment.GetEnvironmentVariable("ROOM_PUT");
+            if (!string.IsNullOrEmpty(put) && hs.H.Obj("rooms")[rk] is List<object> into)
+                foreach (var (e, i) in put.Split(';').Select((e, i) => (e, i))) { var q = e.Split('@'); var xy = q[1].Split(','); into.Add(new JObj { ["id"] = "put" + i, ["t"] = q[0], ["x"] = double.Parse(xy[0]), ["y"] = double.Parse(xy[1]), ["r"] = -30.0 }); }
             var vals = new RoomModel(hs).Build(rk);
             // ROOM_TEXTS=1: two test texts in the shell's text layer (it is empty in every room of the current app: the doors'
             // plates are off, the neon art is a renovation piece now), the neon one glowing as RoomModel writes it

@@ -8,6 +8,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using SquishSquad.Vector;
+using SquishSquad.Vector.Gpu;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Video;
@@ -54,7 +55,23 @@ namespace SquishSquad.Menu
             var id = startId ?? PlayerPrefs.GetString(LastGameKey, "");
             int cur = Math.Max(0, Array.FindIndex(layout.games, g => g.id == id));
             Model = new ParkModel(layout, w, h, cur, now, instant) { OnSelect = i => Remember(i) };
+            // each card's best-score sign (ParkPlaque), read once as the park opens (it's made again back from a game); not on
+            // the level games (the user, 2026-12-21: Squishdoku, Squish Hop, Squish Stack, Squish Sort have none)
+            Model.Plaques = new string[layout.cards.Length];
+            for (int i = 0; i < layout.cards.Length; i++)
+                Model.Plaques[i] = HasSign(layout.cards[i].id) ? "plaque:" + (ParkPlaque.Text(BestOf(layout.cards[i].id)) ?? "") : null;
         }
+
+        static readonly string[] NoSign = { "squishdoku", "hop", "stack", "sort" };
+        public static bool HasSign(string id) => Array.IndexOf(NoSign, id) < 0;
+
+        /// <summary>A game's best for its card's sign (0: none yet): the park's quick games' best score saved on the device;
+        /// Stress Squish has no score (NOT SET YET, the user's pick).</summary>
+        public static Func<string, long> BestOf = id =>
+        {
+            try { return SquishSquad.Games.Park.ParkGameScreen.SavedBest(id); }
+            catch (Exception e) { Debug.LogWarning("[Park] best of " + id + ": " + e.Message); return 0; }
+        };
 
         public void Remember(int i)
         {
@@ -126,6 +143,7 @@ namespace SquishSquad.Menu
                     if (clip == null || !clip.HasFrame) continue;   // the first frame (in the card) until the clip plays
                     tex = clip.Target; opaque = true;
                 }
+                else if (c.Res.StartsWith("plaque:")) { tex = Plaque(c.Res); straight = false; }   // (drawn here: premultiplied)
                 else tex = Picture(c.Res);
                 if (tex == null) continue;
                 var mesh = LayerMesh(c.Key);
@@ -212,6 +230,23 @@ namespace SquishSquad.Menu
             return t;
         }
 
+        // a card's best-score sign: its text drawn once (a texture per text, shared by the cards that show the same)
+        readonly Dictionary<string, RenderTexture> _plaques = new Dictionary<string, RenderTexture>();
+        VectorRenderer _plaqueVr;
+        RenderTexture Plaque(string res)
+        {
+            if (_plaques.TryGetValue(res, out var rt)) return rt;
+            rt = VectorRenderer.Plain(ParkPlaque.W, ParkPlaque.H, "park plaque");
+            try
+            {
+                var markup = ParkPlaque.Markup(res.Substring(7));
+                (_plaqueVr ??= new VectorRenderer()).RenderBaked(SvgScene.Compile(SvgMarkup.Parse(markup), ParkPlaque.W, ParkPlaque.H, Affine.Identity, null), rt);
+            }
+            catch (Exception e) { Debug.LogWarning("[Park] sign " + res + ": " + e.Message); rt.Release(); Kill(rt); rt = null; }
+            _plaques[res] = rt;
+            return rt;
+        }
+
         Clip ClipFor(int card)
         {
             if (!Application.isPlaying) return null;   // (CI screenshots: the first frame, as the reference)
@@ -235,6 +270,9 @@ namespace SquishSquad.Menu
             _layerMeshes.Clear();
             foreach (var rt in _layers.Values) if (rt != null) { rt.Release(); Kill(rt); }
             _layers.Clear();
+            foreach (var rt in _plaques.Values) if (rt != null) { rt.Release(); Kill(rt); }
+            _plaques.Clear();
+            _plaqueVr?.Dispose(); _plaqueVr = null;
             foreach (var t in _tex.Values) if (t != null) Resources.UnloadAsset(t);
             _tex.Clear();
             _cb.Release();

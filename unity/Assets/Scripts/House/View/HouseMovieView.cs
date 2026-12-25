@@ -58,6 +58,16 @@ namespace SquishSquad.House.View
             var a = go.AddComponent<AudioSource>(); a.clip = Resources.Load<AudioClip>("House/audio/" + clip); a.loop = true; a.playOnAwake = false; return a;
         }
 
+        /// <summary>(2026-12-11) The room's loops stopped while a game is over the house (the Dance Club's games play their
+        /// own songs over it): the speakers' groove, every TV's channel. Update starts them again when the room's back.</summary>
+        public void Hush()
+        {
+            if (_groove != null && _groove.isPlaying) _groove.Stop();
+            if (_tvs.Count == 0) return;
+            foreach (var t in _tvs.Values) if (t.src != null) { t.src.Stop(); Object.Destroy(t.src.gameObject); }
+            _tvs.Clear();
+        }
+
         public void Update(double now)
         {
             bool sound = SquishSquad.Audio.Sfx.EffectsOn;
@@ -202,6 +212,7 @@ namespace SquishSquad.House.View
         void PopOut(string key, double x, double now)
         {
             var q = ScreenQuad(); if (q == null || string.IsNullOrEmpty(key)) return;
+            if (!SquishSquad.Screens.RosterConfig.KeyOut(key)) return;   // (the films' stars that aren't in the game yet: config/roster)
             double u = Math.Max(0, Math.Min(1, x / 320)), px = q[0].x + (q[1].x - q[0].x) * u, py = q[0].y + (q[1].y - q[0].y) * u;
             double hs = Math.Sqrt(Math.Pow(q[3].x - q[0].x, 2) + Math.Pow(q[3].y - q[0].y, 2)), sz = Math.Max(40, hs * 0.8), cx = (q[0].x + q[2].x) / 2, dx = (cx - px) * 0.25;
             string F(double v) => v.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);

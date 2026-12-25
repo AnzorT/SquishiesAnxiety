@@ -81,14 +81,17 @@ namespace SquishSquad.Games.Hop
             R("cast", list, CastTag);
         }
 
-        // the hopper's legs onto each cell of a hop (Game.js hop: the last on what's left of it, a bubble boings it on)
-        List<object> Legs(MoveResult m, HopState nxt)
+        // the hopper's legs onto each cell of a hop (Game.js hop: the last on what's left of it, a bubble boings it on);
+        // `quick`: tapped ahead, the first leg's wind-up short (a boing's springs off at once either way)
+        List<object> Legs(MoveResult m, HopState nxt, bool quick)
         {
             var legs = new List<object>();
             for (int k = 0; k < m.Cells.Length; k++)
             {
                 int c = m.Cells[k]; bool last = k == m.Cells.Length - 1;
-                legs.Add(With(RigAt(c, 2, last ? nxt.Life[c] : 1), "ms", last ? LEG_MS : BOING_LEG_MS, "h", B.T * (k > 0 ? 0.8 : HOP_H) * (BoardGeometry.StandOn(B, c).S / B.T), "boing", k > 0));
+                var leg = With(RigAt(c, 2, last ? nxt.Life[c] : 1), "ms", LegMs(last, quick), "h", B.T * (k > 0 ? 0.8 : HOP_H) * (BoardGeometry.StandOn(B, c).S / B.T), "boing", k > 0);
+                if (k == 0) leg["go"] = quick ? QUICK_WIND : WIND;
+                legs.Add(leg);
             }
             return legs;
         }

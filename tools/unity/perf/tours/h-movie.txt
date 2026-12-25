@@ -1,0 +1,12 @@
+# MY HOUSE opened in the movie (houseroom=), used
+start houseall=1 houseroom=movie
+wait 18
+tap 2197 82
+wait 6
+step m-open open=10
+tap 216 82
+wait 14
+shot movie
+step movie open=1
+tap 1200 800
+wait 6

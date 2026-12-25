@@ -1,0 +1,139 @@
+<!doctype html>
+<!-- "NEW GAME UNLOCKED!" in Chrome, run by the Unity code (Serve.cs): see Program.cs. Read at every load. -->
+<html>
+<head>
+<meta charset="utf-8">
+<title>NEW GAME UNLOCKED: web check</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #1c1418; color: #f3e6d4; font: 14px/1.35 system-ui, "Segoe UI", sans-serif; }
+  header { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; padding: 10px 16px 4px; }
+  header b { font-size: 15px; margin-right: 6px; }
+  button, select { font: inherit; color: #2a1a10; background: #f3dcb8; border: 0; border-radius: 8px; padding: 5px 10px; cursor: pointer; }
+  button:active { transform: scale(.92); }
+  button.on { background: #ffc94a; }
+  .grp { display: flex; gap: 6px; align-items: center; }
+  .note { color: #c9b49a; font-size: 13px; padding: 0 16px; min-height: 19px; }
+  .phone { position: relative; margin: 10px auto 6px; border-radius: 20px; overflow: hidden; background: #000;
+           box-shadow: 0 0 0 9px #050305, 0 14px 40px #000a; touch-action: none; user-select: none; }
+  .phone img.bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .phone .stage, .phone .stage > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .ended { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; flex-direction: column;
+           gap: 10px; background: #000b; font-size: 18px; text-align: center; }
+  .ended.show { display: flex; }
+</style>
+</head>
+<body>
+<header>
+  <b>NEW GAME UNLOCKED!</b>
+  <div class="grp">
+    <button data-c="bed">A bed (Shh! Sleepover)</button>
+    <button data-c="hoop">The hoop (3 games)</button>
+    <button data-c="slide">A slide</button>
+    <button data-c="pong">Ping-pong table</button>
+    <button data-c="nofly">Bed, bought in another room</button>
+  </div>
+  <div class="grp">
+    <button id="replay">Replay</button>
+    <button id="pause">Pause</button>
+    <select id="speed"><option value="1">1×</option><option value="0.5">0.5×</option><option value="0.25">0.25×</option><option value="0.1">0.1×</option></select>
+    <button id="back" title="Android's back button">Back</button>
+  </div>
+  <div class="grp">
+    <select id="size" title="screen shape">
+      <option value="796,384">Galaxy A15 (796 × 384 dp)</option>
+      <option value="832,384">832 × 384 dp</option>
+      <option value="683,384">16:9 (683 × 384 dp)</option>
+      <option value="907,384">wide 21:9 (907 × 384 dp)</option>
+    </select>
+  </div>
+</header>
+<div class="note" id="note"></div>
+<div class="phone" id="phone">
+  <img class="bg" id="bg" alt="">
+  <div class="stage" id="stage"></div>
+  <div class="ended" id="ended"><div id="endtext"></div><button id="again">Replay</button></div>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const qs = new URLSearchParams(location.search);
+let W = 796, H = 384, simT = 0, last = 0, speed = 1, paused = false, busy = false, done = '', name = 'bed', btns = {};
+const still = qs.has('at');
+
+function fit() {
+  const maxW = Math.min(innerWidth - 40, (innerHeight - 140) * W / H);
+  const ph = $('phone');
+  ph.style.width = Math.max(320, maxW) + 'px';
+  ph.style.aspectRatio = W + ' / ' + H;
+}
+addEventListener('resize', fit);
+
+async function start(c) {
+  name = c || 'bed';
+  const r = await (await fetch(`/start?case=${name}&w=${W}&h=${H}`)).json();
+  btns = { play: r.play, later: r.later };
+  $('bg').src = r.bg;
+  simT = 0; last = performance.now(); done = ''; paused = false;
+  $('pause').textContent = 'Pause'; $('pause').classList.remove('on');
+  $('ended').classList.remove('show');
+  document.querySelectorAll('[data-c]').forEach(b => b.classList.toggle('on', b.dataset.c === name));
+  if (!still) history.replaceState(null, '', `?case=${name}`);
+  fit();
+}
+
+async function frame(t) {
+  const r = await fetch(`/frame?t=${t.toFixed(1)}`);
+  $('stage').innerHTML = await r.text();
+  done = r.headers.get('X-Done') || '';
+  $('note').textContent = `${name} · ${(+r.headers.get('X-Now') / 1000).toFixed(2)} s` + (speed !== 1 ? ` · ${speed}×` : '') + (paused ? ' · paused' : '') + ' · tap to skip ahead, then PLAY NOW or LATER';
+  if (done) {
+    $('endtext').innerHTML = done === 'play'
+      ? 'PLAY NOW<br><small>the house closes the Catalog and opens the room\'s games</small>'
+      : 'LATER (or Back)<br><small>the cards went into the games button; its NEW badge waits there</small>';
+    $('ended').classList.add('show');
+  }
+}
+
+function loop(now) {
+  const dt = Math.min(100, now - last); last = now;
+  if (!paused && !done) simT += dt * speed;
+  if (!busy && !done) { busy = true; frame(simT).finally(() => busy = false); }
+  requestAnimationFrame(loop);
+}
+
+let down = false;
+function dp(e) { const r = $('phone').getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H]; }
+function send(k, e) { const [x, y] = e ? dp(e) : [0, 0]; return fetch(`/input?k=${k}&x=${x.toFixed(1)}&y=${y.toFixed(1)}&t=${simT.toFixed(1)}`); }
+$('phone').addEventListener('pointerdown', e => { if (done) return; down = true; $('phone').setPointerCapture(e.pointerId); send('down', e); });
+$('phone').addEventListener('pointermove', e => { if (down) send('move', e); });
+$('phone').addEventListener('pointerup', e => { if (!down) return; down = false; send('up', e); });
+$('phone').addEventListener('pointercancel', e => { if (!down) return; down = false; send('up', e); });
+
+document.querySelectorAll('[data-c]').forEach(b => b.onclick = () => start(b.dataset.c));
+$('replay').onclick = $('again').onclick = () => start(name);
+$('pause').onclick = () => { paused = !paused; $('pause').textContent = paused ? 'Play' : 'Pause'; $('pause').classList.toggle('on', paused); };
+$('speed').onchange = () => speed = +$('speed').value;
+$('back').onclick = () => { if (!done) send('back'); };
+$('size').onchange = () => { [W, H] = $('size').value.split(',').map(Number); start(name); };
+
+(async () => {
+  if (qs.has('w')) { W = +qs.get('w'); H = +(qs.get('h') || 384); }
+  fit();
+  await start(qs.get('case') || 'bed');
+  if (still) {
+    // one moment, still (for a screenshot): ?at=ms; &later=ms / &play=ms: that button pressed at ms first
+    for (const k of ['later', 'play']) if (qs.has(k)) {
+      const ms = +qs.get(k), [x, y] = btns[k];
+      await fetch(`/input?k=down&x=${x}&y=${y}&t=${ms}`);
+      await fetch(`/input?k=up&x=${x}&y=${y}&t=${ms + 40}`);
+    }
+    await frame(+qs.get('at'));
+    document.title = 'ready';
+    return;
+  }
+  last = performance.now();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

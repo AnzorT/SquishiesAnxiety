@@ -1,0 +1,61 @@
+# the bathroom's Bubble Scrub (Games/Bath): MY HOUSE opened in the bathroom (houseroom=bathroom; houseall=1: open
+# whatever the level), BATHROOM GAMES (where the kitchen's FEED SQUAD sits), the card's PLAY (WHO NEEDS A BATH?: the
+# room aside, the squad's tiles), BATH TIME (the squad onto the mat, three hopping into the tub, their rigs mounted one
+# a frame), the one in the middle tapped (it glows, the camera moves in), SCRUB; while it's
+# washed the ones at its left and right tapped and washed too (step bath-three: all three animations at once, the dearest
+# moment), the water left to go cold (they freeze, the arm points at the hot tap) and the hot tap tapped, then the
+# shower held and swept over them, the Android back to the squad. The A15's taps, worked out from the layout (2026-12-08; the washing's
+# 2026-12-24), not yet tried on the phone.
+start houseall=1 houseroom=bathroom
+wait 22
+tap 2197 82
+wait 6
+tap 216 82
+wait 12
+shot bathroom
+step bath-open open=4
+tap 2085 87
+wait 6
+shot games
+step bath-pick open=4
+tap 506 860
+wait 6
+shot pick
+step bath-start open=4
+tap 1720 914
+wait 8
+shot tub
+step bath-picked open=1
+tap 1200 560
+wait 2
+shot picked
+step bath-three open=1
+tap 918 848
+wait 1
+tap 886 560
+wait 1
+tap 1422 848
+wait 1
+tap 1536 560
+wait 1
+tap 918 848
+wait 2
+shot three
+wait 7
+shot washed
+step bath-cold open=1
+wait 40
+shot cold
+tap 656 624
+wait 2
+shot warm
+step bath-rinse open=1
+drag 1080 360 1320 360
+drag 1320 360 1080 360
+drag 1080 360 1320 360
+wait 2
+shot rinsed
+step bath-back open=3
+back
+wait 5
+shot back

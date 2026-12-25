@@ -29,6 +29,8 @@ namespace SquishSquad.Games.Shared
         /// <summary>A live character this layer stands for (Squish Stack's walker): Unity draws the creature (Transform maps
         /// its rig's 0-100 box to the screen) instead of a markup.</summary>
         public SquishSquad.Ui.Cards.CardCreature Creature;
+        /// <summary>Cut to a rounded box (screen dp: x, y, w, h, its corners' radius): a bone's shine (Bones.Shine). Null: not.</summary>
+        public float[] Clip;
         /// <summary>The markup's key: Set with the same key keeps the markup without building it again.</summary>
         public string Key { get; private set; }
 
@@ -67,7 +69,7 @@ namespace SquishSquad.Games.Shared
         public ScreenLayer L(string name)
         {
             if (!_all.TryGetValue(name, out var l)) _all[name] = l = new ScreenLayer(name);
-            l.Transform = Affine.Identity; l.Opacity = 1; l.Visible = true; l.Door = null;
+            l.Transform = Affine.Identity; l.Opacity = 1; l.Visible = true; l.Door = null; l.Clip = null;
             List.Add(l);
             return l;
         }
@@ -115,6 +117,16 @@ namespace SquishSquad.Games.Shared
         }
 
         public static string Art(string file) => string.IsNullOrEmpty(file) ? null : "Stack/art/" + file;
+        /// <summary>Whether the games may show the creature with this key (config/roster: Screens/RosterConfig sets it in
+        /// Unity; null, in tools/unity's tests: every one).</summary>
+        public static Func<string, bool> InGames;
+        /// <summary>Arts of the ones that are out (the cut-outs are named by key; one without a cut-out left out too); every
+        /// one, should none be.</summary>
+        public static List<string> OutArts(string[] files)
+        {
+            var outs = files == null || InGames == null ? null : Array.FindAll(files, f => !string.IsNullOrEmpty(f) && InGames(f));
+            return Arts(outs != null && outs.Length > 0 ? outs : files);
+        }
         public static List<string> Arts(string[] files) { var l = new List<string>(); if (files != null) foreach (var f in files) l.Add(Art(f)); return l; }
     }
 

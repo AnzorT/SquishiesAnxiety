@@ -1,9 +1,10 @@
 // Settings (src/screens/royal/SettingsRoyal.js's content), redesigned for Unity on 2026-11-28 at the user's ask ("it
 // looks strange that everything is just in blocks", "change the background to the wooden background"): the wood page
 // (WoodBg) and the header (back orb, "Settings", "Playing as <name>"); one cream sheet (a pearl plaque) holding two
-// columns side by side: SOUND (Music, Sound effects) and, in debug builds only (`dev`: the Editor and Development
-// Builds, the user's ask of 2026-11-28), DEVELOPER under it (FPS counter: App/FpsCounter; Test wallet: the testWallet
-// function, which still checks the account's tester claim); PROFILE (Nickname: its field and SAVE; Stats; Send
+// columns side by side: SOUND (Music, Sound effects) and, when `dev` (the Editor and Development Builds, the user's ask
+// of 2026-11-28; since 2026-12-08 also a tester account, or developer mode switched on by tapping the version 7 times),
+// DEVELOPER under it (FPS counter: App/FpsCounter; Developer mode: TestWalletView, the user's ask of 2026-12-08 "set my
+// gems, coins and my level", through the testWallet function, which still checks the account's tester claim); PROFILE (Nickname: its field and SAVE; Stats; Send
 // feedback; Log out). A row: a round candy badge with its icon, the name, then its switch or a chevron; thin lines
 // between rows. A whole row is the button: held, it shrinks to 92 % about its middle over a soft highlight (the menu's
 // Level crest); a switch row's knob squashes instead. The toast; the feedback box (a modal: CANCEL / SEND); the Test
@@ -28,9 +29,15 @@ namespace SquishSquad.Screens
     public sealed class SettingsView : IScreenView, IWheel
     {
         public readonly float ScreenW, ScreenH, K, SW, SH = 393;
-        /// <summary>A debug build's: the DEVELOPER section (FPS counter, Test wallet) shows.</summary>
+        /// <summary>The DEVELOPER section (FPS counter, Developer mode) shows: a debug build, a tester account, or developer
+        /// mode switched on.</summary>
         public readonly bool Dev;
+        /// <summary>The version tapped 7 times (Android's build number): the host switches developer mode on.</summary>
+        public Action OnDevMode;
         public Action OnBack, OnLogout, OnReplayTutorial, OnOpenStats, OnToggleFps;
+        /// <summary>(2026-12-17) "Developer mode" opens the full-screen page (DevDashboardScreen); unset, the old Test wallet
+        /// popup over Settings (Wallet).</summary>
+        public Action OnOpenDev;
         public Action<string> OnSaveNickname;
         /// <summary>Sends the feedback; a failed task shows "Could not send. Try again!".</summary>
         public Func<string, System.Threading.Tasks.Task> OnSubmitFeedback;
@@ -108,9 +115,10 @@ namespace SquishSquad.Screens
             Add(0, "effects", Kind.Toggle, "Sound effects", SPEAKER_D, ORANGE);
             if (dev)
             {
-                Head(0, "DEVELOPER", "Debug builds only");
+                Head(0, "DEVELOPER", "Testers only");
                 Add(0, "fps", Kind.Toggle, "FPS counter", GAUGE_D, PURPLE, "Top right corner");
-                Add(0, "wallet", Kind.Link, "Test wallet", WALLET_D, GOLD, "Tester accounts only");
+                Add(0, "wallet", Kind.Link, "Developer mode", WALLET_D, GOLD, "Wallet, level, test switches, reset");
+                Add(0, "tutorial", Kind.Link, "Replay tutorial", REPLAY_D, TEAL, "From the start, on the menu");
             }
             Head(1, "PROFILE");
             Add(1, "nick", Kind.Name, "Nickname", USER_D, BLUE);
@@ -133,6 +141,22 @@ namespace SquishSquad.Screens
         public string TextOf(string field) => field == "nick" ? Nick : field == "feedback" ? Feedback : Wallet?.TextOf(field);
 
         // ---- what the buttons do --------------------------------------------------------------------------------------
+        /// <summary>A toast (the host's: "Developer mode is on!").</summary>
+        public void Say(string t) => Flash(t);
+
+        // the version's taps toward developer mode (7, as Android's build number; a pause of 3 s starts again)
+        int _devTaps;
+        double _devTapAt;
+        void VersionTap()
+        {
+            if (Dev) { Flash("Developer mode is on"); return; }
+            double now = _t.Now;
+            _devTaps = now - _devTapAt < 3000 ? _devTaps + 1 : 1;
+            _devTapAt = now;
+            if (_devTaps >= 7) { _devTaps = 0; OnDevMode?.Invoke(); }
+            else if (_devTaps >= 3) Flash(7 - _devTaps == 1 ? "1 more tap to developer mode" : $"{7 - _devTaps} more taps to developer mode");
+        }
+
         void Flash(string t)
         {
             Toast = t;
@@ -200,6 +224,7 @@ namespace SquishSquad.Screens
         const string USER_D = "M12 11.5a4 4 0 1 0 0-8a4 4 0 0 0 0 8Z M4.5 20.5a7.5 7.5 0 0 1 15 0";
         const string STATS_D = "M5 20V11 M12 20V5 M19 20v-6";
         const string FEEDBACK_D = "M4 5h16v11H8l-4 4Z";
+        const string REPLAY_D = "M4 12a8 8 0 1 0 2.4-5.7 M4 4v4h4";
         const string WALLET_D = "M4 7h16v12H4Z M4 7l3-3h10l3 3 M15 13h2";
         const string LOGOUT_D = "M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4 M15.5 16l4-4-4-4 M19.5 12H9";
         const string CHEVRON_D = "M9 6l6 6-6 6";
@@ -214,7 +239,8 @@ namespace SquishSquad.Screens
         static readonly TextStyle Placeholder = T(Heavy, 15, "#c4a27c");
         static readonly TextStyle ToastT = T(Kit.Display, 14, INK);
 
-        const float PAD = 26, GAP = 44, PAD_TOP = 18, PAD_BOTTOM = 10, HEAD_H = 18, SECTION_GAP = 10, BADGE = 36, LABEL_X = 50, SAVE_W = 84, FIELD_H = 36;
+        const float PAD = 26, GAP = 44, PAD_TOP = 18, PAD_BOTTOM = 10, HEAD_H = 18, SECTION_GAP = 10, LABEL_X = 50, SAVE_W = 84, FIELD_H = 36;
+        internal const float BADGE = 36;
         float _sx, _sy, _sw, _sh, _colW, _rowH;
         readonly float[] _colBottom = new float[2];
         bool _laidOut;
@@ -323,8 +349,9 @@ namespace SquishSquad.Screens
                 case "save": Save(); break;
                 case "link-stats": OnOpenStats?.Invoke(); break;
                 case "link-feedback": OpenFeedback(); break;
-                case "link-tutorial": OnReplayTutorial?.Invoke(); break;
-                case "link-wallet": WallOpen = true; break;
+                case "link-tutorial": OnReplayTutorial?.Invoke(); Flash("The tutorial starts on the menu"); break;
+                case "link-wallet": if (OnOpenDev != null) OnOpenDev(); else WallOpen = true; break;
+                case "version": VersionTap(); break;
                 case "logout": OnLogout?.Invoke(); break;
                 case "fb-cancel": CloseFeedback(); break;
                 case "fb-send": Send(); break;
@@ -366,6 +393,11 @@ namespace SquishSquad.Screens
                 if (!In(RowBox(r))) continue;
                 if (r.Kind == Kind.Name) return In(FieldBox, 6) ? "input" : null;
                 return r.Hit;
+            }
+            if (!string.IsNullOrEmpty(Version))
+            {
+                var (vc, vy) = VersionAt();
+                if (In(new Frame(ColX(vc), _sy + vy, _colW, LH(VersionT)), 8)) return "version";
             }
             return null;
         }
@@ -496,12 +528,19 @@ namespace SquishSquad.Screens
             if (!string.IsNullOrEmpty(Version))
             {
                 var vt = "Version " + Version;
-                int col = _colBottom[0] <= _colBottom[1] ? 0 : 1;
-                float bottom = _colBottom[col], vh = LH(VersionT), vy = _sh - PAD_BOTTOM - 10 - vh;
-                if (vy < bottom + 2) vy = bottom + (_sh - PAD_BOTTOM - bottom - vh) / 2;
+                var (col, vy) = VersionAt();
                 s.Text(vt, PAD + col * (_colW + GAP), vy, VersionT, _colW, 0.5f);
             }
             return s.Markup;
+        }
+
+        // the version line: under the shorter column (its top, from the sheet's)
+        (int col, float y) VersionAt()
+        {
+            int col = _colBottom[0] <= _colBottom[1] ? 0 : 1;
+            float bottom = _colBottom[col], vh = LH(VersionT), vy = _sh - PAD_BOTTOM - 10 - vh;
+            if (vy < bottom + 2) vy = bottom + (_sh - PAD_BOTTOM - bottom - vh) / 2;
+            return (col, vy);
         }
 
         string RowSvg(Row r, bool chevron)
@@ -530,7 +569,7 @@ namespace SquishSquad.Screens
 
         /// <summary>A round candy badge (BADGE across) with a white stroke icon: the ink ring and lip, a white rim, the
         /// colour's gradient, a shine.</summary>
-        static void Badge(UiSvg s, float x, float y, string[] fill, string d)
+        internal static void Badge(UiSvg s, float x, float y, string[] fill, string d)
         {
             float r = BADGE / 2;
             s.Box(x, y + 2.5f, BADGE, BADGE, new BoxStyle { Radius = r, Background = INK });
@@ -594,13 +633,20 @@ namespace SquishSquad.Screens
 
         // candy/ToggleSwitch.js: 58 x 30 (+ 3 lip), the ring crossfading OFF → ON, the face's two gradients and captions
         // crossfading, the shine, the knob sliding across (and squashing while held)
-        const float TW = 58, TH = 30, KNOB = TH - (2 + 2.5f) * 2 - 4, TRAVEL = TW - (2 + 2.5f) * 2 - KNOB - 4;
+        internal const float TW = 58, TH = 30;
+        const float KNOB = TH - (2 + 2.5f) * 2 - 4, TRAVEL = TW - (2 + 2.5f) * 2 - KNOB - 4;
         static string _tOff, _tOn, _tLipOff, _tLipOn, _tShine, _tKnob;
 
         void ToggleSwitch(List<ScreenPiece> list, string k, Frame at)
         {
             var tg = _toggles[k];
-            double pos = tg.Pos.GetValue(), press = tg.Press.GetValue();
+            TogglePieces(list, k, at, tg.Pos.GetValue(), tg.Press.GetValue());
+        }
+
+        /// <summary>The switch's pieces at `at` (TW x TH + 3): `pos` 0 off .. 1 on, `press` 0 .. 1 held (the Developer mode
+        /// page's switches too).</summary>
+        internal static void TogglePieces(List<ScreenPiece> list, string k, Frame at, double pos, double press)
+        {
             float onOp = (float)Math.Max(0, Math.Min(1, pos)), offOp = 1 - onOp;
             _tLipOff ??= new UiSvg(TW, TH + 3).Box(0, 0, TW, TH + 3, new BoxStyle { Radius = TH / 2 + 1.5f, Background = INK }).Markup;
             _tLipOn ??= new UiSvg(TW, TH + 3).Box(0, 0, TW, TH + 3, new BoxStyle { Radius = TH / 2 + 1.5f, Background = "#0b6f68" }).Markup;

@@ -1,10 +1,11 @@
 // Squish Hop's BLITZ MODE as develop's src/hop/Game.js plays it with `blitz` (the same HopLevel, these are its Blitz
 // branches; 2026-11-16, the user: "the same thing" as Squishdoku's): fresh small boards (Blitz.BlitzSpec, blitz.js) one
 // after another in the Dance Room, each on its own short clock. No UNDO, RESTART or hints.
+//   rules      each time BLITZ MODE opens (the user, 2026-12-12), its instructions card first (HopHowTo.Blitz: the clock,
+//              CLEARED and BEST, what ends the run, the save): START (or QUIT, or back)
 //   countdown  the run opens with 3, 2, 1, GO! (700 ms apart from 200, Ui/Blitz Countdown over the board): the first
 //              board drops in on GO, its clock starts 760 ms after GO
-//   intro      every later board drops in at once with BOARD n and its chips (its size, its clock); its clock starts
-//              760 ms later
+//   intro      every later board drops in at once with BOARD n (under the clock); its clock starts 760 ms later
 //   play       a hop that leaves no full clear (the solver checks after every hop), getting stuck, or the clock running
 //              out stops the run (held): the hopper droops, looks about and sways sadly, the save card 1000 ms later (the clock: 900): SAVE IT once
 //              with a rewarded ad (free with Remove Ads), SAVE FOR gems (each save twice the last, functions/squad.js
@@ -16,9 +17,12 @@
 //              PLAY AGAIN (a new run, its own seed) / QUIT
 //   The back button while playing pauses (the shared pause card: RESUME / QUIT). Leaving or starting over in the middle of
 //   a run pays out what it cleared.
-// The HUD in Blitz: "Blitz Mode", CLEARED n and BEST n (NEW BEST in gold once beaten) in the left column, the rule
-// (1 MISTAKE = GAME OVER) and the board's clock (Hud.js TimerBar, 124 wide) on the brown glass in the right one. The
-// cards are Squishdoku's (Overlays.js BlitzSaveCard / BlitzOverCard: Games/Squishdoku/SdBlitzCards). No UnityEngine here.
+// The HUD in Blitz: "Blitz Mode", CLEARED n and BEST n (NEW BEST in gold once beaten) in the left column; the board's
+// clock at the top middle over the board (the user, 2026-12-12: "like Squishdoku's"; no "1 MISTAKE = GAME OVER" line any
+// more, the instructions card says it), its bar a strip of the Dance Room's floor on the HUD's brown glass (HopArt
+// ClockBase and the rest: the game's own art; drawn once, the time moved by transform and opacity). The cards are Squishdoku's (Overlays.js BlitzSaveCard / BlitzOverCard:
+// Games/Squishdoku/SdBlitzCards); a regular level's rescue offer is the same save card (HopLevel.Intro.cs).
+// No UnityEngine here.
 using System;
 using System.Collections.Generic;
 using SquishSquad.Anim;
@@ -35,7 +39,9 @@ namespace SquishSquad.Games.Hop
     {
         public const float BlitzRightW = 150;
         const double HURRY_MS = 5000;   // the last seconds of a board's clock tick
-        const float BAR_W = 124;
+        const float BAR_W = HopArt.ClockW;
+        // the clock's glass at the top middle: 8 down, the bar in it 12 in and 7 down
+        const float CLOCK_Y = 8, CLOCK_GW = BAR_W + 24, CLOCK_GH = HopArt.ClockH + 14;
 
         // ---- the host's (and the tests') ------------------------------------------------------------------------------
         /// <summary>Run `run`'s seed for its boards (Game.js: (Date.now() ^ Math.imul(run + 1, 2654435761)) | 0); tests hand
@@ -64,12 +70,12 @@ namespace SquishSquad.Games.Hop
         readonly bool _blitz;
         int _run, _idx, _seed, _cleared, _gemSaves, _interval = -1, _lastSecond = -1;
         bool _runStarted, _runEnded, _adUsed, _saving, _warn;
-        string _blitzCard, _failReason = "mistake", _saveErr, _saveKey, _label = "";
+        string _blitzCard, _failReason = "mistake", _saveErr, _label = "";
         SdClock _clk;
         Countdown _countdown;
         BroadCard _saveCard, _overCard;
         readonly List<ICardView> _bcards = new List<ICardView>();
-        HopLayer _glassL, _chipL, _barL, _barTextL;
+        HopLayer _glassL, _barL, _barTextL;
         readonly Dictionary<CardLayer, (HopLayer layer, int version)> _cdLayers = new Dictionary<CardLayer, (HopLayer, int)>();
         KeyLoop _warnLoop;
 
@@ -109,28 +115,45 @@ namespace SquishSquad.Games.Hop
             }
             if (!_runStarted)
             {
-                CountdownAt = _tk.Now;
-                var steps = new[] { "3", "2", "1", "GO!" };
-                for (int i = 0; i < steps.Length; i++)
-                {
-                    var v = steps[i];
-                    Later(200 + i * 700, () =>
-                    {
-                        _countdown.Set(v);
-                        Snd.Play(v == "GO!" ? "sd_go" : "sd_count");
-                        Snd.Tick();
-                        if (v == "GO!") Enter();
-                    });
-                }
-                Later(200 + 4 * 700, () => _countdown.Set(null));
-                Later(200 + 3 * 700 + 760, StartClock);
+                // (opening Blitz: its instructions card first, HopLevel.Intro.cs; PLAY AGAIN goes straight to the countdown)
+                if (!_blitzIntroSeen) ShowBlitzIntro();
+                else Countdown();
             }
             else
             {
                 Enter();
-                Say($"BOARD {_spec.Lv}", chips: new[] { _spec.Size, "⏱ " + Squishdoku.Levels.Clock(_spec.Ms) }, hold: 700);
+                // (2026-12-12: just BOARD n, under the clock at the top middle, which shows its time now; its size and clock
+                // chips would hang over the board's first row there)
+                Say($"BOARD {_spec.Lv}", hold: 700);
                 Later(760, StartClock);
             }
+        }
+
+        // the run's 3, 2, 1, GO!: the first board drops in on GO, its clock starts 760 ms after it
+        void Countdown()
+        {
+            CountdownAt = _tk.Now;
+            var steps = new[] { "3", "2", "1", "GO!" };
+            for (int i = 0; i < steps.Length; i++)
+            {
+                var v = steps[i];
+                Later(200 + i * 700, () =>
+                {
+                    _countdown.Set(v);
+                    Snd.Play(v == "GO!" ? "sd_go" : "sd_count");
+                    Snd.Tick();
+                    if (v == "GO!") Enter();
+                });
+            }
+            Later(200 + 4 * 700, () => _countdown.Set(null));
+            Later(200 + 3 * 700 + 760, () =>
+            {
+                _runStarted = true;
+                _phase = "play";
+                _clk.Start(_spec.Ms);
+                StartInterval();
+                _hudKey = null;
+            });
         }
 
         // the board's clock (its last seconds tick; at 0, TIME'S UP)
@@ -214,11 +237,14 @@ namespace SquishSquad.Games.Hop
 
         int Gems() => (int)(Profile.TryGetValue("gems", out var g) && g is double d ? d : 0);
 
+        // (a regular level's rescue: the level, and why it's stuck: the ★ shut next to it, or nowhere at all)
         SdBlitzCards.SaveState SaveState() => new SdBlitzCards.SaveState
         {
-            Reason = _failReason, Unit = "board", Board = _idx + 1, Cleared = _cleared, AdUsed = _adUsed, AdReady = AdReady, AdsFree = AdsFree,
+            Reason = _failReason, Unit = _blitz ? "board" : "level", Board = _blitz ? _idx + 1 : _lv, Cleared = _cleared, AdUsed = _adUsed, AdReady = AdReady, AdsFree = AdsFree,
             Gems = Gems(), Price = Squishdoku.Levels.BlitzSaveGems(_gemSaves), Saving = _saving, Error = _saveErr,
-            Why = _failReason == "mistake" ? $"That hop left {(_room.Dance ? "tile" : "cushion")}s you can't clear." : _failReason == "stuck" ? "Nowhere left to hop." : null,
+            Why = _failReason == "mistake" ? $"That hop left {(_room.Dance ? "tile" : "cushion")}s you can't clear."
+                : _failReason != "stuck" ? null
+                : !_blitz && Array.IndexOf(_board.Nbrs[_view.Cur], _board.Goal) >= 0 && Math.Max(0, _view.Left - 1) > 0 ? "The ★ stays shut until every other cushion is cleared." : "Nowhere left to hop.",
         };
 
         void OfferSave(string reason)
@@ -227,20 +253,22 @@ namespace SquishSquad.Games.Hop
             _saveErr = null;
             _blitzCard = "save";
             var st = SaveState();
-            _saveKey = $"{st.AdUsed}{st.AdReady}{st.Gems}{st.Price}{st.Saving}{st.Error}";
-            _saveCard = SdBlitzCards.Save(W, H, st, SaveByAd, SaveByGems, EndRun);
+            _saveSeen = (st.AdUsed, st.AdReady, st.Gems, st.Price, st.Saving, st.Error);
+            _saveCard = _blitz ? SdBlitzCards.Save(W, H, st, SaveByAd, SaveByGems, EndRun) : HopCards.RescueCard(W, H, st, SaveByAd, SaveByGems, NoThanks);
             OpenB(_saveCard);
         }
+        (bool, bool, int, int, bool, string) _saveSeen;
 
-        // the save card's row again when what it shows changed (the ad loading, SAVING…, an error)
+        // the save card's row again when what it shows changed (the ad loading, SAVING…, an error); (2026-12-12) asked
+        // without making anything while it's the same
         void RefreshSave()
         {
             if (_saveCard == null || !_saveCard.Shown || _blitzCard != "save") return;
+            var now = (_adUsed, AdReady, Gems(), Squishdoku.Levels.BlitzSaveGems(_gemSaves), _saving, _saveErr);
+            if (now.Equals(_saveSeen)) return;
+            _saveSeen = now;
             var st = SaveState();
-            var key = $"{st.AdUsed}{st.AdReady}{st.Gems}{st.Price}{st.Saving}{st.Error}";
-            if (key == _saveKey) return;
-            _saveKey = key;
-            ((ButtonRowItem)_saveCard.Items[_saveCard.Items.Count - 1]).SetRow(SdBlitzCards.SaveRow(st, SaveByAd, SaveByGems, EndRun));
+            ((ButtonRowItem)_saveCard.Items[_saveCard.Items.Count - 1]).SetRow(_blitz ? SdBlitzCards.SaveRow(st, SaveByAd, SaveByGems, EndRun) : HopCards.RescueRow(st, SaveByAd, SaveByGems, NoThanks));
         }
 
         void OpenB(ICardView c) { _bcards.Remove(c); _bcards.Add(c); c.Show(); }
@@ -256,6 +284,8 @@ namespace SquishSquad.Games.Hop
             Snd.Play("sd_revive");
             _lastSecond = -1;
             _warn = false;
+            // (a regular level's rescue counts as a RETRY does for the stars: Engine.StarsFor)
+            if (!_blitz) G.Takebacks += 1;
             CheerUp();
             G.Over = false;
             G.Queue = new List<Action>();
@@ -278,8 +308,11 @@ namespace SquishSquad.Games.Hop
                 Sync();
             }
             _phase = "play";
-            if (_failReason == "time") _clk.Start(_spec.Ms);
-            else _clk.Resume();
+            if (_blitz)
+            {
+                if (_failReason == "time") _clk.Start(_spec.Ms);
+                else _clk.Resume();
+            }
             _hudKey = null;
         }
 
@@ -436,7 +469,7 @@ namespace SquishSquad.Games.Hop
         /// <summary>A hop that way as the arrow keys or a swipe would (tests: 0 up, 1 right, 2 down, 3 left).</summary>
         public void HopDir(int d) => Input(() => TryDir(d));
 
-        // ---- every frame: the right column's glass (the rule, the board's clock), the countdown, the save card's row ---------
+        // ---- every frame: the board's clock at the top middle, the countdown, the save card's row ---------------------------
         static readonly double[] TRI = Array.ConvertAll(KeyLoop.PHASE, p => p < 0.5 ? 2 * p : 2 - 2 * p);
 
         void BlitzDraw()
@@ -444,39 +477,38 @@ namespace SquishSquad.Games.Hop
             RefreshSave();
             if (_warn && _warnLoop == null) { _warnLoop = new KeyLoop(500, KeyLoop.PHASE, TRI); _warnLoop.Mount(); }
             else if (!_warn && _warnLoop != null) { _warnLoop.Unmount(); _warnLoop = null; }
-            // the glass: 10 in from the column's sides, padding 12 x 8, gap 8, marginTop 6, centred down the column; the chip (ui.js Chip,
-            // wrapping inside the glass) over the TimerBar (124 wide: wider than the glass's inside, so it hangs out evenly)
+            // the clock (the user, 2026-12-12: "the clock at the top middle like Squishdoku's Blitz"; the "1 MISTAKE = GAME
+            // OVER" chip gone): the HUD's brown glass round the bar, 8 down, centred over the board's area. Every piece drawn
+            // once (HopArt.ClockBase...): the time gone is the bare floor stretched over the lit tiles from the right, the
+            // colours cross-fade, the wash pulses; only the label is drawn again, once a second
             if (_glassL == null)
             {
-                const string rule = "1 MISTAKE = GAME OVER";
-                float gx = W - BlitzRightW + 10, gw = BlitzRightW - 20, inner = gw - 4 - 24;
-                var ct = SdArt.ChipText;
-                var lines = CardArt.Wrap(rule, ct, inner - 22);
-                float lh = UiSvg.LineBox(ct), tw = 0;
-                foreach (var l in lines) tw = Math.Max(tw, UiSvg.BoxWidth(l, ct));
-                // (a chip whose text wraps takes the glass's whole inside, as Chrome sizes a wrapping box)
-                float cw = lines.Count > 1 ? inner : Math.Min(inner, tw + 22), ch = lines.Count * lh + 6 + 4;
-                // centred down the column under its marginTop 6
-                float gh = 2 + 8 + ch + 8 + SdArt.BarH + 8 + 2, gy = (H - gh - 6) / 2 + 6;
-                var g = new UiSvg(gw, gh);
-                g.Box(0, 0, gw, gh, new BoxStyle { Background = "rgba(91,58,41,0.75)", Radius = 20, BorderWidth = 2, BorderColor = "rgba(255,255,255,0.9)" });
-                float cx = (gw - cw) / 2, cy = 2 + 8;
-                g.Box(cx, cy, cw, ch, new BoxStyle { Background = "#e01e4a", Radius = 999, BorderWidth = 2, BorderColor = "#ffffff" });
-                for (int i = 0; i < lines.Count; i++) g.Text(lines[i], cx + 2 + 9, cy + 2 + 3 + i * lh, ct);
-                _glassL = Add("blitz glass", O_HUD + 2).Svg(g.Markup, gw, gh, 4);
-                _glassL.Transform = Affine.Translate(gx, gy);
-                _barX = gx + gw / 2 - BAR_W / 2;
-                _barY = gy + 2 + 8 + ch + 8;
-                _barL = Add("blitz bar", O_HUD + 3);
-                _barTextL = Add("blitz bar label", O_HUD + 4);
+                _glassL = Add("blitz clock glass", O_HUD + 2).Svg(HopArt.Glass(CLOCK_GW, CLOCK_GH), CLOCK_GW, CLOCK_GH, 4);
+                _barL = Add("blitz bar", O_HUD + 3).Svg(HopArt.ClockBase(BAR_W), BAR_W, HopArt.ClockH, 2);
+                for (int k = 0; k < 3; k++) _litL[k] = Add("blitz bar lit " + k, O_HUD + 4 + k).Svg(HopArt.ClockLit(k, BAR_W), BAR_W, HopArt.ClockH, 2);
+                _coverL = Add("blitz bar gone", O_HUD + 7).Svg(HopArt.ClockCover(BAR_W), HopArt.ClockGw(BAR_W), HopArt.ClockGh, 0);
+                _rimL = Add("blitz bar rim", O_HUD + 8).Svg(HopArt.ClockRim(BAR_W), BAR_W, HopArt.ClockH, 2);
+                _washL = Add("blitz bar wash", O_HUD + 9).Svg(HopArt.ClockWash(BAR_W), BAR_W, HopArt.ClockH, 2);
+                _barTextL = Add("blitz bar label", O_HUD + 10);
             }
-            double warn = _warnLoop?.Value ?? 0, frac = _clk.Frac.GetValue();
-            // (2026-11-29: keyed by the steps themselves, no key text made every frame; a device pixel a step in Unity)
-            long bq = SdArt.BarStep(frac, BAR_W); double wq = Math.Round(warn * 50);
-            if (bq != _barQ || wq != _barWq) { _barQ = bq; _barWq = wq; _barL.Svg(SdArt.Bar(bq / SdArt.BarSteps(BAR_W), wq / 50, BAR_W), BAR_W, SdArt.BarH, 2); }
-            if (_label != _barTextKey || _warn != _barTextWarn || _barTextL.Markup == null) { _barTextKey = _label; _barTextWarn = _warn; _barTextL.Svg(SdArt.BarText(_label, _warn, BAR_W), BAR_W, SdArt.BarH, 2); }
-            var bar = Affine.Translate(_barX, _barY) * About(BAR_W, SdArt.BarH, Affine.ScaleBy(1 + 0.04 * warn, 1 + 0.04 * warn));
-            _barL.Transform = _barTextL.Transform = bar;
+            float gx = Card.Snap(LeftW + (AreaW - CLOCK_GW) / 2);
+            _glassL.Transform = Affine.Translate(gx, CLOCK_Y);
+            _barX = gx + 12; _barY = CLOCK_Y + 7;
+            double warn = _warnLoop?.Value ?? 0, frac = Math.Max(0, Math.Min(1, _clk.Frac.GetValue()));
+            if (_label != _barTextKey || _warn != _barTextWarn || _barTextL.Markup == null) { _barTextKey = _label; _barTextWarn = _warn; _barTextL.Svg(HopArt.ClockText(_label, _warn, BAR_W), BAR_W, HopArt.ClockH, 2); }
+            var bar = Affine.Translate(_barX, _barY) * About(BAR_W, HopArt.ClockH, Affine.ScaleBy(1 + 0.04 * warn, 1 + 0.04 * warn));
+            _barL.Transform = _rimL.Transform = _washL.Transform = _barTextL.Transform = bar;
+            // mint, going yellow under 45 % left, pink under 20 %
+            double yellow = Math.Max(0, Math.Min(1, (0.45 - frac) / 0.25)), pink = Math.Max(0, Math.Min(1, (0.2 - frac) / 0.14));
+            for (int k = 0; k < 3; k++)
+            {
+                float o = k == 0 ? 1 : (float)(k == 1 ? yellow : pink);
+                _litL[k].Transform = bar; _litL[k].Opacity = o; _litL[k].Visible = o > 0 && frac > 0;
+            }
+            double gone = (1 - frac) * HopArt.ClockGw(BAR_W);
+            _coverL.Transform = bar * Affine.Translate(HopArt.ClockGx + HopArt.ClockGw(BAR_W) - gone, HopArt.ClockGy) * Affine.ScaleBy(gone / HopArt.ClockGw(BAR_W), 1);
+            _coverL.Visible = gone > 0.05;
+            _washL.Opacity = (float)warn; _washL.Visible = warn > 0;
             // the countdown, over the board's area
             _countdown.Place(LeftW, 0, AreaW, H);
             var seen = new HashSet<CardLayer>();
@@ -493,7 +525,8 @@ namespace SquishSquad.Games.Hop
             foreach (var l in new List<CardLayer>(_cdLayers.Keys)) if (!seen.Contains(l)) { Remove(_cdLayers[l].layer); _cdLayers.Remove(l); }
         }
         float _barX, _barY;
-        long _barQ = long.MinValue; double _barWq = double.NaN;
+        readonly HopLayer[] _litL = new HopLayer[3];
+        HopLayer _coverL, _rimL, _washL;
         string _barTextKey; bool _barTextWarn;
     }
 }

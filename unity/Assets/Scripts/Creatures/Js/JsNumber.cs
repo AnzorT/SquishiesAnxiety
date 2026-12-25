@@ -10,8 +10,18 @@ namespace SquishSquad.Creatures.Js
 {
     public static class JsNumber
     {
-        static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
-        static readonly double[] Pow10 = { 1, 10, 100, 1000, 10000, 100000, 1000000 };
+        static CultureInfo Inv;
+        static double[] Pow10;
+        // (no static constructor in an IL2CPP build: Rt.Boot)
+        internal static void Boot()
+        {
+            if (Pow10 != null) return;
+            Inv = CultureInfo.InvariantCulture;
+            Pow10 = new double[] { 1, 10, 100, 1000, 10000, 100000, 1000000 };
+        }
+#if !ENABLE_IL2CPP || UNITY_EDITOR
+        static JsNumber() { Boot(); }
+#endif
 
         public static string ToString(double d)
         {

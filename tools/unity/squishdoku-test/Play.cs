@@ -70,11 +70,10 @@ static class PlayTest
             {
                 level.TapCell(tap[0].GetInt32() * level.Spec.N + tap[1].GetInt32());
             }
-            else if (s.TryGetProperty("tool", out var tool))
+            else if (s.TryGetProperty("tool", out _))
             {
-                var r = SdArt.Right(832, 384, level.XTool);
-                float x = r.ToolX + SdArt.ToolW / 2, y = r.ToolY + (tool.GetString() == "place" ? 0 : SdArt.ToolH + 8) + SdArt.ToolH / 2;
-                level.Down(x, y); level.Up(x, y);
+                // (2026-12-12: the level has no PLACE / MARK tools any more; a hold marks ✕)
+                Console.WriteLine($"  (step {ms}: the app's tool button, gone from Unity's level: skipped)");
             }
             else
             {

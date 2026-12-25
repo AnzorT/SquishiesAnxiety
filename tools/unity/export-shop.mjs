@@ -4,8 +4,9 @@
 //   Shop/img/gc/<group>-<look>.png   the design's group chests (src/squad/groupChestArt.js): '<size>-grow' (480 x 400),
 //                                    'common-tile', 'rare-tile' (600 x 384), 'legendary-deal' (448 x 424)
 //   Shop/img/gc/bg-<group>.jpg       each group's card backdrop (800 x 464; opaque, so JPEG)
-//   Shop/img/coin-<i>.png, gem-<i>   the currency art (src/squad/currencyArt.js, 160 x 160): coins stamped with
-//                                    mittens, pip, bao, dunkie, boo, jelli; gems shaped like mittens, jelli, twinkle...
+//   Shop/img/coin-<i>.png            the currency art (src/squad/currencyArt.js, 160 x 160): coins stamped with
+//                                    mittens, pip, bao, dunkie, boo, jelli. (The gems, gem-<i> and gem-jinni, are
+//                                    tools/unity/export-gems.mjs's since 2026-12-05: Pet Shop and Snack Shack only.)
 //   Shop/img/crown.png               the season pass's crown
 //   Shop/shop.json                   functions/squad.js's tables the screens read (groups, roster flags, chest sizes,
 //                                    prices and odds, the deal, the swaps, copies, the default offers and level road),
@@ -53,7 +54,7 @@ for (const m of gcSrc.matchAll(/require\('\.\.\/\.\.\/assets\/squad\/gchests\/([
 }
 console.log(`group chests: ${nArt} pictures`);
 const curSrc = fs.readFileSync(path.join(ROOT, 'src', 'squad', 'currencyArt.js'), 'utf8');
-for (const [kind, re] of [['coin', /COIN = \[(.*?)\];/s], ['gem', /GEM = \[(.*?)\];/s]]) {
+for (const [kind, re] of [['coin', /COIN = \[(.*?)\];/s]]) {
   [...re.exec(curSrc)[1].matchAll(/currency\/([a-z-]+)\.png/g)].forEach((m, i) => conv(path.join(ROOT, 'assets', 'squad', 'currency', m[1] + '.png'), path.join(SHOP, 'img', `${kind}-${i}.png`)));
 }
 conv(path.join(ROOT, 'assets', 'squad', 'crown.png'), path.join(SHOP, 'img', 'crown.png'));
@@ -115,7 +116,7 @@ ctx.window = ctx;
 let rolls = 0;
 ctx.Math.random = () => (rolls++, 0.5);
 vm.createContext(ctx);
-const SCRIPTS = ['chest-models.js', 'chest-fruit.js', 'chest-ocean.js', 'chest-pet.js', 'chest-kit.js', 'chest-forest.js', 'chest-sky.js', 'chest-dream.js', 'chest-bakery.js', 'chest-heroes.js', 'chest-elemental.js', 'chest-spooky.js'];
+const SCRIPTS = ['chest-models.js', 'chest-fruit.js', 'chest-ocean.js', 'chest-pet.js', 'chest-kit.js', 'chest-forest.js', 'chest-sky.js', 'chest-dream.js', 'chest-bakery.js', 'chest-heroes.js', 'chest-elemental.js', 'chest-spooky.js', 'chest-jar.js'];
 for (const f of SCRIPTS) vm.runInContext(fs.readFileSync(path.join(CHEST_DIR, f), 'utf8'), ctx, { filename: f });
 const CM = ctx.ChestModels;
 const shape = (s) => {

@@ -17,8 +17,9 @@ namespace SquishSquad.House
         /// <summary>The save's key for who lives here.</summary>
         public const string CrewKey = "crew";
 
-        /// <summary>The player's own list of who lives here, from the loaded save (null: none chosen yet).</summary>
-        List<int> CrewIds()
+        /// <summary>The player's own list of who lives here, from the loaded save (null: none chosen yet); only the ones
+        /// that are out and, the player's own only (OwnedOnly), owned.</summary>
+        List<int> CrewIds(IList<int> owned)
         {
             if (!(Loaded?[CrewKey] is List<object> l)) return null;
             var ids = new List<int>(); var seen = new HashSet<string>();
@@ -26,16 +27,16 @@ namespace SquishSquad.House
             {
                 if (!(o is string k) || !seen.Add(k) || ids.Count >= MaxSquad) continue;
                 int i = D.Roster.FindIndex(c => c.Str("key") == k && c.Truthy("art"));
-                if (i >= 0) ids.Add(i);
+                if (i >= 0 && (KeyIsOut == null || KeyIsOut(k)) && (!OwnedOnly || owned == null || owned.Contains(i))) ids.Add(i);
             }
             return ids.Count > 0 ? ids : null;
         }
 
-        /// <summary>A creature's needs as the save has them, else the ones slot `i` starts with (h, c, e, f).</summary>
+        /// <summary>A creature's needs as the save has them, else the ones slot `i` starts with (h, c, e).</summary>
         double[] NeedsFor(string key, int i)
         {
             var n = (double[])SEEDN[i % SEEDN.Length].Clone();
-            if (H.Obj("needs")?[key] is JObj nv) for (int k = 0; k < 4; k++) if (nv[NK[k]] is double dv && !double.IsNaN(dv)) n[k] = dv;
+            if (H.Obj("needs")?[key] is JObj nv) for (int k = 0; k < NK.Length; k++) if (nv[NK[k]] is double dv && !double.IsNaN(dv)) n[k] = dv;
             return n;
         }
 
@@ -44,7 +45,7 @@ namespace SquishSquad.House
         {
             if (Cs.Count >= MaxSquad) return null;
             int id = D.Roster.FindIndex(c => c.Str("key") == key && c.Truthy("art"));
-            if (id < 0) return null;
+            if (id < 0 || KeyIsOut != null && !KeyIsOut(key)) return null;
             int i = Cs.Count;
             var e = new Creature { Key = key, Name = D.Roster[id].Str("name"), Id = id, I = i, Home = HomeFor(i), Room = HomeFor(i), N = NeedsFor(key, i) };
             Cs.Add(e);
@@ -89,7 +90,7 @@ namespace SquishSquad.House
                 {
                     var e = S.MoveIn(k); if (e == null) continue;
                     c = new HouseCreature { Key = e.Key, Name = e.Name, Id = e.Id, I = e.I, Ph = Rand() * 6, Room = e.Room, Home = e.Home, NeedAt = Last + 6000 + (e.I % 6) * 4000 };
-                    c.N = new Dictionary<string, double> { { "h", e.N[0] }, { "c", e.N[1] }, { "e", e.N[2] }, { "f", e.N[3] } };
+                    c.N = new Dictionary<string, double> { { "h", e.N[0] }, { "c", e.N[1] }, { "e", e.N[2] } };
                     Cs.Add(c);
                 }
                 // (the beach is a visit: Enter sends everyone there back to their Home, the room they came from)

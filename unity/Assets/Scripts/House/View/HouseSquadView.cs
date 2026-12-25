@@ -19,11 +19,13 @@ namespace SquishSquad.House.View
         {
             public HouseCreature C;
             public GameObject Root;
-            // (2026-12-22) the rig's own node, moved and scaled with him: the Root stays put, as his shadow, tag, bubble and
-            // picture (UiPieces under it) are placed in the world's own px (moved with the Root, they were placed twice)
-            public GameObject Mover;
+            /// <summary>The flat pieces' parent (his cut-out, shadows and ring, name tag, speech bubble, beach gear): under Root,
+            /// holding still where Root's parent is. Their transforms are already the screen's; as Root's own children they
+            /// were moved by Root's place and size a second time, off the screen, with a live rig (2026-11-23..12-08).</summary>
+            public Transform Flat;
             public CreatureView Rig;
             public IHouseRig Live;
+            public NativeRig Native;   // (its moves list: the rooms' moves, HouseRoomActs)
             public UiPiece Still, Floor, Tag, Say, Board, Rod, Ring;
             public string TagFor, SayFor;
             public float K0, StillW, StillH;
@@ -32,10 +34,12 @@ namespace SquishSquad.House.View
             public MeshRenderer RigMr;
             public string TagText, SayText; public float TagW, SayW;
             public int FloorSel = -1;
+            public double SelAt = -1e9;   // (when he was picked: the ring's pop)
             public int FidgetsSent = -1;
             // (2026-12-22) a crowd's picture: its cut-out (its own texture, freed with it), when it last had its move ended
             // for it, and until when it stays up over a rig that's just been made
             public Texture2D Tex; public float StillX, StillY; public double StillAt = double.NegativeInfinity, CoverTo = double.NegativeInfinity;
+            public Dictionary<string, double> ExtNow; public bool Free, InFidget;
             public readonly Dictionary<string, double> ExtSent = new Dictionary<string, double>(); public bool ExtAny;
         }
 
@@ -44,7 +48,7 @@ namespace SquishSquad.House.View
         {
             if (!on) { if (p != null) p.Visible = false; return p; }
             var svg = HouseBeachView.Data?.Str(what); if (svg == null) return p;
-            if (p == null) { p = UiPiece.Create(o.Root.transform, what, order); p.SetSvg(svg.Replace("<svg ", "<svg xmlns=\"http://www.w3.org/2000/svg\" "), 120, 120, 30); }
+            if (p == null) { p = UiPiece.Create(o.Flat, what, order); p.SetSvg(svg.Replace("<svg ", "<svg xmlns=\"http://www.w3.org/2000/svg\" "), 120, 120, 30); }
             p.Visible = true; p.Order = order; p.Transform = box; return p;
         }
         readonly Transform _parent;
@@ -69,9 +73,25 @@ namespace SquishSquad.House.View
         public HouseSquadView(Transform parent, HouseCreatures sim, float screenK)
         {
             _parent = parent; _sim = sim; _k = screenK;
-            sim.Fidg = c => _all.TryGetValue(c, out var o) && o.Live != null && o.Live.InFidget();
+            sim.Fidg = c => _all.TryGetValue(c, out var o) && o.InFidget;   // (as last asked: RigCalls)
             sim.PlayIdle = c => { if (_all.TryGetValue(c, out var o)) o.Rig?.Play("idle"); };
             sim.Play = (c, n) => { if (_all.TryGetValue(c, out var o)) o.Rig?.Play(n); };
+            // (2026-12-12) the rooms' moves between walks (HouseRoomActs): the moves its rig has, the foods it likes
+            sim.HasMove = (c, m) => _all.TryGetValue(c, out var o) && o.Native != null && MovesOf(c.Key, o.Native).Contains(m);
+            sim.FoodLevel = SquishSquad.Games.Feed.FoodLists.Level;
+        }
+
+        // a creature's moves (NativeRig.MoveList's "M\t<move>\t<name>" lines), read from its rig the first time a room's
+        // move is picked for it (one call into the rig a creature for the session), kept by its key
+        static readonly Dictionary<string, HashSet<string>> _moves = new Dictionary<string, HashSet<string>>();
+        static HashSet<string> MovesOf(string key, NativeRig rig)
+        {
+            if (_moves.TryGetValue(key, out var set)) return set;
+            set = new HashSet<string>();
+            foreach (var line in (rig.MoveList() ?? "").Split('\n'))
+                if (line.StartsWith("M\t", StringComparison.Ordinal)) { int e = line.IndexOf('\t', 2); set.Add(e > 2 ? line.Substring(2, e - 2) : line.Substring(2)); }
+            _moves[key] = set;   // (kept even empty: the rig couldn't say, so no room moves for it, not asked again)
+            return set;
         }
 
         static readonly TextStyle TagStyle = new TextStyle { Font = "Fredoka_700Bold", Size = 16, Color = "#5b3418" };
@@ -80,52 +100,56 @@ namespace SquishSquad.House.View
         /// <summary>The room changed: the creatures in it (Vis) get their views, the others' go.</summary>
         public void Rebuild()
         {
+            DropNext();
             foreach (var o in _all.Values) Kill(o);
             _all.Clear();
             _live.Clear(); _wantAt = 0;
             // (a crowd: the live ones now, the pictures a few a frame in Update, each a PNG to decode)
             _sim.LiveOnes(LiveMax, _live, _want);
             _live.AddRange(_want);
-            foreach (var c in _live) _all[c] = Make(c, true);
+            foreach (var c in _live) _all[c] = Make(c, Rigs.For(c.Key));
         }
 
         // ---- a crowd (2026-12-22, HouseGather.cs: up to 30 in a room). A live rig costs the A15 ~3-5 ms of its step each, so
         // at most LiveMax are live; the others are their cut-outs (the Characters page's, the same rig drawn once), placed as
         // the rig is and hopping along as they walk: a texture and a quad each. Who's live is looked at 5 times a second, one
-        // rig made at a time. ----
+        // rig made at a time, on the rig's thread (Ask). ----
         public static int LiveMax => Math.Max(1, SquishSquad.App.PerfLab.HouseLive);
         const int StillsAFrame = 2;
         readonly List<HouseCreature> _live = new List<HouseCreature>(), _want = new List<HouseCreature>();
         double _wantAt;
+        Predicate<HouseCreature> _goneFromRoom;
 
         void Crowd(double now)
         {
-            if (_live.Count >= _sim.Vis.Count) return;
-            int made = 0;
-            foreach (var c in _sim.Vis) if (!_all.ContainsKey(c)) { _all[c] = Make(c, false); if (++made >= StillsAFrame) return; }
+            int made = 0; bool crowd = _sim.Vis.Count > LiveMax;
+            for (int i = 0; i < _sim.Vis.Count; i++)
+            {
+                var c = _sim.Vis[i];
+                if (_all.ContainsKey(c)) continue;
+                if (!crowd) { if (!_live.Contains(c)) _live.Add(c); Ask(c); }
+                else if (made < StillsAFrame) { _all[c] = Make(c, null); made++; }
+            }
             if (made > 0 || now < _wantAt) return;
             _wantAt = now + 200;
+            _live.RemoveAll(_goneFromRoom ??= c => !_sim.Vis.Contains(c));
+            if (_live.Count >= _sim.Vis.Count || _asked.Count > 0) return;
             _sim.LiveOnes(LiveMax, _live, _want);
             HouseCreature add = null, drop = null;
             foreach (var c in _want) if (!_live.Contains(c)) { add = c; break; }
             if (add == null) return;
             if (_live.Count >= LiveMax) foreach (var c in _live) if (!_want.Contains(c)) { drop = c; break; }
-            if (drop != null) { _live.Remove(drop); ToStill(_all[drop]); }
-            _live.Add(add); ToRig(_all[add], now);
-            _sim.OnRig(add, "idle", now);   // (what it's doing played on its new rig: a seat, a nap)
-        }
-
-        void ToRig(One o, double now)
-        {
-            MakeRig(o);
-            if (o.Rig != null) o.CoverTo = now + 60;   // (its picture until the rig has drawn)
+            if (drop != null) { _live.Remove(drop); if (_all.TryGetValue(drop, out var d)) ToStill(d); }
+            _live.Add(add); Ask(add);
         }
 
         void ToStill(One o)
         {
-            if (o.Mover != null) Object.Destroy(o.Mover);
-            o.Mover = null; o.Rig = null; o.Live = null; o.RigMr = null; o.FidgetsSent = -1; o.ExtAny = false; o.ExtSent.Clear();
-            o.CoverTo = double.NegativeInfinity;
+            if (o.Rig != null) Object.Destroy(o.Rig.gameObject);
+            o.Rig = null; o.Live = null; o.Native = null; o.RigMr = null; o.ExtNow = null; o.Free = o.InFidget = false;
+            o.FidgetsSent = -1; o.ExtAny = false; o.ExtSent.Clear(); o.CoverTo = double.NegativeInfinity;
+            // (the flat pieces are placed on the screen itself: no rig's place to undo)
+            foreach (var t in new[] { o.Root.transform, o.Flat }) { t.localPosition = Vector3.zero; t.localRotation = Quaternion.identity; t.localScale = Vector3.one; }
             if (o.Still == null) MakeStill(o);
         }
 
@@ -138,7 +162,7 @@ namespace SquishSquad.House.View
             if (tex == null) tex = Resources.Load<Texture2D>("Stack/art/" + o.C.Key);
             if (tex == null) return;
             if (own) o.Tex = tex;
-            o.Still = UiPiece.Create(o.Root.transform, "still", 0);
+            o.Still = UiPiece.Create(o.Flat, "still", 0);
             var l = SquishSquad.Menu.LevelPassPage.Roster;
             var pic = own && l?.stills != null ? Array.Find(l.stills, q => q.key == o.C.Key)?.still : null;
             float px = pic != null && pic.box != null && l.reference != null ? pic.box[2] * l.reference.u : 0;
@@ -165,30 +189,95 @@ namespace SquishSquad.House.View
             return Affine.Translate(60, 108 - hop) * Affine.Rotate(rock) * Affine.ScaleBy(Math.Sin(c.Spin * Math.PI / 180) < -0.3 ? -1 : 1, br) * Affine.Translate(-60, -108);
         }
 
-        One Make(HouseCreature c, bool live)
+        // ---- (2026-11-30) the squad made while the frames go on: a rig's mount is 20-60 ms of the A15, a room's 100-240 ms in
+        // one frame. Each is mounted as a long call on the rig's thread (NativeRig.CreateLater), one after another, its view
+        // and first picture made as it comes.
+        Dictionary<HouseCreature, One> _next;   // (a room being entered: its squad, hidden, till Put)
+        int _nextN, _seq;
+        readonly HashSet<HouseCreature> _asked = new HashSet<HouseCreature>();
+        /// <summary>Makes the views of the creatures in the room now (Vis), beside the ones on screen: Ready, then Put.</summary>
+        public void Begin()
+        {
+            DropNext();
+            // (a crowd: the ones to be live; the others' pictures come once it's put, Crowd)
+            var live = new List<HouseCreature>(); _sim.LiveOnes(LiveMax, live, live);
+            var next = _next = new Dictionary<HouseCreature, One>(); _nextN = live.Count;
+            int seq = _seq;
+            foreach (var c0 in live)
+            {
+                var c = c0;
+                NativeRig.CreateLater(c.Key, rig =>
+                {
+                    if (seq != _seq || _gone) { rig?.Dispose(); return; }
+                    var o = Make(c, rig ?? (IRigFrames)RecordedRig.Load(c.Key));
+                    o.Rig?.RenderAt(0);
+                    o.Root.SetActive(false);
+                    (rig as IRigHold)?.Hold(true);
+                    next[c] = o;
+                });
+            }
+        }
+        public bool Ready => _next != null && _next.Count >= _nextN;
+        /// <summary>The views made since Begin take the place of those on screen.</summary>
+        public void Put()
+        {
+            if (!Ready) { Rebuild(); return; }
+            foreach (var o in _all.Values) Kill(o);
+            _all.Clear();
+            foreach (var kv in _next) { if (_frozen && kv.Value.Rig != null) kv.Value.Rig.enabled = false; kv.Value.Root.SetActive(true); _all[kv.Key] = kv.Value; }
+            _live.Clear(); _live.AddRange(_next.Keys); _wantAt = 0;
+            _next = null;
+        }
+        void DropNext() { _seq++; _asked.Clear(); if (_next != null) foreach (var o in _next.Values) Kill(o); _next = null; }
+        // one who came into the room (or the trip in's: mounted one at a time): there when his rig is; or one of a crowd to be
+        // live now: its picture stays up till the rig has drawn
+        void Ask(HouseCreature c)
+        {
+            if (!_asked.Add(c)) return;
+            int seq = _seq;
+            NativeRig.CreateLater(c.Key, rig =>
+            {
+                if (seq != _seq || _gone) { rig?.Dispose(); return; }
+                _asked.Remove(c);
+                if (_all.TryGetValue(c, out var had))
+                {
+                    if (had.Rig != null || !_live.Contains(c)) { rig?.Dispose(); return; }   // (no longer the one to be live)
+                    PutRig(had, rig ?? (IRigFrames)RecordedRig.Load(c.Key));
+                    if (had.Rig == null) return;
+                    had.Rig.RenderAt(0);
+                    had.CoverTo = _now + 60;
+                    _sim.OnRig(c, "idle", _now);   // (what it's doing played on its new rig: a seat, a nap)
+                    return;
+                }
+                var o = Make(c, rig ?? (IRigFrames)RecordedRig.Load(c.Key));
+                o.Rig?.RenderAt(0);
+                if (o.Rig != null) o.RigMr.enabled = false;   // (placed at the next Update)
+                _all[c] = o;
+            });
+        }
+        bool _gone;
+
+        One Make(HouseCreature c, IRigFrames rig)
         {
             var o = new One { C = c, Root = new GameObject("creature " + c.Key) };
             o.Root.transform.SetParent(_parent, false);
+            o.Flat = new GameObject("flat").transform; o.Flat.SetParent(o.Root.transform, false);
             // texture resolution: his biggest size on screen (front of the floor, camK 1)
             o.K0 = (float)(_k * _sim.S.Geo.SAt(_sim.S.Geo.FY1) * HouseCreatures.CRDEF);
-            if (live) MakeRig(o); else MakeStill(o);
-            o.Floor = UiPiece.Create(o.Root.transform, "floor", 0);
+            PutRig(o, rig);
+            if (o.Rig == null) MakeStill(o);   // (one of a crowd, or no rig here, the live one off, no recording: his cut-out)
+            o.Floor = UiPiece.Create(o.Flat, "floor", 0);
             return o;
         }
 
-        void MakeRig(One o)
+        void PutRig(One o, IRigFrames rig)
         {
-            var c = o.C;
-            var rig = Rigs.For(c.Key);
-            if (rig != null)
-            {
-                o.Mover = new GameObject("rig"); o.Mover.transform.SetParent(o.Root.transform, false);
-                o.Rig = CreatureView.Create(o.Mover.transform, rig, new Rect(-60 * o.K0, -108 * o.K0, 120 * o.K0, 120 * o.K0), 0);
-                o.RigMr = o.Rig.GetComponent<MeshRenderer>();
-                o.Live = rig as IHouseRig;
-                if (_frozen) o.Rig.enabled = false;
-            }
-            else if (o.Still == null) MakeStill(o);   // (no rig here, the live one off, no recording: his cut-out)
+            if (rig == null) return;
+            o.Rig = CreatureView.Create(o.Root.transform, rig, new Rect(-60 * o.K0, -108 * o.K0, 120 * o.K0, 120 * o.K0), 0);
+            o.RigMr = o.Rig.GetComponent<MeshRenderer>();
+            o.Live = rig as IHouseRig;
+            o.Native = rig as NativeRig;
+            if (_frozen) o.Rig.enabled = false;
         }
 
         static void Kill(One o)
@@ -198,19 +287,35 @@ namespace SquishSquad.House.View
             if (o.Tex != null) Object.Destroy(o.Tex);
         }
 
-        // the page's two shadows under him and, selected, the gold ring (the 120 x 120 box's own px); made once each
+        // the page's two shadows under him and, selected, the ring round his feet (the 120 x 120 box's own px); made once
+        // each. (2026-12-08, the user: "when you press a character i want below the character to be a ring where we know
+        // that now we are with this character": the squad's care starts with the one picked. Bolder than the page's thin
+        // gold line, which was hard to see on the light floors: a soft gold glow and fill, a brown rim, the gold, a light
+        // line along its top.)
         static readonly string FloorOff = FloorSvg(false), FloorOn = FloorSvg(true);
         static string FloorSvg(bool sel)
         {
             var s = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"120\" height=\"120\" viewBox=\"0 0 120 120\" overflow=\"visible\"><defs>" +
                     "<radialGradient id=\"s1\"><stop offset=\"0\" stop-color=\"rgb(48,26,10)\" stop-opacity=\"0.3\"/><stop offset=\"1\" stop-color=\"rgb(48,26,10)\" stop-opacity=\"0\"/></radialGradient>" +
                     "<radialGradient id=\"s2\"><stop offset=\"0\" stop-color=\"rgb(36,18,6)\" stop-opacity=\"0.5\"/><stop offset=\"1\" stop-color=\"rgb(36,18,6)\" stop-opacity=\"0\"/></radialGradient>" +
-                    (sel ? "<filter id=\"g\" x=\"-50%\" y=\"-50%\" width=\"200%\" height=\"200%\"><feGaussianBlur stdDeviation=\"5\"/></filter>" : "") + "</defs>" +
-                    "<ellipse cx=\"60\" cy=\"108\" rx=\"38\" ry=\"10\" fill=\"url(#s1)\"/><ellipse cx=\"60\" cy=\"107.5\" rx=\"22\" ry=\"4.5\" fill=\"url(#s2)\"/>";
-            if (sel) s += "<ellipse cx=\"60\" cy=\"108\" rx=\"36\" ry=\"11\" fill=\"none\" stroke=\"rgba(255,214,107,0.9)\" stroke-width=\"6\" filter=\"url(#g)\"/>" +
-                          "<ellipse cx=\"60\" cy=\"108\" rx=\"34.5\" ry=\"9.5\" fill=\"none\" stroke=\"#ffd66b\" stroke-width=\"3\"/>";
+                    (sel ? "<filter id=\"g\" x=\"-25%\" y=\"-80%\" width=\"150%\" height=\"260%\"><feGaussianBlur stdDeviation=\"3.5\"/></filter>" : "") + "</defs>";
+            if (sel) s += "<ellipse cx=\"60\" cy=\"108\" rx=\"43\" ry=\"13.5\" fill=\"rgba(255,214,107,0.2)\"/>";
+            s += "<ellipse cx=\"60\" cy=\"108\" rx=\"38\" ry=\"10\" fill=\"url(#s1)\"/><ellipse cx=\"60\" cy=\"107.5\" rx=\"22\" ry=\"4.5\" fill=\"url(#s2)\"/>";
+            if (sel) s += "<ellipse cx=\"60\" cy=\"108\" rx=\"43\" ry=\"13.5\" fill=\"none\" stroke=\"rgba(255,196,60,0.85)\" stroke-width=\"8\" filter=\"url(#g)\"/>" +
+                          "<ellipse cx=\"60\" cy=\"108\" rx=\"43\" ry=\"13.5\" fill=\"none\" stroke=\"#8a4a06\" stroke-width=\"5.5\"/>" +
+                          "<ellipse cx=\"60\" cy=\"108\" rx=\"43\" ry=\"13.5\" fill=\"none\" stroke=\"#ffd650\" stroke-width=\"3\"/>" +
+                          "<ellipse cx=\"60\" cy=\"107.4\" rx=\"43\" ry=\"13\" fill=\"none\" stroke=\"#fff3b8\" stroke-width=\"1\" opacity=\"0.9\"/>";
             return s + "</svg>";
         }
+        // the ring's beat (frame px about his feet, the box's (60, 108)): it pops in when he's picked (0.8 -> 1, a little
+        // past, 0.26 s), then breathes 1 -> 1.04 every 1.6 s. Only the piece's transform moves: drawn once (OPTIMIZATION.md)
+        static double RingScale(double since)
+        {
+            double pop = since >= 260 ? 1 : 0.8 + 0.2 * BackOut(Math.Max(0, since) / 260);
+            double ph = since % 1600 / 1600;
+            return pop * (1 + 0.04 * (0.5 - 0.5 * Math.Cos(2 * Math.PI * ph)));
+        }
+        static double BackOut(double t) { const double c = 1.70158; t -= 1; return 1 + (c + 1) * t * t * t + c * t * t; }
 
         // a bubble / tag: cream, rounded, a brown ring (the page's box-shadow 0 0 0 2.5px #6b4426 and its drop)
         static (string svg, float w, float h) Bubble(string text, TextStyle st, float padH, float padV, float radius, bool say)
@@ -227,12 +332,13 @@ namespace SquishSquad.House.View
         /// <summary>Each frame, after the simulation's tick: everyone where the page puts them, at the camera's k.</summary>
         public void Update(double camK, double now)
         {
+            _now = now;
             Crowd(now);
             float pk = UiPiece.PxPerDp;
             for (int i = 0; i < _sim.Vis.Count; i++)
             {
                 var c = _sim.Vis[i];
-                if (!_all.TryGetValue(c, out var o)) continue;   // (a crowd's picture still to come: Crowd)
+                if (!_all.TryGetValue(c, out var o)) continue;   // (still to come: Crowd)
                 var (tx, ty, rot, s, z) = _sim.Transform(c);
                 // the box's origin point (60, 108) in the frame at the camera's k
                 double bx = tx + 60, by = ty + 108;
@@ -242,8 +348,10 @@ namespace SquishSquad.House.View
                 Affine Box(double sub = 1) => Affine.ScaleBy(1 / pk, 1 / pk) * Affine.Translate(fx * _k, fy * _k) * Affine.ScaleBy(_k * scale, _k * scale) * Affine.Rotate(rot) * Affine.Translate(-60, -108);
                 int order = HouseRoomView.OrderOf(z);
                 bool sel = _sim.SelC == c;
-                if (o.FloorSel != (sel ? 1 : 0)) { o.FloorSel = sel ? 1 : 0; o.Floor.SetSvg(sel ? FloorOn : FloorOff, 120, 120, 30); }
-                o.Floor.Transform = Box(); o.Floor.Order = order + 1;
+                if (o.FloorSel != (sel ? 1 : 0)) { if (sel) o.SelAt = now; o.FloorSel = sel ? 1 : 0; o.Floor.SetSvg(sel ? FloorOn : FloorOff, 120, 120, 30); }
+                if (sel) { double rs = RingScale(now - o.SelAt); o.Floor.Transform = Box() * Affine.Translate(60, 108) * Affine.ScaleBy(rs, rs) * Affine.Translate(-60, -108); }
+                else o.Floor.Transform = Box();
+                o.Floor.Order = order + 1;
                 // the beach (bWet, bGear): wading cuts him off at the water line (20 + 18 x depth px of his box) with a
                 // ring of water there and no shadow; the board under him, the rod in front
                 bool wet = c.Wet && !c.Rsw; double ins = wet ? Math.Round(20 + 18 * c.Wd) : 0;
@@ -254,7 +362,7 @@ namespace SquishSquad.House.View
                 if (o.Still != null) o.Still.Visible = up && (o.Rig == null || now < o.CoverTo);
                 if (wet)
                 {
-                    if (o.Ring == null) { o.Ring = UiPiece.Create(o.Root.transform, "ring", 0); o.Ring.SetSvg(RingSvg, 76, 16, 4); }
+                    if (o.Ring == null) { o.Ring = UiPiece.Create(o.Flat, "ring", 0); o.Ring.SetSvg(RingSvg, 76, 16, 4); }
                     double ru = now % 2200 / 1100, re = ru > 1 ? 2 - ru : ru; re = re * re * (3 - 2 * re);
                     o.Ring.Visible = true; o.Ring.Order = order + 3;
                     o.Ring.Transform = Box() * Affine.Translate(60, 120 - ins) * Affine.ScaleBy(0.94 + 0.12 * re, 0.88 + 0.22 * re) * Affine.Translate(-38, -8);
@@ -264,23 +372,22 @@ namespace SquishSquad.House.View
                 o.Rod = Gear(o, o.Rod, "rod", c.Gear == "rod", order + 3, Box());
                 if (o.Rig != null)
                 {
-                    var t = o.Mover.transform;
+                    var t = o.Root.transform;
                     t.localPosition = new Vector3((float)(fx * _k), (float)(-fy * _k), 0);
                     t.localRotation = Quaternion.Euler(0, 0, (float)-rot);
                     float sc = (float)(_k * scale / o.K0);
                     t.localScale = new Vector3(sc, sc, 1);
+                    // (the flat pieces' parent undoes it: Root's parent's place again)
+                    var back = Quaternion.Inverse(t.localRotation); float inv = 1f / Mathf.Max(1e-6f, sc);
+                    o.Flat.localRotation = back; o.Flat.localScale = new Vector3(inv, inv, 1); o.Flat.localPosition = back * -t.localPosition * inv;
                     o.RigMr.sortingOrder = order + 2;
-                    // (2026-11-29) each of these waits for the rig's thread: the ext channels and the fidgets go only when
-                    // they changed (the rig keeps both: native-host.js ext, live-host.js fidgets), the events every frame
-                    if (o.Live != null && ExtChanged(o, c.Ext)) o.Live.Ext(c.Ext);
-                    if (o.Live != null) foreach (var n in o.Live.Events()) _sim.OnRig(c, n, now);
-                    int fid = !c.Moving && c.Mode == "free" ? 1 : 0;
-                    if (o.Live != null && fid != o.FidgetsSent) { o.FidgetsSent = fid; o.Live.Fidgets(fid == 1); }
+                    // (2026-11-30: the rigs' calls all together once the step running now is done: RigCalls)
+                    o.ExtNow = c.Ext; o.Free = !c.Moving && c.Mode == "free";
                 }
                 if (o.Still != null && o.Still.Visible)
                 {
                     o.Still.Transform = Box() * StillMove(c, now) * Affine.Translate(o.StillX, o.StillY);
-                    o.Still.Order = order + 2;
+                    o.Still.Order = order + 2; o.Still.Opacity = Fade;
                     // (no rig to say its move ended: said for it, so a meal or a dance ends)
                     if (o.Rig == null && now - o.StillAt > HouseCreatures.StillMoveMs) { bool first = double.IsNegativeInfinity(o.StillAt); o.StillAt = now; if (!first && c.Mode != "free") _sim.OnRig(c, "idle", now); }
                 }
@@ -289,7 +396,7 @@ namespace SquishSquad.House.View
                 Affine Above(double top, float w) => Affine.ScaleBy(1 / pk, 1 / pk) * Affine.Translate(fx * _k, fy * _k) * Affine.ScaleBy(_k * camK * s, _k * camK * s) * Affine.Rotate(rot) * Affine.Translate(-w / 2, top - 108);
                 if (sel)
                 {
-                    o.Tag ??= UiPiece.Create(o.Root.transform, "tag", 0);
+                    o.Tag ??= UiPiece.Create(o.Flat, "tag", 0);
                     string tt = c.Name ?? c.Key;
                     if (o.TagFor != c.Name || o.TagText != tt)
                     {
@@ -302,7 +409,7 @@ namespace SquishSquad.House.View
                 double since = now - c.SayAt;
                 if (c.SayText != null && since < HouseCreatures.SayMs + 250)
                 {
-                    o.Say ??= UiPiece.Create(o.Root.transform, "say", 0);
+                    o.Say ??= UiPiece.Create(o.Flat, "say", 0);
                     if (o.SayFor != c.SayText || o.SayText != c.SayText)
                     {
                         var b = Bubble(c.SayText, SayStyle, 12, 3, 12, true); o.SayText = c.SayText; o.SayW = b.w;
@@ -316,6 +423,31 @@ namespace SquishSquad.House.View
                 else if (o.Say != null) o.Say.Opacity = 0;
             }
             DrawFx(camK, now);
+            NativeRig.AfterStep(_rigCalls ??= RigCalls);
+        }
+
+        // what's told to the rigs and asked of them this frame, once the step is done (NativeRig.AfterStep): asked in Update, each
+        // waited for it, up to 40 ms of the A15's frame in a busy room. (2026-11-29) The ext channels and the fidgets go only when
+        // they changed (the rig keeps both: native-host.js ext, live-host.js fidgets), the events every frame
+        Action _rigCalls; double _now;
+        /// <summary>The simulation must stand now (the room's values are being read on another thread): its rigs' events wait.</summary>
+        public Func<bool> Stands;
+        void RigCalls()
+        {
+            if (_gone || _frozen) return;
+            bool stands = Stands != null && Stands();
+            foreach (var kv in _all)
+            {
+                var o = kv.Value; var c = kv.Key;
+                if (o.Live == null || o.ExtNow == null) continue;
+                if (ExtChanged(o, o.ExtNow)) o.Live.Ext(o.ExtNow);
+                int fid = o.Free ? 1 : 0;
+                if (fid != o.FidgetsSent) { o.FidgetsSent = fid; o.Live.Fidgets(fid == 1); }
+                if (o.Free) o.InFidget = o.Live.InFidget(); else o.InFidget = false;
+                if (stands) continue;
+                var ev = o.Live.Events();
+                for (int i = 0; i < ev.Length; i++) _sim.OnRig(c, ev[i], _now);
+            }
         }
 
         static double Ease(double t) => SayEase(Math.Max(0, Math.Min(1, t)));
@@ -407,6 +539,17 @@ namespace SquishSquad.House.View
         }
 
         /// <summary>The creature under a frame point (the topmost by z-index), as Vis's index, or -1.</summary>
+        /// <summary>The frame box a creature's taps land in (HitCreature's, unturned): [x, y, w, h], or null.</summary>
+        public double[] CreatureBox(int i, double camK)
+        {
+            if (i < 0 || i >= _sim.Vis.Count) return null;
+            var (tx, ty, _, s, _) = _sim.Transform(_sim.Vis[i]);
+            double sc = s * HouseCreatures.CRDEF;
+            double X(double ux) => ((ux - 60) * sc + tx + 60 - 426) * camK + 426;
+            double Y(double uy) => ((uy - 108) * sc + ty + 108 + HouseFrame.BoxTop - 393) * camK + 393;
+            double x0 = X(0), y0 = Y(0);
+            return new[] { x0, y0, X(120) - x0, Y(120) - y0 };
+        }
         public int HitCreature(double fx, double fy, double camK)
         {
             int best = -1, bestZ = int.MinValue;
@@ -425,6 +568,7 @@ namespace SquishSquad.House.View
 
         public void Destroy()
         {
+            _gone = true; DropNext();
             foreach (var o in _all.Values) Kill(o);
             _all.Clear();
             foreach (var f in _fx) if (f != null) Object.Destroy(f.gameObject);

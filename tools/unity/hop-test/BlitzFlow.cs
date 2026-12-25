@@ -1,5 +1,5 @@
 // Squish Hop's BLITZ MODE run (HopLevel with `blitz`, Games/Hop/HopBlitz.cs) played through from the Unity code, its
-// moments checked against develop's src/hop/Game.js: the countdown and GO, a board's clock starting 760 ms after it drops
+// moments checked against develop's src/hop/Game.js: the instructions card (2026-12-12) and START, the countdown and GO, a board's clock starting 760 ms after it drops
 // in, a cleared board (CLEARED 300 ms later, the next board at 1100 with BOARD n), a hop that leaves no full clear (the
 // save card 1000 ms later; SAVE IT takes the hop back, the clock running on), the clock running out (TIME'S UP 900 ms
 // later; SAVE FOR gems starts the board's clock again), pause hiding the board, END RUN (GAME OVER, the run paid and its
@@ -29,7 +29,10 @@ static class HopBlitzFlow
         bool Hidden() => !g.Layers.Any(l => l.Name.StartsWith("cushion"));
 
         Console.WriteLine("Squish Hop BLITZ MODE");
-        Check(g.IsBlitz && g.Phase == "intro" && !g.ClockRunning, "the run opens in its countdown, no clock yet");
+        Run(600); Shot("rules");
+        Check(g.IsBlitz && g.BlitzCard == "intro" && !g.ClockRunning && g.CountdownAt < 0, "the run opens with its instructions card (2026-12-12), no countdown yet");
+        Check(g.PressCard("START"), "START");
+        Check(g.IsBlitz && g.Phase == "intro" && g.BlitzCard == null && !g.ClockRunning, "the countdown, no clock yet");
         Run(250); Check(Hidden(), "3: the board hidden under the countdown");
         Shot("count3");
         Run(2100); Check(!Hidden() && g.Phase == "intro", "GO! (2300 ms): the first board drops in");
@@ -50,15 +53,17 @@ static class HopBlitzFlow
             if (r.Path == null && !r.Aborted && !m.St.Done) { bad = m.D; break; }
         }
         Check(bad >= 0, "board 2 has a first hop that leaves no full clear");
-        double left = g.ClockLeft;
+        double left = g.ClockLeft;   // (the clock runs on through the hop, ~400 ms, and again after the save: not started again)
         g.HopDir(bad); Run(400);
         Check(g.Phase == "held" && !g.ClockRunning && g.BlitzCard == null, "after it lands: held, the clock stopped");
         Run(1000); Check(g.BlitzCard == "save", "the save card 1000 ms later (OOPS!)");
         Run(500); Shot("save");
         Check(g.PressCard("SAVE IT"), "SAVE IT (FREE, Remove Ads / no ads in this build)");
         Run(400);
-        Check(g.Phase == "play" && g.AdUsed && g.MovesMade == 0 && g.ClockRunning && Math.Abs(g.ClockLeft - left) < 600, "saved: the hop taken back, the clock running on");
+        Check(g.Phase == "play" && g.AdUsed && g.MovesMade == 0 && g.ClockRunning && g.ClockLeft < left && g.ClockLeft > left - 1000, $"saved: the hop taken back, the clock running on ({g.Phase}, ad {g.AdUsed}, {g.MovesMade} hops, clock {(g.ClockRunning ? "on" : "off")} {g.ClockLeft:0} of {left:0} ms)");
         // the clock running out
+        Run(g.ClockLeft * 0.6); Shot("clock");
+        Run(g.ClockLeft - 2000); Shot("hurry");
         Run(g.ClockLeft + 200);
         Check(g.Phase == "held" && !g.ClockRunning, "the clock runs out: held");
         Run(950); Check(g.BlitzCard == "save", "the save card (TIME'S UP!) 900 ms later");

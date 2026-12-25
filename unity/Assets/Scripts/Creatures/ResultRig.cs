@@ -66,6 +66,43 @@ namespace SquishSquad.Creatures
         /// ext): weight 0..1, `dt` seconds, the way it walks (±90).</summary>
         public void Gait(double w, double dt, double spin) { (_live as NativeRig)?.WalkStep(w, dt, spin); }
 
+        /// <summary>For / ForWalk with the native rig mounted on the rig's thread while the frames go on
+        /// (NativeRig.CreateLater: a mount is 20-60 ms; a Squishdoku level's board made its creatures in one frame, 220 ms on
+        /// the A16, round 5): `done` gets it (null: neither the rig nor a recording) at a later frame's LateUpdate.</summary>
+        public static void ForLater(string key, bool walk, Action<ResultRig> done)
+        {
+            if (string.IsNullOrEmpty(key) || !NativeRig.Ready()) { done(walk ? ForWalk(key) : For(key)); return; }
+            NativeRig.CreateLater(key, live =>
+            {
+                if (live == null) { done(walk ? Recorded(key, true) : Recorded(key, false)); return; }
+                live.Fidgets(false);
+                if (!walk) live.Play("resWait");
+                done(new ResultRig(live, null) { _key = key });
+            });
+        }
+        static ResultRig Recorded(string key, bool walk)
+        {
+            if (walk)
+            {
+                var w = RecordedRig.Load(key);
+                if (w == null) return null;
+                var rw = new ResultRig(null, new Dictionary<string, RecordedRig> { ["idle"] = w }) { _key = key };
+                rw.Clip("idle");
+                return rw;
+            }
+            var rec = new Dictionary<string, RecordedRig>();
+            foreach (var c in Clips)
+            {
+                var r = RecordedRig.Load(key + "-res-" + c);
+                if (r == null) return null;
+                r.Loop = c == "wait" || c == "happy";
+                rec[c] = r;
+            }
+            var rr = new ResultRig(null, rec);
+            rr.Clip("wait");
+            return rr;
+        }
+
         public static ResultRig For(string key)
         {
             var live = NativeRig.Create(key);
@@ -165,20 +202,24 @@ namespace SquishSquad.Creatures
     /// <summary>A result card's live character on screen (Ui/Cards/CardPieces.cs ILive): its rig made once, its body
     /// measured from its first frame (the card waits for it), then a CreatureView placed where the layer's transform puts
     /// its 0-100 box, faded, greyed above the colour's edge, playing what the card asks.</summary>
-    public sealed class CardCreatureView : CardPieces.ILive
+    public sealed class CardCreatureView : CardPieces.ILive, CardPieces.ILiveLater
     {
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Wire()
         {
             CardPieces.CanLive = ResultRig.Can;
             CardPieces.MakeLive = (parent, c) => new CardCreatureView(parent, c);
+            CardPieces.MakeLiveLater = (parent, c) => new CardCreatureView(parent, c, true);
             // Squish Stack's walker: native, or a recorded idle
             SquishSquad.Games.Shared.MapForest.LiveWalker = key => CardPieces.LiveCharacters && (ResultRig.LiveReady() || Resources.Load<TextAsset>("Creatures/" + key) != null);
         }
 
         readonly Transform _parent;
         readonly CardCreature _c;
-        readonly ResultRig _rig;
+        ResultRig _rig;
+        bool _pending, _gone;
+        /// <summary>Its rig still being mounted (made later: CardPieces.MakeLiveLater).</summary>
+        public bool Pending => _pending;
         GameObject _holder;
         CreatureView _view;
         string _state, _clip;
@@ -191,6 +232,19 @@ namespace SquishSquad.Creatures
             _walk = c.Kind == "walk";
             _rig = _walk ? ResultRig.ForWalk(c.Key) : ResultRig.For(c.Key);
             if (_rig == null) c.Failed = true;
+        }
+        CardCreatureView(Transform parent, CardCreature c, bool later)
+        {
+            _parent = parent; _c = c;
+            _walk = c.Kind == "walk";
+            _pending = true;
+            ResultRig.ForLater(c.Key, _walk, r =>
+            {
+                _pending = false;
+                if (_gone) { r?.Dispose(); return; }
+                _rig = r;
+                if (r == null) c.Failed = true;
+            });
         }
         readonly bool _walk;
         float _lastT = -1, _againAsk;
@@ -271,7 +325,8 @@ namespace SquishSquad.Creatures
 
         public void Destroy()
         {
-            _rig?.Dispose();
+            _gone = true;
+            _rig?.Dispose(); _rig = null;
             if (_holder != null) { if (Application.isPlaying) UnityEngine.Object.Destroy(_holder); else UnityEngine.Object.DestroyImmediate(_holder); }
         }
     }

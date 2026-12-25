@@ -25,6 +25,10 @@ namespace SquishSquad.Ui.Cards
         /// drawn live.</summary>
         public static System.Func<Transform, CardCreature, ILive> MakeLive;
         public static System.Func<string, bool> CanLive;
+        /// <summary>As MakeLive, its rig mounted on the rig's thread over the next frames (a screen opening under its stand-in:
+        /// Squishdoku's); ILiveLater.Pending until it's there.</summary>
+        public static System.Func<Transform, CardCreature, ILive> MakeLiveLater;
+        public interface ILiveLater { bool Pending { get; } }
         readonly Dictionary<CardLayer, ILive> _live = new Dictionary<CardLayer, ILive>();
 
         public CardPieces(Transform parent, int order)
@@ -73,7 +77,7 @@ namespace SquishSquad.Ui.Cards
                     }
                     _pieces[l] = e;
                     e.piece.Transform = l.Transform;
-                    e.piece.Opacity = l.Opacity;
+                    e.piece.Opacity = l.Opacity; e.piece.Sweep = l.Sweep;
                     e.piece.Visible = l.Visible;
                     e.piece.Order = _order + i++;
                     e.piece.Apply();
@@ -99,6 +103,8 @@ namespace SquishSquad.Ui.Cards
         /// they can be live, the cut-outs' height / width, a cut-out's creature and body box (the fail card's).</summary>
         public static void Init()
         {
+            // (a new difficulty's screenshot, shown once ever: its texture let go as its card closes)
+            TwistShotCard.Forget ??= UiPiece.ForgetPicture;
             TrioItem.LiveFor ??= keys => LiveCharacters && MakeLive != null && CanLive != null && System.Array.TrueForAll(keys, k => CanLive(k));
             if (!_arsLoaded) LoadArs();
             if (SadBodyItem.OfPicture == null) LoadCast();

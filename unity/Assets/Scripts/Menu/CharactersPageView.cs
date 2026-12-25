@@ -7,6 +7,7 @@
 // premultiplied pictures, opacity, a mask, here a white one for a scroll box's clip).
 using System;
 using System.Collections.Generic;
+using SquishSquad.Ui;
 using SquishSquad.Vector;
 using SquishSquad.Vector.Gpu;
 using UnityEngine;
@@ -183,8 +184,18 @@ namespace SquishSquad.Menu
         {
             if (string.IsNullOrEmpty(res)) return null;
             if (_pics.TryGetValue(res, out var t)) return t;
+            if (_ahead.TryGetValue(res, out var ah))
+            {
+                if (!ah.Ready || (!_inLoader && DecodeBudget == 0)) return null;   // (drawn once it's here)
+                if (!_inLoader && DecodeBudget > 0) DecodeBudget--;
+                return Made(res, ah);
+            }
             if (!_inLoader && DecodeBudget == 0) return null;
-            if (!_inLoader && DecodeBudget > 0) DecodeBudget--;
+            if (!_inLoader && DecodeBudget > 0)
+            {
+                DecodeBudget--;
+                if (Ahead(res, jpeg)) return null;   // (covered: decoded off the main thread, drawn once it's here)
+            }
             string path = ResolveRes?.Invoke(res) ?? _root + res;
             var bytes = Resources.Load<TextAsset>(path + (jpeg ? ".jpg" : ".png"));
             if (bytes == null) { Debug.LogWarning("[Page] missing picture Resources/" + path + (jpeg ? ".jpg" : ".png") + ".bytes"); _pics[res] = null; return null; }
@@ -193,6 +204,89 @@ namespace SquishSquad.Menu
             Resources.UnloadAsset(bytes);
             _pics[res] = t;
             return t;
+        }
+
+        // ---- (2026-11-30) pictures decoded ahead, off the main thread (Ui/PngAhead): a page's are 8-45 ms of the A15 each
+        readonly Dictionary<string, PngAhead> _ahead = new Dictionary<string, PngAhead>();
+        Texture2D Made(string res, PngAhead a)
+        {
+            _ahead.Remove(res);
+            var t = a.Make(res);
+            if (t != null) { t.filterMode = FilterMode.Bilinear; t.wrapMode = TextureWrapMode.Clamp; t.hideFlags = HideFlags.HideAndDontSave; }
+            _pics[res] = t;
+            return t;
+        }
+        /// <summary>Starts decoding a picture off the main thread. False: it's here already, or isn't one that can be (a JPEG).</summary>
+        public bool Ahead(string res, bool jpeg = false)
+        {
+            if (string.IsNullOrEmpty(res) || _pics.ContainsKey(res) || _disposed) return false;
+            if (_ahead.ContainsKey(res)) return true;
+            var bytes = Resources.Load<TextAsset>((ResolveRes?.Invoke(res) ?? _root + res) + (jpeg ? ".jpg" : ".png"));
+            if (bytes == null) return false;   // (Picture says so)
+            _ahead[res] = PngAhead.Start(bytes.bytes);
+            Resources.UnloadAsset(bytes);
+            return true;
+        }
+        /// <summary>Makes one thing a draw shows that isn't there yet (a text drawn): its own frame each; true:
+        /// nothing is left. `loader`: only its loading screen's.</summary>
+        public bool WarmOne(PageDraw d, bool loader)
+        {
+            if (d.Layer != null)
+            {
+                bool all = true;
+                foreach (var x in d.Layer) if (!WarmOne(x, loader && x.Key != "loader")) all = false;
+                return all;
+            }
+            if (loader) return true;
+            if (d.Svg != null)
+            {
+                string key = SvgKey(d);
+                if (_svgs.ContainsKey(key)) return true;
+                // (2026-11-30: its markup parsed and compiled on a worker, a poster's creature is ~30 ms of the A15's; then drawn)
+                if (!_scenes.TryGetValue(key, out var s))
+                {
+                    if (_scenes.Count < 3) { _scenes[key] = s = new SceneAhead(); s.Start(d); }
+                    return false;
+                }
+                if (s.Ready && !_svgDrawn) { _svgDrawn = true; Svg(d); }
+                return false;
+            }
+            return true;
+        }
+        sealed class SceneAhead
+        {
+            public SvgScene Scene; public volatile bool Ready;
+            public void Start(PageDraw d) => SceneWorkers.Run(() => { try { Scene = SceneOf(d); } catch (Exception) { } finally { Ready = true; } });
+        }
+        readonly Dictionary<string, SceneAhead> _scenes = new Dictionary<string, SceneAhead>();
+        bool _svgDrawn;
+        /// <summary>(Before the frame's WarmOne: one drawn a frame.)</summary>
+        public void WarmFrame() => _svgDrawn = false;
+        static SvgScene SceneOf(PageDraw d)
+        {
+            var root = SvgMarkup.Parse(d.Svg);
+            var svg = FindSvg(root);
+            double sw = double.Parse(svg["width"], System.Globalization.CultureInfo.InvariantCulture), sh = double.Parse(svg["height"], System.Globalization.CultureInfo.InvariantCulture);
+            return SvgScene.Compile(root, sw * d.SvgScale, sh * d.SvgScale, Affine.Identity, null);
+        }
+        static string SvgKey(PageDraw d) => d.Key != null && d.Key.StartsWith(SvgKeyed, StringComparison.Ordinal) ? d.Key : d.Svg + "|" + d.W + "|" + d.H;
+        public bool Has(string res) => _pics.ContainsKey(res);
+        /// <summary>Makes the textures of up to `most` pictures decoded ahead; true: none of `want` is still to come.</summary>
+        public bool TakeAhead(List<string> want, int most)
+        {
+            bool all = true;
+            foreach (var res in want)
+                if (_ahead.TryGetValue(res, out var a))
+                {
+                    if (a.Ready && most-- > 0) Made(res, a); else all = false;
+                }
+            return all;
+        }
+        /// <summary>The pictures a page's draw shows, in its layers too; `loader`: only its loading screen's.</summary>
+        public static void Pictures(PageDraw d, bool loader, List<(string res, bool jpeg)> into)
+        {
+            if (d.Layer == null) { if (!loader && d.Svg == null && !string.IsNullOrEmpty(d.Res) && !into.Exists(x => x.res == d.Res)) into.Add((d.Res, d.Jpeg)); return; }
+            foreach (var x in d.Layer) Pictures(x, loader && x.Key != "loader", into);
         }
 
         // a drawn SVG (a text with the app's fonts): rendered once into its own texture (premultiplied)
@@ -205,10 +299,9 @@ namespace SquishSquad.Menu
             long perf = SquishSquad.App.PerfLog.Mark();
             rt = VectorRenderer.Plain(d.W, d.H, "text");   // (drawn with 4x MSAA, kept resolved: RenderBaked)
             _vr ??= new VectorRenderer();
-            var root = SvgMarkup.Parse(d.Svg);
-            var svg = FindSvg(root);
-            double sw = double.Parse(svg["width"], System.Globalization.CultureInfo.InvariantCulture), sh = double.Parse(svg["height"], System.Globalization.CultureInfo.InvariantCulture);
-            _vr.RenderBaked(SvgScene.Compile(root, sw * d.SvgScale, sh * d.SvgScale, Affine.Identity, null), rt);
+            SvgScene scene = null;
+            if (_scenes.TryGetValue(key, out var sa)) { _scenes.Remove(key); if (sa.Ready) scene = sa.Scene; }
+            _vr.RenderBaked(scene ?? SceneOf(d), rt);
             _svgs[key] = rt;
             _svgUse[key] = _stamp;
             SquishSquad.App.PerfLog.Add("page: svg render", perf, "page svg", d.Svg.Length);
@@ -265,6 +358,8 @@ namespace SquishSquad.Menu
             _layers.Clear();
             foreach (var m in _meshes) Kill(m);
             _meshes.Clear();
+            foreach (var ah in _ahead.Values) ah.Drop();
+            _ahead.Clear();
             _vr?.Dispose();
             _cb.Release();
             if (_quadMesh != null) Kill(_quadMesh);

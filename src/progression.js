@@ -26,7 +26,10 @@ import { xpRules, xpView } from './playerXp.js';
 // Daily Challenges open at level DAILY_LEVEL (the design's "LV 3").
 
 export const DAILY_LEVEL = 3;
-export const CHEST_COINS = 250;
+// the daily chest, opened once every challenge is done: the day's big reward (2026-12-15: 500 coins)
+export const CHEST_COINS = 500;
+// what every daily challenge pays when it's claimed (2026-12-15: 100 coins each)
+export const CHALLENGE_COINS = 100;
 export const STREAK_BONUS = 0.05; // +5% squish coins per streak day
 export const STREAK_DAYS = 10;
 // what each day of a streak pays when its chest is opened
@@ -60,17 +63,17 @@ export const { challenge: CHALLENGE_XP, chest: CHEST_XP, squishEvery: SQUISH_XP,
 // Crib ones, each at one of its goal sizes. Picked by the date, so every
 // player (and every device of one player) sees the same day's list.
 const GAME = [
-  { id: 'g_squish', ev: 'squish', goals: [50, 80, 120], title: (n) => `Squish ${n} times`, reward: 60 },
-  { id: 'g_earn', ev: 'earn', goals: [200, 300, 500], title: (n) => `Earn ${n} coins squishing`, reward: 80 },
-  { id: 'g_ad', ev: 'ad', goals: [1], title: () => 'Watch 1 bonus video', reward: 40 },
+  { id: 'g_squish', ev: 'squish', goals: [50, 80, 120], title: (n) => `Squish ${n} times`, reward: CHALLENGE_COINS },
+  { id: 'g_earn', ev: 'earn', goals: [200, 300, 500], title: (n) => `Earn ${n} coins squishing`, reward: CHALLENGE_COINS },
+  { id: 'g_ad', ev: 'ad', goals: [1], title: () => 'Watch 1 bonus video', reward: CHALLENGE_COINS },
 ];
 const CRIB = [
-  { id: 'c_bath', ev: 'bath', goals: [2, 3], title: (n) => `Give ${n} friends a bath`, reward: 60 },
-  { id: 'c_feed', ev: 'feed', goals: [2, 3], title: (n) => `Feed ${n} friends a snack`, reward: 60 },
-  { id: 'c_sleep', ev: 'sleep', goals: [1, 2], title: (n) => `Tuck ${n} ${n > 1 ? 'friends' : 'friend'} into bed`, reward: 50 },
-  { id: 'c_dance', ev: 'dance', goals: [2, 3], title: (n) => `Send ${n} friends to dance`, reward: 50 },
-  { id: 'c_tv', ev: 'tv', goals: [2], title: (n) => `Watch TV with ${n} friends`, reward: 40 },
-  { id: 'c_play', ev: 'play', goals: [2, 3], title: (n) => `Send ${n} friends out to play`, reward: 40 },
+  { id: 'c_bath', ev: 'bath', goals: [2, 3], title: (n) => `Give ${n} friends a bath`, reward: CHALLENGE_COINS },
+  { id: 'c_feed', ev: 'feed', goals: [2, 3], title: (n) => `Feed ${n} friends a snack`, reward: CHALLENGE_COINS },
+  { id: 'c_sleep', ev: 'sleep', goals: [1, 2], title: (n) => `Tuck ${n} ${n > 1 ? 'friends' : 'friend'} into bed`, reward: CHALLENGE_COINS },
+  { id: 'c_dance', ev: 'dance', goals: [2, 3], title: (n) => `Send ${n} friends to dance`, reward: CHALLENGE_COINS },
+  { id: 'c_tv', ev: 'tv', goals: [2], title: (n) => `Watch TV with ${n} friends`, reward: CHALLENGE_COINS },
+  { id: 'c_play', ev: 'play', goals: [2, 3], title: (n) => `Send ${n} friends out to play`, reward: CHALLENGE_COINS },
 ];
 const byId = Object.fromEntries([...GAME, ...CRIB].map((c) => [c.id, c]));
 

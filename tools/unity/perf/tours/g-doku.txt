@@ -1,0 +1,21 @@
+start
+wait 18
+tap 2197 82
+wait 6
+tap 339 942
+wait 5
+taps 1.2 759,615 759,615 759,615 759,615 2250,615
+step doku-hub open=3
+tap 1935 894
+wait 5
+step doku-road open=3
+tap 615 450
+wait 5
+step doku open=4
+tap 1170 855
+wait 6
+shot doku
+tap 2046 855
+wait 1
+taps 1 891,351 1020,351 1149,351 1281,351 1410,351 1536,351 864,474 993,474 1122,474
+wait 3

@@ -103,6 +103,9 @@ namespace SquishSquad.Screens
             StartGems = Prof.Num(Prof.Map(j["start"])["gems"]);
             RainbowMode = (string)j["rainbow"]; SetRewards = Prof.Truthy(j["setRewards"]);
             // (functions/squad.js's defaults; config/roster, once read, overrides them: RosterConfig)
+#if UNITY_5_3_OR_NEWER
+            Hidden = Hidden.Union(OffUntilRead).ToArray();
+#endif
             _hiddenDefault = Hidden; _copiesDefault = Copies; _rainbowDefault = RainbowMode; _setRewardsDefault = SetRewards;
             ByKey = All.GroupBy(c => c.Key).ToDictionary(g => g.Key, g => g.First());
             Swaps = Prof.List(j["swaps"]).Select(Prof.Map).Select(m => (Prof.Num(m["coins"]), Prof.Num(m["gems"]))).ToList();
@@ -117,6 +120,10 @@ namespace SquishSquad.Screens
         // ---- config/roster (App.js rosterCfg: RosterConfig reads it) -----------------------------------------------------
         public static Dictionary<string, SquadCreature> ByKey;
         static string[] _hiddenDefault; static double[] _copiesDefault; static string _rainbowDefault; static bool _setRewardsDefault;
+        // (2026-12-24, the user: only Snack Shack, Fruit Patch and Pet Shop are in the game) the other groups are off in the
+        // app until config/roster says otherwise: until it has arrived, offline, or when it can't be read, the defaults
+        // alone (the Heroes) let every other group's creatures in
+        static readonly string[] OffUntilRead = { "ocean", "forest", "sky", "dream", "bakery", "spooky", "heroes", "elemental" };
         // functions/squad.js RETIRED: out of the design (Prickle, id 15), never out again (one owned stays the player's)
         static readonly string[] RETIRED = { "15" };
 
@@ -245,7 +252,10 @@ namespace SquishSquad.Screens
         {
             var hot = Lineup(day, hidden);
             var l = hot.Select(k => new GroupPageInfo { K = k, Tag = "HOT TODAY", TagBg = new[] { "#ff3d6e", "#ff7a3d" } }).ToList();
-            l.Add(new GroupPageInfo { K = SeasonKey, Tag = "SEASON", TagBg = new[] { "#ff8a1e", "#b03a00" } });
+            // the season obeys config/roster's switch like any group, as the app's allChests does (the user, 2026-12-12:
+            // "in the chests it shows 'spooky squish' chest name that isn't supposed to be there": it was listed always,
+            // so a switched-off Spooky Squish still had its page, its name over no chests)
+            if (GroupOut(SeasonKey, hidden)) l.Add(new GroupPageInfo { K = SeasonKey, Tag = "SEASON", TagBg = new[] { "#ff8a1e", "#b03a00" } });
             foreach (var g in Groups) if (g.key != SeasonKey && !hot.Contains(g.key) && GroupOut(g.key, hidden)) l.Add(new GroupPageInfo { K = g.key, Tag = "" });
             return l;
         }
@@ -332,14 +342,10 @@ namespace SquishSquad.Screens
             return (l != null && l.Count > 0 ? l : Prof.List(DefaultOffers["streak"])).Select(Prof.Map).ToList();
         }
 
-        /// <summary>The gem jar: one gem per `per` coins earned since it was last broken.</summary>
-        public static double JarGems(IDictionary<string, object> p, IDictionary<string, object> jar)
-        {
-            if (jar == null) return 0;
-            double max = Prof.Num(Prof.Get(jar, "max")); if (max == 0) max = 1500;
-            double per = Prof.Num(Prof.Get(jar, "per")); if (per == 0) per = 25;
-            return Math.Max(0, Math.Min(max, Math.Floor((Prof.Num(Prof.Get(p, "totalEarned")) - Prof.Num(Prof.Get(p, "jarBase"))) / per)));
-        }
+        /// <summary>The gem jar's gems: Backend/GemJar (a game finished adds some, up to 500; 2026-12-19, before: a gem
+        /// per `per` coins earned since it was last broken, up to 1500).</summary>
+        public static double JarGems(IDictionary<string, object> p, IDictionary<string, object> jar) =>
+            jar == null ? 0 : SquishSquad.Backend.GemJar.Gems(p, jar);
 
         /// <summary>A chest of `size` as it's given (squad.js givenSize; data.js shownSize).</summary>
         public static string ShownSize(string t) { Ensure(); return t == "set" && RainbowMode == "chest" ? "legendary" : t; }

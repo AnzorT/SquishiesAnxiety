@@ -34,6 +34,12 @@ namespace SquishSquad.Games.Squishdoku
         readonly int _cells;
         public Action<int> OnTap, OnTapPiece;
         public Action<int, bool> OnMark;
+        /// <summary>The stills its creatures stand in, for the host to decode ahead (SquishdokuScreen: one a frame while the
+        /// board cascades in).</summary>
+        public readonly List<string> Pictures = new List<string>();
+        /// <summary>A long press took on a cell (before its ✕ goes on or off): the owner's firmer haptic.</summary>
+        public Action<int> OnHold;
+        /// <summary>The ✕ tool: a tap paints ✕ (Squishdoku's Regular had a MARK tool until 2026-12-12; the user: hold marks).</summary>
         public Func<bool> XTool = () => false;
 
         // Squish Hop's squishy moves (freshPose juicy: the ones Squishdoku uses), plus the faces (0 … 1 each) and the
@@ -47,6 +53,8 @@ namespace SquishSquad.Games.Squishdoku
             public KeyLoop Breathe, Peek;
             public SdLayer ShadowL, Body, HappyL, SadL, RedL;
             public int HopGen, FaceGen;
+            /// <summary>A still's picture is bigger than its body (its margins): where it goes from the body's box.</summary>
+            public float Dx, Dy;
         }
         sealed class CellA { public readonly AnimatedValue A = new AnimatedValue(0), Bump = new AnimatedValue(0); public SdLayer L; public Board.Box Box; }
 
@@ -69,6 +77,9 @@ namespace SquishSquad.Games.Squishdoku
         readonly Dictionary<CardLayer, SdLayer> _mirrors = new Dictionary<CardLayer, SdLayer>();
 
         const float PIECE_W = 0.7f;   // a creature's body, in tiles
+        // the idle squash, each creature in its own turn (2200 ms, its start by its cell): 5 % wider, 6 % lower at the
+        // bottom of a breath (3 % each before 2026-12-12: the stills, the user's "lack the animations")
+        const double BREATHE_X = 0.05, BREATHE_Y = 0.06;
         const double POP_MS = 200;    // a creature popping up out of its cushion
         const double WAVE_STEP = 55;  // a happy wave, per cell out
         public const double SAD_STEP = 140;   // a lost level: between one creature drooping and the next
@@ -95,8 +106,20 @@ namespace SquishSquad.Games.Squishdoku
                 var c = PieceOf(cell);
                 float h = HOf(cell);
                 p.ShadowL = new SdLayer("shadow " + cell).Set(SdArt.Shadow(_pw * 0.72f, h * 0.15f, "rgba(69,16,122,0.28)"), _pw * 0.72f, h * 0.15f, 1);
-                // each patch's creature drawn in its three faces (one render so they line up), or its cut-out
-                if (c.Body != null)
+                // (the user, 2026-12-12: the board's creatures weren't "the updated visuals of the characters" and lacked
+                // animations) each patch's creature as its current still, drawn from its rig (the Characters screen's
+                // cut-out), moved by transform only: a live rig a cell would be ~7 ms of the A15's rig step each
+                // (OPTIMIZATION.md: the rig's step; Hop's three already cost 13 ms), up to nine here. The idle squash and
+                // peek, the pop, the hops for joy, the head shake and poof, the droop are all the board's own moves.
+                var st = c.Stand(_pw);
+                if (c.Still != null)
+                {
+                    p.Body = new SdLayer("creature " + cell).SetPicture(st.picture, st.w, st.h);
+                    p.Dx = st.dx; p.Dy = st.dy;
+                    if (!Pictures.Contains(st.picture)) Pictures.Add(st.picture);
+                }
+                // else (no still: one published since) its three faces from the app (one render so they line up), or its cut-out
+                else if (c.Body != null)
                 {
                     p.Body = new SdLayer("creature " + cell).SetPicture(c.Body + "-idle", _pw, h);
                     p.HappyL = new SdLayer("creature happy " + cell).SetPicture(c.Body + "-happy", _pw, h);
@@ -105,11 +128,12 @@ namespace SquishSquad.Games.Squishdoku
                 }
                 else p.Body = new SdLayer("creature " + cell).SetPicture(c.Picture, _pw, h);
             }
-            // now and then one placed creature does a trick, so a board in progress never sits still
+            // now and then one placed creature does a trick, so a board in progress never sits still (every 1000 ms
+            // since 2026-12-12, the user: the board's creatures "lack the animations"; was 1400)
             Action trick = null;
             trick = () =>
             {
-                _trick = _tk.SetTimeout(trick, 1400);
+                _trick = _tk.SetTimeout(trick, TRICK_MS);
                 if (_locked()) return;
                 var on = PlacedCells();
                 if (on.Count == 0) return;
@@ -117,8 +141,9 @@ namespace SquishSquad.Games.Squishdoku
                 if (SdLevel.Random() < 0.5) Hop(cell, 0, 0.3);
                 else Rock(cell, new[] { -0.5, 0.5, 0 }, 420);
             };
-            _trick = _tk.SetTimeout(trick, 1400);
+            _trick = _tk.SetTimeout(trick, TRICK_MS);
         }
+        const double TRICK_MS = 1000;
 
         /// <summary>The board goes (its timers, its loops).</summary>
         public void Unmount()
@@ -136,7 +161,7 @@ namespace SquishSquad.Games.Squishdoku
 
         int ColorIdx(int reg) => _colors != null ? _colors[reg] : reg;
         SdCreature PieceOf(int cell) { int r = _regions[cell]; return r < _pieces.Length && _pieces[r] != null ? _pieces[r] : _pieces[0]; }
-        float HOf(int cell) { var c = PieceOf(cell); return _pw * (c.Body != null ? c.BodyAr : c.Ar); }
+        float HOf(int cell) { var c = PieceOf(cell); return c.Still != null ? c.Stand(_pw).bodyH : _pw * (c.Body != null ? c.BodyAr : c.Ar); }
         int ZOf(int cell) => 10 + cell / N * 3;
         void Later(double ms, Action fn) => _timers.Add(_tk.SetTimeout(fn, ms));
         List<int> PlacedCells() { var on = new List<int>(); for (int i = 0; i < _cells; i++) if (_placed[i]) on.Add(i); return on; }
@@ -275,6 +300,9 @@ namespace SquishSquad.Games.Squishdoku
                 Animated.Sequence(Animated.Timing(b, T(1, 110)), Animated.Timing(b, T(0, 220, Easing.InOut(Easing.Quad)))).Start();
             });
         }
+
+        /// <summary>A cell's cushion bumps (a ✕ cleared by a tap).</summary>
+        public void Nudge(int cell) => Bounce(cell, 0);
 
         public void Shake()
         {
@@ -565,7 +593,17 @@ namespace SquishSquad.Games.Squishdoku
             bool allowX = _allowX();
             if (XTool() && allowX) { g.Painting = true; g.PaintOn = !_markOn[g.Start]; }
             else if (allowX && !_placed[g.Start])
-                g.Timer = _tk.SetTimeout(() => { g.LongDone = true; g.Painting = true; g.PaintOn = !_markOn[g.Start]; Paint(g.Start); }, LONG_PRESS_MS);
+                g.Timer = _tk.SetTimeout(() =>
+                {
+                    g.LongDone = true; g.Painting = true; g.PaintOn = !_markOn[g.Start];
+                    // (2026-12-12, the user: hold marks ✕; the hold says it took: the cushion bumps and a puff pops off
+                    // it as the ✕ springs in or out, with the owner's buzz)
+                    OnHold?.Invoke(g.Start);
+                    Bounce(g.Start, 0);
+                    var q = B.StandOn(g.Start);
+                    Burst("pop", q.X, q.Y - q.S * 0.1, q.S / 80);
+                    Paint(g.Start);
+                }, LONG_PRESS_MS);
         }
 
         public void Move(float x, float y)
@@ -689,10 +727,10 @@ namespace SquishSquad.Games.Squishdoku
             var body = outer * Affine.Translate(0, arc * P.LiftH.GetValue())
                 * About(w, h, Feet(h, Affine.ScaleBy(1, Math.Cos(tilt)) * Affine.Rotate(RotDeg.Evaluate(P.Rot.GetValue())) * Affine.ScaleBy(sx, sy)))
                 * About(w, h, Affine.ScaleBy(Math.Cos(yaw), 1))
-                * About(w, h, Feet(h, Affine.ScaleBy(1 + 0.03 * br, 1 - 0.03 * br) * Affine.Rotate(peek)));
+                * About(w, h, Feet(h, Affine.ScaleBy(1 + BREATHE_X * br, 1 - BREATHE_Y * br) * Affine.Rotate(peek)));
             if (P.HappyL == null)
             {
-                P.Body.Transform = body;
+                P.Body.Transform = body * Affine.Translate(P.Dx, P.Dy);
                 P.Body.Opacity = op;
                 o.Add(P.Body);
                 return;

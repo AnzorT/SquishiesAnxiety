@@ -41,7 +41,10 @@ assert.deepStrictEqual(g.result.chests.map((c) => c.group), S.lineup(DAY).slice(
 // the jar: its gems, and it starts over
 g = P.grantFor({ productId: 'offer_gem_jar', profile: { gems: 1, totalEarned: 2500 }, rosterIds: [] });
 assert.strictEqual(g.result.gems, 100);
-assert.deepStrictEqual(g.update.set, { gems: 101, jarBase: 2500, offersBought: { jar: true } });
+assert.deepStrictEqual(g.update.set, { gems: 101, jarBase: 2500, jarFill: 0, offersBought: { jar: true } });
+// (2026-12-19) the jar's gems come from jarFill once the app has written it, up to 500
+g = P.grantFor({ productId: 'offer_gem_jar', profile: { gems: 1, totalEarned: 2500, jarFill: 70 }, rosterIds: [] });
+assert.deepStrictEqual(g.update.set, { gems: 71, jarBase: 2500, jarFill: 0, offersBought: { jar: true } });
 // the pass
 g = P.grantFor({ productId: 'offer_pass_spooky', profile: {}, rosterIds: [] });
 assert.deepStrictEqual(g.update.set.passPrem, { spooky: true });

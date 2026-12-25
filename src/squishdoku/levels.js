@@ -26,9 +26,14 @@ export const tierOfEffort = (e) => (e <= 1 ? 0 : e <= 3 ? 1 : e <= 7 ? 2 : e <= 
 export const LEVEL_LIST = LEVEL_DATA.map((d) => ({ n: d.n, tier: tierOfEffort(d.e), effort: d.e }));
 
 // Seconds per grid size: the level's limit, and the times A (3 creatures)
-// and B (2 creatures), for an effortless board; a board gets 5% more of each
-// per point of effort up to 30 (a 9×9 at effort 24 has 2.2 × as long, and
-// from 30 on, 2.5 ×: the hardest boards are about thinking, not the clock).
+// and B (2 creatures), for an effortless board; a board gets EFFORT_TIME more
+// of each per point of effort up to 30 (from 30 on, 1.9 ×: the hardest boards
+// are about thinking, not the clock), and every clock is TIME_SCALE of it.
+// (2026-12-08, the user: "2 minutes for the level i think is too much": the
+// clocks were halved and a point of effort went from 5% to 3%: level 30, a
+// 6×6, from 2:40 to 1:15; the longest, a 9×9, from 17:30 to 6:40.)
+export const TIME_SCALE = 0.5;
+export const EFFORT_TIME = 0.03;
 const TIMES = {
   4: [60, 15, 30],
   5: [90, 30, 55],
@@ -57,7 +62,7 @@ export const HEARTS_FROM = 46;
 export function levelSpec(lv, head = false) {
   const L = Math.max(1, Math.min(LEVELS, Math.floor(lv) || 1));
   const d = LEVEL_DATA[L - 1];
-  const k = (1 + 0.05 * Math.min(30, d.e)) * (head ? HEAD_START.time : 1);
+  const k = (1 + EFFORT_TIME * Math.min(30, d.e)) * (head ? HEAD_START.time : 1) * TIME_SCALE;
   const [limit, a, b] = TIMES[d.n].map((s) => Math.round((s * k) / 5) * 5 * 1000);
   const puzzle = {
     n: d.n,

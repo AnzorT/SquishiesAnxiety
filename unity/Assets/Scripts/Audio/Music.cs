@@ -18,8 +18,10 @@ namespace SquishSquad.Audio
     {
         public const string Theme = "theme";
 
-        /// <summary>App.js musicFor: the track for a stage (null = silence).</summary>
-        public static string For(string stage, bool onGame) => stage == "splash" || (onGame && stage != "home") ? null : Theme;
+        /// <summary>The track for a stage (null = silence). (2026-12-19, the user: the menu's songs on the main menu, the
+        /// Game Park and the park games' menus only: App.js played its theme on every screen but the splash and the house.)
+        /// The menu's own screens are told apart by the menu (MenuScreen.FollowMusic: Away).</summary>
+        public static string For(string stage, bool onGame) => stage == "home" ? Theme : null;
 
         /// <summary>Whether App.js's music effect acts on this stage at all (the old Crib keeps whatever plays).</summary>
         public static bool Applies(string stage, bool onGame) => !(stage == "crib" && !onGame);
@@ -34,17 +36,19 @@ namespace SquishSquad.Audio
             Sfx.Music(fontsLoaded && !Held ? For(stage, onGame) : null, fadeInMs, fadePower);
         }
 
-        // App.js musicHeld: silent from launch (the sign-in screens too) until the game intro's SQUISH SQUAD logo starts
-        // dropping in (the user, 2026-11-26; it was the third squish of Mittens), or its end (skipped, finished, or never
-        // started). AppFlow holds it at launch; the menu lets it go.
+        // App.js musicHeld: silent from launch (the sign-in screens too) until the game intro's lights have rung out (the
+        // user, 2026-12-08: once the sound of the lights turning on is over; 2026-11-26 it was the SQUISH SQUAD logo's
+        // first letter, before that the third squish of Mittens), or its end (skipped, finished, or never started).
+        // AppFlow holds it at launch; the menu lets it go.
         static string _stage; static bool _onGame;
         public static bool Held { get; private set; }
         public static void Hold() => Held = true;
         public static void Release() => Release(SfxCore.FadeInMs, 1);
 
-        /// <summary>The intro's logo drop: the track comes up gradually, over 4 s, eased in (volume ~ progress^2, so the
-        /// first second stays soft) rather than sfx.js's straight 1.2 s.</summary>
-        public const double IntroFadeInMs = 4000, IntroFadePower = 2;
+        /// <summary>The intro's logo drop: the track comes up eased in (volume ~ progress^1.5) over 1.5 s rather than
+        /// sfx.js's straight 1.2 s. (It was 4 s at progress^2: next to silent for its first 1.5 s, heard as the gap the user
+        /// asked to close, 2026-12-12: the music right as the lights' chimes end, with the logo's first letter.)</summary>
+        public const double IntroFadeInMs = 1500, IntroFadePower = 1.5;
         public static void ReleaseForIntro() => Release(IntroFadeInMs, IntroFadePower);
 
         static void Release(double fadeInMs, double fadePower)
@@ -54,8 +58,19 @@ namespace SquishSquad.Audio
             if (_stage != null) Follow(_stage, _onGame, true, fadeInMs, fadePower);
         }
 
+        /// <summary>The menu's music paused away (faded out, kept where it is) or back (played on from there, faded in):
+        /// the menu says which as its screens change (MenuScreen.FollowMusic).</summary>
+        public static void Away(bool away) => Sfx.Core?.MusicAway(away);
+
         /// <summary>App.js's stage name for an AppFlow stage ("menu" is App.js's "home").</summary>
         public static string AppStageOf(string unityStage) => unityStage == "menu" ? "home" : unityStage;
+    }
+
+    /// <summary>A screen opened over the menu that says whether the menu's music plays on it (a park game's menus: its hub,
+    /// its level map, its HOW TO PLAY; not its levels). A screen without it has none (Shop, Settings, the house...).</summary>
+    public interface IMenuMusicPlace
+    {
+        bool MenuMusic { get; }
     }
 
     /// <summary>App.js's other sound effects, with the state they keep between renders (one instance, the app's).</summary>

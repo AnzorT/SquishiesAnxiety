@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Squeeze Through</title>
+<meta name="claude:search" content="Squeeze Through is a squishy runner game sketch. A squishy runs across the yard while walls with holes slide in, and you swipe up to stretch it tall, swipe down to squash it flat or tap to shrink it tiny so it fits through the hole. A bright cartoon backyard with hedges, wooden fences and pillow forts. Like a hole-in-the-wall endless runner for a high score.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@700;800;900&display=swap">
+<link rel="stylesheet" href="kit.css">
+<style>
+/* Squeeze Through: the Crib's yard seen from the side. The sky, hills, tree and fence are the yard's own picture
+   (still, far away); the lawn is redrawn in the yard's stripes so it can scroll under the runner. Walls are SVG panels
+   with the hole cut out by a mask, the hole's rim coloured by the move it needs (tall: blue, flat: pink, tiny: gold). */
+#sky { left: -140px; top: 0; width: 1561px; height: 720px; }
+#lawn { position: absolute; left: 0; right: 0; top: 392px; bottom: 0; z-index: 1;
+  background:
+    radial-gradient(circle, rgba(255,255,255,.28) 2.2px, transparent 2.8px) 0 0 / 36.6px 36.6px,
+    linear-gradient(180deg, rgba(60,120,40,.22), rgba(60,120,40,0) 18px),
+    repeating-linear-gradient(90deg, #a2d481 0 146.6px, #96cb74 146.6px 293.2px); }
+.tuft { position: absolute; left: 0; top: 0; pointer-events: none; }
+.tuft.back { z-index: 2; }
+.tuft.front { z-index: 26; }
+.wall { position: absolute; left: 0; top: 0; z-index: 10; pointer-events: none; overflow: visible; }
+.wall.shake { animation: wshake .35s ease-in-out; }
+@keyframes wshake { 25% { translate: 8px 0; } 50% { translate: -7px 0; } 75% { translate: 4px 0; } }
+.wall .badge { transform-box: fill-box; transform-origin: 50% 50%; animation: badge 1s ease-in-out infinite; }
+@keyframes badge { 50% { transform: scale(1.12); } }
+.wall.wob .holeG { animation: wob .12s linear infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+@keyframes wob { 0%,100% { transform: rotate(0) scale(1); } 25% { transform: rotate(-4deg) scale(1.06, .94); } 75% { transform: rotate(4deg) scale(.94, 1.06); } }
+.wall.gold .body { filter: sepia(1) saturate(3.2) hue-rotate(-8deg) brightness(1.12); }
+.wall .shine { animation: shine 1.4s linear infinite; }
+@keyframes shine { from { transform: translateX(-260px) skewX(-20deg); } to { transform: translateX(420px) skewX(-20deg); } }
+#runner { position: absolute; left: 0; top: 0; width: 140px; height: 170px; z-index: 20; pointer-events: none; }
+#runner .sh { position: absolute; left: 50%; bottom: -10px; width: 120px; height: 22px; margin-left: -60px; border-radius: 50%; background: rgba(40,80,20,.28); }
+#runner .bd { position: absolute; left: 0; bottom: 0; width: 140px; height: 170px; transform-origin: 50% 100%; }
+#runner img { position: absolute; left: 0; bottom: 0; width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; }
+#runner.blink .bd { animation: blink .14s steps(2) infinite; }
+@keyframes blink { 50% { opacity: .35; } }
+#runner.behind { z-index: 5; }
+.dizzy { position: absolute; left: 50%; width: 0; height: 0; z-index: 30; pointer-events: none; }
+.dizzy svg { position: absolute; width: 30px; height: 30px; left: -15px; top: -15px; animation: orbit .9s linear infinite; }
+@keyframes orbit { from { transform: rotate(0deg) translateX(46px) rotate(0deg) scaleY(1); } to { transform: rotate(360deg) translateX(46px) rotate(-360deg); } }
+.dizzy svg:nth-child(2) { animation-delay: -.3s; } .dizzy svg:nth-child(3) { animation-delay: -.6s; }
+#input { position: absolute; inset: 0; z-index: 30; }
+.combo { position: absolute; left: 22px; bottom: 20px; z-index: 35; height: 46px; padding: 0 18px; border-radius: 999px; background: var(--glass); border: 3px solid rgba(255,255,255,.92);
+  display: flex; align-items: center; gap: 8px; color: #fff; font: 700 24px/1 var(--display); pointer-events: none; transition: opacity .2s; }
+.combo i { font: 900 13px/1 var(--body); font-style: normal; opacity: .85; letter-spacing: .5px; }
+.combo.off { opacity: 0; }
+.legend { position: absolute; right: 22px; bottom: 20px; z-index: 35; display: flex; gap: 8px; pointer-events: none; }
+.legend div { height: 40px; padding: 0 12px 0 6px; border-radius: 999px; background: rgba(255,255,255,.88); border: 3px solid var(--c); display: flex; align-items: center; gap: 6px; font: 800 15px/1 var(--body); color: var(--ink); }
+.legend svg { width: 26px; height: 26px; }
+</style>
+</head>
+<body>
+<script src="kit.js"></script>
+<script>
+{
+const GY = 600;                    // the ground line the runner stands on
+const RX = 300;                    // the runner's middle
+const PW = 340;                    // a wall's width
+const TOPY = 118;                  // a wall's top (just under the top bar)
+const WH = GY + 26 - TOPY;         // a wall's height
+const gy = GY - TOPY;              // the ground line inside a wall
+const SHAPES = {
+  normal: { sx: 1, sy: 1 },
+  tall: { sx: .55, sy: 1.55, col: '#2f8ff0', ink: '#1d5fa8', word: 'TALL' },
+  flat: { sx: 1.6, sy: .5, col: '#ff4fa8', ink: '#a8186a', word: 'FLAT' },
+  tiny: { sx: .5, sy: .5, col: '#ffb300', ink: '#9c5a00', word: 'TINY' },
+};
+// the holes, in a wall's own coordinates (its middle at 170, the ground at gy)
+const HOLE = {
+  tall: { w: 108, d: `M116 ${gy} V${gy - 246} A54 54 0 0 1 224 ${gy - 246} V${gy} Z` },
+  flat: { w: 252, d: `M44 ${gy} V${gy - 80} Q44 ${gy - 116} 80 ${gy - 116} H260 Q296 ${gy - 116} 296 ${gy - 80} V${gy} Z` },
+  tiny: { w: 120, d: `M110 ${gy} V${gy - 58} A60 60 0 0 1 230 ${gy - 58} V${gy} Z` },
+};
+const HOLE_TOP = { tall: gy - 300, flat: gy - 116, tiny: gy - 118 };
+const GLYPH = {
+  tall: c => `<path d="M12 4v16M5 10l7-7 7 7" fill="none" stroke="${c}" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>`,
+  flat: c => `<path d="M12 4v16M5 14l7 7 7-7" fill="none" stroke="${c}" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>`,
+  tiny: c => `<circle cx="12" cy="12" r="4.5" fill="${c}"/><circle cx="12" cy="12" r="9" fill="none" stroke="${c}" stroke-width="2.4" stroke-dasharray="3 3"/>`,
+};
+const icon = (s, c) => `<svg viewBox="0 0 24 24">${GLYPH[s](c || SHAPES[s].col)}</svg>`;
+const STYLES = ['hedge', 'fence', 'pillow'];
+const RUNNERS = Kit.ROSTER;
+
+// ---- the wall pictures (in a 340 x WH box, the ground at gy)
+function hedgeArt(seed) {
+  const r = mulberry(seed); let s = '';
+  s += `<rect x="6" y="26" width="328" height="${WH - 26}" rx="34" fill="#4caf50" stroke="#2f7d35" stroke-width="5"/>`;
+  for (let x = 22; x <= 318; x += 37) s += `<circle cx="${x}" cy="${30 + r() * 8}" r="${24 + r() * 6}" fill="#4caf50" stroke="#2f7d35" stroke-width="5"/>`;
+  s += `<rect x="11" y="34" width="318" height="40" fill="#4caf50"/>`;
+  for (let i = 0; i < 46; i++) s += `<circle cx="${20 + r() * 300}" cy="${30 + r() * (WH - 70)}" r="${7 + r() * 12}" fill="${r() < .6 ? '#6cc964' : '#3f9c44'}" opacity="${.55 + r() * .4}"/>`;
+  for (let i = 0; i < 9; i++) { const x = 26 + r() * 288, y = 40 + r() * (WH - 110); s += `<circle cx="${x}" cy="${y}" r="5" fill="${r() < .5 ? '#ffb3d1' : '#fff3a6'}"/><circle cx="${x}" cy="${y}" r="2" fill="#fff"/>`; }
+  return s;
+}
+function fenceArt() {
+  let s = '';
+  const cols = ['#e0a466', '#d69a5c'];
+  for (let i = 0; i < 5; i++) {
+    const x = 6 + i * 66;
+    s += `<path d="M${x} 50 L${x + 32} 14 L${x + 64} 50 V${WH} H${x} Z" fill="${cols[i % 2]}" stroke="#7a4a26" stroke-width="5" stroke-linejoin="round"/>`;
+    s += `<path d="M${x + 20} 70 V${WH - 20}" stroke="#c48448" stroke-width="4" stroke-linecap="round" opacity=".7"/>`;
+    s += `<path d="M${x + 44} 120 q6 14 0 28" stroke="#b07038" stroke-width="3" fill="none" opacity=".6"/>`;
+  }
+  for (const y of [96, gy - 170]) {
+    s += `<rect x="0" y="${y}" width="340" height="30" rx="8" fill="#b97a45" stroke="#7a4a26" stroke-width="5"/>`;
+    for (let i = 0; i < 5; i++) s += `<circle cx="${38 + i * 66}" cy="${y + 15}" r="4" fill="#6b3d1e"/>`;
+  }
+  return s;
+}
+function pillowArt(seed) {
+  const r = mulberry(seed); let s = '';
+  const fills = ['#ffd0e8', '#e3d3ff', '#c9f2dc', '#fff1b8', '#cfe6ff'];
+  s += `<rect x="4" y="6" width="332" height="${WH - 6}" rx="26" fill="#f3d9ec" stroke="#9a5f8a" stroke-width="5"/>`;
+  let row = 0;
+  for (let y = 10; y < WH; y += 72, row++) {
+    for (let x = row % 2 ? -46 : 8; x < 336; x += 108) {
+      const f = fills[Math.floor(r() * fills.length)];
+      s += `<rect x="${x + 3}" y="${y + 3}" width="102" height="66" rx="28" fill="${f}" stroke="#9a5f8a" stroke-width="4"/>`;
+      s += `<rect x="${x + 13}" y="${y + 13}" width="82" height="46" rx="20" fill="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="5 5" opacity=".9"/>`;
+      s += `<circle cx="${x + 54}" cy="${y + 36}" r="4" fill="#9a5f8a" opacity=".6"/>`;
+    }
+  }
+  return s;
+}
+function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+let wallN = 0;
+function makeWall(shape, style, gold) {
+  const id = 'm' + (++wallN), seed = wallN * 7919;
+  const art = style === 'hedge' ? hedgeArt(seed) : style === 'fence' ? fenceArt() : pillowArt(seed);
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('class', 'wall' + (gold ? ' gold' : ''));
+  svg.setAttribute('width', PW); svg.setAttribute('height', WH + 30); svg.setAttribute('viewBox', `0 0 ${PW} ${WH + 30}`);
+  svg.innerHTML = `
+    <defs><mask id="${id}" maskUnits="userSpaceOnUse" x="-20" y="-20" width="${PW + 40}" height="${WH + 60}">
+      <rect x="-20" y="-20" width="${PW + 40}" height="${WH + 60}" fill="#fff"/><path class="mh" d="${HOLE[shape].d}" fill="#000"/></mask>
+      <clipPath id="${id}c"><rect x="0" y="0" width="${PW}" height="${WH}" rx="20"/></clipPath></defs>
+    <ellipse cx="170" cy="${WH + 4}" rx="190" ry="20" fill="rgba(40,80,20,.28)"/>
+    <g mask="url(#${id})"><g class="body">${art}</g>
+      ${gold ? `<g clip-path="url(#${id}c)"><rect class="shine" x="0" y="-20" width="70" height="${WH + 40}" fill="rgba(255,255,255,.55)"/></g>` : ''}
+      <rect x="0" y="${gy}" width="${PW}" height="${WH - gy}" fill="rgba(60,40,20,.18)"/></g>
+    <g class="holeG"><path class="rimA" d="${HOLE[shape].d}" fill="none" stroke="rgba(30,20,10,.28)" stroke-width="14"/>
+      <path class="rimB" d="${HOLE[shape].d}" fill="none" stroke="${SHAPES[shape].col}" stroke-width="6" stroke-linejoin="round"/>
+      <path class="rimC" d="${HOLE[shape].d}" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="7 7" opacity=".9"/></g>
+    <g class="badgeG" transform="translate(170 ${HOLE_TOP[shape] - 44})"><g class="badge">
+      <circle r="30" fill="#fff" stroke="${SHAPES[shape].col}" stroke-width="5"/>
+      <g class="gl" transform="translate(-16 -16) scale(1.333)">${GLYPH[shape](SHAPES[shape].ink)}</g></g></g>`;
+  return svg;
+}
+function setWallShape(w, shape) {
+  w.shape = shape;
+  const d = HOLE[shape].d, c = SHAPES[shape].col;
+  w.el.querySelector('.mh').setAttribute('d', d);
+  for (const k of ['.rimA', '.rimB', '.rimC']) w.el.querySelector(k).setAttribute('d', d);
+  w.el.querySelector('.rimB').setAttribute('stroke', c);
+  w.el.querySelector('.badgeG').setAttribute('transform', `translate(170 ${HOLE_TOP[shape] - 44})`);
+  w.el.querySelector('.badge circle').setAttribute('stroke', c);
+  w.el.querySelector('.gl').innerHTML = GLYPH[shape](SHAPES[shape].ink);
+}
+
+// ---- the page
+(async () => {
+  const preRunner = 'mittens';
+  const stage = await Kit.start({
+    id: 'squeeze', title: 'Squeeze Through', sub: 'Fit through the holes!', hearts: 3, edge: '#5aa83f',
+    images: [Kit.room('yard-under-day'), Kit.body(preRunner), Kit.head('mittens', 'happy')],
+    sounds: ['slime', 'bonk', 'ouch', 'swipe', 'squeak', 'pop', 'coin', 'star', 'go', 'count', 'tap', 'open', 'confetti', 'timeUp', 'whoosh', 'bubble', 'unlock'],
+  });
+  const sky = Kit.el('img', 'bgimg'); sky.id = 'sky'; sky.src = Kit.room('yard-under-day'); sky.alt = '';
+  const lawn = Kit.el('div'); lawn.id = 'lawn';
+  stage.prepend(sky, lawn);
+  // grass tufts and flowers that scroll by
+  const tufts = [];
+  const tuftSvg = (h, c1, c2, fl) => `<svg width="${h * 1.4}" height="${h}" viewBox="0 0 28 20"><path d="M2 20 Q6 8 4 2 Q9 10 10 20 M9 20 Q13 4 14 0 Q16 8 17 20 M16 20 Q20 9 25 4 Q22 12 23 20" fill="${c1}" stroke="${c2}" stroke-width="1.2" stroke-linejoin="round"/>${fl ? `<circle cx="14" cy="2" r="3.4" fill="${fl}" stroke="#fff" stroke-width="1"/>` : ''}</svg>`;
+  for (let i = 0; i < 16; i++) {
+    const front = i < 7, t = Kit.el('div', 'tuft ' + (front ? 'front' : 'back'));
+    const h = front ? Kit.rand(28, 40) : Kit.rand(14, 22);
+    t.innerHTML = tuftSvg(h, front ? '#7cc25a' : '#86c766', '#4f9a3a', Math.random() < .4 ? Kit.pick(['#ff8fbf', '#fff07a', '#ffffff', '#b9a2ff']) : '');
+    const o = { el: t, x: Kit.rand(0, 1400), y: front ? Kit.rand(650, 700) : Kit.rand(420, 560), k: front ? 1.15 : .55, h };
+    tufts.push(o); stage.appendChild(t);
+  }
+  // the runner
+  const runner = Kit.el('div'); runner.id = 'runner';
+  runner.innerHTML = '<div class="sh"></div><div class="bd"><img alt=""></div>';
+  stage.appendChild(runner);
+  const bd = runner.querySelector('.bd'), rimg = runner.querySelector('img'), rsh = runner.querySelector('.sh');
+  const input = Kit.el('div'); input.id = 'input'; stage.appendChild(input);
+  const combo = Kit.el('div', 'combo off', '<i>STREAK</i><span>0</span>'); stage.appendChild(combo);
+  const legend = Kit.el('div', 'legend', ['tall', 'flat', 'tiny'].map(s => `<div style="--c:${SHAPES[s].col}">${icon(s, SHAPES[s].ink)}${s === 'tall' ? 'Swipe up' : s === 'flat' ? 'Swipe down' : 'Tap'}</div>`).join(''));
+  stage.appendChild(legend);
+
+  // ---- state
+  let S = null, stopLoop = null, timeScale = 1;
+  function setRunner(key) {
+    return new Promise(res => { rimg.onload = rimg.onerror = res; rimg.src = Kit.body(key); }).then(() => {
+      const a = rimg.naturalWidth / (rimg.naturalHeight || 1);
+      return a > 1.12 || a < .6 ? false : true;     // upright squishies run best
+    });
+  }
+  async function pickRunner(first) {
+    if (first) { await setRunner(preRunner); return; }
+    for (let i = 0; i < 6; i++) if (await setRunner(Kit.pick(RUNNERS))) return;
+  }
+  function reset() {
+    for (const w of (S ? S.walls : [])) w.el.remove();
+    S = {
+      walls: [], t: 0, speed: 340, spawnIn: 1.4, passed: 0, spawned: 0, hearts: 3, combo: 0, bestCombo: 0,
+      shape: 'normal', shapeT: -9, resolveT: -9, sx: 1, sy: 1, vx: 0, vy: 0, extraX: 0, freeze: 0, popIn: 0, popWall: null,
+      blinkWall: null, over: false, scroll: 0, run: 0,
+    };
+    Kit.setScore(0, false); Kit.setHearts(3, 3);
+    runner.classList.remove('blink', 'behind');
+    combo.classList.add('off');
+  }
+  function setShape(s) {
+    if (!S || S.over || S.freeze > 0) return;
+    if (S.shape === s && s !== 'normal') { S.vx -= 1.5; S.vy += 1.5; return; }    // a little boing when it's already that shape
+    S.shape = s; S.shapeT = S.t;
+    Kit.sfx(s === 'tall' ? 'swipe' : s === 'flat' ? 'squeak' : s === 'tiny' ? 'bubble' : 'pop', { rate: s === 'tall' ? 1.2 : s === 'flat' ? .8 : 1.3, vol: .6 });
+  }
+  Kit.swipe(input, d => {
+    if (!S || !playing) return;
+    if (d === 'up') setShape('tall'); else if (d === 'down') setShape('flat'); else if (d === 'tap') setShape('tiny');
+  });
+
+  function spawn(opts = {}) {
+    const n = S.spawned++;
+    const shape = opts.shape || Kit.pick(['tall', 'flat', 'tiny'].filter(s => !S.lastShape || s !== S.lastShape || Math.random() < .35));
+    S.lastShape = shape;
+    const style = opts.style || STYLES[n % 3 === 0 ? Kit.randi(0, 2) : (n + Kit.randi(0, 1)) % 3];
+    const gold = opts.gold != null ? opts.gold : (n >= 8 && Math.random() < .13);
+    const w = { x: opts.x || 1280 + PW / 2 + 20, shape, style, gold, el: makeWall(shape, style, gold), done: false, fake: null };
+    if (opts.fake || (opts.fake == null && Kit.pace.p > 0.45 && Math.random() < Kit.pace.at(0, .45))) w.fake = { to: Kit.pick(['tall', 'flat', 'tiny'].filter(s => s !== shape)), stage: 0, t: 0 };
+    stage.appendChild(w.el);
+    S.walls.push(w);
+    return w;
+  }
+
+  function resolve(w) {
+    w.done = true; S.resolveT = S.t;
+    const ok = S.shape === w.shape;
+    const headY = GY - 170 * SHAPES[S.shape].sy - 10;
+    if (ok) {
+      S.passed++; S.combo++; S.bestCombo = Math.max(S.bestCombo, S.combo);
+      const late = S.t - S.shapeT < .4;
+      let pts = 10 + Math.min(20, (S.combo - 1) * 2) + (late ? 5 : 0);
+      if (w.gold) pts *= 3;
+      Kit.addScore(pts);
+      Kit.sfx('slime', { rate: Kit.rand(.95, 1.15) });
+      // in the hole for a moment, behind the wall's rim, then out the other side
+      runner.classList.add('behind');
+      S.vx -= 2.2; S.vy -= 2.2;
+      S.popIn = Math.max(.07, (HOLE[w.shape].w - 140 * SHAPES[S.shape].sx) / 2 / S.speed);
+      S.popWall = w;
+      Kit.float('+' + pts, RX, headY - 20, w.gold ? '#b86200' : SHAPES[w.shape].ink);
+      if (w.gold) { Kit.banner('GOLDEN!', 'x3 points', '#b86200'); Kit.sfx('coin'); }
+      else if (late) setTimeout(() => Kit.float('Close one!', RX + 60, headY - 70, '#45107a'), 120);
+      if (S.combo > 1) { combo.classList.remove('off'); combo.querySelector('span').textContent = S.combo; }
+      if (S.combo % 10 === 0) { Kit.banner('STREAK ' + S.combo + '!', 'Squishy and speedy', '#8e1580'); Kit.sfx('star'); }
+    } else {
+      // bonk: smacked flat against the wall, stars, a heart gone, then it wobbles through
+      S.combo = 0; combo.classList.add('off');
+      S.hearts--; Kit.setHearts(S.hearts);
+      Kit.sfx('bonk'); setTimeout(() => Kit.sfx('ouch', { vol: .6 }), 90);
+      S.freeze = .8; S.vx += 9; S.vy -= 7; S.shape = 'normal'; S.shapeT = S.t;
+      S.bonkSquash = .55;
+      Kit.burst(RX + 40, GY - 90, 'star', 6, { spread: 90 });
+      Kit.float('BONK!', RX + 20, GY - 220, '#c0392b');
+      w.el.classList.remove('shake'); void w.el.getBoundingClientRect(); w.el.classList.add('shake');
+      const dz = Kit.el('div', 'dizzy', Kit.ICON.star.repeat(3));
+      dz.style.left = RX + 'px'; dz.style.top = (GY - 150) + 'px'; stage.appendChild(dz);
+      setTimeout(() => dz.remove(), 1100);
+      S.blinkWall = w; runner.classList.add('blink');
+      if (S.hearts <= 0) S.over = true;
+    }
+  }
+
+  function frame(dtRaw) {
+    if (!S) return;
+    const dt = dtRaw * timeScale;
+    S.t += dt;
+    let move = 0;
+    if (S.freeze > 0) { S.freeze -= dt; if (S.freeze <= 0 && S.over) { end(); return; } }
+    else move = S.speed * dt;
+    // walls
+    if (playing && !S.over && S.freeze <= 0) {
+      S.spawnIn -= dt;
+      if (S.spawnIn <= 0) {
+        spawn();
+        const gap = Kit.pace.at(2.4, 1.05);
+        // two walls close together, from about the 15th
+        if (Kit.pace.p > 0.3 && Math.random() < Kit.pace.at(0, .5)) { S.spawnIn = Math.max(.9, (PW + 60) / S.speed + .45); S.pairNext = gap; }
+        else if (S.pairNext) { S.spawnIn = S.pairNext; S.pairNext = 0; }
+        else S.spawnIn = gap;
+      }
+    }
+    S.scroll += move;
+    for (const w of S.walls) {
+      w.x -= move;
+      // a fake-out: the hole wobbles, then turns into another shape
+      if (w.fake && !w.done) {
+        const tta = (w.x - RX) / S.speed;
+        if (w.fake.stage === 0 && tta < 1.45) { w.fake.stage = 1; w.el.classList.add('wob'); Kit.sfx('count', { rate: 1.4, vol: .5 }); }
+        else if (w.fake.stage === 1 && tta < 1.15) {
+          w.fake.stage = 2; w.el.classList.remove('wob'); setWallShape(w, w.fake.to);
+          Kit.sfx('pop'); Kit.burst(w.x, GY - 80, 'dot', 10, { spread: 80 });
+          Kit.float('Switch!', w.x, TOPY + 60, '#45107a');
+        }
+      }
+      if (!w.done && w.x <= RX) resolve(w);
+      w.el.style.transform = `translate(${w.x - PW / 2}px, ${TOPY}px)`;
+    }
+    for (let i = S.walls.length - 1; i >= 0; i--) {
+      const w = S.walls[i];
+      if (w.x < -PW) { w.el.remove(); S.walls.splice(i, 1); }
+      if (S.blinkWall === w && w.x + PW / 2 < RX - 80) { S.blinkWall = null; runner.classList.remove('blink'); }
+    }
+    // out of the hole: pop back in front, back to normal unless the next move came in already
+    if (S.popWall) {
+      S.popIn -= dt;
+      if (S.popIn <= 0) {
+        runner.classList.remove('behind'); S.popWall = null;
+        if (S.shapeT <= S.resolveT) S.shape = 'normal';
+        S.vx += 3; S.vy += 3;
+        Kit.burst(RX - 20, GY - 80, 'spark', 7, { spread: 80 });
+      }
+    }
+    if (S.freeze > 0 && S.freeze < .25 && S.shapeT <= S.resolveT) S.shape = 'normal';
+    // speed ramps with the walls passed
+    S.speed = Kit.pace.at(340, 860);   // the run speeds up the longer you last
+    // the lawn and the tufts
+    lawn.style.backgroundPosition = `${-S.scroll * 1.0 % 36.6}px 0, 0 0, ${-S.scroll % 293.2}px 0`;
+    for (const t of tufts) {
+      t.x -= move * t.k;
+      if (t.x < -60) { t.x += 1400; }
+      t.el.style.transform = `translate(${t.x}px, ${t.y - t.h}px)`;
+    }
+    // the runner: a spring towards its shape, a running bob on top
+    const tgt = SHAPES[S.shape];
+    let tx = tgt.sx, ty = tgt.sy;
+    if (S.bonkSquash > 0) { tx = 1.45; ty = .62; S.bonkSquash -= dt; }
+    const K = 320, D = 15;
+    S.vx += (K * (tx - S.sx) - D * S.vx) * dt; S.vy += (K * (ty - S.sy) - D * S.vy) * dt;
+    S.sx += S.vx * dt; S.sy += S.vy * dt;
+    S.run += dt * (S.freeze > 0 ? 0 : 6 + S.speed / 90);
+    const ph = Math.abs(Math.sin(S.run));
+    const hop = S.freeze > 0 ? 0 : ph * (S.shape === 'flat' ? 5 : 13) * (S.shape === 'tiny' ? .7 : 1);
+    const land = S.freeze > 0 ? 1 : 1 + (1 - ph) * .05;
+    const lean = S.freeze > 0 ? 0 : Math.sin(S.run * 2) * 2.5 + 3;
+    runner.style.transform = `translate(${RX - 70}px, ${GY - 170}px)`;
+    bd.style.transform = `translateY(${-hop}px) rotate(${lean}deg) scale(${S.sx * land}, ${S.sy / land})`;
+    rsh.style.transform = `scale(${Math.max(.35, S.sx) * (1 - hop / 60)}, 1)`;
+  }
+
+  let playing = false;
+  async function play(first) {
+    reset();
+    await pickRunner(first);
+    playing = true; Kit.pace.start();
+    Kit.sfx('go');
+    Kit.banner('GO!', null, '#2f8ff0');
+    if (!stopLoop) stopLoop = Kit.loop(frame);
+  }
+  async function end() {
+    playing = false;
+    const k = await Kit.over({ title: 'Bonk!', stats: [['walls passed', S.passed], ['best streak', S.bestCombo]] });
+    if (k === 'again') play(false);
+  }
+
+  // debug hook for checks
+  window.__squeeze = {
+    get S() { return S; }, spawn: o => spawn(o), setShape, next: () => S && S.walls.find(w => !w.done),
+    set timeScale(v) { timeScale = v; }, get timeScale() { return timeScale; }, frame,
+  };
+
+  // idle runner behind the intro card
+  reset(); await pickRunner(true); stopLoop = Kit.loop(frame);
+  const face = k => `<img src="${Kit.head(k, 'happy')}" alt="">`;
+  await Kit.intro({
+    title: 'Squeeze Through', sub: 'Walls are coming! Squish into the shape of the hole to get through.',
+    how: [
+      [icon('tall', SHAPES.tall.ink), '<b>Swipe up</b> to stretch tall for a tall, thin hole'],
+      [icon('flat', SHAPES.flat.ink), '<b>Swipe down</b> to squash flat for a low, wide hole'],
+      [icon('tiny', SHAPES.tiny.ink), '<b>Tap</b> to shrink tiny for a little round hole'],
+      [face('mittens'), 'Wrong shape? <b>Bonk!</b> Three bonks and the run is over'],
+    ],
+  });
+  play(true);
+})();
+}
+</script>
+</body>
+</html>

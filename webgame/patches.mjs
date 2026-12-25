@@ -8,14 +8,14 @@ export const PATCHES = [
   {
     file: 'rive-rig.js',
     why: 'every animation on every screen goes through setState: a switched-off one plays its fallback instead',
-    find: "  function setState(I, name, now, keepQ) {\n    if (!STATES[name]) name = 'idle';",
-    replace: "  function setState(I, name, now, keepQ) {\n    if (!STATES[name]) name = 'idle';\n    if (window.SquishConfig) name = window.SquishConfig.gateState(I.ak, name, STATES);",
+    find: "    if (!KS(name)) name = 'idle';\n    if (!keepQ) I.queue = [];",
+    replace: "    if (!KS(name)) name = 'idle';\n    if (window.SquishConfig) name = window.SquishConfig.gateState(I.ak, name, STATES);\n    if (!keepQ) I.queue = [];",   // (design rive-rig v1214a: setState checks KS(name), a move only one creature has counts)
   },
   {
     file: 'rive-rig.js',
     why: 'a sequence (e.g. "poke") starts with its first step: gate that too',
-    find: "if (STATES[name].seq) { I.queue = STATES[name].seq.slice(1); name = STATES[name].seq[0]; if (!STATES[name]) name = 'idle'; }",
-    replace: "if (STATES[name].seq) { I.queue = STATES[name].seq.slice(1); name = STATES[name].seq[0]; if (!STATES[name]) name = 'idle'; if (window.SquishConfig) name = window.SquishConfig.gateState(I.ak, name, STATES); }",
+    find: "if (KS(name).seq) { I.queue = KS(name).seq.slice(1); name = KS(name).seq[0]; if (!KS(name)) name = 'idle'; }",
+    replace: "if (KS(name).seq) { I.queue = KS(name).seq.slice(1); name = KS(name).seq[0]; if (!KS(name)) name = 'idle'; if (window.SquishConfig) name = window.SquishConfig.gateState(I.ak, name, STATES); }",
   },
   {
     file: 'rive-rig.js',
@@ -28,6 +28,24 @@ export const PATCHES = [
     why: 'a tap on a creature pokes it again (2026-11-26): the let-go reaction was added with a // comment on the same line as the tap\'s branch, so "else { poke the spot tapped }" became part of the comment and a tap did nothing; the comment is a block comment now',
     find: "(RS.em || []).forEach(m => emit(I, m[0], m[1], m[2])); } // own let-go reaction (pet-anims.js) else {",
     replace: "(RS.em || []).forEach(m => emit(I, m[0], m[1], m[2])); } /* own let-go reaction (pet-anims.js) */ else {",
+  },
+  {
+    file: 'rive-rig.js',
+    why: 'a pose channel that takes away the raised arm\'s upper arm (2026-12-07, the user: "from the bounce dunk image take away the arm extensions, the thing that connects the hands to the body"): noArm 1 in a pose (a poster\'s data-pose, Unity\'s Ext) and the tube from shoulder to paw (E.armT) is not drawn; its outline follows its fade. 0 (every other pose) changes nothing',
+    find: "dbb: 0, dbh: 0, dbs: 0, wsk: 0, prs: 0 };",
+    replace: "dbb: 0, dbh: 0, dbs: 0, wsk: 0, prs: 0, noArm: 0 };",   // (design rive-rig v1213a added prs: a held finger's depth, the hold moves)
+  },
+  {
+    file: 'rive-rig.js',
+    why: 'noArm (above): the upper arm\'s fade times what noArm leaves (2026-12-08: develop\'s design rig fades it over (len - 8) / 2.5, was (len - 7.5) / 5)',
+    find: "set(E.armT[i], 'opacity', r2(SM((len - 8) / 2.5)));",
+    replace: "set(E.armT[i], 'opacity', r2(SM((len - 8) / 2.5) * (1 - clamp(P.noArm || 0, 0, 1))));",
+  },
+  {
+    file: 'yg-intros.js',
+    why: 'Hoop Shot\'s picture (its card and intro) without the upper arms joining the raised paws to the body, as Bounce Dunk\'s (noArm, above; the user 2026-12-07: "remove the arm extensions from hoop shoot and hoop climb images as well")',
+    find: "{ armL: 125, armR: 150, lift: 8, footL: 1.4, footR: 1.4, sq: -0.08, ly: -0.7, lx: 0.5, open: 0.5, smile: 0.3 });",
+    replace: "{ armL: 125, armR: 150, lift: 8, footL: 1.4, footR: 1.4, sq: -0.08, ly: -0.7, lx: 0.5, open: 0.5, smile: 0.3, noArm: 1 });",
   },
   {
     file: 'rig-shuffle.js',
@@ -231,6 +249,14 @@ export const PATCHES = [
   // ---- the yard games' zip (2026-11-18, yard-mini-games.zip, laid over the prototype by build.mjs): the games went
   // landscape (yard-games v6) and got intro posters (yg-intros.js). These bring the designer's main-menu v14 parts
   // they need into our Nov 13 menu. ----
+  // ---- the design's hold & squish moves (2026-12-14, design pet-holds.js v1213b, webgame/design-rig): Mittens' 12 long-press
+  // reactions (hold_<spot>@mittens); they build on pet-pokes.js (R.POKELIB), so they load right after it ----
+  {
+    file: 'Main Menu.dc.html',
+    why: 'Mittens\' hold & squish moves (pet-holds.js, after pet-pokes.js: it uses its POKELIB)',
+    find: '<script src="pet-pokes.js?v=1109y"></script>',
+    replace: '<script src="pet-pokes.js?v=1109y"></script><script src="pet-holds.js?v=1215c"></script>',
+  },
   {
     file: 'Main Menu.dc.html',
     why: 'the yard games\' intro posters (yg-intros.js: the zip\'s load order, after yard-games.js, before the games)',
@@ -313,6 +339,17 @@ export const PATCHES = [
     find: "D('div', { cls: 'yg-best' }, sh, SAVE.best[G.id] ? 'Best ' + SAVE.best[G.id] : 'No best yet'); return; }",
     replace: "D('div', { cls: 'yg-best' }, sh, SAVE.best[G.id] ? 'Best ' + SAVE.best[G.id] : 'No best yet'); if (window.SquishApp && window.SquishApp.yardPopup) try { window.SquishApp.yardPopup(sh, 'intro'); } catch (e) { console.warn('[yard popup]', e); } return; }",
   },
+  // ---- 2026-12-19 (Unity round 6): a game with a crowd draws the creatures other than yours every other frame ----
+  // Hopscotch's six fans and your creature were seven full rigs every frame: the realm's step took 13-15 ms on the Galaxy
+  // A16's rig thread and made ~3 MB of garbage a frame, so the game ran at 42-58 fps with 38-80 frames missed a game. With
+  // more than two creatures (yours and one opponent: no change), the others take turns, each every other frame
+  // (rive-rig.js loop, I.sqEvery); where they stand on screen still moves every frame.
+  {
+    file: 'yard-games.js',
+    why: 'a crowd (more than two creatures): the creatures other than yours drawn every other frame',
+    find: 'creature(key, o) { const c = YG.creature(crL, key, o); creatures.push(c); return c; },',
+    replace: 'creature(key, o) { const c = YG.creature(crL, key, o); creatures.push(c); if (creatures.length > 2) creatures.forEach((x, i) => { if (x.I && x.key !== pl.key) { x.I.sqEvery = 2; x.I.sqK = i; } }); return c; },',
+  },
   {
     file: 'yard-games.js',
     why: 'the results card\'s buttons in the app\'s words: YARD GAMES (cream) and PLAY AGAIN (gold)',
@@ -328,47 +365,31 @@ export const PATCHES = [
     find: 'setScore(n) { score = n; scP.textContent = score; }, timer(txt) {',
     replace: "setScore(n) { score = n; scP.textContent = score; }, addTime(s) { if (G.dur && playing) { left += s; tmP.classList.remove('yg-hurry'); } }, timer(txt) {",
   },
+  // (2026-12-07) Hoop Shot's own patches (you stand at the arc, the ball between the paws, +10 s a basket, the how-to)
+  // are in the app's own yg-hoop.js now (webgame/app/yg-hoop.js, which replaces the zip's): Hoop Shot v4 changes spot
+  // every 3 baskets round the arc in a 3D backyard (the user: "the original basketball game i want it to behave like
+  // the horse game, the only thing i want to take from the horse game is the changing of positions").
+  // ---- 2026-12-07, the user: "we will take the current game i have, hoop climb and bounce dunk as the games for the
+  // basketball yard games; bounce and dunk need to match the texture and resolutions and characters of the original
+  // game": Bounce Dunk and Hoop Climb on the yard games' engine (webgame/app/yg-dunk.js, yg-climb.js), three cards all
+  // opened by the Basketball Hoop ----
   {
-    file: 'yg-hoop.js',
-    why: 'you stand at the three-point arc (FZ m forward: feet at z 1.2, the arc at ~1.4), so you\'re higher on the screen, and right in front of the hoop (PX 0, was 0.5 m to its left; the user: "mittens is not in the middle / front of the hoop"); a full pull is 95 (was 150), so the scoring pulls (about half) end well inside the screen',
-    find: 'const PX = -0.5, TH = 62 * Math.PI / 180, HOLD = [PX, 1.0, 0.36], REL = [PX, 1.34, 0.44], THROW = 120, PULL = 150, DT = 1 / 240, LIFE = 3.2;',
-    replace: 'const FZ = 0.95, PX = 0, TH = 62 * Math.PI / 180, HOLD = [PX, 1.0, 0.36 + FZ], REL = [PX, 1.34, 0.44 + FZ], THROW = 120, PULL = 95, DT = 1 / 240, LIFE = 3.2;',
+    file: 'Main Menu.dc.html',
+    why: 'the two new basketball games load after the seven (each registers itself with YardGames.add)',
+    find: '<script src="yg-pong.js?v=1"></script>',
+    replace: '<script src="yg-pong.js?v=1"></script>\n<script src="yg-dunk.js?v=1"></script>\n<script src="yg-climb.js?v=1"></script>',
   },
   {
-    file: 'yg-hoop.js',
-    why: '(the creature stands there, facing the hoop: its turn is the design\'s own, straight on now that PX is 0)',
-    find: 'const me = ctx.creature(ctx.playerKey, { yaw: 180 }); const f0 = P(PX, 0, 0.25); me.set(f0[0], f0[1], 1.12 * f0[2]);',
-    replace: 'const me = ctx.creature(ctx.playerKey, { yaw: 180 }); const f0 = P(PX, 0, 0.25 + FZ); me.set(f0[0], f0[1], 1.12 * f0[2]);',
+    file: 'yard-games.js',
+    why: 'a game without stars (the coin games: every hoop is 2 coins, the user: "instead of stars") has no star row on its results card',
+    find: "const sr = D('div', { cls: 'yg-stars' }, card); for (let i = 0; i < 3; i++) D('span', { cls: 'yg-star' + (i < st ? ' on' : ''), style: 'animation-delay:' + (i * 0.15 + 0.1) + 's' }, sr, '★');",
+    replace: "if (G.stars) { const sr = D('div', { cls: 'yg-stars' }, card); for (let i = 0; i < 3; i++) D('span', { cls: 'yg-star' + (i < st ? ' on' : ''), style: 'animation-delay:' + (i * 0.15 + 0.1) + 's' }, sr, '★'); }",
   },
   {
-    file: 'yg-hoop.js',
-    why: '(its shadow, sized to it)',
-    find: 'const meSh = YG.shadow(shG, f0[0] + 10, f0[1] - 2, 46, 0.2);',
-    replace: 'const meSh = YG.shadow(shG, f0[0] + 10 * f0[2] / 101.4, f0[1] - 2, 46 * f0[2] / 101.4, 0.2);',
-  },
-  {
-    file: 'yg-hoop.js',
-    why: 'the held ball sits between its two paws, in the middle (it follows them through the wind-up); seen from behind the body hides most of it (the user: "its ok if we dont see it too much"), and the throw lifts it into view over the head',
-    find: 'else { const kk = held.kk || 0; held.x = HOLD[0]; held.y = HOLD[1] - 0.22 * kk + Math.sin(t / 400) * 0.012 * (1 - kk); held.z = HOLD[2] - 0.05 * kk; held.fire = fire > 0 ? 1 : 0; } }',
-    replace: 'else { const kk = held.kk || 0, pw = pawsAt(); if (pw) { held.x = pw[0]; held.y = pw[1]; held.z = pw[2]; } else { held.x = HOLD[0]; held.y = HOLD[1] - 0.22 * kk + Math.sin(t / 400) * 0.012 * (1 - kk); held.z = HOLD[2] - 0.05 * kk; } held.fire = fire > 0 ? 1 : 0; } }',
-  },
-  {
-    file: 'yg-hoop.js',
-    why: '(between the paws: rig units -> the stage -> the world at the ball\'s depth)',
-    find: '      // ---------- input + loop ----------',
-    replace: "      // (app, 2026-11-18) the held ball: half way between the creature's paws, a touch up (they hold it from below)\n      function pawsAt() { const I = me.I, L = I && I.W && I.W.pawL, R = I && I.W && I.W.pawR; if (!L || !R || !isFinite(L[0] + L[1] + R[0] + R[1])) return null; const sz = me.size, sx = me.x - sz / 2 + (L[0] + R[0]) / 200 * sz, sy = me.y - sz * 0.93 + (L[1] + R[1]) / 200 * sz, z = HOLD[2], p0 = P(0, 0, z);\n        return [(sx - p0[0]) / p0[2], (p0[1] - sy) / p0[2] + BR * 0.3, z]; }\n      // ---------- input + loop ----------",
-  },
-  {
-    file: 'yg-hoop.js',
-    why: 'every basket adds 10 seconds to the clock',
-    find: "ctx.burst(c[0], c[1] + 8, 'confetti', 14, { v: 120, life: 0.9 }); netSw = 1; netAt = tNow; cheerT = tNow; SFX.swish(); setTimeout(SFX.score, 80); }",
-    replace: "ctx.burst(c[0], c[1] + 8, 'confetti', 14, { v: 120, life: 0.9 }); netSw = 1; netAt = tNow; cheerT = tNow; SFX.swish(); setTimeout(SFX.score, 80);\n        if (ctx.addTime && ctx.playing) { ctx.addTime(10); ctx.toast('+10s', W - 64, 78, '#9dffb0'); } }",
-  },
-  {
-    file: 'yg-hoop.js',
-    why: '(and the how-to says so)',
-    find: "'Swish 3, rim or bank 2. Three in a row = on fire! At 20 points the hoop starts to move.'",
-    replace: "'Swish 3, rim or bank 2. Every basket adds 10 seconds! Three in a row = on fire. At 20 points the hoop starts to move.'",
+    file: 'yg-intros.js',
+    why: 'the posters\' helpers are shared (YardGames.POSTER_KIT), so a game can bring its own poster in its own file',
+    find: 'YG.POSTER = { hoop, soccer, hop, tramp, slide, corn, pong };',
+    replace: 'YG.POSTER = Object.assign(YG.POSTER || {}, { hoop, soccer, hop, tramp, slide, corn, pong }); YG.POSTER_KIT = { TAU, f, esc, lg, rg, rays, spark, cloud, speed, logo, stk, wrapL, badge, backdrop };',
   },
   // ---- 2026-12-07, the user on Ping-Pong: fix the shots you can't reach, the opponent you can't beat, the balls that
   // go out scored the wrong way and the dust on the table; "it's really hard to hit the ball"; "the paddle doesn't look
@@ -727,7 +748,9 @@ export const PATCHES = [
     // Galaxy A16 the house's 4-5 creatures together took ~25 ms, so the frames that drew them missed the 16.7 ms vsync and
     // the house ran at ~35 fps unevenly; half of them a frame fits, and the house draws 60 even frames. Each creature keeps
     // its own dt (the time since it was last drawn).
-    replace: "function loop(now) { const SP = window.SquishPerf; if (SP && SP.freeze) { if (raf) cancelAnimationFrame(raf); raf = 0; last = now; clearTimeout(loop.fz); const back = () => { if (SP.freeze) { loop.fz = setTimeout(back, 120); return; } if (!raf && ALL.size) raf = requestAnimationFrame(loop); }; loop.fz = setTimeout(back, 120); return; } raf = ALL.size ? requestAnimationFrame(loop) : 0; const N = SP && SP.rigStride ? SP.rigStride() : 1, F = loop.f = ((loop.f || 0) + 1) % 997920; let j = 0; last = now; const c0 = performance.now(); ALL.forEach(I => { if (I.sqHold) return; if ((j++ + F) % N) return; if (I.key && window.SquishLazy) window.SquishLazy.need(I.key); const dt = clamp((now - (I.sqT || now - 16 * N)) / 1000, 0.001, 1 / 20); I.sqT = now; try { tick(I, now, dt); } catch (e) { if (!I.err) { I.err = 1; console.error('RiveRig', e); } } }); if (SP && SP.rigCost && j) SP.rigCost(performance.now() - c0, N); }",
+    // (2026-12-19, Unity round 6) A creature can also be drawn less often on its own: I.sqEvery = 2, every other frame
+    // (I.sqK its turn), set by the yard games on the creatures in a crowd (yard-games.js, further down).
+    replace: "function loop(now) { const SP = window.SquishPerf; if (SP && SP.freeze) { if (raf) cancelAnimationFrame(raf); raf = 0; last = now; clearTimeout(loop.fz); const back = () => { if (SP.freeze) { loop.fz = setTimeout(back, 120); return; } if (!raf && ALL.size) raf = requestAnimationFrame(loop); }; loop.fz = setTimeout(back, 120); return; } raf = ALL.size ? requestAnimationFrame(loop) : 0; const N = SP && SP.rigStride ? SP.rigStride() : 1, F = loop.f = ((loop.f || 0) + 1) % 997920; let j = 0; last = now; const c0 = performance.now(); ALL.forEach(I => { if (I.sqHold) return; if ((j++ + F) % N) return; if (I.sqEvery > 1 && (F + (I.sqK | 0)) % I.sqEvery) return; if (I.key && window.SquishLazy) window.SquishLazy.need(I.key); const dt = clamp((now - (I.sqT || now - 16 * N)) / 1000, 0.001, 1 / 20); I.sqT = now; try { tick(I, now, dt); } catch (e) { if (!I.err) { I.err = 1; console.error('RiveRig', e); } } }); if (SP && SP.rigCost && j) SP.rigCost(performance.now() - c0, N); }",
   },
   // ---- memory (2026-11-14): every creature's house moves were built at page load (~230 MB); now on demand ----
   {
@@ -853,13 +876,13 @@ export const PATCHES = [
     file: 'Squad House v6.dc.html',
     why: 'a yard game\'s toy is bought once, and any one of its toys (three slides, two trampolines) unlocks the game, so the others are not for sale after it (the catalog, buyR)',
     find: 'const D = this.rnDraw(r, 0) || {}, surf = !!D.surf; if (surf && this.H.rOwn[id]) return true;',
-    replace: "const D = this.rnDraw(r, 0) || {}, surf = !!D.surf; if (surf && this.H.rOwn[id]) return true;\n    const YGb = window.SquishApp && window.SquishApp.yardGameOf && window.SquishApp.yardGameOf('R:' + id, r); if (YGb && YGb.open) { this.toast(YGb.name + ' is already unlocked: play it in YARD GAMES'); return false; }",
+    replace: "const D = this.rnDraw(r, 0) || {}, surf = !!D.surf; if (surf && this.H.rOwn[id]) return true;\n    const YGb = window.SquishApp && window.SquishApp.yardGameOf && window.SquishApp.yardGameOf('R:' + id, r); if (YGb && YGb.open) { this.toast(YGb.name + (YGb.many ? ' are already unlocked: play them' : ' is already unlocked: play it') + ' in YARD GAMES'); return false; }",
   },
   {
     file: 'Squad House v6.dc.html',
     why: 'buying it unlocks its game: says so, and the YARD GAMES button gets its NEW badge',
     find: "this.save(); this.setState({ coins: this.coinCount() }); this.toast(SN(r) + ' is yours!'); return true;",
-    replace: "this.save(); this.setState({ coins: this.coinCount() }); if (YGb) { this.toast(YGb.name + ' unlocked! Play it in YARD GAMES'); if (window.SquishApp.yardNew) window.SquishApp.yardNew(YGb.id); } else this.toast(SN(r) + ' is yours!'); return true;",
+    replace: "this.save(); this.setState({ coins: this.coinCount() }); if (YGb) { this.toast(YGb.name + ' unlocked! Play ' + (YGb.many ? 'them' : 'it') + ' in YARD GAMES'); if (window.SquishApp.yardNew) window.SquishApp.yardNew(YGb.id); } else this.toast(SN(r) + ' is yours!'); return true;",
   },
   {
     file: 'Squad House v6.dc.html',
@@ -932,13 +955,13 @@ export const PATCHES = [
     file: 'Squad House v6.dc.html',
     why: '(the house\'s other catalog, the same rules: bought once, never placed)',
     find: 'if (M.surf && this.H.sOwn[id]) return;',
-    replace: "if (M.surf && this.H.sOwn[id]) return; const YGa = window.SquishApp && window.SquishApp.yardGameOf && window.SquishApp.yardGameOf(id, M); if (YGa && YGa.open) { this.toast(YGa.name + ' is already unlocked: play it in YARD GAMES'); return; }",
+    replace: "if (M.surf && this.H.sOwn[id]) return; const YGa = window.SquishApp && window.SquishApp.yardGameOf && window.SquishApp.yardGameOf(id, M); if (YGa && YGa.open) { this.toast(YGa.name + (YGa.many ? ' are already unlocked: play them' : ' is already unlocked: play it') + ' in YARD GAMES'); return; }",
   },
   {
     file: 'Squad House v6.dc.html',
     why: '(its buying says so too)',
     find: "this.save(); this.setState({ coins: this.coinCount() }); this.toast(M.n + ' is yours!');",
-    replace: "this.save(); this.setState({ coins: this.coinCount() }); if (YGa) { this.toast(YGa.name + ' unlocked! Play it in YARD GAMES'); if (window.SquishApp.yardNew) window.SquishApp.yardNew(YGa.id); } else this.toast(M.n + ' is yours!');",
+    replace: "this.save(); this.setState({ coins: this.coinCount() }); if (YGa) { this.toast(YGa.name + ' unlocked! Play ' + (YGa.many ? 'them' : 'it') + ' in YARD GAMES'); if (window.SquishApp.yardNew) window.SquishApp.yardNew(YGa.id); } else this.toast(M.n + ' is yours!');",
   },
   {
     file: 'Squad House v6.dc.html',
@@ -1121,6 +1144,366 @@ export const PATCHES = [
     why: "a snack's half-width at a height (2026-11-28, Unity on the Galaxy A15): every snack's draw asks its outline's width at the same heights hundreds of times a frame (rT(y) for its rings, stripes, rims), each a walk round the whole outline: 7 ms of the rig's 35 ms a frame when Ping-Pong's opponent was a snack. The outlines never change after setup, so each (outline, height) is worked out once and kept: the same numbers",
     find: '  const halfW = (O, y) => {',
     replace: '  const HWC = new Map(), halfW = (O, y) => { let m = HWC.get(O); if (!m) { if (HWC.size > 64) HWC.clear(); m = new Map(); HWC.set(O, m); } let v = m.get(y); if (v === undefined) { v = halfW0(O, y); if (m.size < 4096) m.set(y, v); } return v; };\n  const halfW0 = (O, y) => {',
+  },
+  {
+    file: "rive-rig.js",
+    why: "PERF 2026-12-04 (Unity on the Galaxy A15, the garbage collector's pauses): an ellipse drawn every frame (toD(ellS(...)), toD(ellAx(...)): cheeks, snouts, tags, feet, pads, hands...) was built as ~45 small arrays and objects (its segments and points) only to be written out as path text at once: ~5 KB of garbage an ellipse, ~75 KB a creature a frame. ellS1 / ellAx1 fill one kept set of segments per segment count in place instead (the same numbers, the same order: the same text); they're only for an ellipse handed straight to toD (it's read before the next one is made). The ellipses kept in a creature's parts (setup) still come from ellS. (ellS1)",
+    find: "    out.push({ c: 'Z' }); return out; };\n",
+    replace: "    out.push({ c: 'Z' }); return out; };\n  const ELB = [], ellS1 = (cx, cy, rx, ry, rot, n) => { n = n || 8; let B = ELB[n]; if (!B) { B = [{ c: 'M', p: [[0, 0]] }]; for (let i = 0; i < n; i++) B.push({ c: 'C', p: [[0, 0], [0, 0], [0, 0]] }); B.push({ c: 'Z' }); ELB[n] = B; }\n    const k = 4 / 3 * Math.tan(Math.PI / (2 * n)), c = Math.cos((rot || 0) * D2R), s = Math.sin((rot || 0) * D2R), y0 = 0; let q = B[0].p[0]; q[0] = cx + rx * c - y0 * s; q[1] = cy + rx * s + y0 * c;\n    for (let i = 0; i < n; i++) { const a0 = i / n * TAU, a1 = (i + 1) / n * TAU, c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1), p = B[i + 1].p;\n      const x1 = rx * (c0 - k * s0), y1 = ry * (s0 + k * c0), x2 = rx * (c1 + k * s1), y2 = ry * (s1 - k * c1), x3 = rx * c1, y3 = ry * s1;\n      q = p[0]; q[0] = cx + x1 * c - y1 * s; q[1] = cy + x1 * s + y1 * c; q = p[1]; q[0] = cx + x2 * c - y2 * s; q[1] = cy + x2 * s + y2 * c; q = p[2]; q[0] = cx + x3 * c - y3 * s; q[1] = cy + x3 * s + y3 * c; }\n    return B; };\n",
+  },
+  {
+    file: "rive-rig.js",
+    why: "PERF 2026-12-04 (Unity on the Galaxy A15, the garbage collector's pauses): an ellipse drawn every frame (toD(ellS(...)), toD(ellAx(...)): cheeks, snouts, tags, feet, pads, hands...) was built as ~45 small arrays and objects (its segments and points) only to be written out as path text at once: ~5 KB of garbage an ellipse, ~75 KB a creature a frame. ellS1 / ellAx1 fill one kept set of segments per segment count in place instead (the same numbers, the same order: the same text); they're only for an ellipse handed straight to toD (it's read before the next one is made). The ellipses kept in a creature's parts (setup) still come from ellS. (ellAx1)",
+    find: "    return ellS(cx, cy, Math.sqrt(tr + df), Math.sqrt(Math.max(0.01, tr - df)), 0.5 * Math.atan2(2 * b, a - c) / D2R, 8); };\n",
+    replace: "    return ellS(cx, cy, Math.sqrt(tr + df), Math.sqrt(Math.max(0.01, tr - df)), 0.5 * Math.atan2(2 * b, a - c) / D2R, 8); };\n  const ellAx1 = (cx, cy, A) => { let a = 0, b = 0, c = 0; for (let i = 0; i < A.length; i++) { const v = A[i]; a += v[0] * v[0]; b += v[0] * v[1]; c += v[1] * v[1]; } const tr = (a + c) / 2, df = Math.sqrt(Math.max(0, (a - c) * (a - c) / 4 + b * b));\n    return ellS1(cx, cy, Math.sqrt(tr + df), Math.sqrt(Math.max(0.01, tr - df)), 0.5 * Math.atan2(2 * b, a - c) / D2R, 8); };\n",
+  },
+  {
+    file: "rive-rig.js",
+    why: "PERF 2026-12-04 (Unity on the Galaxy A15, the garbage collector's pauses): an ellipse drawn every frame (toD(ellS(...)), toD(ellAx(...)): cheeks, snouts, tags, feet, pads, hands...) was built as ~45 small arrays and objects (its segments and points) only to be written out as path text at once: ~5 KB of garbage an ellipse, ~75 KB a creature a frame. ellS1 / ellAx1 fill one kept set of segments per segment count in place instead (the same numbers, the same order: the same text); they're only for an ellipse handed straight to toD (it's read before the next one is made). The ellipses kept in a creature's parts (setup) still come from ellS. (handed to the generic rigs)",
+    find: "window.RiveGeneric.build(I, svg, key, { mk, ellS, toD, parsePath, ellAx, ",
+    replace: "window.RiveGeneric.build(I, svg, key, { mk, ellS, ellS1, ellAx1, toD, parsePath, ellAx, ",
+  },
+  {
+    file: "rive-rig.js",
+    why: "PERF 2026-12-04 (Unity on the Galaxy A15, the garbage collector's pauses): an ellipse drawn every frame (toD(ellS(...)), toD(ellAx(...)): cheeks, snouts, tags, feet, pads, hands...) was built as ~45 small arrays and objects (its segments and points) only to be written out as path text at once: ~5 KB of garbage an ellipse, ~75 KB a creature a frame. ellS1 / ellAx1 fill one kept set of segments per segment count in place instead (the same numbers, the same order: the same text); they're only for an ellipse handed straight to toD (it's read before the next one is made). The ellipses kept in a creature's parts (setup) still come from ellS. (its uses)",
+    find: "toD(ellS(",
+    replace: "toD(ellS1(",
+    count: 12,
+  },
+  {
+    file: "rive-rig.js",
+    why: "PERF 2026-12-04 (Unity on the Galaxy A15, the garbage collector's pauses): an ellipse drawn every frame (toD(ellS(...)), toD(ellAx(...)): cheeks, snouts, tags, feet, pads, hands...) was built as ~45 small arrays and objects (its segments and points) only to be written out as path text at once: ~5 KB of garbage an ellipse, ~75 KB a creature a frame. ellS1 / ellAx1 fill one kept set of segments per segment count in place instead (the same numbers, the same order: the same text); they're only for an ellipse handed straight to toD (it's read before the next one is made). The ellipses kept in a creature's parts (setup) still come from ellS. (its uses)",
+    find: "toD(ellAx(",
+    replace: "toD(ellAx1(",
+    count: 10,
+  },
+  {
+    file: "rive-generic.js",
+    why: "PERF 2026-12-04 (Unity on the Galaxy A15, the garbage collector's pauses): an ellipse drawn every frame (toD(ellS(...)), toD(ellAx(...)): cheeks, snouts, tags, feet, pads, hands...) was built as ~45 small arrays and objects (its segments and points) only to be written out as path text at once: ~5 KB of garbage an ellipse, ~75 KB a creature a frame. ellS1 / ellAx1 fill one kept set of segments per segment count in place instead (the same numbers, the same order: the same text); they're only for an ellipse handed straight to toD (it's read before the next one is made). The ellipses kept in a creature's parts (setup) still come from ellS. (the generic rigs' draw)",
+    find: "    const { toD, ellS, parsePath, ellAx, SM, clamp, lerp, r2, D2R, TAU } = H, g = I.geo,",
+    replace: "    const { toD, ellS, ellS1, ellAx1, parsePath, ellAx, SM, clamp, lerp, r2, D2R, TAU } = H, g = I.geo,",
+  },
+  {
+    file: "rive-generic.js",
+    why: "PERF 2026-12-04 (Unity on the Galaxy A15, the garbage collector's pauses): an ellipse drawn every frame (toD(ellS(...)), toD(ellAx(...)): cheeks, snouts, tags, feet, pads, hands...) was built as ~45 small arrays and objects (its segments and points) only to be written out as path text at once: ~5 KB of garbage an ellipse, ~75 KB a creature a frame. ellS1 / ellAx1 fill one kept set of segments per segment count in place instead (the same numbers, the same order: the same text); they're only for an ellipse handed straight to toD (it's read before the next one is made). The ellipses kept in a creature's parts (setup) still come from ellS. (its uses)",
+    find: "toD(ellS(",
+    replace: "toD(ellS1(",
+    count: 21,
+  },
+  {
+    file: "rive-generic.js",
+    why: "PERF 2026-12-04 (Unity on the Galaxy A15, the garbage collector's pauses): an ellipse drawn every frame (toD(ellS(...)), toD(ellAx(...)): cheeks, snouts, tags, feet, pads, hands...) was built as ~45 small arrays and objects (its segments and points) only to be written out as path text at once: ~5 KB of garbage an ellipse, ~75 KB a creature a frame. ellS1 / ellAx1 fill one kept set of segments per segment count in place instead (the same numbers, the same order: the same text); they're only for an ellipse handed straight to toD (it's read before the next one is made). The ellipses kept in a creature's parts (setup) still come from ellS. (its uses)",
+    find: "toD(ellAx(",
+    replace: "toD(ellAx1(",
+    // 2026-12-07 (the design's rig v1207a, webgame/design-rig): 7 -> 8. Its paw-fade branch (Dec 6: `else if (I.occA && a.gl)`)
+    // draws a paw's shine the same way as the branch before it: an ellipse handed straight to toD.
+    count: 8,
+  },
+  {
+    file: "rive-generic.js",
+    why: "PERF 2026-12-04 (Unity on the Galaxy A15, the garbage collector's pauses): an ellipse drawn every frame (toD(ellS(...)), toD(ellAx(...)): cheeks, snouts, tags, feet, pads, hands...) was built as ~45 small arrays and objects (its segments and points) only to be written out as path text at once: ~5 KB of garbage an ellipse, ~75 KB a creature a frame. ellS1 / ellAx1 fill one kept set of segments per segment count in place instead (the same numbers, the same order: the same text); they're only for an ellipse handed straight to toD (it's read before the next one is made). The ellipses kept in a creature's parts (setup) still come from ellS. (its uses)",
+    find: "toD(T.sea ? ellS(36, 50.5, 6.5, 2.3, -24, 12) : ellS(37, 42, 6.5, 2.6, -30, 12), glob)",
+    replace: "toD(T.sea ? ellS1(36, 50.5, 6.5, 2.3, -24, 12) : ellS1(37, 42, 6.5, 2.6, -30, 12), glob)",
+  },
+  {
+    file: "rive-rig.js",
+    why: "PERF 2026-12-04 (Unity on the Galaxy A15, the garbage collector's pauses): a standing or flop ear's outline is the hull of ~200 points on its sections, each point a new [x, y] array every frame (~30 KB of garbage an ear, 60 KB a creature a frame). The points now go into arrays the ear keeps (e.__pt, e.__pp: made again in place each frame); hull and closedD read them at once, so the outline is the same. (the ear's lists)",
+    find: "S = e.S, pts = [], lim = SR * SR * 0.81;",
+    replace: "S = e.S, pts = e.__pt ? (e.__pt.length = 0, e.__pt) : (e.__pt = []), EP = e.__pp || (e.__pp = []), lim = SR * SR * 0.81;",
+  },
+  {
+    file: "rive-rig.js",
+    why: "PERF 2026-12-04 (Unity on the Galaxy A15, the garbage collector's pauses): a standing or flop ear's outline is the hull of ~200 points on its sections, each point a new [x, y] array every frame (~30 KB of garbage an ear, 60 KB a creature a frame). The points now go into arrays the ear keeps (e.__pt, e.__pp: made again in place each frame); hull and closedD read them at once, so the outline is the same. (its points)",
+    find: "pts.push(sph(X, Y, Z)); } }",
+    replace: "{ const [sx, sy] = sph(X, Y, Z), j = pts.length; let q = EP[j]; if (!q) EP[j] = q = [0, 0]; q[0] = sx; q[1] = sy; pts.push(q); } } }",
+  },
+  {
+    file: "rive-generic.js",
+    why: "PERF 2026-12-04 (Unity on the Galaxy A15, the garbage collector's pauses): a generic rig's ear (earP / earF) is the hull of ~140 points on its sections, each a new [x, y] array every frame (~290 arrays a frame for two ears). The points now go into arrays the part keeps (q.__pt, q.__pp: made again in place each frame); hull and closedD read them at once, so the outline is the same. (the ear's lists)",
+    find: "S2 = q.S, out = [], lim = SR * SR * 0.81;",
+    replace: "S2 = q.S, out = q.__pt ? (q.__pt.length = 0, q.__pt) : (q.__pt = []), EP = q.__pp || (q.__pp = []), lim = SR * SR * 0.81;",
+  },
+  {
+    file: "rive-generic.js",
+    why: "PERF 2026-12-04 (Unity on the Galaxy A15, the garbage collector's pauses): a generic rig's ear (earP / earF) is the hull of ~140 points on its sections, each a new [x, y] array every frame (~290 arrays a frame for two ears). The points now go into arrays the part keeps (q.__pt, q.__pp: made again in place each frame); hull and closedD read them at once, so the outline is the same. (its points)",
+    find: "if (fl || dx * dx + dy * dy + Z * Z >= lim) out.push(sph(X, Y, Z)); } }",
+    replace: "if (fl || dx * dx + dy * dy + Z * Z >= lim) { const [ex_, ey_] = sph(X, Y, Z), j_ = out.length; let p_ = EP[j_]; if (!p_) EP[j_] = p_ = [0, 0]; p_[0] = ex_; p_[1] = ey_; out.push(p_); } } }",
+  },
+  {
+    file: "snack-3d.js",
+    why: "PERF 2026-12-04 (Unity on the Galaxy A15, the garbage collector's pauses): a snack's 3D point (tiltW's R: every outline, grain and seed of a snack, ~3,300 a frame for Maki) made a new [cos, sin] array for the head's yaw each time it was asked (~330 KB of garbage a frame). The two numbers are read straight into locals now (D.yawH's array, or cyh / syh): the same arithmetic, the same points.",
+    find: "const R = (x, y, z) => { const cs = D.yawH ? D.yawH(y) : [cyh, syh], dx = x - HX, x1 = dx * cs[0] + z * cs[1], z1 = -dx * cs[1] + z * cs[0], u = y - yc, w = z1 - zc;",
+    replace: "const R = (x, y, z) => { let c0 = cyh, c1 = syh; if (D.yawH) { const cs = D.yawH(y); c0 = cs[0]; c1 = cs[1]; } const dx = x - HX, x1 = dx * c0 + z * c1, z1 = -dx * c1 + z * c0, u = y - yc, w = z1 - zc;",
+  },
+  {
+    file: "rive-generic.js",
+    why: "PERF 2026-12-04 (Unity on the Galaxy A15, the garbage collector's pauses): yawH / yawB (the head's and body's turn at a height, as [cos, sin]) made a new array every call: every 3D point of a generic rig and of a snack (snack-3d tiltW's R through D.yawH, ~3,300 a frame for Maki: ~330 KB of garbage a frame). Each now fills one pair kept for the frame (every caller reads [0] and [1] at once and keeps neither): the same numbers.",
+    find: "const yawH = TWon ? y => { const a = yh + TWS * twU(y); return [Math.cos(a), Math.sin(a)]; } : () => [cyh, syh], yawB = TWon ? y => { const a = yb + TWS * twU(y); return [Math.cos(a), Math.sin(a)]; } : () => [cyb, syb];",
+    replace: "const YH0 = [cyh, syh], YB0 = [cyb, syb], YHt = [0, 0], YBt = [0, 0];\n    const yawH = TWon ? y => { const a = yh + TWS * twU(y); YHt[0] = Math.cos(a); YHt[1] = Math.sin(a); return YHt; } : () => YH0, yawB = TWon ? y => { const a = yb + TWS * twU(y); YBt[0] = Math.cos(a); YBt[1] = Math.sin(a); return YBt; } : () => YB0;",
+  },
+  {
+    file: "rive-generic.js",
+    why: "PERF 2026-12-04 (Unity on the Galaxy A15, the garbage collector's pauses): yawH / yawB (the head's and body's turn at a height, as [cos, sin]) made a new array every call: every 3D point of a generic rig and of a snack (snack-3d tiltW's R through D.yawH, ~3,300 a frame for Maki: ~330 KB of garbage a frame). Each now fills one pair kept for the frame (every caller reads [0] and [1] at once and keeps neither): the same numbers. (bywZ)",
+    find: "const cs = y == null ? [cyb, syb] : yawB(y);",
+    replace: "const cs = y == null ? YB0 : yawB(y);",
+  },
+  // ---- 2026-12-14, the user: the outdoor games' scenery should match Squish Stack's (after Bounce Dunk's, which the user liked:
+  // "can you record what we did here and do it for the rest"). YARD_SCENERY.md: the recipe. The shared backdrop YG.yard (Cornhole,
+  // Hopscotch, Penalty Kick, Bounce Up) is drawn from YG.ST, the look's pieces, which the other outdoor games use too ----
+  {
+    file: 'yard-games.js',
+    why: 'the outdoor look\'s gradients (YARD_SCENERY.md): Stack\'s deeper sky, its sun glow, the lawn, window panes, the sidewalk',
+    find: "'<linearGradient id=\"ygWood\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"0\">",
+    replace: "'<linearGradient id=\"ygSkyS\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#5f9fd5\"/><stop offset=\"0.6\" stop-color=\"#9dcff0\"/><stop offset=\"1\" stop-color=\"#d6edf2\"/></linearGradient>' +\n      '<radialGradient id=\"ygSunS\" cx=\"50%\" cy=\"50%\" r=\"50%\"><stop offset=\"0\" stop-color=\"#fff6d6\" stop-opacity=\"0.85\"/><stop offset=\"0.45\" stop-color=\"#fff2c4\" stop-opacity=\"0.35\"/><stop offset=\"1\" stop-color=\"#fff2c4\" stop-opacity=\"0\"/></radialGradient>' +\n      '<linearGradient id=\"ygGrassS\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#b2df8a\"/><stop offset=\"1\" stop-color=\"#8ccc66\"/></linearGradient>' +\n      '<linearGradient id=\"ygPaneS\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#8ccdf3\"/><stop offset=\"1\" stop-color=\"#d6f0ff\"/></linearGradient>' +\n      '<linearGradient id=\"ygWalkS\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#eee8dd\"/><stop offset=\"1\" stop-color=\"#dbd2c3\"/></linearGradient>' +\n      '<linearGradient id=\"ygWood\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"0\">",
+  },
+  {
+    file: 'yard-games.js',
+    why: 'the shared backyard backdrop in Squish Stack\'s look, from YG.ST (YARD_SCENERY.md)',
+    find: "  // the shared backyard backdrop: sky, soft clouds, picket fence, grass (games add their own pieces on top)\n  YG.yard = function (p, o) { o = o || {}; const hz = o.hz || 250; if (o.sky !== false) S('rect', { x: -20, y: -20, width: W + 40, height: hz + 40, fill: 'url(#ygSky)' }, p);\n    const kw = W / 360;   // v4: spread over the stage's width (landscape = 2.17x)\n    if (o.sky !== false) (kw > 1.5 ? [[60, 70, 1], [250, 46, 0.8], [320, 120, 0.6], [140, 140, 0.55], [470, 60, 0.9], [610, 110, 0.6], [730, 40, 0.75]] : [[60, 70, 1], [250, 46, 0.8], [320, 120, 0.6], [140, 140, 0.55]]).forEach(([x, y, k]) => { const g = S('g', { opacity: 0.92, transform: 'translate(' + x + ' ' + (y * hz / 250) + ') scale(' + k + ')' }, p);\n      [[-26, 4, 18], [0, -6, 24], [26, 4, 18], [10, 8, 18], [-12, 9, 16]].forEach(([a, b, r]) => S('circle', { cx: a, cy: b, r, fill: '#ffffff' }, g)); });\n    if (o.trees !== false) (kw > 1.5 ? [[18, 0.9], [120, 0.75], [250, 1.05], [520, 0.8], [640, 1.1], [690, 0.7], [762, 0.95]] : [[18, 0.9], [342, 1.1], [300, 0.7]]).forEach(([x, k]) => { const g = S('g', { transform: 'translate(' + x + ' ' + (hz - 6) + ') scale(' + k + ')' }, p);\n      S('rect', { x: -4, y: -34, width: 8, height: 36, rx: 3, fill: '#8a5a34' }, g); [[-14, -44, 18], [12, -46, 20], [0, -62, 22], [-4, -40, 16]].forEach(([a, b, r]) => S('circle', { cx: a, cy: b, r, fill: '#57a854' }, g));\n      S('circle', { cx: -6, cy: -66, r: 9, fill: '#7cc46a', opacity: 0.8 }, g); });\n    if (o.fence !== false) { const fy = hz - 34, g = S('g', {}, p); S('rect', { x: -10, y: fy + 10, width: W + 20, height: 6, fill: '#f3e8da' }, g); S('rect', { x: -10, y: fy + 26, width: W + 20, height: 6, fill: '#f3e8da' }, g);\n      for (let x = -6; x < W + 10; x += 18) S('path', { d: 'M' + x + ' ' + (fy + 38) + 'V' + (fy + 6) + 'L' + (x + 6) + ' ' + fy + 'L' + (x + 12) + ' ' + (fy + 6) + 'V' + (fy + 38) + 'Z', fill: '#fff8ee', stroke: '#e2cfb8', 'stroke-width': 1 }, g); }\n    S('rect', { x: -20, y: hz, width: W + 40, height: H - hz + 20, fill: 'url(#ygGrass)' }, p);\n    // grass tufts + a few flowers, seeded so every game looks the same each time\n    let sd = 7; const rnd = () => (sd = (sd * 9301 + 49297) % 233280) / 233280; const tg = S('g', { opacity: 0.55 }, p);\n    for (let i = 0; i < Math.round(46 * kw); i++) { const x = rnd() * W, y = hz + 8 + rnd() * (H - hz - 10), k = 0.6 + (y - hz) / (H - hz) * 0.9; S('path', { d: 'M' + r2(x - 3 * k) + ' ' + r2(y) + 'q' + r2(1 * k) + ' ' + r2(-6 * k) + ' ' + r2(2 * k) + ' ' + r2(-8 * k) + 'q' + r2(0.5 * k) + ' ' + r2(5 * k) + ' ' + r2(1.6 * k) + ' ' + r2(8 * k) + 'q' + r2(1 * k) + ' ' + r2(-5 * k) + ' ' + r2(3 * k) + ' ' + r2(-7 * k) + 'q' + r2(-0.6 * k) + ' ' + r2(5 * k) + ' ' + r2(0.4 * k) + ' ' + r2(7 * k) + 'Z', fill: '#4f9a3e' }, tg); }\n    if (o.flowers !== false) for (let i = 0; i < Math.round(9 * kw); i++) { const x = rnd() * W, y = hz + 14 + rnd() * (H - hz - 30), k = 0.7 + (y - hz) / (H - hz) * 0.8, c = ['#ffd1e8', '#fff3a8', '#ffffff', '#d9c8ff'][i % 4];\n      for (let j = 0; j < 5; j++) S('circle', { cx: r2(x + Math.cos(j * 1.2566) * 2.6 * k), cy: r2(y + Math.sin(j * 1.2566) * 2.6 * k), r: r2(1.9 * k), fill: c }, p); S('circle', { cx: r2(x), cy: r2(y), r: r2(1.3 * k), fill: '#ffb84a' }, p); }\n  };\n",
+    replace: "  // ---------- the outdoor look: Squish Stack's forest (2026-12-14, the user: the outdoor games' style should match Squish Stack's;\n  // first made for Bounce Dunk, then for every outdoor game: YARD_SCENERY.md). YG.ST: its pieces, in stage px, each drawn once\n  // into the group given (one path a colour a piece, no group opacity: OPTIMIZATION.md) ----------\n  const ST = YG.ST = {};\n  ST.INK = '#4b3b22';\n  // the trees' palettes: [outline (null: none), trunk, dark leaves, leaves, light leaves]: the near row, the middle row, the far row\n  ST.LIVE = ['#4b3b22', '#7c5333', '#3f9e37', '#6cc24f', '#aee87c']; ST.MID = ['#6a5a40', '#8f7256', '#63ad55', '#8fcc73', '#bfe6a2']; ST.PALE = [null, '#c6c0b4', '#c6e1b6', '#d6ebc9', '#e7f4dc'];\n  ST.DOTS = ['white', 'apple', 'white', 'pink', 'white', 'white', 'apple', 'pink'];\n  ST.rnd = seed => { let sd = seed; return () => (sd = (sd * 9301 + 49297) % 233280) / 233280; };\n  ST.C = (x, y, r) => 'M' + r2(x - r) + ' ' + r2(y) + 'a' + r2(r) + ' ' + r2(r) + ' 0 1 0 ' + r2(2 * r) + ' 0a' + r2(r) + ' ' + r2(r) + ' 0 1 0 ' + r2(-2 * r) + ' 0';\n  ST.P = (g, d, fill, more) => { const a = { d, fill }; if (more) for (const k in more) a[k] = more[k]; return S('path', a, g); };\n  const C = ST.C, P = ST.P;\n  // the sky (y0 to y1), a soft sun and its glow at (x, y)\n  ST.sky = (g, y0, y1, sx, sy, sk) => { S('rect', { x: -20, y: y0, width: W + 40, height: y1 - y0, fill: 'url(#ygSkyS)' }, g);\n    if (sx != null) { S('circle', { cx: r2(sx), cy: r2(sy), r: r2(130 * sk), fill: 'url(#ygSunS)' }, g); S('circle', { cx: r2(sx), cy: r2(sy), r: r2(24 * sk), fill: '#fbefbd' }, g); } };\n  // a cloud: white puffs with a flat bottom over a grey-blue underside\n  ST.cloud = (g, x, y, k) => { const p = (a, b, r) => C(x + a * k, y + b * k, r * k);\n    P(g, 'M' + r2(x - 50 * k) + ' ' + r2(y + 12 * k) + 'a' + r2(50 * k) + ' ' + r2(9 * k) + ' 0 1 0 ' + r2(100 * k) + ' 0a' + r2(50 * k) + ' ' + r2(9 * k) + ' 0 1 0 ' + r2(-100 * k) + ' 0', '#d5e3ef');\n    P(g, p(-24, 2, 16) + p(0, -8, 22) + p(22, 0, 17) + p(-36, 8, 10) + p(36, 8, 10), '#f5f6fa'); P(g, 'M' + r2(x - 42 * k) + ' ' + r2(y + 4 * k) + 'H' + r2(x + 42 * k) + 'V' + r2(y + 14 * k) + 'H' + r2(x - 42 * k) + 'Z', '#f5f6fa'); };\n  // a round tree, its foot at (x, y), k its size (about 140 k tall); pal a palette above (no outline: a far, pale tree); dots:\n  // 'white' / 'pink' blossoms or 'apple's\n  const BL = [[-22, -74, 19], [22, -76, 19], [-12, -98, 22], [14, -100, 21], [0, -82, 24], [1, -116, 17]];\n  ST.tree = (g, x, y, k, pal, seed, dots) => { const rnd = ST.rnd(seed);\n    const q = (a, b) => [x + a * k, y + b * k], cs = BL.map(([a, b, r]) => [a + (rnd() - 0.5) * 6, b + (rnd() - 0.5) * 5, r * (0.9 + rnd() * 0.2)]);\n    const ink = pal[0], trunk = pal[1], dk = pal[2], mid = pal[3], lt = pal[4], lw = 2.2 * k + 0.6;\n    const A = q(-6, 0), B = q(-4, -66), Cc = q(4, -66), E = q(6, 0);\n    P(g, 'M' + r2(A[0] - 3 * k) + ' ' + r2(A[1]) + 'Q' + r2(A[0]) + ' ' + r2(A[1] - 6 * k) + ' ' + r2(B[0]) + ' ' + r2(B[1]) + 'L' + r2(Cc[0]) + ' ' + r2(Cc[1]) + 'Q' + r2(E[0]) + ' ' + r2(E[1] - 6 * k) + ' ' + r2(E[0] + 3 * k) + ' ' + r2(E[1]) + 'Z', trunk, ink ? { stroke: ink, 'stroke-width': r2(lw), 'stroke-linejoin': 'round' } : null);\n    const ring = (f, dx, dy, rk, add) => cs.filter(f).map(c => { const o = q(c[0] + dx * c[2], c[1] + dy * c[2]); return C(o[0], o[1], c[2] * k * rk + add); }).join('');\n    const all = () => true;\n    if (ink) P(g, ring(all, 0, 0, 1, 2.4 * k + 0.6), ink);\n    P(g, ring(all, 0, 0, 1, 0), dk); P(g, ring(all, -0.14, -0.16, 0.78, 0), mid); P(g, ring((c, i) => i % 2 === 0, -0.3, -0.34, 0.36, 0), lt);\n    if (!ink) return;\n    let lf = ''; for (let i = 0; i < 7; i++) { const c = cs[i % 6], o = q(c[0] + (rnd() - 0.5) * c[2], c[1] + (rnd() - 0.3) * c[2] * 0.8), w = 2.4 * k, h = 1.2 * k;\n      lf += 'M' + r2(o[0] - w) + ' ' + r2(o[1] + h) + 'Q' + r2(o[0]) + ' ' + r2(o[1] - 2 * h) + ' ' + r2(o[0] + w) + ' ' + r2(o[1] - h) + 'Q' + r2(o[0]) + ' ' + r2(o[1] + 2 * h) + ' ' + r2(o[0] - w) + ' ' + r2(o[1] + h) + 'Z'; }\n    P(g, lf, dk);\n    if (dots) { let d = ''; const n = dots === 'apple' ? 6 : 9; for (let i = 0; i < n; i++) { const c = cs[i % 6], o = q(c[0] + (rnd() - 0.5) * c[2] * 1.3, c[1] + (rnd() - 0.5) * c[2] * 1.2); d += C(o[0], o[1], (dots === 'apple' ? 2.7 : 1.5) * k + 0.3); }\n      P(g, d, dots === 'apple' ? '#e8392f' : dots === 'pink' ? '#ffd3e6' : '#ffffff', dots === 'apple' ? { stroke: '#8f1f18', 'stroke-width': r2(0.8 * k + 0.3) } : null); } };\n  // a row of trees from x0 to x1, a tree about every step px (gaps, sizes and dots seeded)\n  ST.trees = (g, x0, x1, y, step, k, pal, seed, skip) => { const jr = ST.rnd(seed + 5); for (let i = 0, x = x0; x < x1; i++, x += step * (0.7 + jr() * 0.6)) if (!(skip && skip(x))) ST.tree(g, x, y, k * (0.94 + (i * 71 % 10) / 45), pal, seed + i * 13, pal[0] && pal !== ST.MID ? ST.DOTS[i % 8] : pal === ST.MID ? (i % 3 ? 'white' : 'pink') : null); };\n  // a house as the crib's backyard one, its middle x, its wall's foot y (it goes on 30 px under, behind the fence), k its size:\n  // clapboard walls, an orange trim under the eaves, white-framed windows with blue shutters; outlined\n  ST.HOUSES = [['#f6e7cf', '#e2cca6', '#d9826a', '#e9a28c'], ['#ece3f4', '#d4c7e4', '#9a86c4', '#b7a6dc']];\n  ST.house = (g, x, y, k, look) => { const wall = look[0], board = look[1], roof = look[2], roofHi = look[3], INK = ST.INK;\n    const w = 150 * k, h = 62 * k, rh = 44 * k, L = x - w / 2, T = y - h, ol = { stroke: INK, 'stroke-width': 2, 'stroke-linejoin': 'round' };\n    P(g, 'M' + r2(L) + ' ' + r2(T) + 'H' + r2(L + w) + 'V' + r2(y + 30) + 'H' + r2(L) + 'Z', wall, ol);\n    let d = ''; for (let yy = T + 7 * k; yy < y + 30; yy += 7 * k) d += 'M' + r2(L + 1) + ' ' + r2(yy) + 'H' + r2(L + w - 1); P(g, d, 'none', { stroke: board, 'stroke-width': 1.2 });\n    P(g, 'M' + r2(L - 2) + ' ' + r2(T) + 'H' + r2(L + w + 2) + 'V' + r2(T + 5 * k) + 'H' + r2(L - 2) + 'Z', '#d8691f', { stroke: INK, 'stroke-width': 1.4 });\n    const ox = 10 * k; P(g, 'M' + r2(L - ox) + ' ' + r2(T + 1) + 'L' + r2(x) + ' ' + r2(T - rh) + 'L' + r2(L + w + ox) + ' ' + r2(T + 1) + 'Z', roof, ol);\n    d = ''; for (let j = 1; j <= 3; j++) { const f = j / 4, yy = T - rh + rh * f; d += 'M' + r2(x - (w / 2 + ox) * f + 3) + ' ' + r2(yy) + 'H' + r2(x + (w / 2 + ox) * f - 3); } P(g, d, 'none', { stroke: roofHi, 'stroke-width': 1.4, 'stroke-linecap': 'round' });\n    [-0.28, 0.28].forEach(u => { const cx = x + u * w, ww = 22 * k, hh = 20 * k, wy = T + 14 * k;\n      P(g, 'M' + r2(cx - ww / 2 - 8 * k) + ' ' + r2(wy) + 'h' + r2(7 * k) + 'v' + r2(hh) + 'h' + r2(-7 * k) + 'ZM' + r2(cx + ww / 2 + k) + ' ' + r2(wy) + 'h' + r2(7 * k) + 'v' + r2(hh) + 'h' + r2(-7 * k) + 'Z', '#7cb6d3', { stroke: INK, 'stroke-width': 1.2 });\n      S('rect', { x: r2(cx - ww / 2), y: r2(wy), width: r2(ww), height: r2(hh), rx: 2, fill: 'url(#ygPaneS)', stroke: '#ffffff', 'stroke-width': 2.6 }, g);\n      P(g, 'M' + r2(cx) + ' ' + r2(wy) + 'v' + r2(hh) + 'M' + r2(cx - ww / 2) + ' ' + r2(wy + hh / 2) + 'h' + r2(ww), 'none', { stroke: '#ffffff', 'stroke-width': 1.8 });\n      S('rect', { x: r2(cx - ww / 2 - 1.3), y: r2(wy - 1.3), width: r2(ww + 2.6), height: r2(hh + 2.6), rx: 3, fill: 'none', stroke: INK, 'stroke-width': 1 }, g); }); };\n  // the fence as the crib's: weathered wooden pickets (fh tall, their tops at fy) on two rails, a hedge behind and round bushes\n  // over it (not where skip(x) says, e.g. before a house)\n  ST.fence = (g, x0, x1, fy, fh, skip) => { const INK = ST.INK; let bo = '', bd = '', bm = '', bl = '';\n    S('rect', { x: r2(x0), y: r2(fy + 4), width: r2(x1 - x0), height: r2(fh - 2), fill: '#5daa45' }, g);\n    for (let x = x0 + 8; x < x1; x += 30) { if (skip && skip(x)) continue; const r = 11 + (Math.round(x) * 7 % 5), cy = fy + 2;\n      bo += C(x, cy, r + 2.2); bd += C(x, cy, r); bm += C(x - r * 0.18, cy - r * 0.2, r * 0.74); bl += C(x - r * 0.36, cy - r * 0.4, r * 0.3); }\n    if (bo) { P(g, bo, INK); P(g, bd, '#3f9e37'); P(g, bm, '#6cc24f'); P(g, bl, '#aee87c'); }\n    const r1 = fy + fh * 0.25, r2y = fy + fh * 0.65;\n    S('rect', { x: r2(x0), y: r2(r1), width: r2(x1 - x0), height: 6, fill: '#d8bf94', stroke: '#6e5236', 'stroke-width': 1 }, g); S('rect', { x: r2(x0), y: r2(r2y), width: r2(x1 - x0), height: 6, fill: '#d8bf94', stroke: '#6e5236', 'stroke-width': 1 }, g);\n    let d = '', gr = ''; for (let x = x0, i = 0; x < x1; x += 18, i++) { d += 'M' + r2(x) + ' ' + r2(fy + fh) + 'V' + r2(fy + 6) + 'L' + r2(x + 6) + ' ' + r2(fy) + 'L' + r2(x + 12) + ' ' + r2(fy + 6) + 'V' + r2(fy + fh) + 'Z'; if (i % 2 === 0) gr += 'M' + r2(x + 5) + ' ' + r2(fy + 14) + 'v' + r2(Math.min(fh - 20, 10 + i % 7)); }\n    P(g, d, '#ecdcbc', { stroke: '#6e5236', 'stroke-width': 1.2, 'stroke-linejoin': 'round' }); P(g, gr, 'none', { stroke: '#cfb68a', 'stroke-width': 0.9, 'stroke-linecap': 'round' }); };\n  // the lawn's bits from x0 to x1 between y0 and y1 (deeper down = bigger): blades in little fans, flowers, stones (no mushrooms: the user, 2026-12-14)\n  ST.lawn = (g, x0, x1, y0, y1, o) => { o = o || {}; const rnd = ST.rnd(o.seed || 7), w = x1 - x0, kw = w / 780, kk = y => 0.6 + (y - y0) / Math.max(1, y1 - y0) * 0.8; let d = '';\n    for (let i = 0, n = Math.round((o.blades || 60) * kw); i < n; i++) { const x = x0 + rnd() * w, y = y0 + 6 + rnd() * (y1 - y0 - 6), k = kk(y);\n      d += 'M' + r2(x - 3 * k) + ' ' + r2(y - 6 * k) + 'L' + r2(x - 1 * k) + ' ' + r2(y) + 'M' + r2(x + 0.4 * k) + ' ' + r2(y - 8 * k) + 'L' + r2(x) + ' ' + r2(y) + 'M' + r2(x + 3.2 * k) + ' ' + r2(y - 5.5 * k) + 'L' + r2(x + 1 * k) + ' ' + r2(y); }\n    P(g, d, 'none', { stroke: '#5fae46', 'stroke-width': 1.1, 'stroke-linecap': 'round' });\n    if (o.flowers !== false) for (let i = 0, n = Math.round(14 * kw); i < n; i++) { const x = x0 + rnd() * w, y = y0 + 12 + rnd() * (y1 - y0 - 24), k = kk(y) + 0.1, c = ['#ffd1e8', '#fff3a8', '#ffffff', '#d9c8ff'][i % 4];\n      let f = ''; for (let j = 0; j < 5; j++) f += C(x + Math.cos(j * 1.2566) * 2.6 * k, y + Math.sin(j * 1.2566) * 2.6 * k, 1.9 * k); P(g, f, c); P(g, C(x, y, 1.3 * k), '#ffb84a'); }\n    if (o.bits === false) return;\n    for (let i = 0, n = Math.max(1, Math.round(4 * kw)); i < n; i++) { const sx = x0 + (i + 0.5 + (rnd() - 0.5) * 0.6) * w / n, u = rnd(), y = y0 + 10 + u * (y1 - y0 - 18), k = 1.5 + u * 0.9;   // a stone\n      P(g, 'M' + r2(sx - 7 * k) + ' ' + r2(y) + 'Q' + r2(sx - 6 * k) + ' ' + r2(y - 6 * k) + ' ' + r2(sx) + ' ' + r2(y - 6 * k) + 'Q' + r2(sx + 7 * k) + ' ' + r2(y - 6 * k) + ' ' + r2(sx + 7 * k) + ' ' + r2(y) + 'Z', '#9ea4ab', { stroke: '#6f757d', 'stroke-width': 0.8 });\n      P(g, 'M' + r2(sx - 4 * k) + ' ' + r2(y - 3.6 * k) + 'Q' + r2(sx) + ' ' + r2(y - 5.6 * k) + ' ' + r2(sx + 3 * k) + ' ' + r2(y - 4.4 * k), 'none', { stroke: '#c8cdd2', 'stroke-width': 1.2, 'stroke-linecap': 'round' }); } };\n  // the backyard backdrop most games share: the sky and its sun, clouds, a few trees (a pale far row, a sparse near row), the fence and\n  // its bushes, the lawn and its bits (games add their own pieces on top; o: hz, the lawn's top; sky / trees / fence / flowers false)\n  YG.yard = function (p, o) { o = o || {}; const hz = o.hz || 250, kw = W / 360, kt = cl(hz / 220, 0.5, 1);\n    if (o.sky !== false) { ST.sky(p, -20, hz + 20, W * 0.6, hz * 0.28, kt);\n      (kw > 1.5 ? [[70, 46, 0.9], [300, 30, 0.7], [560, 40, 0.85], [720, 88, 0.55]] : [[60, 50, 0.8], [270, 34, 0.7]]).forEach(([x, y, k]) => ST.cloud(p, x, y * hz / 250, k * Math.max(0.7, kt))); }\n    if (o.trees !== false) { const fy = hz - 34;\n      P(p, 'M-10 ' + r2(hz) + 'V' + r2(hz - 16 * kt) + 'Q' + r2(W * 0.25) + ' ' + r2(hz - 28 * kt) + ' ' + r2(W * 0.5) + ' ' + r2(hz - 17 * kt) + 'T' + r2(W + 10) + ' ' + r2(hz - 16 * kt) + 'V' + r2(hz) + 'Z', '#cfe7bf');\n      ST.trees(p, 40, W + 30, hz - 12 * kt, 115 * kt, 0.5 * kt, ST.PALE, 11);\n      ST.trees(p, 60, W + 40, Math.min(hz + 2, fy + 26), 170 * kt, kt, ST.LIVE, 5); }   // a backyard, not a forest (the user, 2026-12-14): a few trees\n    if (o.fence !== false) ST.fence(p, -10, W + 10, hz - 34, 36);\n    S('rect', { x: -20, y: hz, width: W + 40, height: H - hz + 20, fill: 'url(#ygGrassS)' }, p);\n    ST.lawn(p, -10, W + 10, hz, H, { flowers: o.flowers, bits: o.bits, blades: 60 });   // (o.bits false: no stones - Penalty Kick's pitch, the user, 2026-12-15)\n  };\n",
+  },
+  // ---- Bounce Up (yg-tramp.js): the trampolines' boosts (they were hand-edited into the C#), and the outdoor look (2026-12-14) ----
+  {
+    file: 'yg-tramp.js',
+    why: "no coins pill in the HUD (2026-12-15, the user: 'remove the coins counter from hoop climb, hoop dunk and bounce up')",
+    find: "YG.add({ id: 'tramp', land: true,",
+    replace: "YG.add({ id: 'tramp', land: true, noScore: true,",
+  },
+  {
+    file: 'yg-tramp.js',
+    why: "the trampoline's boost and top speed, set at the start (2026-12-13, the user: \"the old one will have regular high boost added and the sports one will give us a major boost in the jumps\"; was hand-edited into the C#): the Old one x1.25, the Sport one x2 and a higher top speed (30, was 24)",
+    find: "look = ctx.G._opt || 'sport';",
+    replace: "look = ctx.G._opt || 'sport'; BOOST = look === 'sport' ? 2 : 1.25; VCAP = look === 'sport' ? 30 : 24;",
+  },
+  {
+    file: 'yg-tramp.js',
+    why: "(its variables)",
+    find: "let look = 'sport';",
+    replace: "let look = 'sport', BOOST = 1, VCAP = 24;",
+  },
+  {
+    file: 'yg-tramp.js',
+    why: "(a perfect tap's boost)",
+    find: "boost = 1.55;",
+    replace: "boost = 1.55 * BOOST;",
+  },
+  {
+    file: 'yg-tramp.js',
+    why: "(a good tap's boost)",
+    find: "boost = 0.6;",
+    replace: "boost = 0.6 * BOOST;",
+  },
+  {
+    file: 'yg-tramp.js',
+    why: "(the top speed)",
+    find: "Math.min(24, ",
+    replace: "Math.min(VCAP, ",
+  },
+  {
+    file: 'yg-tramp.js',
+    why: "Squish Stack's sky (YARD_SCENERY.md)",
+    find: "fill: 'url(#ygSky)', opacity: 1 }, bg);",
+    replace: "fill: 'url(#ygSkyS)', opacity: 1 }, bg);",
+  },
+  {
+    file: 'yg-tramp.js',
+    why: "Stack's clouds, without the group's opacity (YARD_SCENERY.md)",
+    find: "g = S('g', { opacity: 0.85 }, deco); [[-22, 4, 15], [0, -5, 20], [22, 4, 15], [8, 7, 14]].forEach(([a, b, r]) => S('circle', { cx: a, cy: b, r, fill: '#ffffff' }, g));",
+    replace: "g = S('g', {}, deco); YG.ST.cloud(g, 0, 0, 0.78);",
+  },
+  // (Hopscotch's patches - the 2026-12-14 sidewalk, the 2026-12-15 hearts and laps - are in webgame/app/yg-hop.js now, the game's own copy)
+  // ---- Ping-Pong (yg-pong.js): the backyard in the outdoor look (2026-12-14, YARD_SCENERY.md: Squish Stack's, as Bounce Dunk's) ----
+  {
+    file: 'yg-pong.js',
+    why: "Stack's sky (YARD_SCENERY.md)",
+    find: "<stop offset=\"0\" stop-color=\"#62b4f0\"/><stop offset=\"0.7\" stop-color=\"#aedcfa\"/><stop offset=\"1\" stop-color=\"#e2f4ff\"/>",
+    replace: "<stop offset=\"0\" stop-color=\"#5f9fd5\"/><stop offset=\"0.6\" stop-color=\"#9dcff0\"/><stop offset=\"1\" stop-color=\"#d6edf2\"/>",
+  },
+  {
+    file: 'yg-pong.js',
+    why: "Stack's lawn",
+    find: "<stop offset=\"0\" stop-color=\"#8fcf62\"/><stop offset=\"1\" stop-color=\"#4f9a3c\"/>",
+    replace: "<stop offset=\"0\" stop-color=\"#b2df8a\"/><stop offset=\"1\" stop-color=\"#8ccc66\"/>",
+  },
+  {
+    file: 'yg-pong.js',
+    why: "Stack's sun and clouds",
+    find: "        [[40, 96, 0.7], [210, 70, 0.55], [430, 104, 0.6], [-90, 70, 0.5], [620, 80, 0.6], [760, 60, 0.5]].forEach(([x, y, k]) => { const g = S('g', { transform: 'translate(' + x + ' ' + y + ') scale(' + k + ')', opacity: 0.92 }, sv); [[-28, 6, 17], [-6, -6, 24], [20, 0, 20], [38, 8, 13], [4, 10, 18], [-18, 12, 14]].forEach(([a, b2, r]) => S('circle', { cx: a, cy: b2, r, fill: '#ffffff' }, g)); });",
+    replace: "        YG.ST.sky(S('g', {}, sv), 0, 0, 560, 40, 0.9); [[40, 96, 0.7], [210, 70, 0.55], [430, 104, 0.6], [-90, 70, 0.5], [620, 80, 0.6], [760, 60, 0.5]].forEach(([x, y, k]) => YG.ST.cloud(sv, x, y, k));",
+  },
+  {
+    file: 'yg-pong.js',
+    why: "the far row: pale trees and two neighbours' houses in the crib's look, over the fence",
+    find: "        { let d = 'M-160 150'; for (let x = -160; x <= W + 160; x += 14) d += 'Q' + (x + 7) + ' ' + (122 - ((x * 37 + 999) % 21)) + ' ' + (x + 14) + ' ' + (134 - ((x * 53 + 999) % 11)); S('path', { d: d + 'V190H-160Z', fill: '#8fbf9a', opacity: 0.8 }, far); }\n        S('path', { d: 'M-40 128L-6 104L28 128V170H-40Z', fill: '#c9a596', opacity: 0.8 }, far); S('path', { d: 'M370 124L404 100L438 124V170H370Z', fill: '#c9a596', opacity: 0.8 }, far); S('path', { d: 'M600 126L640 98L680 126V170H600Z', fill: '#c9a596', opacity: 0.8 }, far); S('path', { d: 'M760 128L792 106L824 128V170H760Z', fill: '#c9a596', opacity: 0.75 }, far);",
+    replace: "        YG.ST.trees(far, -130, W + 160, 152, 105, 0.42, YG.ST.PALE, 11); YG.ST.house(far, 40, 150, 0.55, YG.ST.HOUSES[0]); YG.ST.house(far, 640, 150, 0.5, YG.ST.HOUSES[1]);",
+  },
+  {
+    file: 'yg-pong.js',
+    why: "the big trees behind the fence outlined, as Stack's",
+    find: "        const tree = (x, z, h, r, c1, c2) => { const a = gp(x, z), k = a[2]; S('path', { d: 'M' + r2(a[0] - 0.12 * k) + ' ' + r2(a[1]) + 'L' + r2(a[0] - 0.07 * k) + ' ' + r2(a[1] - h * k) + 'L' + r2(a[0] + 0.07 * k) + ' ' + r2(a[1] - h * k) + 'L' + r2(a[0] + 0.12 * k) + ' ' + r2(a[1]) + 'Z', fill: '#7a5034' }, sv);\n          [[-0.7, -h - 0.1, r * 0.8, c1], [0.65, -h, r * 0.85, c1], [0, -h - 0.7, r, c2], [-0.35, -h - 1.1, r * 0.7, c2], [0.4, -h - 1.0, r * 0.66, c2], [0.05, -h - 0.3, r * 0.8, c2]].forEach(([dx, dy, rr, c]) => S('circle', { cx: r2(a[0] + dx * k), cy: r2(a[1] + dy * k), r: r2(rr * k), fill: c }, sv)); };",
+    replace: "        const tree = (x, z, h, r, c1, c2) => { const a = gp(x, z); YG.ST.tree(sv, a[0], a[1], (h + 1.6) * a[2] / 200, YG.ST.LIVE, Math.round(x * 7 + 50), ['white', 'apple', 'pink'][Math.abs(Math.round(x)) % 3]); };",
+  },
+  {
+    file: 'yg-pong.js',
+    why: "the fence as the crib's: wooden pickets, rails, a hedge and bushes",
+    find: "        quad([[-10, 0, GZ], [10, 0, GZ], [10, 1.45, GZ], [-10, 1.45, GZ]], { fill: 'url(#ppFence)' }, sv);\n        { const g = S('g', { stroke: '#8a5a30', 'stroke-width': 0.9, opacity: 0.7 }, sv); for (let x = -10; x <= 10; x += 0.16) line([[x, 0, GZ], [x, 1.45, GZ]], {}, g); }\n        [0.25, 1.2].forEach(y => quad([[-10, y, GZ - 0.02], [10, y, GZ - 0.02], [10, y + 0.09, GZ - 0.02], [-10, y + 0.09, GZ - 0.02]], { fill: '#9a6436' }, sv));\n        for (let x = -9.8; x <= 10; x += 1.8) quad([[x - 0.05, 0, GZ - 0.03], [x + 0.05, 0, GZ - 0.03], [x + 0.05, 1.52, GZ - 0.03], [x - 0.05, 1.52, GZ - 0.03]], { fill: '#8a5a30' }, sv);",
+    replace: "        { const a = gp(-10, GZ), b = gp(10, GZ), fh = 1.45 * a[2]; YG.ST.fence(sv, a[0], b[0], a[1] - fh, fh); }",
+  },
+  {
+    file: 'yg-pong.js',
+    why: "the shed outlined",
+    find: "'V' + Y(0) + 'Z', fill: '#b9d0e6' }, sv);",
+    replace: "'V' + Y(0) + 'Z', fill: '#b9d0e6', stroke: '#4b3b22', 'stroke-width': 1.6 }, sv);",
+  },
+  {
+    file: 'yg-pong.js',
+    why: "(its roof)",
+    find: "'L' + X(0.95) + ' ' + Y(1.65) + 'Z', fill: '#b8604a' }, sv);",
+    replace: "'L' + X(0.95) + ' ' + Y(1.65) + 'Z', fill: '#d9826a', stroke: '#4b3b22', 'stroke-width': 1.6, 'stroke-linejoin': 'round' }, sv);",
+  },
+  {
+    file: 'yg-pong.js',
+    why: "the tyre swing's tree as Stack's",
+    find: "          S('path', { d: 'M' + r2(a[0] - 0.14 * k) + ' ' + r2(a[1]) + 'L' + r2(a[0] - 0.08 * k) + ' ' + r2(a[1] - 2.2 * k) + 'L' + r2(a[0] + 0.08 * k) + ' ' + r2(a[1] - 2.2 * k) + 'L' + r2(a[0] + 0.14 * k) + ' ' + r2(a[1]) + 'Z', fill: '#7a5034' }, sv);",
+    replace: "          YG.ST.tree(sv, a[0], a[1], 3.9 * k / 140 * 1.0, YG.ST.LIVE, 77, 'apple');",
+  },
+  {
+    file: 'yg-pong.js',
+    why: "(its old leaves: Stack's tree has them)",
+    find: "          [[-0.6, -2.5, 0.8, '#4f9a3e'], [0.55, -2.4, 0.75, '#4f9a3e'], [0, -3.0, 0.9, '#5aa84a'], [-0.3, -3.5, 0.6, '#66b456'], [0.4, -3.4, 0.55, '#66b456']].forEach(([dx, dy, r, c]) => S('circle', { cx: r2(a[0] + dx * k), cy: r2(a[1] + dy * k), r: r2(r * k), fill: c }, sv)); }",
+    replace: "        }",
+  },
+  {
+    file: 'yg-pong.js',
+    why: "the lawn's tufts without the opacity (a layer each)",
+    find: "fill: '#3f8a34', opacity: 0.6 }, sv);",
+    replace: "fill: '#5fae46' }, sv);",
+  },
+  {
+    file: 'yg-pong.js',
+    why: "no warm wash over the scene: Stack's colours stay clear",
+    find: "        S('rect', { x: -160, y: -20, width: W + 320, height: H + 40, fill: 'url(#ppSun)' }, sv);",
+    replace: "        // (no warm wash: Squish Stack's colours stay clear, YARD_SCENERY.md)",
+  },
+  // ---------- the yard games' top bar (the user, 2026-12-15): the score pill counts coins (a coin icon on it, Unity's;
+  // the coin bumps as coins come in), 3 hearts (ctx.hearts: shown top middle), and the time pill can carry an icon
+  // (ctx.timer(text, icon): a counter, e.g. Hoops 3 with a hoop) ----------
+  {
+    file: 'yard-games.js',
+    why: 'the score pill shows the coins the game will pay (score x coinK), bumping when they change',
+    find: "let alive = true, playing = false, score = 0, left = G.dur || 0, raf = 0, last = 0, inst = null, parts = [], creatures = [], ended = false;",
+    replace: "let alive = true, playing = false, score = 0, left = G.dur || 0, raf = 0, last = 0, inst = null, parts = [], creatures = [], ended = false, hearts = null;\n    const coinsOf = s => Math.round(s * (G.coinK || 1)), showCoins = () => { const c = String(coinsOf(score)); if (scP.textContent !== c) { scP.textContent = c; scP.classList.remove('yg-bump'); void scP.offsetWidth; scP.classList.add('yg-bump'); } };",
+  },
+  {
+    file: 'yard-games.js',
+    why: 'add / setScore show coins; ctx.hearts(n) (null: none); ctx.timer(text, icon)',
+    find: "add(n, x, y, txt, col) { score = Math.max(0, score + n); scP.textContent = score; scP.classList.remove('yg-bump'); void scP.offsetWidth; scP.classList.add('yg-bump'); if (txt) ctx.toast(txt, x, y, col); },\n      setScore(n) { score = n; scP.textContent = score; }, addTime(s) { if (G.dur && playing) { left += s; tmP.classList.remove('yg-hurry'); } }, timer(txt) { tmP.textContent = txt; tmP.style.display = txt ? '' : 'none'; },",
+    replace: "add(n, x, y, txt, col) { score = Math.max(0, score + n); showCoins(); if (txt) ctx.toast(txt, x, y, col); },\n      setScore(n) { score = n; showCoins(); }, addTime(s) { if (G.dur && playing) { left += s; tmP.classList.remove('yg-hurry'); } }, timer(txt, icon) { tmP.textContent = txt; tmP.style.display = txt ? '' : 'none'; tmP.setAttribute('data-icon', icon || ''); },\n      hearts(n) { if (window.__ygGod && hearts != null && n != null && n < hearts) n = hearts; hearts = n; hud.setAttribute('data-hearts', n == null ? '' : String(n)); }, get heartsLeft() { return hearts; },",
+  },
+
+  // (Penalty Kick's 2026-12-15 hearts patches are in webgame/app/yg-soccer.js now, the game's own copy)
+
+  // ---------- Bounce Up (the user, 2026-12-15): no clock; 3 hearts (a landing with no tap, or a wobble, costs one: not the
+  // first drop onto the mat); the pill counts the bounces, a trampoline icon on it ----------
+  {
+    file: 'yg-tramp.js',
+    why: 'no clock',
+    find: "icon: ICON, dur: 40, stars: [200, 450, 800],",
+    replace: "icon: ICON, stars: [200, 450, 800],",
+  },
+  {
+    file: 'yg-tramp.js',
+    why: 'the how-to: hearts',
+    find: "'Tap in the air to twirl for points; finish it before you land!']",
+    replace: "'Tap in the air to twirl for points; finish it before you land!', 'You have 3 hearts: a landing with no tap, or a wobble, costs one.']",
+  },
+  {
+    file: 'yg-tramp.js',
+    why: 'the bounces counted',
+    find: "gotStars = 0, lastJ = '';",
+    replace: "gotStars = 0, lastJ = '', bounces = 0;",
+  },
+  {
+    file: 'yg-tramp.js',
+    why: '3 hearts, the counter at 0',
+    find: "tw = null; gotStars = 0; seedStars(); started = true;",
+    replace: "tw = null; gotStars = 0; bounces = 0; ctx.hearts(3); ctx.timer('0', 'bounce'); seedStars(); started = true;",
+  },
+  {
+    file: 'yg-tramp.js',
+    why: 'each take-off counted; a missed landing or a wobble costs a heart, the last one ends the game',
+    find: "lastJ = j || 'none'; vy = Math.min(VCAP, Math.max(4.3, vin * e + boost)); contact = -1; sag = 0; tapAt = -9; } }",
+    replace: "lastJ = j || 'none'; vy = Math.min(VCAP, Math.max(4.3, vin * e + boost)); contact = -1; sag = 0; tapAt = -9;\n                bounces++; ctx.timer(String(bounces), 'bounce');\n                if (bounces > 1 && ctx.playing && (!j || j === 'wobble')) { const h = Math.max(0, (ctx.heartsLeft == null ? 3 : ctx.heartsLeft) - 1); ctx.hearts(h); SFX.miss();\n                  if (!j) { const p = PX(0, MY, cam); ctx.toast('Missed!', p[0] + 70, p[1] - 30, '#ff7a8a'); }\n                  if (h <= 0) ctx.finish({ sub: 'Highest ' + maxH.toFixed(1) + ' m · ' + bounces + ' bounces · ' + twirls + ' twirls', delay: 900 }); } } }",
+  },
+
+
+  // ---------- Ping-Pong (the user, 2026-12-15): the shed, the pots and the watering can in the yard's look; the table 20 %
+  // wider, the net exactly as wide; the score plank at the top; no coins pill ----------
+  {
+    file: 'yg-pong.js',
+    why: "Ping-Pong: the shed in the yard's look",
+    find: "        { const a = gp(-3.4, GZ - 0.9), k = a[2], X = v => r2(a[0] + v * k), Y = v => r2(a[1] - v * k);\n          S('path', { d: 'M' + X(-0.8) + ' ' + Y(0) + 'V' + Y(1.7) + 'H' + X(0.8) + 'V' + Y(0) + 'Z', fill: '#b9d0e6', stroke: '#4b3b22', 'stroke-width': 1.6 }, sv); S('path', { d: 'M' + X(-0.95) + ' ' + Y(1.65) + 'L' + X(0) + ' ' + Y(2.35) + 'L' + X(0.95) + ' ' + Y(1.65) + 'Z', fill: '#d9826a', stroke: '#4b3b22', 'stroke-width': 1.6, 'stroke-linejoin': 'round' }, sv);\n          S('rect', { x: X(-0.32), y: Y(1.35), width: r2(0.64 * k), height: r2(1.35 * k), fill: '#8faecb', stroke: '#ffffff', 'stroke-width': 1.2 }, sv); S('circle', { cx: X(0.22), cy: Y(0.7), r: 1.3, fill: '#e6c060' }, sv); S('rect', { x: X(-0.68), y: Y(1.35), width: r2(0.26 * k), height: r2(0.3 * k), fill: '#3f6a88', stroke: '#ffffff', 'stroke-width': 1 }, sv); }",
+    replace: "        // the garden shed in the yard's look (YARD_SCENERY.md, the user 2026-12-15): boarded walls, the houses' roof and trim, a\n        // double door with its brace, a little window with blue shutters, all outlined dark brown\n        { const a = gp(-3.4, GZ - 0.9), k = a[2], X = v => r2(a[0] + v * k), Y = v => r2(a[1] - v * k), INK = YG.ST.INK, P2 = YG.ST.P;\n          P2(sv, 'M' + X(-0.8) + ' ' + Y(0) + 'V' + Y(1.7) + 'H' + X(0.8) + 'V' + Y(0) + 'Z', '#cfe3ef', { stroke: INK, 'stroke-width': 1.6 });\n          let bd = ''; for (let u = -0.6; u < 0.79; u += 0.2) bd += 'M' + X(u) + ' ' + Y(0.02) + 'V' + Y(1.66); P2(sv, bd, 'none', { stroke: '#b3cde0', 'stroke-width': 1 });\n          P2(sv, 'M' + X(-0.86) + ' ' + Y(1.7) + 'H' + X(0.86) + 'V' + Y(1.6) + 'H' + X(-0.86) + 'Z', '#d8691f', { stroke: INK, 'stroke-width': 1.2 });\n          P2(sv, 'M' + X(-1.0) + ' ' + Y(1.68) + 'L' + X(0) + ' ' + Y(2.38) + 'L' + X(1.0) + ' ' + Y(1.68) + 'Z', '#d9826a', { stroke: INK, 'stroke-width': 1.6, 'stroke-linejoin': 'round' });\n          P2(sv, 'M' + X(-0.6) + ' ' + Y(1.86) + 'H' + X(0.6) + 'M' + X(-0.34) + ' ' + Y(2.04) + 'H' + X(0.34) + 'M' + X(-0.1) + ' ' + Y(2.2) + 'H' + X(0.1), 'none', { stroke: '#e9a28c', 'stroke-width': 1.3, 'stroke-linecap': 'round' });\n          P2(sv, 'M' + X(-0.36) + ' ' + Y(0) + 'V' + Y(1.3) + 'H' + X(0.36) + 'V' + Y(0) + 'Z', '#ecdcbc', { stroke: '#6e5236', 'stroke-width': 1.3 });\n          P2(sv, 'M' + X(0) + ' ' + Y(0.02) + 'V' + Y(1.28) + 'M' + X(-0.33) + ' ' + Y(0.08) + 'L' + X(-0.03) + ' ' + Y(1.22) + 'M' + X(0.33) + ' ' + Y(0.08) + 'L' + X(0.03) + ' ' + Y(1.22), 'none', { stroke: '#b8986a', 'stroke-width': 1.2 });\n          P2(sv, YG.ST.C(a[0] - 0.08 * k, a[1] - 0.66 * k, 1.4) + YG.ST.C(a[0] + 0.08 * k, a[1] - 0.66 * k, 1.4), '#e6b53a', { stroke: INK, 'stroke-width': 0.6 });\n          const wx = -0.6, wy = 1.08, ww = 0.22, wh = 0.26;\n          P2(sv, 'M' + X(wx - 0.1) + ' ' + Y(wy) + 'h' + r2(0.08 * k) + 'v' + r2(wh * k) + 'h' + r2(-0.08 * k) + 'Z' + 'M' + X(wx + ww + 0.02) + ' ' + Y(wy) + 'h' + r2(0.08 * k) + 'v' + r2(wh * k) + 'h' + r2(-0.08 * k) + 'Z', '#7cb6d3', { stroke: INK, 'stroke-width': 1 });\n          P2(sv, 'M' + X(wx) + ' ' + Y(wy) + 'h' + r2(ww * k) + 'v' + r2(wh * k) + 'h' + r2(-ww * k) + 'Z', '#bfe3f2', { stroke: INK, 'stroke-width': 1 });\n          P2(sv, 'M' + X(wx + ww / 2) + ' ' + Y(wy) + 'v' + r2(wh * k) + 'M' + X(wx) + ' ' + Y(wy - wh / 2) + 'h' + r2(ww * k), 'none', { stroke: '#ffffff', 'stroke-width': 1.4 }); }",
+  },
+  {
+    file: 'yg-pong.js',
+    why: "Ping-Pong: the potted plants in the yard's look",
+    find: "        [[-1.3, 3.55], [1.3, 3.55]].forEach(([x, z]) => { const a = gp(x, z), k = a[2]; S('path', { d: 'M' + r2(a[0] - 0.17 * k) + ' ' + r2(a[1] - 0.36 * k) + 'H' + r2(a[0] + 0.17 * k) + 'L' + r2(a[0] + 0.13 * k) + ' ' + r2(a[1]) + 'H' + r2(a[0] - 0.13 * k) + 'Z', fill: '#c96a44' }, sv);\n          [[-0.12, -0.5, 0.14], [0.1, -0.54, 0.15], [0, -0.66, 0.15], [-0.04, -0.4, 0.12]].forEach(([dx, dy, r], i) => S('circle', { cx: r2(a[0] + dx * k), cy: r2(a[1] + dy * k), r: r2(r * k), fill: i % 2 ? '#4f9a3e' : '#5aa84a' }, sv)); [[-0.1, -0.58], [0.09, -0.62], [0.02, -0.46]].forEach(([dx, dy], i) => S('circle', { cx: r2(a[0] + dx * k), cy: r2(a[1] + dy * k), r: r2(0.04 * k + 0.4), fill: ['#ff6f91', '#ffd84a', '#ffffff'][i] }, sv)); });",
+    replace: "        // potted plants in the yard's look (the user 2026-12-15): terracotta pots with a rim, the hedge's round greens and flowers, outlined\n        [[-1.3, 3.55], [1.3, 3.55]].forEach(([x, z], pi) => { const a = gp(x, z), k = a[2], INK = YG.ST.INK, P2 = YG.ST.P, C = YG.ST.C;\n          const bl = [[-0.12, -0.48, 0.14], [0.11, -0.5, 0.14], [0, -0.64, 0.15], [-0.05, -0.38, 0.12], [0.09, -0.38, 0.11]];\n          P2(sv, bl.map(([dx, dy, r]) => C(a[0] + dx * k, a[1] + dy * k, r * k + 1.4)).join(''), INK);\n          P2(sv, bl.map(([dx, dy, r]) => C(a[0] + dx * k, a[1] + dy * k, r * k)).join(''), '#3f9e37');\n          P2(sv, bl.map(([dx, dy, r]) => C(a[0] + (dx - 0.03) * k, a[1] + (dy - 0.03) * k, r * k * 0.72)).join(''), '#6cc24f');\n          P2(sv, bl.filter((_, i) => i % 2 === 0).map(([dx, dy, r]) => C(a[0] + (dx - 0.06) * k, a[1] + (dy - 0.06) * k, r * k * 0.3)).join(''), '#aee87c');\n          [[-0.1, -0.56], [0.1, -0.6], [0.02, -0.44], [-0.14, -0.4]].forEach(([dx, dy], i) => { const fx = a[0] + dx * k, fy = a[1] + dy * k, fr = 0.022 * k + 0.6, col = [pi ? '#ffd1e8' : '#fff3a8', '#ffffff', pi ? '#fff3a8' : '#ffd1e8', '#d9c8ff'][i];\n            let f = ''; for (let j = 0; j < 5; j++) f += C(fx + Math.cos(j * 1.2566) * fr * 1.3, fy + Math.sin(j * 1.2566) * fr * 1.3, fr); P2(sv, f, col, { stroke: INK, 'stroke-width': 0.5 }); P2(sv, C(fx, fy, fr * 0.7), '#ffb84a'); });\n          P2(sv, 'M' + r2(a[0] - 0.16 * k) + ' ' + r2(a[1] - 0.3 * k) + 'H' + r2(a[0] + 0.16 * k) + 'L' + r2(a[0] + 0.12 * k) + ' ' + r2(a[1]) + 'H' + r2(a[0] - 0.12 * k) + 'Z', '#d9826a', { stroke: INK, 'stroke-width': 1.4, 'stroke-linejoin': 'round' });\n          P2(sv, 'M' + r2(a[0] - 0.19 * k) + ' ' + r2(a[1] - 0.38 * k) + 'H' + r2(a[0] + 0.19 * k) + 'V' + r2(a[1] - 0.29 * k) + 'H' + r2(a[0] - 0.19 * k) + 'Z', '#c56a4f', { stroke: INK, 'stroke-width': 1.4, 'stroke-linejoin': 'round' });\n          P2(sv, 'M' + r2(a[0] - 0.1 * k) + ' ' + r2(a[1] - 0.24 * k) + 'L' + r2(a[0] - 0.08 * k) + ' ' + r2(a[1] - 0.05 * k), 'none', { stroke: '#e9a28c', 'stroke-width': 1.6, 'stroke-linecap': 'round' }); });",
+  },
+  {
+    file: 'yg-pong.js',
+    why: "Ping-Pong: the watering can in the yard's look",
+    find: "        { const a = gp(1.75, 2.4), k = a[2]; S('path', { d: 'M' + r2(a[0] - 0.13 * k) + ' ' + r2(a[1]) + 'V' + r2(a[1] - 0.22 * k) + 'H' + r2(a[0] + 0.13 * k) + 'V' + r2(a[1]) + 'Z', fill: '#4fa8e8', stroke: '#2f78b8', 'stroke-width': 0.8 }, sv); S('path', { d: 'M' + r2(a[0] + 0.13 * k) + ' ' + r2(a[1] - 0.18 * k) + 'L' + r2(a[0] + 0.3 * k) + ' ' + r2(a[1] - 0.32 * k), stroke: '#2f78b8', 'stroke-width': r2(0.03 * k) }, sv); S('path', { d: 'M' + r2(a[0] - 0.08 * k) + ' ' + r2(a[1] - 0.22 * k) + 'Q' + r2(a[0]) + ' ' + r2(a[1] - 0.36 * k) + ' ' + r2(a[0] + 0.08 * k) + ' ' + r2(a[1] - 0.22 * k), stroke: '#2f78b8', 'stroke-width': 1, fill: 'none' }, sv); }",
+    replace: "        // a watering can in the yard's look (the user 2026-12-15): a round blue can, its spout and rose, its handle, outlined, a shine\n        { const a = gp(1.75, 2.4), k = a[2], INK = YG.ST.INK, P2 = YG.ST.P, X = v => r2(a[0] + v * k), Y = v => r2(a[1] - v * k);\n          P2(sv, 'M' + X(-0.07) + ' ' + Y(0.24) + 'Q' + X(0) + ' ' + Y(0.4) + ' ' + X(0.07) + ' ' + Y(0.24), 'none', { stroke: INK, 'stroke-width': r2(0.035 * k + 2.2), 'stroke-linecap': 'round' });\n          P2(sv, 'M' + X(-0.07) + ' ' + Y(0.24) + 'Q' + X(0) + ' ' + Y(0.4) + ' ' + X(0.07) + ' ' + Y(0.24), 'none', { stroke: '#4fa8e8', 'stroke-width': r2(0.035 * k), 'stroke-linecap': 'round' });\n          P2(sv, 'M' + X(0.1) + ' ' + Y(0.08) + 'L' + X(0.3) + ' ' + Y(0.26), 'none', { stroke: INK, 'stroke-width': r2(0.04 * k + 2.2), 'stroke-linecap': 'round' });\n          P2(sv, 'M' + X(0.1) + ' ' + Y(0.08) + 'L' + X(0.3) + ' ' + Y(0.26), 'none', { stroke: '#4fa8e8', 'stroke-width': r2(0.04 * k), 'stroke-linecap': 'round' });\n          P2(sv, 'M' + X(0.27) + ' ' + Y(0.22) + 'L' + X(0.35) + ' ' + Y(0.33) + 'L' + X(0.38) + ' ' + Y(0.25) + 'Z', '#ffcf33', { stroke: INK, 'stroke-width': 1, 'stroke-linejoin': 'round' });\n          P2(sv, 'M' + X(-0.14) + ' ' + Y(0) + 'V' + Y(0.18) + 'Q' + X(-0.14) + ' ' + Y(0.25) + ' ' + X(-0.07) + ' ' + Y(0.25) + 'H' + X(0.07) + 'Q' + X(0.14) + ' ' + Y(0.25) + ' ' + X(0.14) + ' ' + Y(0.18) + 'V' + Y(0) + 'Z', '#4fa8e8', { stroke: INK, 'stroke-width': 1.4, 'stroke-linejoin': 'round' });\n          P2(sv, 'M' + X(-0.14) + ' ' + Y(0.06) + 'H' + X(0.14), 'none', { stroke: '#2f78b8', 'stroke-width': 1.2 });\n          P2(sv, 'M' + X(-0.09) + ' ' + Y(0.08) + 'V' + Y(0.19), 'none', { stroke: '#bfe3ff', 'stroke-width': r2(0.025 * k + 0.6), 'stroke-linecap': 'round' }); }",
+  },
+  {
+    file: 'yg-pong.js',
+    why: "Ping-Pong: the table 20% wider (0.6 -> 0.72 half width)",
+    find: "G = 8.2, TW = 0.6, Z0 = 0.55,",
+    replace: "G = 8.2, TW = 0.72, Z0 = 0.55,",
+  },
+  {
+    file: 'yg-pong.js',
+    why: "Ping-Pong: the net as wide as the table (it stuck out 6 cm each side)",
+    find: "{ const a = P(-TW - 0.06, TY, ZN), b2 = P(TW + 0.06, TY, ZN), c = P(TW + 0.06, TY + NH, ZN), d = P(-TW - 0.06, TY + NH, ZN);",
+    replace: "{ const a = P(-TW, TY, ZN), b2 = P(TW, TY, ZN), c = P(TW, TY + NH, ZN), d = P(-TW, TY + NH, ZN);",
+  },
+  {
+    file: 'yg-pong.js',
+    why: "Ping-Pong: the net's strings",
+    find: "const x = -TW - 0.06 + (2 * TW + 0.12) * i / 30,",
+    replace: "const x = -TW + 2 * TW * i / 30,",
+  },
+  {
+    file: 'yg-pong.js',
+    why: "Ping-Pong: the net's rows",
+    find: "p = P(-TW - 0.06, y, ZN), q = P(TW + 0.06, y, ZN);",
+    replace: "p = P(-TW, y, ZN), q = P(TW, y, ZN);",
+  },
+  {
+    file: 'yg-pong.js',
+    why: "Ping-Pong: the net's width in play",
+    find: "b.y < TY + NH + BR && Math.abs(b.x) < TW + 0.06)",
+    replace: "b.y < TY + NH + BR && Math.abs(b.x) < TW)",
+  },
+  {
+    file: 'yg-pong.js',
+    why: "Ping-Pong: the score plank at the top, level with the back button",
+    find: "style: 'position:absolute;left:50%;top:12.5%;transform:translateX(-50%);font-size:14px;padding:6px 12px;white-space:nowrap;'",
+    replace: "style: 'position:absolute;left:50%;top:3.4%;transform:translateX(-50%);font-size:14px;padding:6px 12px;white-space:nowrap;'",
+  },
+  {
+    file: 'yg-pong.js',
+    why: "Ping-Pong: no coins pill top right (the user, 2026-12-15)",
+    find: "id: 'pong', land: true,",
+    replace: "id: 'pong', land: true, noScore: true,",
+  },
+  {
+    file: 'yard-games.js',
+    why: "a game without a coins pill (G.noScore: Ping-Pong's score is its own plank; the user, 2026-12-15)",
+    find: "const scP = D('div', { cls: 'yg-pill yg-score' }, pills, '0'),",
+    replace: "const scP = D('div', { cls: 'yg-pill yg-score', style: G.noScore ? 'display:none' : '' }, pills, '0'),",
   },
 ];
 

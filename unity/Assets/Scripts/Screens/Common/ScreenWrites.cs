@@ -77,7 +77,7 @@ namespace SquishSquad.Screens
             return SpinResult.From(res);
         }
 
-        public static Task TestWallet(FirebaseFunctions functions, IDictionary<string, object> wallet, DateTime now)
+        public static Task<object> TestWallet(FirebaseFunctions functions, IDictionary<string, object> wallet, DateTime now)
         {
             var d = new Dictionary<string, object>(wallet) { ["tzOffsetMinutes"] = TzOffsetMinutes(now) };
             return functions.Call("testWallet", d);
@@ -106,9 +106,9 @@ namespace SquishSquad.Screens
         {
             if (profile == null) return false;
             string today = Prof.DayKey(now);
-            var tut = Prof.Str(Prof.Get(profile, "tut"));
-            bool tutOver = string.IsNullOrEmpty(tut) || tut == "done";
-            bool dailyUnlocked = Progression.Level(profile) >= Progression.DAILY_LEVEL && (tutOver || tut == "c_daily" || tut == "c_offers");
+            // (2026-12-15: the first-run tutorial's steps, Screens/Tutorial/TutorialSteps.cs; a step to come counts as over)
+            bool tutOver = TutorialSteps.Over(profile);
+            bool dailyUnlocked = Progression.Level(profile) >= Progression.DAILY_LEVEL;
             return tutOver && dailyUnlocked && Progression.StreakOf(profile, now) > 0
                 && Prof.Str(Prof.Get(profile, "lastFull")) != today && Prof.Str(Prof.Get(profile, "streakSeen")) != today;
         }

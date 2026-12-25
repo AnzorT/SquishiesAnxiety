@@ -1,5 +1,7 @@
 // node tools/unity/export-pages.mjs, then:
 //   dotnet run -c Release --project tools/unity/pages-test [-- lp|ch|yd]
+//   dotnet run -c Release --project tools/unity/pages-test -- deal [every ms]
+//       Characters' loading screen (the deal) frame by frame from its opening, no comparison (deal-<ms>.png)
 // Runs the Unity pages' own code (unity/Assets/Scripts/Menu/LevelPassModel.cs, CharactersModel.cs: what they show for
 // the test player, where every piece goes, every motion) for the moments the exporter screenshotted in the app, and
 // writes what they would draw (draws.json; the texts Unity draws with the app's fonts rasterised here by the
@@ -42,7 +44,13 @@ static partial class Program
             which = "";
         }
         if (which == "pick") { jobs.AddRange(PickScenes(args.Length > 1 ? double.Parse(args[1]) : 0)); which = ""; }
+        if (which == "deal")
+        {
+            jobs.AddRange(DealFrames(args.Length > 1 ? double.Parse(args[1]) : 100));
+            which = "";
+        }
         if (which.Contains("yd")) jobs.AddRange(YardScenes());
+        if (which.Contains("ycards")) jobs.AddRange(YardCards());
         if (which.Contains("lp")) jobs.AddRange(LevelPassScenes());
         if (which.Contains("ch") && File.Exists(Res("Characters/characters.json"))) jobs.AddRange(CharactersScenes());
         var json = Path.Combine(_out, "draws.json");
@@ -116,7 +124,7 @@ static partial class Program
             mv.OpenMoves(File.ReadAllText(list), "idle_yawn", 8000);
             mv.Draw(8600);   // (MOVES fades in from its first frame)
             yield return Scene($"shape-chmv-{W}x{H}", null, null, "Characters", mv.Draw(9000), new[] { W, H });
-            mv.Moves.Row.Value = 1900; mv.Moves.Now = "sit";
+            mv.Moves.Now = "sit"; mv.Moves.Reveal("sit");
             yield return Scene($"shape-chmv2-{W}x{H}", null, null, "Characters", mv.Draw(9100), new[] { W, H });
         }
     }

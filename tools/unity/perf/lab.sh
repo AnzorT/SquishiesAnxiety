@@ -4,13 +4,14 @@
 #
 #   bash tools/unity/perf/lab.sh <name> <where> [key=value ...]
 #     where:  box             the intro's "Tap the box!" screen (as the app starts)
+#             leap            the intro as the first tap is made (Mittens jumping out of the box, 2026-12-08)
 #             intro           the intro after the first tap (Mittens out)
 #             menu            the menu (Skip pressed)
 #             menu:x,y;x,y    the menu, then these taps (screen px), STEP s apart (default 5): a screen opened from it
 #     keys:   App/PerfLog.cs PerfLab (OPTIMIZATION.md lists them); log=1 is always on
 #   env:      SERIAL (adb device), TAILN (how many [Perf] lines, 3), CUTN (their width, 330), STEP
 #
-# Taps are the Galaxy A15's (2340 x 1080, sideways): the intro's box 1170,878; Skip 2197,82; PLAY 339,942;
+# Taps are the Galaxy A15's (2340 x 1080, sideways): the intro's box 1170,826 (set back behind Mittens 2026-12-08; it was at 1170,878, still inside it); Skip 2197,82; PLAY 339,942;
 # CHARACTERS 591,82; SHOP 924,82; CRIBFLUF (MY HOUSE) 216,82. The screen is saved as out/lab-<name>.png.
 # Git Bash: paths go to adb untouched (MSYS_NO_PATHCONV), so files are written next to this script (out/).
 export MSYS_NO_PATHCONV=1
@@ -27,7 +28,8 @@ $D logcat -c
 $D shell monkey -p com.plushcrush.unity -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
 sleep 18
 case $where in
-  intro) $D shell input tap 1170 878; sleep 2; $D logcat -c; sleep 9 ;;
+  leap) $D logcat -c; $D shell input tap 1170 826; sleep 3 ;;
+  intro) $D shell input tap 1170 826; sleep 2; $D logcat -c; sleep 9 ;;
   box) $D logcat -c; sleep 9 ;;
   menu) $D shell input tap 2197 82; sleep 6; $D logcat -c; sleep 9 ;;
   menu:*) xy=${where#menu:}; $D shell input tap 2197 82; sleep 6; for p in ${xy//;/ }; do $D shell input tap ${p/,/ }; sleep ${STEP:-5}; done; $D logcat -c; sleep 9 ;;

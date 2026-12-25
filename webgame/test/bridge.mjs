@@ -161,14 +161,15 @@ await page.waitForFunction(() => document.querySelector('.sq-pk.in'), null, { ti
 await page.waitForTimeout(800);
 const arrows = await page.evaluate(() => { const L = document.querySelector('.sq-arr.l').getBoundingClientRect(), R = document.querySelector('.sq-arr.r').getBoundingClientRect(), C = document.querySelector('.sq-slot.c .sq-gc').getBoundingClientRect(); return { gapL: Math.round(C.left - L.right), gapR: Math.round(R.left - C.right) }; });
 check(arrows.gapL >= 0 && arrows.gapL < 16 && arrows.gapR >= 0 && arrows.gapR < 16, 'the game card spans from the left arrow to the right arrow', arrows);
-const lay = await page.evaluate(() => { const c = document.querySelector('.sq-slot.c .sq-gc'), r = e => c.querySelector(e).getBoundingClientRect(), C = c.getBoundingClientRect(), t = r('.ttl'), w = r('.win'), go = r('.go'), ds = r('.info'); return { titleAbove: t.bottom <= w.top + 1, fullWidth: w.width >= C.width - 30, clipAbove: w.bottom <= Math.min(go.top, ds.top) + 1, live: !!document.querySelector('.sq-gc .live') }; });
-check(lay.titleAbove && lay.fullWidth && lay.clipAbove && !lay.live, 'a game card: its name, then its clip across the card, then the text, level and PLAY (no LIVE tag)', lay);
+// (2026-12-04, the user: no description, level or PLAY on the cards; the whole card is the button)
+const lay = await page.evaluate(() => { const c = document.querySelector('.sq-slot.c .sq-gc'), r = e => c.querySelector(e).getBoundingClientRect(), C = c.getBoundingClientRect(), t = r('.ttl'), w = r('.win'); return { titleAbove: t.bottom <= w.top + 1, fullWidth: w.width >= C.width - 30, clipToBottom: C.bottom - w.bottom < 20, extras: document.querySelectorAll('.sq-gc .go, .sq-gc .info, .sq-gc .best, .sq-gc .ds').length, live: !!document.querySelector('.sq-gc .live') }; });
+check(lay.titleAbove && lay.fullWidth && lay.clipToBottom && !lay.extras && !lay.live, 'a game card: its name, then its clip across the card to its bottom; no text, level or PLAY (no LIVE tag)', lay);
 // (the four mini-games' cards have their name in their poster, not a title row: 2026-11-21)
-const cards = await page.evaluate(() => [...document.querySelectorAll('.sq-slot')].map(e => (e.querySelector('.ttl svg') ? e.querySelector('.ttl svg').getAttribute('aria-label') : e.querySelector('.win img').alt) + ':' + e.querySelector('.best').textContent));
-check(JSON.stringify(cards.map(c => c.split(':')[0])) === JSON.stringify(['Squish Time', 'Squishdoku', 'Squish Sort', 'Squish Stack', 'Squish Hop']) && cards[1].includes('Level 37 / 600'), 'PLAY walks to the Game Park: Squish Time, Squishdoku (Level 37 / 600), Sort, Stack, Hop', cards);
+const cards = await page.evaluate(() => [...document.querySelectorAll('.sq-slot')].map(e => e.querySelector('.ttl svg') ? e.querySelector('.ttl svg').getAttribute('aria-label') : e.querySelector('.win img').alt));
+check(JSON.stringify(cards) === JSON.stringify(['Squish Time', 'Squishdoku', 'Squish Sort', 'Squish Stack', 'Squish Hop']), 'PLAY walks to the Game Park: Squish Time, Squishdoku, Sort, Stack, Hop', cards);
 // Squish Time (in the middle first) asks the app for the squish screen, with the menu's creature, from the park
 await page.evaluate(() => { window.__sent.length = 0; });
-await page.click('.sq-slot.c .go', { force: true });
+await page.click('.sq-slot.c .sq-gc', { force: true });
 await page.waitForTimeout(700);
 const playMsg = await page.evaluate(() => window.__sent.find(m => m.type === 'play'));
 check(playMsg && playMsg.payload.mode === 'squish' && playMsg.payload.from === 'park' && ['mittens', 'nimbo', 'mallow', 'biscuit'].includes(playMsg.payload.key), 'Squish Time asks the app to squish the menu\'s creature (from the park)', playMsg);
@@ -176,10 +177,10 @@ check(playMsg && playMsg.payload.mode === 'squish' && playMsg.payload.from === '
 await page.click('.sq-arr.r', { force: true });
 await page.waitForTimeout(700);
 await page.evaluate(() => { window.__sent.length = 0; });
-await page.click('.sq-slot.c .go', { force: true });
+await page.click('.sq-slot.c .sq-gc', { force: true });
 await page.waitForTimeout(700);
 const sdk = await page.evaluate(() => window.__sent.find(m => m.type === 'play'));
-check(sdk && sdk.payload.mode === 'squishdoku', 'PLAY on Squishdoku asks the app for Squishdoku', sdk);
+check(sdk && sdk.payload.mode === 'squishdoku', 'a tap on the Squishdoku card asks the app for Squishdoku', sdk);
 // (since 2026-11-21 the four mini-games show a still poster, with no clip: the park decodes no video for them)
 const clip = await page.evaluate(() => { const s = document.querySelector('.sq-slot.c'), im = s.querySelector('.win img'); return { video: !!document.querySelector('.sq-slot video'), poster: im && im.getAttribute('src'), title: !!s.querySelector('.ttl') }; });
 check(!clip.video && clip.poster === 'app/art/park/squishdoku.jpg' && !clip.title, 'Squishdoku shows its poster (its name drawn in, no title row) and no video plays', clip);

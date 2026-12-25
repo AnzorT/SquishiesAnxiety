@@ -13,6 +13,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../../unity/Assets/Scripts/Games/Sleep/SleepEngine.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Anim/DevTools.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Games/Sleep/SleepRewards.cs" />
     <Compile Include="*.cs" />
   </ItemGroup>

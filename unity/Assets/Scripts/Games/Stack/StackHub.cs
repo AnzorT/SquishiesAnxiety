@@ -1,7 +1,8 @@
 // Squish Stack's screen for GameScreen (src/screens/StackScreen.js) and its hub (src/stack/Hub.js, landscape: develop's
 // GameHub, Squishdoku's pieces with this game's pictures: REGULAR MODE with the 50 levels' bar, BLITZ MODE with the best
 // run, HOW TO PLAY). Its map is the forest road (ForestMap.js) with this game's levels, a banner per size band
-// ("4 SQUISHIES · 3 CUSHIONS"). The record is the profile's `stack` (Levels.Record).
+// ("4 SQUISHIES · 3 STUMPS": the level's stumps, 2026-12-12). The record is the profile's `stack` (Levels.Record).
+// HOW TO PLAY: develop's picture pages (StackHowTo), the 3 stars' picture three squishies jumping for joy (2026-12-12).
 using System;
 using System.Collections.Generic;
 using Facebook.Yoga;
@@ -19,6 +20,7 @@ namespace SquishSquad.Games.Stack
         public StackDef(IDictionary<string, object> profile) { _profile = profile; }
         StackRecord Rec => Levels.Record(_profile);
         public override string Id => "stack";
+        public override HowToStep[][] HowTo => StackHowTo.Pages();
         public override string Title => "SQUISH STACK";
         public override string Sub => $"{(int)Levels.DoneOf(Rec)} / {Levels.LEVELS} levels";
         public override string Stars => ((int)Levels.StarsOf(Rec)).ToString();
@@ -28,7 +30,7 @@ namespace SquishSquad.Games.Stack
             Section(_profile, "stack")["seen"] = true;
             StackSave.Record(new Dictionary<string, object> { { "stack.seen", true } });   // StackScreen.js
         }
-        public static List<string> Cast => HubsData.Arts(HubsData.Current.stackCast);
+        public static List<string> Cast => HubsData.OutArts(HubsData.Current.stackCast);
 
         internal static IDictionary<string, object> Section(IDictionary<string, object> profile, string key)
         {
@@ -52,7 +54,7 @@ namespace SquishSquad.Games.Stack
             var forest = new MapForest { Tiles = tiles, TileW = Road.TILE_W, TileH = Road.TILE_H, RoadW = Road.ROAD_W, Width = width, Nodes = nodes, Signs = signs, RoadY = Road.Y };
             // the walker: the player's selected character (StackScreen.js walker)
             forest.Walker = Walker; forest.WalkerAr = Walker != null ? TrioItem.ArOf(Walker) : 0;
-            var map = new LevelMap(list, w, top, h, Cast, i => $"{Levels.LEVEL_LIST[i].N} SQUISHIES · {Levels.LEVEL_LIST[i].K} CUSHIONS", null, forest);
+            var map = new LevelMap(list, w, top, h, Cast, i => $"{Levels.LEVEL_LIST[i].N} SQUISHIES · {Levels.LEVEL_LIST[i].K} STUMPS", null, forest);
             Refresh(map);
             return map;
         }

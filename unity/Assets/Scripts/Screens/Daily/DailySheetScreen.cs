@@ -51,6 +51,9 @@ namespace SquishSquad.Screens
         // after the first daily chest, closing the sheet asks for notifications (the streak reminder; Android 13+, once)
         void OnDisable() => App.Reminders.Asked();
 
+        /// <summary>Where a part is, once it's in (DailySheetView.BoxOf; the first-run tutorial's step 8).</summary>
+        public (float x, float y, float w, float h)? BoxOf(string part) => Settled && View is DailySheetView v ? v.BoxOf(part) : null;
+
         protected override void ProfileChanged(IDictionary<string, object> profile) { _profile = profile; ((DailySheetView)View).SetProfile(profile); }
     }
 }

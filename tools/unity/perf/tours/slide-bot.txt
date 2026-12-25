@@ -1,0 +1,42 @@
+# slide-fast.txt with the waits of a ride that steers itself into boosts (slidebot=1): ~50 s to the lip, then the fall, pool and card
+start yardall=1 houseall=1
+wait 18
+tap 2197 82
+wait 6
+tap 216 82
+wait 11
+tap 165 100
+wait 4
+tap 1749 894
+wait 7
+tap 2085 87
+wait 4
+# (the yard page since 2026-12: Hoop Shot, Bounce Dunk, Hoop Climb, Penalty Kick, Hopscotch, Bounce Up, Slide, Cornhole, Ping-Pong; a 1390 px drag moves one card, card k then at the left; Ping-Pong, the last, stays at the right)
+drag 1800 600 410 600
+wait 3
+drag 1800 600 410 600
+wait 3
+drag 1800 600 410 600
+wait 3
+drag 1800 600 410 600
+wait 3
+drag 1800 600 410 600
+wait 3
+drag 1800 600 410 600
+wait 3
+step yard-slide open=4
+tap 760 600
+wait 5
+step slide-sheet open=3   # (PLAY on HOW TO PLAY opens the CHOOSE & GO sheet; GO starts the game)
+tap 1780 834
+wait 4
+step ride open=3
+tap 1170 882
+wait 5
+expect yard: world place
+wait 46
+expect yard: stamps
+step landing open=0
+expect yard: creatures placed
+wait 34
+shot end

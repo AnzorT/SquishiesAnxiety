@@ -50,8 +50,9 @@ namespace SquishSquad.Backend
                 { "email", email },
                 { "age", age },
                 { "nickname", nick },
-                { "coins", 250.0 },
-                { "totalEarned", 250.0 },
+                // (no coins at sign-up: the first-run tutorial's welcome gift gives the first 200; the user, 2026-12-15)
+                { "coins", 0.0 },
+                { "totalEarned", 0.0 },
                 { "adsFree", false },
                 { "generationCredits", 1.0 },
                 { "ownedIds", StarterCreatureIds.Cast<object>().ToList() },
@@ -59,6 +60,7 @@ namespace SquishSquad.Backend
                 { "achievements", new Dictionary<string, object> { { "speedTap", false }, { "watchAd", false } } },
                 { "level", 1.0 },
                 { "pxp", 0.0 },
+                { "tut", "0" },   // (the first-run tutorial from its first step: App/Tutorial.cs, TUTORIAL_PLAN.md)
                 { "createdAt", FieldValue.ServerTimestamp },
             }).ConfigureAwait(false);
             if (feed != null && feed.Uid == uid) await feed.Refresh().ConfigureAwait(false);
@@ -193,6 +195,9 @@ namespace SquishSquad.Backend
             return QuietUpdate("cribCoins", uid, u);
         }
 
+        /// <summary>The gem jar's gems (Backend/GemJar: a game finished adds some; up to its Max).</summary>
+        public Task SetJarFill(string uid, double n) => QuietUpdate("fillJar", uid, new Dictionary<string, object> { { "jarFill", n } });
+
         public Task NoteCribBuy(string uid) => QuietUpdate("noteCribBuy", uid, new Dictionary<string, object> { { "cribBuys", Inc(1) } });
 
         public Task SetCribSize(string uid, double n) => QuietUpdate("setCribSize", uid, new Dictionary<string, object> { { "cribSize", n } });
@@ -267,17 +272,21 @@ namespace SquishSquad.Backend
         // player's house is the same in both apps (House/HouseSave.cs reads and writes `data`).
 
         // loadHouse: the save's JSON, or null (no house yet, or the read failed: the house starts a new one)
-        public async Task<string> LoadHouse(string uid)
+        public async Task<string> LoadHouse(string uid) => (await ReadHouse(uid).ConfigureAwait(false)).json;
+
+        /// <summary>The save's JSON (null: no house yet), and whether the read got through. (2026-12-19) A failed read
+        /// isn't "no house": the menu then doesn't save the new house it opens over the player's real one.</summary>
+        public async Task<(string json, bool ok)> ReadHouse(string uid)
         {
             try
             {
                 var d = (await fs.Get(UserPath(uid) + "/crib/house6").ConfigureAwait(false))?.Data;
-                return d != null && d.TryGetValue("data", out var v) && v is string s && s.Length > 0 ? s : null;
+                return (d != null && d.TryGetValue("data", out var v) && v is string s && s.Length > 0 ? s : null, true);
             }
             catch (Exception e)
             {
                 Log("loadHouse failed: " + e.Message);
-                return null;
+                return (null, false);
             }
         }
 
@@ -286,6 +295,26 @@ namespace SquishSquad.Backend
         {
             if (string.IsNullOrEmpty(data)) return Task.CompletedTask;
             return Quiet("saveHouse", fs.Set(UserPath(uid) + "/crib/house6", new Dictionary<string, object> { { "data", data }, { "t", FieldValue.ServerTimestamp } }));
+        }
+
+        // --- the device's own saves, kept on the account (users/{uid}/crib/saves = { data: { name: text }, t }) ------
+        // Backend/SaveSync: the achievements' counters and moments shown, the house's and the park's game records.
+
+        /// <summary>The document's `data` (an empty map when there's none yet). Throws when the read fails (a pass
+        /// then writes nothing: it would send the device's copy over what it couldn't read).</summary>
+        public async Task<IDictionary<string, object>> LoadSaves(string uid)
+        {
+            var d = (await fs.Get(UserPath(uid) + "/crib/saves").ConfigureAwait(false))?.Data;
+            return d != null && d.TryGetValue("data", out var v) && v is IDictionary<string, object> m ? m : new Dictionary<string, object>();
+        }
+
+        /// <summary>The items named, written over the account's (the others left as they are).</summary>
+        public Task SaveSaves(string uid, IDictionary<string, string> items)
+        {
+            if (items == null || items.Count == 0) return Task.CompletedTask;
+            var data = new Dictionary<string, object>();
+            foreach (var kv in items) data[kv.Key] = kv.Value;
+            return fs.Set(UserPath(uid) + "/crib/saves", new Dictionary<string, object> { { "data", data }, { "t", FieldValue.ServerTimestamp } }, merge: true);
         }
 
         // --- player-made creatures (users/{uid}/customCreatures) ------------------------------------------------

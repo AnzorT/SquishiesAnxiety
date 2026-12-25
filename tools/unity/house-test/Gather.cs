@@ -13,7 +13,7 @@ static class GatherCheck
 
     public static int Run()
     {
-        _bad = 0;
+        _bad = 0; bool ungated = HouseNeeds.Ungated; HouseNeeds.Ungated = true;   // (the fixture's needs all open: Needs.cs checks the locks)
         var d = Program.Data(); var walk = File.ReadAllText(Path.Combine(Program.Res, "walk.json"));
         var fx = (JObj)HouseJson.Parse(File.ReadAllText(Path.Combine(Program.Repo, "tools/unity/house/fixtures", "lv12.json")));
         var keys = d.Roster.Where(c => c.Truthy("art")).Select(c => c.Str("key")).ToList(); var owned = Enumerable.Range(0, 40).ToList();
@@ -89,6 +89,7 @@ static class GatherCheck
             Check(back.Cs.All(c => Math.Abs(c.N["h"] - (90 - 70 / 7.5)) < 0.2), $"10 h away with 30: hunger 90 -> {back.Cs[0].N["h"]:0.0} (4: 20)");
         }
         finally { HouseNeeds.NowMs = clock; HouseCreatures.NeedsSaved = null; }
+        HouseNeeds.Ungated = ungated;
         Console.WriteLine(_bad == 0 ? "gather: all ok" : $"gather: {_bad} failed");
         return _bad;
     }

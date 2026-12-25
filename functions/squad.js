@@ -32,6 +32,8 @@
 //   passPrem             { [season]: true } — the pass bought (verifyPurchase)
 //   shopStreak           { count, last } — the Deals tab's 7-day streak
 //   jarBase              totalEarned when the gem jar was last broken
+//   jarFill              the gem jar's gems (the app adds them as games are
+//                        finished; breaking the jar sets 0)
 //   offersBought         { [offer id]: true } — one-time offers bought
 //   gemFirst             { g1: true … } — packs whose first-buy double is used
 //   copies               { [id]: n } — copies found of creatures not
@@ -336,8 +338,9 @@ const passXpFor = (size) => 20 + SIZE_I[size] * 15;
 //               consumable, enabled, order, name, tag, off, was, style,
 //               once, windowHours (one-time offers: shown that long from
 //               the player's first sight), gems, coins, chests: [size],
-//               max, per (the jar: up to `max` gems, one per `per` coins
-//               earned), season, ends (the pass) } — an offer with a
+//               max (the jar: up to `max` gems, never more than JAR_MAX;
+//               per: a gem per `per` coins earned, for a profile from before
+//               jarFill), season, ends (the pass) } — an offer with a
 //               negative order shows above the daily streak
 //   packs[]   { product, gems, name, tag, icons } — the Gems tab
 //   pass      { season, name, ends, nodes: [{ xp, k: 'coins'|'gems'|'chest',
@@ -349,7 +352,7 @@ const DEFAULT_OFFERS = {
     { id: 'starter', kind: 'bundle', product: 'offer_starter', usd: 1.99, consumable: false, enabled: true, order: 1, name: 'Starter pack', off: '80% OFF', was: '$9.99', tag: 'BEST VALUE', style: 'green', once: true, windowHours: 48, gems: 500, coins: 5000, chests: ['epic'] },
     { id: 'collector', kind: 'bundle', product: 'offer_collector', usd: 9.99, consumable: true, enabled: true, order: 2, name: 'Collector bundle', off: '60% OFF', was: '$24.99', tag: 'MOST POPULAR', style: 'blue', gems: 1200, coins: 10000, chests: ['legendary'] },
     { id: 'mega', kind: 'bundle', product: 'offer_mega', usd: 19.99, consumable: true, enabled: true, order: 3, name: 'Mega bundle', off: '66% OFF', was: '$59.99', style: 'pink', gems: 2800, coins: 25000, chests: ['set', 'set'] },
-    { id: 'jar', kind: 'jar', product: 'offer_gem_jar', usd: 2.99, consumable: true, enabled: true, order: 0, name: 'Gem jar', max: 1500, per: 25 },
+    { id: 'jar', kind: 'jar', product: 'offer_gem_jar', usd: 2.99, consumable: true, enabled: true, order: 0, name: 'Gem jar', max: 500, per: 25 },
     { id: 'pass', kind: 'pass', product: 'offer_pass_spooky', usd: 1.99, consumable: false, enabled: true, order: 4 },
     // first, above the daily streak (a negative order); $0.99 (user, 2026-10-24)
     { id: 'noads', kind: 'noads', product: 'remove_ads', consumable: false, enabled: true, order: -1, name: 'Remove ads', tag: 'BEST DEAL' },
@@ -387,10 +390,17 @@ function offersOf(cfg) {
     streak: Array.isArray(c.streak) && c.streak.length ? c.streak : DEFAULT_OFFERS.streak,
   };
 }
-// The gem jar: one gem per `per` coins earned since it was last broken.
+// The gem jar (2026-12-19, the user: "gem jar holds max 500 gems, gems are
+// added each time a minigame is completed"): the app adds gems to `jarFill`
+// as games are finished (unity Backend/GemJar.cs), up to JAR_MAX; breaking it
+// pays them and empties it. A profile from before jarFill still reads as
+// before: a gem per `per` coins earned since it was last broken.
+const JAR_MAX = 500;
 function jarGems(p, jar) {
   if (!jar) return 0;
-  return Math.max(0, Math.min(num(jar.max) || 1500, Math.floor((num(p.totalEarned) - num(p.jarBase)) / (num(jar.per) || 25))));
+  const max = Math.min(num(jar.max) || JAR_MAX, JAR_MAX);
+  if (p.jarFill !== undefined && p.jarFill !== null) return Math.max(0, Math.min(max, Math.floor(num(p.jarFill))));
+  return Math.max(0, Math.min(max, Math.floor((num(p.totalEarned) - num(p.jarBase)) / (num(jar.per) || 25))));
 }
 
 // --- reading a profile -------------------------------------------------------
@@ -812,6 +822,20 @@ function levelClaimAll(p, args) {
   return { set, result: { results } };
 }
 
+// The first-run tutorial's chest (the app's step 2, TUTORIAL_PLAN.md): the
+// Snack Shack Common bought while the profile's `tut` is "2" holds a Snack Shack
+// common the player has neither unlocked nor found a copy of, never upgraded;
+// once (`tutPaid.chest`). Null: an ordinary chest.
+const TUT_CHEST = { step: '2', group: 'snack', size: 'common' };
+function tutorialPick(p, group, size, args) {
+  if (String(p.tut) !== TUT_CHEST.step || group !== TUT_CHEST.group || size !== TUT_CHEST.size) return null;
+  if (p.tutPaid && p.tutPaid.chest) return null;
+  const copies = p.copies || {};
+  const pool = chestPool(group, size, args.artIds || [], args.setRewards, args.rainbow).filter((c) => !owns(p, c.id) && !num(copies[c.id]));
+  if (!pool.length) return null;
+  return pool[Math.floor((args.random || Math.random)() * pool.length)].id;
+}
+
 // Buying a group chest of a size (of a group that's out): it opens at once.
 // (No Rainbow one while those are earned: RAINBOW.)
 function groupChest(p, args) {
@@ -823,6 +847,8 @@ function groupChest(p, args) {
   const T = SIZES[SIZE_I[size]];
   const paid = pay(p, T.price.cur, T.price.n);
   if (!paid) return bad(T.price.cur === 'gems' ? 'not_enough_gems' : 'not_enough_coins');
+  const tut = tutorialPick(p, group, size, args);
+  if (tut) return openGroup({ ...p, ...paid }, group, size, { ...args, fixed: tut }, { ...paid, 'tutPaid.chest': true });
   return openGroup({ ...p, ...paid }, group, size, args, paid);
 }
 
@@ -894,6 +920,15 @@ function blitzSave(p, { i }) {
   return { set: paid, result: { gems } };
 }
 
+// The puzzle games' hints (2026-12-15, the user: one hint a level for a rewarded ad, "and then after that they need to pay
+// with gems"): a hint past the level's first, HINT_GEMS gems each (Squish Sort, Squish Hop, Squishdoku, Squish Stack).
+const HINT_GEMS = 5;
+function hintGems(p) {
+  const paid = pay(p, 'gems', HINT_GEMS);
+  if (!paid) return bad('not_enough_gems');
+  return { set: paid, result: { gems: HINT_GEMS } };
+}
+
 // The profile with the starting gems if it has none yet, and the fields
 // that writes.
 function withStart(p) {
@@ -918,7 +953,7 @@ function dailyGift(p, { day, reward }) {
 const start = (p) => ({ set: {}, result: { gems: num(p.gems) } });
 
 // (no buyCreature: squishies aren't sold for coins any more, 2026-10-24)
-const MOVES = { start, dailyGift, buyChest, videoChest, openChest, grow, equip, swap, blitzSave, groupChest, freeChest, adChest, dealChest, passClaim, streakClaim, levelClaim, levelClaimAll, rainbowChest };
+const MOVES = { start, dailyGift, buyChest, videoChest, openChest, grow, equip, swap, blitzSave, hintGems, groupChest, freeChest, adChest, dealChest, passClaim, streakClaim, levelClaim, levelClaimAll, rainbowChest };
 
 module.exports = {
   RARITY,
@@ -961,6 +996,7 @@ module.exports = {
   SWAPS,
   BLITZ_SAVE_GEMS,
   blitzSaveGems,
+  HINT_GEMS,
   GEM_PACKS,
   START,
   SIZES,

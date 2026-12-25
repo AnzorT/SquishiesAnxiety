@@ -15,6 +15,26 @@ namespace SquishSquad.Ui
         public static Func<bool> Ready = () => false;
         /// <summary>Plays the ad; `onEarned` runs after it's closed, only if its reward was earned. Without ads: at once.</summary>
         public static Action<Action> Show = onEarned => onEarned();
+        /// <summary>A video's reward was earned (a real ad, watched to the end), after its own `onEarned`: the daily
+        /// "Watch 1 bonus video" (Screens/Daily/DailyProgress, 2026-12-15). Not raised without ads.</summary>
+        public static Action Earned;
+
+        // ---- the banner (2026-12-16, the user: under the end-of-level popups and on the games pages) ----
+        /// <summary>The banner's height (AdSize.BANNER, 320 x 50 dp, at the bottom of the screen in the middle) and the
+        /// room a screen keeps clear above it, so a tap meant for a button never lands on the ad.</summary>
+        public const float BannerH = 50, BannerGap = 10;
+        /// <summary>Whether a banner may show (Android with ads, no Remove Ads). App/Ads.cs sets it; elsewhere never.</summary>
+        public static Func<bool> BannerAllowed = () => false;
+        /// <summary>What a screen that shows the banner keeps clear at its bottom: BannerH + BannerGap, or 0 without one.
+        /// Kept whether or not an ad has loaded yet, so nothing moves when it arrives.</summary>
+        public static float BannerRoom => BannerAllowed() ? BannerH + BannerGap : 0;
+        /// <summary>Set by a screen every frame it wants the banner (AskBanner); App/Ads.cs reads and clears it each frame,
+        /// and takes the banner away once no screen has asked for a moment (a screen closed or destroyed just stops asking).</summary>
+        public static bool BannerAsked;
+        /// <summary>Where the screen asking wants it along the bottom: 0 the middle, -1 the left, 1 the right (a screen whose
+        /// card stands at one side: Drop the Beat's result, on the right, has the ad at the left).</summary>
+        public static int BannerSide;
+        public static void AskBanner(int side = 0) { BannerAsked = true; BannerSide = side; }
 
         /// <summary>The player bought Remove Ads (the profile's adsFree), or this build has no ads.</summary>
         public static bool AdsFree(IDictionary<string, object> profile) =>

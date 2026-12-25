@@ -1,6 +1,8 @@
 // dotnet run -c Release --project tools/unity/stack-test -- <capture dir>   (capture.mjs writes state.json + app.png)
 // dotnet run -c Release --project tools/unity/stack-test -- cards <capture dir>   (cards.mjs: the cards, Cards.cs)
 // dotnet run -c Release --project tools/unity/stack-test -- blitz <capture dir>   (blitz.mjs: a Blitz run, Blitz.cs)
+// dotnet run -c Release --project tools/unity/stack-test -- newsflow              (a new difficulty's card, NewsFlow.cs)
+// dotnet run -c Release --project tools/unity/stack-test -- poster <out.png> [...]   (the Game Park card's picture, Poster.cs)
 // Draws the Squish Stack level's screen around the board from the Unity code (the exported background, back orb and
 // buttons, and StackArt's counter and goal card for the captured state) with the reference rasteriser, and compares it with
 // the app's screenshot outside the board (where the squishies move).
@@ -15,7 +17,7 @@ using SquishSquad.Vector;
 static class Program
 {
     static string Root => Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../../"));
-    static string Res(string p) => Path.Combine(Root, "unity/Assets/Resources", p);
+    public static string Res(string p) => Path.Combine(Root, "unity/Assets/Resources", p);
 
     static int Main(string[] args)
     {
@@ -25,6 +27,11 @@ static class Program
             UiFont.ParseJson = j => JsonSerializer.Deserialize<UiFontData>(j, new JsonSerializerOptions { IncludeFields = true });
             return CardsTest.Run(args[1], Res);
         }
+        if (args[0] == "twistshots") { UiFont.ReadJson = n => File.ReadAllText(Res("Fonts/" + n + ".json")); UiFont.ParseJson = j => JsonSerializer.Deserialize<UiFontData>(j, new JsonSerializerOptions { IncludeFields = true }); var rest = args.Skip(1).ToList(); bool full = rest.Remove("--full"); return TwistShots.Run(rest.Count > 0 ? rest[0] : null, full, Res); }
+        if (args[0] == "newsflow") { UiFont.ReadJson = n => File.ReadAllText(Res("Fonts/" + n + ".json")); UiFont.ParseJson = j => JsonSerializer.Deserialize<UiFontData>(j, new JsonSerializerOptions { IncludeFields = true }); return NewsFlow.Run(Res); }
+        if (args[0] == "poster") { UiFont.ReadJson = n => File.ReadAllText(Res("Fonts/" + n + ".json")); UiFont.ParseJson = j => JsonSerializer.Deserialize<UiFontData>(j, new JsonSerializerOptions { IncludeFields = true }); return StackPoster.Run(args.Skip(1).ToList(), Res); }
+        if (args[0] == "playshot") { UiFont.ReadJson = n => File.ReadAllText(Res("Fonts/" + n + ".json")); UiFont.ParseJson = j => JsonSerializer.Deserialize<UiFontData>(j, new JsonSerializerOptions { IncludeFields = true }); return PlayShot.Run(args[1], args.Length > 2 ? int.Parse(args[2]) : 12, Res); }
+        if (args[0] == "video") { UiFont.ReadJson = n => File.ReadAllText(Res("Fonts/" + n + ".json")); UiFont.ParseJson = j => JsonSerializer.Deserialize<UiFontData>(j, new JsonSerializerOptions { IncludeFields = true }); return VideoTest.Run(args[1], double.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture), args.Length > 3 ? int.Parse(args[3]) : 1, Res); }
         if (args[0] == "blitz")
         {
             UiFont.ReadJson = n => File.ReadAllText(Res("Fonts/" + n + ".json"));
@@ -43,7 +50,7 @@ static class Program
             ? new Squishy { Key = k.GetString(), Picture = "Stack/art/" + a.GetProperty("file").GetString(), Ar = (float)a.GetProperty("ar").GetDouble() }
             : new Squishy { Key = k.GetString(), Picture = "Stack/art/(none)", Ar = 0.75f / 0.76f }).ToArray();
         int moves = st.GetProperty("moves").GetInt32();
-        var counter = new StackArt.Counter { Moves = moves, Par = st.GetProperty("par").GetInt32(), Tier = st.GetProperty("tier").GetInt32() };
+        var counter = new StackArt.Counter { Moves = moves, Par = st.GetProperty("par").GetInt32() };
         var (goalSvg, goalH) = StackArt.Goal(who, st.GetProperty("goal").EnumerateArray().Select(v => v.GetInt32()).ToArray(), st.GetProperty("k").GetInt32(), st.GetProperty("star").GetInt32());
         // the screen: the page, the counter (centred over the cushions, 6 dp down), the goal (bottom left), the orb, the
         // buttons (RESTART off until a move, HINT on), as StackGame places them

@@ -143,7 +143,10 @@ namespace SquishSquad.Games.Squishdoku
             return list;
         }
 
-        // Seconds per grid size: the level's limit, and the times A (3 creatures) and B (2 creatures)
+        // Seconds per grid size: the level's limit, and the times A (3 creatures) and B (2 creatures), for an effortless
+        // board; EffortTime more per point of effort up to 30, and every clock TimeScale of it (levels.js; 2026-12-08, the
+        // user: "2 minutes for the level i think is too much": halved, and 3% a point instead of 5%)
+        public const double TimeScale = 0.5, EffortTime = 0.03;
         static double[] Times(int n)
         {
             switch (n)
@@ -172,7 +175,7 @@ namespace SquishSquad.Games.Squishdoku
             double L0 = Math.Max(1, Math.Min(LevelCount, (double.IsNaN(f) || f == 0) ? 1 : f));
             int L = (int)L0;
             var d = LevelData.All[L - 1];
-            double k = (1 + 0.05 * Math.Min(30, d.E)) * (head ? HeadStartTime : 1);
+            double k = (1 + EffortTime * Math.Min(30, d.E)) * (head ? HeadStartTime : 1) * TimeScale;
             var t = Times(d.N);
             var ms = new int[3];
             for (int i = 0; i < 3; i++) ms[i] = (int)(Js.Round((t[i] * k) / 5) * 5 * 1000);
@@ -370,6 +373,48 @@ namespace SquishSquad.Games.Squishdoku
                 Solves = Js.OrNumber(Get(s, "solves"), 0),
                 Head = Js.Truthy(Get(s, "head")),
             };
+        }
+
+        // ---- what's new (the user, 2026-12-16: a level that brings a new difficulty shows a card for it, once) ----------------
+        /// <summary>The first level of each bigger board (4x4 is the first: no card) and its key: (5, "size5"), (23,
+        /// "size6"), (46, "size7"), (81, "size8"), (131, "size9").</summary>
+        public static readonly (int lv, string key)[] SIZE_NEWS = SizeNews();
+        static (int, string)[] SizeNews()
+        {
+            var l = new List<(int, string)>();
+            int most = LevelData.All[0].N;
+            for (int i = 1; i < LevelData.All.Length; i++)
+                if (LevelData.All[i].N > most) { most = LevelData.All[i].N; l.Add((i + 1, "size" + most)); }
+            return l.ToArray();
+        }
+
+        /// <summary>The news level `lv` brings (its key), or null.</summary>
+        public static string NewsAt(int lv) { foreach (var (at, key) in SIZE_NEWS) if (at == lv) return key; return null; }
+
+        /// <summary>The field written once a news card has been shown ("sdk.news.size6").</summary>
+        public static string NewsField(string key) => "sdk.news." + key;
+
+        /// <summary>Whether the player has had `key`'s card at level `lv`: shown (sdk.news.&lt;key&gt;), or the record is past
+        /// that level (a save from before the cards).</summary>
+        public static bool NewsMet(IDictionary<string, object> profile, string key, int lv)
+        {
+            var news = Get(Get(profile, "sdk") as IDictionary<string, object>, "news") as IDictionary<string, object>;
+            return Js.Truthy(Get(news, key)) || Record(profile).Lv > lv;
+        }
+
+        /// <summary>A bigger board's card: its name and what it means.</summary>
+        public static (string title, string line) NewsText(string key) => ("BIGGER BOARD!", $"{key.Substring(4)} x {key.Substring(4)} now: more squishies to place. Same rules!");
+
+        /// <summary>Levels beaten (the hub's bar; the map's top bar, MapHeader: "n / 600 levels"). Unity's own, as the other
+        /// games' DoneOf.</summary>
+        public static int DoneOf(SdkRecord rec) => (int)rec.Lv - 1 + (Js.Truthy(Get(rec.Best, Js.IntKey(LevelCount))) ? 1 : 0);
+
+        /// <summary>Total stars won (the map's star pill). Unity's own, as the other games' StarsOf.</summary>
+        public static double StarsOf(SdkRecord rec)
+        {
+            double a = 0;
+            foreach (var kv in rec.Best) a += Js.OrNumber(kv.Value, 0);
+            return a;
         }
 
         /// <summary>The fields to write after a Regular level, and what it paid. stars: 1-3 (0-3) for a solve.</summary>

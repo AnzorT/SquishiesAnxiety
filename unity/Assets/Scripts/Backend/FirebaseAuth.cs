@@ -26,6 +26,9 @@ namespace SquishSquad.Backend
         public string DisplayName;
         public bool EmailVerified;
         public List<string> ProviderIds = new List<string>(); // "password", "google.com"… (providerData[].providerId)
+        /// <summary>The ID token's `tester` custom claim (tools/admin/tester.mjs): Settings' Developer mode shows in every
+        /// build, and the testWallet function lets this account set its coins, gems and level.</summary>
+        public bool Tester;
 
         // auth.js needsVerification: an email/password account that hasn't confirmed its address
         public bool NeedsVerification => !EmailVerified && ProviderIds.Contains("password");
@@ -321,6 +324,7 @@ namespace SquishSquad.Backend
             // signInWithCustomToken's reply has no localId: the token's user_id is the uid
             if (string.IsNullOrEmpty(u.Uid)) u.Uid = Json.Str(claims, "user_id") ?? Json.Str(claims, "sub");
             if (Json.Get(claims, "email_verified") is bool v) u.EmailVerified = v;
+            u.Tester = Json.Get(claims, "tester") is bool t && t;
             string email = Json.Str(claims, "email");
             if (email != null) u.Email = email;
             if (u.ProviderIds.Count == 0)

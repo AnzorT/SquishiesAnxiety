@@ -21,7 +21,8 @@ import com.google.firebase.messaging.FirebaseMessaging;
  * are data messages: SquishMessaging shows them with show(), the game's picture beside the text, and drops them while
  * the game is on screen. A message from the Firebase console (a notification message) is shown by the SDK itself while
  * the app is in the background (the icon, colour and channel in AndroidManifest.xml), and by show() while it's open.
- * Callback is an AndroidJavaProxy; its calls come on a Firebase thread.
+ * Callback is an AndroidJavaProxy; its calls come on a Firebase thread. (2026-12-08) The squad's needs are the phone's
+ * own notifications now (Needs: alarms, no server), shown by show() too, on their own "Squad needs" channel.
  */
 public final class Push {
     public interface Callback {
@@ -40,6 +41,7 @@ public final class Push {
     /** From App/Reminders.cs at launch (the game is on screen): the channel, and follows the game's activity. */
     public static void start(Activity activity) {
         channel(activity);
+        Needs.channel(activity);   // (2026-12-08: there from the start, so the phone's settings list it)
         foreground = true;
         if (watching) return;
         watching = true;
@@ -69,10 +71,15 @@ public final class Push {
      * a tap opens the game. `tag`: the same kind replaces the one already shown.
      */
     static void show(Context context, String tag, String title, String body, boolean flame) {
+        show(context, CHANNEL, tag, title, body, flame);
+    }
+
+    /** The same on a channel of its own (2026-12-08: the squad's needs, Needs.CHANNEL, "Squad needs"). */
+    static void show(Context context, String channelId, String tag, String title, String body, boolean flame) {
         NotificationManager nm = context.getSystemService(NotificationManager.class);
         if (nm == null) return;
-        channel(context);
-        Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(context, CHANNEL) : new Notification.Builder(context);
+        if (Needs.CHANNEL.equals(channelId)) Needs.channel(context); else { channel(context); channelId = CHANNEL; }
+        Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(context, channelId) : new Notification.Builder(context);
         b.setSmallIcon(flame ? R.drawable.squish_notify_streak : R.drawable.squish_notify)
             .setLargeIcon(BitmapFactory.decodeResource(context.getResources(), R.drawable.squish_large))
             .setColor(context.getColor(R.color.squish_notify))

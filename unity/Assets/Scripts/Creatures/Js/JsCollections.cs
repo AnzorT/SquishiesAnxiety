@@ -8,16 +8,17 @@ namespace SquishSquad.Creatures.Js
     /// <summary>A Map / Set key: numbers by value (NaN equal to itself, -0 as 0), strings by text, the rest by reference.</summary>
     readonly struct MapKey : IEquatable<MapKey>
     {
-        readonly object _o; readonly double _d;
-        public MapKey(V v) { _o = v.O; _d = v.O == Tag.Num ? (v.D == 0 ? 0 : v.D) : 0; }
+        readonly object _o; readonly long _b; readonly double _d;
+        public MapKey(V v) { bool n = v.IsNum; _o = v.R; _b = n ? 16 : v.B; _d = n ? (v.D == 0 ? 0 : v.D) : 0; }
         public bool Equals(MapKey k)
         {
-            if (_o == Tag.Num) return k._o == Tag.Num && (_d == k._d || (double.IsNaN(_d) && double.IsNaN(k._d)));
-            if (_o is string s) return k._o is string t && s == t;
-            return _o == k._o;
+            if (_b != k._b) return false;
+            if (_b == 16) return _d == k._d || (double.IsNaN(_d) && double.IsNaN(k._d));
+            if (_b == V.BStr) return (string)_o == (string)k._o;
+            return ReferenceEquals(_o, k._o);
         }
         public override bool Equals(object obj) => obj is MapKey k && Equals(k);
-        public override int GetHashCode() => _o == Tag.Num ? (double.IsNaN(_d) ? 1 : _d.GetHashCode()) : _o is string s ? s.GetHashCode() : _o == null ? 0 : System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(_o);
+        public override int GetHashCode() => _b == 16 ? (double.IsNaN(_d) ? 1 : _d.GetHashCode()) : _b == V.BStr ? ((string)_o).GetHashCode() : _o == null ? (int)_b : System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(_o);
     }
 
     public class JsMap : JsObject
@@ -36,7 +37,7 @@ namespace SquishSquad.Creatures.Js
         {
             var mk = new MapKey(k);
             if (_ix.TryGetValue(mk, out int i)) { Vals[i] = v; return; }
-            if (k.O == Tag.Num && k.D == 0) k = 0.0;
+            if (k.IsNum && k.D == 0) k = 0.0;
             _ix[mk] = Keys.Count; Keys.Add(k); Vals.Add(v); Live.Add(true); _count++;
         }
         public bool DeleteV(V k)
@@ -207,7 +208,7 @@ namespace SquishSquad.Creatures.Js
     public static partial class Rt
     {
         public static JsObject IteratorProto, PromiseProto, MapProto, SetProto;
-        static readonly Queue<Action> Jobs = new Queue<Action>();
+        static Queue<Action> Jobs;
         public static void Enqueue(Action a) => Jobs.Enqueue(a);
         /// <summary>Runs the promise jobs queued (and those they queue) to the end: what an engine does when the stack
         /// empties.</summary>
