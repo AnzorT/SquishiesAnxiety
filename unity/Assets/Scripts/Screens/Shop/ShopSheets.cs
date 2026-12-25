@@ -4,7 +4,7 @@
 //           buy button on the left; its size and group, name, the upgrade chance, the odds, who's inside (with the
 //           copies found), what a duplicate pays on the right. An earned Rainbow chest: EarnedSheetBody.
 //   odds    every size's drop odds (OddsSheetBody)
-//   broke   not enough coins / gems, GET COINS / GET GEMS (to the Gems tab)
+//   broke   not enough coins / gems, GET COINS / GET GEMS (to the Coins / Gems tab)
 // The panel's content scrolls (a drag or the wheel) when it's taller than the panel allows.
 using System;
 using System.Collections.Generic;

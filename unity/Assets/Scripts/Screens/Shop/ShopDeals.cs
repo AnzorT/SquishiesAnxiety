@@ -1,4 +1,4 @@
-// The Shop's Deals and Gems tabs, landscape (src/screens/ShopDeals.js DealsTab / GemsTab; the buttons are the wood
+// The Shop's Deals, Gems and Coins tabs, landscape (src/screens/ShopDeals.js DealsTab / GemsTab; the buttons are the wood
 // look's gold plaques), from config/offers (the design's defaults when it's missing: ShopData):
 //   Deals    a row that scrolls sideways (a drag or the wheel), each card in a 330 x 262 column, in config/offers'
 //            `order` (the negative ones, then the streak, then the rest): Remove Ads (the TV wobbling, its rays turning,
@@ -9,8 +9,8 @@
 //            (DealsTab part 'special', 2026-11-16, the user), until 2026-12-08 (the owner: "maybe we should merge them
 //            together because they are the same thing?"): one row again, as before 2026-11-16, so a one-time bundle's
 //            window (its "One time only" countdown) now starts the first time Deals shows
-//   Gems     the 2X first-buy ribbon, every pack side by side (its gem pile, 2X on its first buy, its price), the gem →
-//            coin swaps in a row under them
+//   Gems     the 2X first-buy ribbon, every pack side by side (its gem pile, 2X on its first buy, its price)
+//   Coins    the gem → coin swaps, a card each with its heap of coins (a row under the gem packs until 2026-12-25)
 // Buying with real money: OnBuyProduct is the hook (the menu sets it to Backend/Billing, Google Play; without it, a note).
 // The streak's and the pass's claims are squad moves (streakClaim / passClaim); a chest prize opens in the smash.
 using System;
@@ -44,7 +44,7 @@ namespace SquishSquad.Screens
             _loops.Clear();
             _spins.Clear();
             _shown = 1;
-            if (Tab != "deals" && Tab != "gems") return;
+            if (Tab != "deals" && Tab != "gems" && Tab != "coins") return;
             // one part more a frame (useProgressive(…, 1, 1)); each part's loops start as it's built
             void Next() { _shown++; _t.RequestAnimationFrame(() => { if (_shown < 12) Next(); }); }
             _t.RequestAnimationFrame(Next);
@@ -884,15 +884,14 @@ namespace SquishSquad.Screens
         };
         // Jinni peeking out from behind the top gem (the last pack's Easter egg)
         static readonly (float dx, float up, float size, float rot) EGG = (21, 38, 30, 16);
-        static readonly string[] SWAP_TAGS = { "", "+12%", "+25%" };
 
         void Gems(List<ScreenPiece> list)
         {
             var packs = ShopData.Packs(_offers);
             var first = Prof.Map(Prof.Get(_profile, "gemFirst"));
             bool anyDouble = packs.Any(p => !Prof.Truthy(Prof.Get(first, Prof.Str(p["product"]))));
-            int packsShown = Math.Min(_shown, packs.Count + 1);
-            float y = 108 + 2;
+            int packsShown = Math.Min(_shown, packs.Count);
+            float y = 108 + 2 + 16;
             if (anyDouble)
             {
                 var (rsvg, rw, rh) = _kept.Get("gem-ribbon", "", () =>
@@ -912,7 +911,7 @@ namespace SquishSquad.Screens
             // the packs: a row (paddingTop 10), bottoms aligned (alignItems flex-end)
             var packH = new List<float>();
             var packSvgs = new List<string>();
-            for (int pi = 0; pi < Math.Min(packsShown, packs.Count); pi++) { var (s, h) = PackKept(packs[pi], pi, !Prof.Truthy(Prof.Get(first, Prof.Str(packs[pi]["product"]))), pi == packs.Count - 1); packSvgs.Add(s); packH.Add(h); }
+            for (int pi = 0; pi < packsShown; pi++) { var (s, h) = PackKept(packs[pi], pi, !Prof.Truthy(Prof.Get(first, Prof.Str(packs[pi]["product"]))), pi == packs.Count - 1); packSvgs.Add(s); packH.Add(h); }
             int n = packs.Count;
             float rowW = n * 120 + (n - 1) * 10, x0 = (SW - rowW) / 2, rowH = packH.Count > 0 ? packH.Max() : 0;
             float py = y + 10;
@@ -923,50 +922,84 @@ namespace SquishSquad.Screens
                 var p = packs[pi];
                 _hits.Add("pack:" + pi, px, ty, 120, packH[pi]);
             }
-            if (packsShown <= packs.Count) return;
-            // the swaps
-            float sy = py + rowH + 10;
-            var lab = T(Kit.Display, 14, CREAM, 0, 0, new[] { new Shadow("rgba(107,68,38,0.8)", 0, 1.5f, 1) });
-            var cT = T(Kit.Display, 14, "#5b3418"); var gT = T(Kit.Display, 13, "#5b3418"); var tagT = T(Black, 8.5f, "#ffffff");
-            // a chip: border 2, paddingLeft 8, the coin, gap 5, the coins, gap 5, the price pill (its 1.5 border as Chrome
-            // draws it, Bw: 1), paddingRight 4, border 2
-            float pb = Bw(1.5f);
-            var chips = ShopData.Swaps.Select((w, i) => (w, i, cw: 8 + 22 + 5 + W(Prof.Fmt(w.coins), cT) + 5 + (8 + 18 + 2 + W(Prof.Fmt(w.gems), gT) + 8 + 2 * pb) + 4 + 4)).ToList();
-            float total = W("Swap gems for coins", lab) + chips.Sum(c => c.cw + 10);
-            float sx = (SW - total) / 2;
-            list.Add(_kept.Piece("swaps-label", "", () =>
+        }
+
+        // ---- Coins ---------------------------------------------------------------------------------------------------------
+        // the gem → coin swaps, a card each (2026-12-25, the user: "give them a section of their own in the shop not under
+        // them", "also give it the images"): the gem packs' card, bigger, with a heap of the game's coins and its price in
+        // gems. Nothing on the page moves: each card is drawn once.
+        const float COIN_W = 190, COIN_GAP = 16, COIN_PILE = 88;
+        static readonly (string name, string[] bg, string rim)[] COIN_LOOK =
+        {
+            ("HANDFUL", new[] { "#fff8ec", "#ffdfb4" }, "#c46a1c"), ("SACK", new[] { "#ecfff5", "#b3f0d2" }, "#16a86a"), ("TREASURE", new[] { "#f6efff", "#d9c4ff" }, "#6a3aa8"),
+        };
+        // each card's heap, back to front, as HEAP's: (centre from the card's middle, bottom raised over the pile's foot,
+        // size, turn, which coin: ShopArt.Coin, 0 Mittens … 5 the jellyfish)
+        static readonly (float dx, float up, float size, float rot, int coin)[][] COIN_HEAP =
+        {
+            new[] { (-27f, 2f, 58f, -10f, 2), (27f, 4f, 62f, 8f, 0) },
+            new[] { (-23f, 32f, 50f, -8f, 5), (23f, 32f, 50f, 8f, 4), (-48f, 0f, 52f, -10f, 3), (48f, 0f, 52f, 10f, 2), (0f, 3f, 60f, 0f, 1) },
+            new[] { (0f, 46f, 42f, 0f, 3), (-32f, 34f, 44f, -10f, 2), (32f, 34f, 44f, 10f, 5), (-61f, 0f, 42f, -14f, 4), (61f, 0f, 42f, 14f, 1), (-35f, 1f, 52f, -6f, 1), (35f, 1f, 52f, 6f, 4), (0f, 4f, 60f, 0f, 0) },
+        };
+
+        void Coins(List<ScreenPiece> list)
+        {
+            PageHead(list, "coins-head", 108 + 2, null, null, "Swap gems for coins", null, HeadTimer, false);
+            int n = ShopData.Swaps.Count;
+            float x0 = (SW - (n * COIN_W + (n - 1) * COIN_GAP)) / 2, y = 108 + 2 + 32 + 16;
+            for (int i = 0; i < Math.Min(_shown, n); i++)
             {
-                var ls = new UiSvg(W("Swap gems for coins", lab), LH(lab));
-                ls.Text("Swap gems for coins", 0, 0, lab);
-                return ls;
-            }, sx, sy + (36 - LH(lab)) / 2, 1, null, 4));
-            sx += W("Swap gems for coins", lab) + 10;
-            foreach (var (w, i, cw) in chips)
-            {
-                var chip = _kept.Markup("swap-" + i, $"{w.coins}|{w.gems}", () =>
-                {
-                    var s = new UiSvg(cw, 36);
-                    s.Box(0, 0, cw, 36, new BoxStyle { Radius = 999, Background = "#fff6e2", Borders = new[] { 2f, 2, 4, 2 }, BorderColor = "#6b4426" });
-                    float cx = 2 + 8;
-                    s.Image(Coin(i + 1), cx, 2 + (30 - 22) / 2, 22, 22); cx += 22 + 5;
-                    s.Text(Prof.Fmt(w.coins), cx, 2 + (30 - LH(cT)) / 2, cT); cx += W(Prof.Fmt(w.coins), cT) + 5;
-                    float pw = 8 + 18 + 2 + W(Prof.Fmt(w.gems), gT) + 8 + 2 * pb;
-                    s.Box(cx, 2 + (30 - 26) / 2, pw, 26, new BoxStyle { Radius = 999, Background = "#ffd24a", BorderWidth = Bw(1.5f), BorderColor = "#9c4d06" });
-                    s.Image(Gem(0), cx + 1 + 8, 2 + (30 - 18) / 2, 18, 18);
-                    s.Text(Prof.Fmt(w.gems), cx + 1 + 8 + 18 + 2, 2 + (30 - LH(gT)) / 2, gT);
-                    if (SWAP_TAGS[i] != "")
-                    {
-                        float tw = W(SWAP_TAGS[i], tagT) + 8;
-                        // (right -6, top -9: from the padding box, inside the chip's 2 border)
-                        s.Box(cw + 4 - tw, -7, tw, LH(tagT), new BoxStyle { Radius = 999, Background = "#26a94e" });
-                        s.Text(SWAP_TAGS[i], cw + 4 - tw + 4, -7, tagT);
-                    }
-                    return s.Markup;
-                });
-                list.Add(Piece("swap-" + i, chip, cw, 36, sx, sy, 1, Shrink(_pressed == "swap:" + i, cw / 2, 36 / 2f), 12));
-                _hits.Add("swap:" + i, sx, sy, cw, 36);
-                sx += cw + 10;
+                int at = i;
+                var (svg, _, h) = _kept.Get("swap-" + i, "", () => CoinCard(at));
+                float x = x0 + i * (COIN_W + COIN_GAP);
+                list.Add(Piece("swap-" + i, svg, COIN_W, h, x, y, 1, Shrink(_pressed == "swap:" + i, COIN_W / 2, h / 2), 16));
+                _hits.Add("swap:" + i, x, y, COIN_W, h);
             }
+        }
+
+        static UiSvg CoinCard(int i)
+        {
+            var (coins, gems) = ShopData.Swaps[i];
+            var look = COIN_LOOK[Math.Min(i, COIN_LOOK.Length - 1)];
+            var amtT = T(Kit.Display, 28, "#ffffff", 0, 33, Outline3(look.rim, 2.5f));
+            var nameT = T(Black, 11, look.rim, 1);
+            // paddingTop 16, the pile, 4, the amount, the name, 6, the price 40, paddingBottom 10
+            float faceH = 16 + COIN_PILE + 4 + LH(amtT) + LH(nameT) + 6 + 40 + 10, h = faceH + 2.5f + 7, mid = COIN_W / 2;
+            var s = new UiSvg(COIN_W, h);
+            s.Box(0, 0, COIN_W, h, new BoxStyle { Radius = 28, Background = look.rim });
+            s.Box(2.5f, 2.5f, COIN_W - 5, faceH, new BoxStyle { Radius = 25.5f, Gradient = look.bg, BorderWidth = 3, BorderColor = "#ffffff" });
+            float cy = 2.5f + 16;
+            var gid = s.NewId("cg");
+            s.Def($"<radialGradient id=\"{gid}\" cx=\"50%\" cy=\"50%\" r=\"50%\"><stop offset=\"0\" stop-color=\"#ffffff\" stop-opacity=\"0.95\"/><stop offset=\"0.55\" stop-color=\"#ffffff\" stop-opacity=\"0.4\"/><stop offset=\"1\" stop-color=\"#ffffff\" stop-opacity=\"0\"/></radialGradient>");
+            s.Raw($"<ellipse cx=\"{F(mid)}\" cy=\"{F(cy + COIN_PILE / 2)}\" rx=\"86\" ry=\"58\" fill=\"url(#{gid})\"/>");
+            foreach (var c in COIN_HEAP[Math.Min(i, COIN_HEAP.Length - 1)])
+            {
+                s.Open($"transform=\"translate({F(mid + c.dx)} {F(cy + COIN_PILE - c.up - c.size / 2)}) rotate({F(c.rot)})\"");
+                s.Image(Coin(c.coin), -c.size / 2, -c.size / 2, c.size, c.size);
+                s.Close();
+            }
+            cy += COIN_PILE + 4;
+            TxtC(s, Prof.Fmt(coins), mid, cy, amtT); cy += LH(amtT);
+            TxtC(s, look.name, mid, cy, nameT); cy += LH(nameT) + 6;
+            // the price: a gem and how many, on the packs' gold plaque
+            Plaque(s, 14, cy, COIN_W - 28, 38, "gold", 15);
+            string price = Prof.Fmt(gems);
+            var (pw, ph) = LetteringSize(price, 19);
+            float px = mid - (26 + 5 + pw) / 2;
+            Contain(s, Gem(0), px, cy + 6, 26, 26);
+            Lettering(s, price, "whiteB", 19, px + 31, cy + (38 - ph) / 2);
+            // how many more coins a gem buys than on the first card
+            var (c0, g0) = ShopData.Swaps[0];
+            int more = (int)Math.Floor((coins / gems / (c0 / g0) - 1) * 100 + 1e-6);
+            if (more > 0)
+            {
+                string tag = $"+{more}% COINS";
+                var tt = T(Black, 10.5f, "#ffffff", 0.6f);
+                float tw = W(tag, tt) + 26, th = LH(tt) + 8;
+                s.Box(mid - tw / 2, -11, tw, th, new BoxStyle { Radius = 999, Gradient = i == ShopData.Swaps.Count - 1 ? new[] { "#7be884", "#26a94e" } : new[] { "#ffb347", "#ff7a1e" }, BorderWidth = 2, BorderColor = "#ffffff" });
+                s.Text(tag, mid - tw / 2 + 13, -11 + 4, tt);
+            }
+            return s;
         }
 
         /// <summary>A pack's markup and height: kept while its double and its price stay the same, unless it turns its rays

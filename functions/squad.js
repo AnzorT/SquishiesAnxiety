@@ -275,8 +275,9 @@ const PITY_MAX = 30;
 const EPIC_MAX = 10;
 const DEAL = { tier: 'crystal', gems: 105 };
 const VIDEO_CHESTS = 3; // free Basic chests a day, one video each
-// gems → coins (Shop Screen v5's SWAPS)
-const SWAPS = [{ coins: 2000, gems: 50 }, { coins: 9000, gems: 200 }, { coins: 25000, gems: 500 }];
+// gems → coins, a quarter of what they gave before 2026-12-25 (the user: with the chests' new prices, 500 gems of
+// Common chests held a Legendary; now that takes ~1,800 gems, more than the Legendary chest's 1,700)
+const SWAPS = [{ coins: 500, gems: 50 }, { coins: 2250, gems: 200 }, { coins: 6250, gems: 500 }];
 // What every player starts with (user, 2026-10-06), given on their first
 // squad move: the profile has no `gems` yet.
 const START = { gems: 600 };
@@ -308,10 +309,10 @@ const SIZE_I = Object.fromEntries(SIZES.map((t, i) => [t.k, i]));
 const chestPool = (k, size, artIds, setRewards = SET_REWARDS, rainbow = RAINBOW) =>
   ROSTER.filter((c) => c.rar === SIZE_I[size] && inGroupChest(c, k, setRewards, rainbow) && artIds.includes(c.id));
 // A chest's worth in coins: its price, a gem counted at the Shop's first
-// swap (50 gems → 2,000 coins). A duplicate pays 7% of it — of the chest it
-// opened as, when it upgraded: Common 35, Rare 84, Epic 4,200, Legendary 4,760,
-// Rainbow 1,904 coins.
-const GEM_COINS = 40;
+// swap (50 gems → 500 coins). A duplicate pays 7% of it — of the chest it
+// opened as, when it upgraded: Common 35, Rare 84, Epic 1,050, Legendary 1,190,
+// Rainbow 476 coins.
+const GEM_COINS = SWAPS[0].coins / SWAPS[0].gems;
 const DUPE_SHARE = 0.07;
 const chestWorth = (size) => {
   const T = SIZES[SIZE_I[size]];

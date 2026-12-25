@@ -211,7 +211,7 @@ assert.strictEqual(S.MOVES.equip(p, { id: '1', f: 'n' }).set['col.1'].eq, 'n');
 assert.strictEqual(S.MOVES.equip(p, { id: '1', f: 'r' }).error, 'not_owned');
 
 // gems → coins
-assert.deepStrictEqual(S.MOVES.swap({ gems: 250, coins: 5 }, { i: 1 }).set, { gems: 50, coins: 9005 });
+assert.deepStrictEqual(S.MOVES.swap({ gems: 250, coins: 5 }, { i: 1 }).set, { gems: 50, coins: 2255 });
 // Blitz saves: 10 gems, then twice the last each time in the run, never past 320
 assert.deepStrictEqual(S.MOVES.blitzSave({ gems: 25 }, { i: 0 }), { set: { gems: 15 }, result: { gems: 10 } });
 assert.deepStrictEqual(S.MOVES.blitzSave({ gems: 25 }, { i: 1 }).set, { gems: 5 });
@@ -398,8 +398,8 @@ assert.strictEqual(m.result.final, 'common');
 assert.strictEqual(m.result.upgraded, false);
 // a duplicate pays 7% of the chest's worth in coins (a gem at 40 coins)
 const dupId = S.ROSTER.find((c) => c.set === 'ocean' && c.rar === 0).id;
-assert.deepStrictEqual(S.SIZES.map((t) => S.dupeCoinsFor(t.k)), [35, 84, 4200, 4760, 1904]);
-assert.strictEqual(S.chestWorth('legendary'), 1700 * 40);
+assert.deepStrictEqual(S.SIZES.map((t) => S.dupeCoinsFor(t.k)), [35, 84, 1050, 1190, 476]);
+assert.strictEqual(S.chestWorth('legendary'), 1700 * 10);
 m = S.MOVES.groupChest({ coins: 1000, ownedIds: S.ROSTER.filter((c) => c.set === 'ocean').map((c) => c.id) }, { group: 'ocean', size: 'common', artIds: ALL, random: seq(0.99, 0.01, 0.01, 0.5) });
 assert.strictEqual(m.result.isNew, false);
 assert.strictEqual(m.result.dupeCoins, 35);
@@ -408,8 +408,8 @@ assert.strictEqual(m.set.coins, 500 + 35);
 // …of the chest it opened as: a Common that upgraded to Epic pays an Epic's
 m = S.MOVES.groupChest({ coins: 1000, ownedIds: S.ROSTER.filter((c) => c.set === 'snack').map((c) => c.id) }, { group: 'snack', size: 'common', artIds: ALL, random: seq(0.06, 0.5, 0.5, 0.5, 0.5) });
 assert.strictEqual(m.result.final, 'epic');
-assert.strictEqual(m.result.dupeCoins, 4200);
-assert.strictEqual(m.set.coins, 500 + 4200);
+assert.strictEqual(m.result.dupeCoins, 1050);
+assert.strictEqual(m.set.coins, 500 + 1050);
 // with set rewards on, never a set reward; never a creature without art
 assert.strictEqual(S.MOVES.groupChest({ gems: 1e4 }, { group: 'snack', size: 'set', artIds: ALL, rainbow: 'shop', setRewards: true }).error, 'empty_chest');
 for (let i = 0; i < 200; i++) {

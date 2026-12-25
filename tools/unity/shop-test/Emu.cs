@@ -114,7 +114,7 @@ static class Emu
         coins = N(p, "coins"); gems = N(p, "gems");
         var sw = await Squad("swap", new Dictionary<string, object> { ["i"] = 0.0 });
         p = await data.GetProfile(uid);
-        Check(N(sw, "coins") == 2000 && N(p, "coins") == coins + 2000 && N(p, "gems") == gems - 50, $"swap 0: +2,000 coins for 50 gems ({N(p, "coins")}, {N(p, "gems")})");
+        Check(N(sw, "coins") == 500 && N(p, "coins") == coins + 500 && N(p, "gems") == gems - 50, $"swap 0: +500 coins for 50 gems ({N(p, "coins")}, {N(p, "gems")})");
         var st = await Squad("streakClaim");
         p = await data.GetProfile(uid);
         var day1 = ShopData.Streak(null)[0];

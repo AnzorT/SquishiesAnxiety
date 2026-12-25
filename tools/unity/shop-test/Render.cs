@@ -37,7 +37,7 @@ static partial class Program
     static int Render(string dir, string[] only)
     {
         Directory.CreateDirectory(dir);
-        var shots = only.Length > 0 ? only : new[] { "daily", "chests", "deals", "scroll-1050", "scroll-9999", "gems", "jar-0", "jar-10", "jar-40", "jar-75", "jar-100" };
+        var shots = only.Length > 0 ? only : new[] { "daily", "chests", "deals", "scroll-1050", "scroll-9999", "gems", "coins", "jar-0", "jar-10", "jar-40", "jar-75", "jar-100" };
         foreach (var name in shots)
         {
             bool owned = name.StartsWith("owned-"), scrolled = name.StartsWith("scroll-") || owned, fill = name.StartsWith("jarfill-");
