@@ -5,13 +5,17 @@
 //   Shots: daily, chests, deals, gems, jar-<0..100> (Deals with the gem jar that full) and scroll-<dp> (the Deals row
 //   scrolled that far: past the gem jar to the bundles, Special offers' until 2026-12-08; scroll-9999 its end), owned-<dp>
 //   (the same for a player with ads off and the Starter pack bought: no Remove Ads card, the thank-you line at the end).
-//   jarfill-<from>-<to>-<ms> (2026-12-19): the jar filling from `from` gems (seen last time) to `to` (its jarFill now),
+//   sheet-<size> (a Snack Shack chest's sheet: its price, what it can upgrade to).
+//   jarwait (its videos watched: the time to the next ones), jarpour-<from>-<ms> (2026-12-24): a video watched with
+//   <from> gems in the jar, <ms> after its gems came: the pour; it prints how often its jar and meter were drawn.
+//   jarfill-<from>-<to>-<ms> (2026-12-19): the jar filling from `from` gems (seen last time) to `to` (in it now),
 //   drawn at <ms> on the clock, not scrolled (the jar's at the row's right edge); it prints how often the jar's
 //   picture and its meter were drawn again on the way.
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using SquishSquad.Anim;
 using SquishSquad.Backend;
 using SquishSquad.Screens;
@@ -33,21 +37,26 @@ static partial class Program
     static int Render(string dir, string[] only)
     {
         Directory.CreateDirectory(dir);
-        var shots = only.Length > 0 ? only : new[] { "daily", "chests", "deals", "scroll-1050", "scroll-9999", "gems", "jar-0", "jar-10", "jar-40", "jar-75", "jar-100" };
+        var shots = only.Length > 0 ? only : new[] { "daily", "chests", "deals", "scroll-1050", "scroll-9999", "gems", "coins", "jar-0", "jar-10", "jar-40", "jar-75", "jar-100" };
         foreach (var name in shots)
         {
             bool owned = name.StartsWith("owned-"), scrolled = name.StartsWith("scroll-") || owned, fill = name.StartsWith("jarfill-");
-            string tab = name.StartsWith("jar-") || scrolled || fill ? "deals" : name;
+            bool jarShot = name.StartsWith("jar-") || name == "jarwait" || name.StartsWith("jarpour-");
+            string tab = jarShot || scrolled || fill ? "deals" : name.StartsWith("sheet-") ? "chests" : name;
             var t = new Ticker(0);
             Ticker.Default = t;
             var player = ShopPlayer(20000);
-            // the jar: its jarFill gems, 500 full (2026-12-19; before, 25 coins a gem)
-            if (name.StartsWith("jar-")) player["jarFill"] = Math.Round(GemJar.Max * double.Parse(name.Substring(4)) / 100);
+            // the jar: its gems, and one video of this window watched (jarwait: all three)
+            double nowMs = (T0 - new DateTime(1970, 1, 1)).TotalMilliseconds;
+            void InJar(double g, double n) => player["gemJar"] = new Dictionary<string, object> { ["gems"] = g, ["at"] = nowMs - 3600e3, ["n"] = n };
+            if (name.StartsWith("jar-")) InJar(Math.Round(GemJar.Max * double.Parse(name.Substring(4)) / 100), 1);
+            if (name == "jarwait") InJar(600, 3);
+            if (name.StartsWith("jarpour-")) { JarFrom = double.Parse(name.Split('-')[1]); InJar(JarFrom, 0); }
             if (fill)
             {
                 var a = name.Split('-');
                 double from = double.Parse(a[1]), to = double.Parse(a[2]), at = double.Parse(a[3]);
-                player["jarFill"] = to;
+                InJar(to, 1);
                 var fv = new ShopView(player, null, "deals", W, H, t, () => T0.AddMilliseconds(t.Now)) { JarSeen = () => from };
                 double saw = -1; fv.JarSaw = n => saw = n;
                 string lastArt = null, lastMeter = null; int arts = 0, meters = 0;
@@ -69,13 +78,43 @@ static partial class Program
             if (name == "gems-tut") { tab = "gems"; player["coins"] = 300.0; player["gems"] = 600.0; player.Remove("gemFirst"); }
             if (owned) { player["adsFree"] = true; player["offersBought"] = new Dictionary<string, object> { ["starter"] = true }; }
             var view = new ShopView(player, null, tab, W, H, t, () => T0.AddMilliseconds(t.Now));
+            view.ShowAd = () => Task.FromResult(true);
+            view.OnSquad = (m, a) => Task.FromResult(FakeSquad(m, a, T0));
             while (t.Now < 2500) { t.Tick(t.Now + 16); Frame(view); }
             // the jar's card is the Deals row's third: scrolled to it (scroll-<dp>: as far as asked)
-            if ((name.StartsWith("jar-") || scrolled) && view is IWheel wv)
+            if ((jarShot || scrolled) && view is IWheel wv)
             {
                 view.Pieces(); wv.Wheel(416, 250, scrolled ? float.Parse(name.Substring(name.IndexOf('-') + 1), System.Globalization.CultureInfo.InvariantCulture) : 700);
                 double end = t.Now + 1000;
                 while (t.Now < end) { t.Tick(t.Now + 16); Frame(view); }
+            }
+            if (name.StartsWith("jarpour-"))
+            {
+                view.Pieces();
+                var b = view.BoxOf("jar-add").Value;
+                view.Down(b.X + b.W / 2, b.Y + b.H / 2); view.Up(b.X + b.W / 2, b.Y + b.H / 2);
+                double end = t.Now + double.Parse(name.Split('-')[2]);
+                string lastJar = null, lastMeter = null; int jars = 0, meters = 0;
+                while (t.Now < end)
+                {
+                    t.Tick(Math.Min(end, t.Now + 16));
+                    foreach (var pc in view.Pieces())
+                    {
+                        if (pc.Id == "pour-jar" && !ReferenceEquals(pc.Svg, lastJar)) { lastJar = pc.Svg; jars++; }
+                        if (pc.Id == "pour-meter" && !ReferenceEquals(pc.Svg, lastMeter)) { lastMeter = pc.Svg; meters++; }
+                    }
+                }
+                Console.WriteLine($"{name}: the pour's jar drawn {jars}x, its meter {meters}x");
+            }
+            // sheet-<size>: a Snack Shack chest's sheet
+            if (name.StartsWith("sheet-"))
+            {
+                view.ShowGroup("snack");
+                void Run(double ms) { double end = t.Now + ms; while (t.Now < end) { t.Tick(t.Now + 16); Frame(view); } }
+                Run(100);
+                var b = view.BoxOf("art:snack:" + name.Substring(6)).Value;
+                view.Down(b.Cx, b.Cy); view.Up(b.Cx, b.Cy);
+                Run(1000);
             }
             var svg = Pieces.Compose(view.Pieces(), W, H);
             int w = (int)(W * 2), h = (int)(H * 2);

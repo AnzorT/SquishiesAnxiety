@@ -63,9 +63,9 @@ static class Emu
             Body = Json.Write(new Dictionary<string, object> { ["localId"] = uid, ["customAttributes"] = "{\"tester\":true}" }),
         });
         await fb.Auth.GetIdToken(true);
-        await ScreenWrites.TestWallet(fb.Functions, new Dictionary<string, object> { ["coins"] = 5000.0, ["gems"] = 700.0, ["level"] = 5.0 }, now);
+        await ScreenWrites.TestWallet(fb.Functions, new Dictionary<string, object> { ["coins"] = 5000.0, ["gems"] = 2000.0, ["level"] = 5.0 }, now);
         var p = await data.GetProfile(uid);
-        Check(N(p, "coins") == 5000 && N(p, "gems") == 700, $"testWallet: coins {N(p, "coins")}, gems {N(p, "gems")}, pxp {N(p, "pxp")}");
+        Check(N(p, "coins") == 5000 && N(p, "gems") == 2000, $"testWallet: coins {N(p, "coins")}, gems {N(p, "gems")}, pxp {N(p, "pxp")}");
 
         // the creatures' catalog (the server rolls only creatures with art: the `creatures` collection), seeded as the
         // emulator's owner (Bearer owner bypasses the rules)
@@ -85,17 +85,17 @@ static class Emu
         p = await data.GetProfile(uid);
         Console.WriteLine("    (groupChest answered: " + Json.Write(g1) + ")");
         var c1 = ShopData.ById[IdOf(g1)];
-        Check(Prof.Str(g1["group"]) == hot[0] && Prof.Str(g1["size"]) == "common" && c1.Set == hot[0] && N(p, "coins") == coins - 300, $"groupChest {hot[0]} common: {c1.Name} (rar {c1.Rar}), coins {coins} → {N(p, "coins")}");
+        Check(Prof.Str(g1["group"]) == hot[0] && Prof.Str(g1["size"]) == "common" && c1.Set == hot[0] && N(p, "coins") == coins - 500, $"groupChest {hot[0]} common: {c1.Name} (rar {c1.Rar}), coins {coins} → {N(p, "coins")}");
         Check(N(p, "chestOpens") == 2 && N(p, "passXp") > 0, $"the pull counted: chestOpens {N(p, "chestOpens")}, passXp {N(p, "passXp")}");
         Check(Prof.IsNum(Prof.Get(g1, "copies")) || Prof.Truthy(Prof.Get(g1, "isNew")) || Prof.IsNum(Prof.Get(g1, "dupeCoins")), $"the roll says copies / new / duplicate: copies {Prof.Get(g1, "copies")}, need {Prof.Get(g1, "need")}, isNew {Prof.Get(g1, "isNew")}");
         var g2 = await Squad("groupChest", new Dictionary<string, object> { ["group"] = hot[1], ["size"] = "epic" });
         p = await data.GetProfile(uid);
-        Check(Prof.Str(g2["size"]) == "epic" && N(p, "gems") == gems - 120, $"groupChest {hot[1]} epic: gems {gems} → {N(p, "gems")}");
+        Check(Prof.Str(g2["size"]) == "epic" && N(p, "gems") == gems - 1500, $"groupChest {hot[1]} epic: gems {gems} → {N(p, "gems")}");
         Check(await Err(() => Squad("groupChest", new Dictionary<string, object> { ["group"] = hot[0], ["size"] = "set" })) == "unknown_chest", "a Rainbow chest isn't sold: unknown_chest");
         await ScreenWrites.TestWallet(fb.Functions, new Dictionary<string, object> { ["gems"] = 100.0 }, now);
         Check(await Err(() => Squad("groupChest", new Dictionary<string, object> { ["group"] = hot[0], ["size"] = "legendary" })) == "not_enough_gems", "Legendary with 100 gems: not_enough_gems");
         Check(await Err(() => Squad("dealChest")) == "not_enough_gems", "the deal with 100 gems: not_enough_gems");
-        await ScreenWrites.TestWallet(fb.Functions, new Dictionary<string, object> { ["gems"] = 700.0, ["coins"] = 1000.0 }, now);
+        await ScreenWrites.TestWallet(fb.Functions, new Dictionary<string, object> { ["gems"] = 1230.0, ["coins"] = 1000.0 }, now);
         var deal = await Squad("dealChest");
         p = await data.GetProfile(uid);
         Check(Prof.Str(deal["group"]) == hot[0] && Prof.Str(deal["size"]) == "legendary" && N(p, "gems") == 380 && N(p, "coins") >= 3000 && Prof.Str(Prof.Get(p, "dealDay")) == today, $"dealChest: {deal["group"]} legendary, gems 380 ({N(p, "gems")}), +2,000 coins ({N(p, "coins")}), dealDay {Prof.Get(p, "dealDay")}");
@@ -114,7 +114,7 @@ static class Emu
         coins = N(p, "coins"); gems = N(p, "gems");
         var sw = await Squad("swap", new Dictionary<string, object> { ["i"] = 0.0 });
         p = await data.GetProfile(uid);
-        Check(N(sw, "coins") == 2000 && N(p, "coins") == coins + 2000 && N(p, "gems") == gems - 50, $"swap 0: +2,000 coins for 50 gems ({N(p, "coins")}, {N(p, "gems")})");
+        Check(N(sw, "coins") == 500 && N(p, "coins") == coins + 500 && N(p, "gems") == gems - 50, $"swap 0: +500 coins for 50 gems ({N(p, "coins")}, {N(p, "gems")})");
         var st = await Squad("streakClaim");
         p = await data.GetProfile(uid);
         var day1 = ShopData.Streak(null)[0];
@@ -155,7 +155,7 @@ static class Emu
         // OPEN on the first page's Common card (its button: the Stage's units × K)
         float K = 384f / 393f, sw2 = 832 / K, cx = (sw2 - 676) / 2 + 10 + 70, cy = 147 + 163 + 19;
         sv.Down(cx * K, cy * K); sv.Up(cx * K, cy * K);
-        Check(req != null && req.Group == ShopData.AllChests(today, ShopData.Hidden)[0].K && req.Size == "common", $"OPEN · 300: the smash comes up on {req?.Group} {req?.Size}");
+        Check(req != null && req.Group == ShopData.AllChests(today, ShopData.Hidden)[0].K && req.Size == "common", $"OPEN · 500: the smash comes up on {req?.Group} {req?.Size}");
         var res = req != null ? await req.Result : null;
         Check(res != null && Prof.Str(res["group"]) == req.Group, $"its answer: {res?["group"]} {res?["size"]}, {(res != null ? ShopData.ById[IdOf(res)].Name : "")}");
         var op = new ChestOpening(new ChestRequest { Group = res?["group"] as string, Size = res?["size"] as string, Rolled = new List<IDictionary<string, object>> { res } }, 832, 384, t, "mittens", new XorShift().Next);

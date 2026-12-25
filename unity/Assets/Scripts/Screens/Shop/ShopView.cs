@@ -1,11 +1,11 @@
 // src/screens/ShopScreen.js, its royal branch (REDESIGN_V7-V9, landscape), as pure C#: on the wood, in the Stage's
-// 393-tall units, the header (the back orb, "Shop", the coin and gem pills: tap one for Gems), the four tabs across the
-// top (Daily, Chests, Deals, Gems; their red badges: the free / ad chests waiting, today's streak gift, 2X) and the tab:
+// 393-tall units, the header (the back orb, "Shop", the coin and gem pills: tap one for its page), the five tabs across the
+// top (Daily, Chests, Deals, Gems, Coins; their red badges: the free / ad chests waiting, today's streak gift, 2X) and the tab:
 //   Daily   (royal/ShopChestsRoyal.js ShopDailyRoyal): today's free chest (or its countdown), the Rare chest for a video
 //           (FREE with Remove Ads; a rewarded video otherwise, ShopScreen.ShowAd) and the daily deal (no Lucky meter since 2026-11-16)
 //   Chests  (ShopChestsRoyal): a page per group (today's HOT ones, the season while it's out, the rest; headed by its name alone since 2026-12-12), the chests it can fill (each holds only its own rarity), OPEN for the
 //           price; the arrows, a swipe (no dots); the Rainbow line
-//   Deals, Gems: ShopDeals.cs. (Special offers, the bundles' own tab since 2026-11-16, is one row with Deals again since
+//   Deals, Gems, Coins: ShopDeals.cs, the gem jar's card and its videos: ShopJar.cs. (Special offers, the bundles' own tab since 2026-11-16, is one row with Deals again since
 //           2026-12-08, the owner: "maybe we should merge them together because they are the same thing?": a tab
 //           "special" from an older caller opens Deals.)
 // and over it the sheets (ShopSheets.cs: a chest's, the odds, not enough coins / gems) and the toasts. Every move goes
@@ -33,8 +33,8 @@ namespace SquishSquad.Screens
         public Task<IDictionary<string, object>> Result;
         /// <summary>Chests already rolled (a bundle, a claim): the smash opens them one after the other.</summary>
         public List<IDictionary<string, object>> Rolled;
-        /// <summary>The gem jar broken (Group "jar", 2026-12-08): its gems the server granted (the gem vault, the glass jar
-        /// smashed, +N on the reveal), and the purchase's answer, handed to OnCollected when it's collected.</summary>
+        /// <summary>The gem jar unlocked (Group "jar", 2026-12-08): its gems the server granted (the gem vault, the glass jar
+        /// smashed, +N on the reveal), and the claim's answer, handed to OnCollected when it's collected.</summary>
         public double JarGems;
         public IDictionary<string, object> Grant;
         public bool IsJar => Group == "jar";
@@ -109,6 +109,8 @@ namespace SquishSquad.Screens
             // (the offers and the bundles in one row: Special offers, their tab of 2026-11-16, merged back in on 2026-12-08)
             ("deals", "Deals", "M3 12V4h8l10 10-8 8Z M7.5 7.5h.01"),
             ("gems", "Gems", "M6 3h12l4 6-10 12L2 9Z M2 9h20 M9 3l3 6 3-6"),
+            // (the gem → coin swaps: a page of their own, not a row under the gem packs; the user, 2026-12-25)
+            ("coins", "Coins", "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18Z M12 7.5a4.5 4.5 0 1 0 0 9a4.5 4.5 0 1 0 0-9Z"),
         };
 
         /// <summary>A tab's key as the Shop has it now: "special" (the Special offers tab, gone since 2026-12-08) is
@@ -180,7 +182,7 @@ namespace SquishSquad.Screens
         {
             if (!_down) return;
             x /= K; y /= K;
-            if (_sheet != null) return;
+            if (_sheet != null || _pour != null) return;
             if (!_dragging && Math.Abs(x - _downX) > 8 && _downY > 108 && (Tab == "chests" || Tab == "deals")) { _dragging = true; _pressed = null; StopPaging(); }
             if (!_dragging) return;
             if (Tab == "chests") _pageX = Math.Max(0, Math.Min(Pages.Count - 1, _drag0 - (x - _downX) / SW));
@@ -208,6 +210,7 @@ namespace SquishSquad.Screens
 
         public void Wheel(float x, float y, float dy)
         {
+            if (_pour != null) return;
             if (Tab == "deals" && _sheet == null) ScrollDeals(_scrollX + dy);
             else if (_sheet != null) SheetWheel(dy);
         }
@@ -217,7 +220,7 @@ namespace SquishSquad.Screens
             if (h == "scrim" || h == "sheet-close") { CloseSheet(); return; }
             if (h == "sheet") return;
             if (h == "back") { OnBack?.Invoke(); return; }
-            if (h == "pill-coins" || h == "pill-gems") { GoTab("gems"); return; }
+            if (h == "pill-coins" || h == "pill-gems") { GoTab(h.Substring(5)); return; }
             if (h.StartsWith("tab-")) { GoTab(h.Substring(4)); return; }
             if (h == "free") { FreeChest(); return; }
             if (h == "ad") { AdChest(); return; }
@@ -228,12 +231,14 @@ namespace SquishSquad.Screens
             if (h.StartsWith("art:")) { var a = h.Split(':'); OpenSheet(new Sheet { Type = "gchest", Gk = a[1], Size = a[2] }); return; }
             if (h.StartsWith("buy:")) { var a = h.Split(':'); BuyGroup(a[1], a[2]); return; }
             if (h == "sheet-buy" && _sheet != null) { BuyGroup(_sheet.Gk, _sheet.Size); return; }
-            if (h == "broke-go") { GoTab("gems"); return; }
+            if (h == "broke-go") { GoTab(_sheet?.Cur == "coins" ? "coins" : "gems"); return; }
             if (TapDeals(h)) return;
         }
 
         // ---- the moves ---------------------------------------------------------------------------------------------------------
         bool _busy;
+        // the last failed move's code
+        string _runError;
         static readonly Dictionary<string, string> ERRORS = new Dictionary<string, string>
         {
             ["deal_used"] = "You already got today's deal", ["no_videos_left"] = "No more free chests today", ["no_chest"] = "That chest is already open",
@@ -241,6 +246,8 @@ namespace SquishSquad.Screens
             ["not_yet"] = "Your free chest isn't ready yet", ["unknown_chest"] = "That chest isn't in the shop any more", ["claimed"] = "Already claimed",
             ["need_xp"] = "Open more chests to earn pass XP first", ["need_pass"] = "This reward needs the season pass", ["season_over"] = "The season is over",
             ["unknown_reward"] = "That reward isn't there any more", ["rainbow_locked"] = "Unlock the rest of the group first", ["rainbow_opened"] = "That Rainbow chest is already open",
+            ["jar_wait"] = "No videos left right now. More soon!", ["jar_full"] = "The jar is full. Unlock it first!", ["jar_not_full"] = "The jar isn't full yet",
+            ["jar_off"] = "The gem jar isn't here any more",
         };
 
         /// <summary>A squad move; a rule error becomes the broke sheet (`broke`: how many more) or a toast.</summary>
@@ -255,7 +262,7 @@ namespace SquishSquad.Screens
             }
             catch (Exception e)
             {
-                string code = e is SquadError ? e.Message : e.InnerException is SquadError ? e.InnerException.Message : e.Message;
+                string code = _runError = e is SquadError ? e.Message : e.InnerException is SquadError ? e.InnerException.Message : e.Message;
                 if ((code == "not_enough_gems" || code == "not_enough_coins") && broke != null) OpenSheet(new Sheet { Type = "broke", Cur = code == "not_enough_gems" ? "gems" : "coins", Need = broke(code) });
                 else Flash(ERRORS.TryGetValue(code, out var m) ? m : "Something went wrong. Try again!");
                 return null;
@@ -278,10 +285,15 @@ namespace SquishSquad.Screens
             var T = ShopData.Sizes[ShopData.SizeI(size)];
             var w = Wallet;
             double have = T.Cur == "gems" ? w.gems : w.coins;
-            if (have < T.Price) { OpenSheet(new Sheet { Type = "broke", Cur = T.Cur, Need = T.Price - have }); return; }
+            if (have < T.Price && !(have >= 300 && TutorialChest(gk, size))) { OpenSheet(new Sheet { Type = "broke", Cur = T.Cur, Need = T.Price - have }); return; }
             Audio.Snd.Play("coin");
             OpenGroup("groupChest", new Dictionary<string, object> { ["group"] = gk, ["size"] = size }, _ => T.Price - have, gk, size);
         }
+
+        /// <summary>The first-run tutorial's chest, not bought yet: from 300 coins up the server takes what there is
+        /// (functions/squad.js TUT_CHEST: a player who had the tutorial's coins from when a Common was 300).</summary>
+        bool TutorialChest(string gk, string size) =>
+            gk == "snack" && size == "common" && Prof.Str(Prof.Get(_profile, "tut")) == "2" && !Prof.Truthy(Prof.Get(Prof.Map(Prof.Get(_profile, "tutPaid")), "chest"));
 
         void OpenRainbow(string gk)
         {
@@ -326,7 +338,7 @@ namespace SquishSquad.Screens
         public void Collected(IDictionary<string, object> r)
         {
             // (the gem jar's: its gems are in already, the counter shows them from the profile)
-            if (Prof.Str(Prof.Get(r, "granted")) == "gems") { Flash($"Gem jar broken: +{Prof.Fmt(Prof.Num(Prof.Get(r, "gems")))} gems!"); return; }
+            if (Prof.Str(Prof.Get(r, "granted")) == "gems") { Flash($"Gem jar unlocked: +{Prof.Fmt(Prof.Num(Prof.Get(r, "gems")))} gems!"); return; }
             var id = Prof.Get(r, "id");
             if (id == null) return;
             var c = ShopData.ById.TryGetValue(Prof.IsNum(id) ? Prof.JsStr(Prof.D(id)) : id.ToString(), out var cc) ? cc : null;
@@ -371,8 +383,10 @@ namespace SquishSquad.Screens
                 else if (Tab == "chests") Chests(list);
                 else if (Tab == "deals") Deals(list);
                 else if (Tab == "gems") Gems(list);
+                else if (Tab == "coins") Coins(list);
             }
             SheetPieces(list);
+            PourPieces(list);
             var staged = Staged(list, K, _staged);
             if (_toast != null) ToastPiece(staged);
             _dirty = false;
@@ -435,12 +449,11 @@ namespace SquishSquad.Screens
             bool streakWaiting = Prof.Str(Prof.Get(Prof.Map(Prof.Get(_profile, "shopStreak")), "last")) != _day;
             var first = Prof.Map(Prof.Get(_profile, "gemFirst"));
             bool doubleLeft = _offers == null || ShopData.Packs(_offers).Any(p => !Prof.Truthy(Prof.Get(first, Prof.Str(Prof.Get(p, "product")))));
-            return new Dictionary<string, string> { ["daily"] = chest > 0 ? chest.ToString() : "", ["chests"] = "", ["deals"] = streakWaiting ? "1" : "", ["gems"] = doubleLeft ? "2X" : "" };
+            return new Dictionary<string, string> { ["daily"] = chest > 0 ? chest.ToString() : "", ["chests"] = "", ["deals"] = streakWaiting ? "1" : "", ["gems"] = doubleLeft ? "2X" : "", ["coins"] = "" };
         }
 
         // rTabs / rTab: a row centred under the title, gap 12; each tab its icon and name (gap 7) in paddingHorizontal 12,
-        // at least 124 wide: four tabs again since 2026-12-08 (Special offers merged into Deals), so the four-tab design's
-        // width of before 2026-11-16 (the five were at least 112, to fit a 16:9 phone)
+        // at least 124 wide (five of them, 668, fit a 16:9 phone's 699)
         void Tabs(List<ScreenPiece> list)
         {
             var badges = Badges();
@@ -684,7 +697,7 @@ namespace SquishSquad.Screens
                 GoldBtn(list, "deal", null, x + 12, y + ys[4], 176, 38, 0, true, "gold", 1, 14, b =>
                 {
                     var wasT = T(Heavy, 12, "#8a4a06");
-                    string was = Prof.JsStr(ShopData.DealWas), price = Prof.Fmt(ShopData.DealGems);
+                    string was = Prof.Fmt(ShopData.DealWas), price = Prof.Fmt(ShopData.DealGems);
                     var (pw, ph) = LetteringSize(price, 19);
                     float rw2 = W(was, wasT) + 2 + 5 + 24 + 5 + pw, x0 = (176 - rw2) / 2;
                     Strike(b, was, x0, (38 - LH(wasT)) / 2, wasT);

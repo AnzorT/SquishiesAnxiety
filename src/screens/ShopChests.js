@@ -90,7 +90,7 @@ export function chestInfo(gk, size, profile, artIds, setRewards, rainbow = RAINB
     odds: `Only ${SIZE_NAME[ti]} pals`,
     // what a duplicate pays: 7% of the chest's worth (no other coins inside)
     dupeCoins: `+${fmt(dupeCoinsFor(size))}`,
-    upNote: ti <= 1 ? `${UPGRADE[size]}% chance it upgrades on your first smash` : '',
+    upNote: UPGRADE[size] ? `First smash can upgrade it: ${Object.entries(UPGRADE[size]).map(([k, n]) => `${SIZE_NAME[SIZE_I[k]]} ${n}%`).join(' · ')}` : '',
   };
 }
 

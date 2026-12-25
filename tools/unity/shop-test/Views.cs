@@ -28,6 +28,7 @@ static partial class Program
         return MoreViews(shot, preview, profile, t, now);
     }
 
+    public static double JarFrom = 300;
     /// <summary>src/web/Preview.js fakeSquad.</summary>
     public static IDictionary<string, object> FakeSquad(string move, IDictionary<string, object> args, DateTime now)
     {
@@ -47,7 +48,10 @@ static partial class Program
             case "rainbowChest": return Pick((string)args["group"], "set");
             case "streakClaim": return new Dictionary<string, object> { ["kind"] = "coins", ["n"] = 500.0, ["day"] = 3.0 };
             case "passClaim": return new Dictionary<string, object> { ["kind"] = "gems", ["n"] = 80.0, ["i"] = args["i"] };
-            case "swap": return new Dictionary<string, object> { ["coins"] = new[] { 2000.0, 9000, 25000 }[(int)Prof.Num(args["i"])] };
+            case "swap": return new Dictionary<string, object> { ["coins"] = ShopData.Swaps[(int)Prof.Num(args["i"])].coins };
+            // (from 300 gems in the jar, or full after it: the render mode's jarpour shots set the player to match)
+            case "jarVideo": return new Dictionary<string, object> { ["from"] = JarFrom, ["gems"] = Math.Min(1500, JarFrom + 100), ["max"] = 1500.0, ["left"] = 2.0, ["full"] = JarFrom >= 1400 };
+            case "jarClaim": return new Dictionary<string, object> { ["granted"] = "gems", ["gems"] = 1500.0, ["offer"] = "jar" };
             case "levelClaim": return new Dictionary<string, object> { ["kind"] = "coins", ["n"] = 500.0, ["lv"] = args["i"] };
         }
         return new Dictionary<string, object> { ["error"] = "unknown_move" };

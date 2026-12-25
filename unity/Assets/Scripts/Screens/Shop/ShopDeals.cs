@@ -1,4 +1,4 @@
-// The Shop's Deals and Gems tabs, landscape (src/screens/ShopDeals.js DealsTab / GemsTab; the buttons are the wood
+// The Shop's Deals, Gems and Coins tabs, landscape (src/screens/ShopDeals.js DealsTab / GemsTab; the buttons are the wood
 // look's gold plaques), from config/offers (the design's defaults when it's missing: ShopData):
 //   Deals    a row that scrolls sideways (a drag or the wheel), each card in a 330 x 262 column, in config/offers'
 //            `order` (the negative ones, then the streak, then the rest): Remove Ads (the TV wobbling, its rays turning,
@@ -9,8 +9,8 @@
 //            (DealsTab part 'special', 2026-11-16, the user), until 2026-12-08 (the owner: "maybe we should merge them
 //            together because they are the same thing?"): one row again, as before 2026-11-16, so a one-time bundle's
 //            window (its "One time only" countdown) now starts the first time Deals shows
-//   Gems     the 2X first-buy ribbon, every pack side by side (its gem pile, 2X on its first buy, its price), the gem →
-//            coin swaps in a row under them
+//   Gems     the 2X first-buy ribbon, every pack side by side (its gem pile, 2X on its first buy, its price)
+//   Coins    the gem → coin swaps, a card each with its heap of coins (a row under the gem packs until 2026-12-25)
 // Buying with real money: OnBuyProduct is the hook (the menu sets it to Backend/Billing, Google Play; without it, a note).
 // The streak's and the pass's claims are squad moves (streakClaim / passClaim); a chest prize opens in the smash.
 using System;
@@ -44,7 +44,7 @@ namespace SquishSquad.Screens
             _loops.Clear();
             _spins.Clear();
             _shown = 1;
-            if (Tab != "deals" && Tab != "gems") return;
+            if (Tab != "deals" && Tab != "gems" && Tab != "coins") return;
             // one part more a frame (useProgressive(…, 1, 1)); each part's loops start as it's built
             void Next() { _shown++; _t.RequestAnimationFrame(() => { if (_shown < 12) Next(); }); }
             _t.RequestAnimationFrame(Next);
@@ -591,213 +591,6 @@ namespace SquishSquad.Screens
             }, x, y + FH - FH * 0.09f - LH(nt), 1, null, 6));
         }
 
-        // ---- the gem jar -------------------------------------------------------------------------------------------------------
-        // (2026-12-19, the user: "gem jar holds max 500 gems, gems are added each time a minigame is completed, show the jar
-        // filling from the previous amount": Backend/GemJar) The card fills from what it showed last time (JarSeen, kept on
-        // the device) up to the gems in it now, after a beat, easing out. Three pictures (OPTIMIZATION.md, "a bar filling":
-        // what changes apart from what doesn't): the card (its key: the name and FULL!), the jar's glass with its gems
-        // (redrawn only when another gem shows: 24 at most) and the meter (cut to its own box: redrawn when the number does).
-
-        /// <summary>The gems the jar showed last time (the screen keeps it on the device); null: no filling, the gems at once.</summary>
-        public Func<double> JarSeen;
-        /// <summary>The gems the jar has shown, once it's done filling.</summary>
-        public Action<double> JarSaw;
-        double _jarFrom, _jarTo = -1, _jarAt;
-        bool _jarSaid;
-        // the pieces' keys, made when what they show changes (Pieces() runs every frame: no strings made there)
-        double _jarKeyGems = -1, _jarKeyMax;
-        string _jarMeterKey, _jarCardKey = "", _jarKeyName;
-        static readonly string[] JarNKeys = Enumerable.Range(0, 25).Select(i => i.ToString()).ToArray();
-        const double JarWaitMs = 450;
-
-        /// <summary>The gems to show now: from the last ones seen up to `gems`.</summary>
-        double JarShown(double gems)
-        {
-            double now = _t.Now;
-            if (gems != _jarTo)
-            {
-                double from = _jarTo < 0 ? (JarSeen?.Invoke() ?? gems) : JarAt(now);
-                if (double.IsNaN(from) || from < 0 || from > gems) from = gems;   // (broken: empty at once)
-                _jarFrom = from; _jarTo = gems; _jarAt = now + JarWaitMs; _jarSaid = false;
-            }
-            double v = JarAt(now);
-            if (v >= _jarTo && !_jarSaid) { _jarSaid = true; JarSaw?.Invoke(_jarTo); }
-            return v;
-        }
-
-        // 0.7 s for a few gems, up to 1.6 s for a jar's worth
-        double JarAt(double now)
-        {
-            if (_jarFrom >= _jarTo) return _jarTo;
-            double ms = 700 + 900 * Math.Min(1, (_jarTo - _jarFrom) / 250);
-            double k = Math.Max(0, Math.Min(1, (now - _jarAt) / ms));
-            k = 1 - (1 - k) * (1 - k) * (1 - k);
-            return Math.Floor(_jarFrom + (_jarTo - _jarFrom) * k + 1e-9);
-        }
-
-        void Jar(List<ScreenPiece> list, IDictionary<string, object> o, float x, float y)
-        {
-            double gems = JarShown(ShopData.JarGems(_profile, o)), max = SquishSquad.Backend.GemJar.MaxOf(o);
-            int pct = (int)Math.Min(100, Math.Round(gems / max * 100));
-            bool full = gems >= max;
-            var titleT = T(Kit.Display, 20, "#ffffff", 0, 0, Outline3("#45189a", 2));
-            var noteT = T(Heavy, 11.5f, "#45107a", 0, 15);
-            string name = Prof.Str(Prof.Get(o, "name")) ?? "Gem jar";
-            string note = "Every game you finish adds gems. Break it to keep them all!";
-            var fullT = T(Black, 10, "#ffffff");
-            string oid = Prof.Str(o["id"]);
-            var f = Flex("jar:" + oid, name + "|" + full, () =>
-            {
-                var root = new FlexNode("card").Padding(10).Gap(6).Justify(YGJustify.SpaceBetween).Row().AlignItems(YGAlign.Center);
-                root.Add(FlexX.Box("jar", 84 + 5, 104 + 2.5f + 7));
-                var col = root.Add(new FlexNode("text").Flex(1).MinW(0).Gap(7));
-                var head = col.Add(new FlexNode("head").Row().AlignItems(YGAlign.Center).Gap(6));
-                head.Add(FlexX.Txt("title", name, titleT));
-                if (full) head.Add(new FlexNode("full").PadH(7).PadV(1).Border(2)).Add(FlexX.Txt("fullText", "FULL!", fullT));
-                col.Add(FlexX.Para("note", new TextFlow(note, noteT)));
-                col.Add(new FlexNode("meter").Height(20));
-                col.Add(new FlexNode("btn").Height(38));
-                float iw = COL_W - 11, ih = COL_H - 16.5f;
-                root.Width(iw).Height(ih);
-                root.Layout(iw, ih);
-                return Frames(root);
-            });
-            var pad = CardPad(0, 0, COL_W, COL_H);
-            float ox = pad.X, oy = pad.Y;
-            var jf = f["jar"];
-            float jx = ox + jf.X, jy = oy + jf.Y;
-            if (gems != _jarKeyGems || max != _jarKeyMax || !ReferenceEquals(name, _jarKeyName))
-            {
-                _jarKeyGems = gems; _jarKeyMax = max; _jarKeyName = name;
-                _jarMeterKey = gems + "/" + max;
-                _jarCardKey = oid + "|" + name + "|" + full;
-            }
-            list.Add(_kept.Piece("jar", _jarCardKey, () =>
-            {
-                var s = new UiSvg(COL_W, COL_H);
-                Card(s, 0, 0, COL_W, COL_H, "#14917e", new[] { "#effffb", "#bff2e8", "#6fd6c4" }, new[] { 0f, 0.6f, 1 }, 0, 0, 1, 1);
-                s.Text(name, ox + f["title"].X, oy + f["title"].Y, titleT);
-                if (full)
-                {
-                    var ff = f["full"];
-                    s.Box(ox + ff.X, oy + ff.Y, ff.W, ff.H, new BoxStyle { Radius = 999, Background = "#e01e4a", BorderWidth = 2, BorderColor = "#ffffff" });
-                    s.Text("FULL!", ox + f["fullText"].X, oy + f["fullText"].Y, fullT);
-                }
-                new TextFlow(note, noteT).Draw(s, ox + f["note"].X, oy + f["note"].Y, f["note"].W);
-                return s;
-            }, x, y, 1, null, 8));
-            // the jar: its own box (the stroke and the shadow spill a few px), redrawn when another gem shows
-            int jp = gems > 0 ? Math.Max(1, pct) : 0, jn = (int)Math.Round(JAR_GEMS.Length * jp / 100.0);
-            list.Add(_kept.Piece("jar-art", JarNKeys[Math.Min(jn, JarNKeys.Length - 1)], () =>
-            {
-                var s = new UiSvg(JarBoxW, JarBoxH);
-                JarArt(s, JarPad, JarPad, jp);
-                return s;
-            }, x + jx - JarPad, y + jy - JarPad));
-            // the meter, cut to its own box: redrawn when its number changes
-            var mf = f["meter"];
-            float mw = mf.W;
-            list.Add(_kept.Piece("jar-meter", _jarMeterKey, () =>
-            {
-                var s = new UiSvg(mw, 20);
-                s.Box(0, 0, mw, 20, new BoxStyle { Radius = 10, Background = "rgba(69,24,154,0.22)" });
-                var mc = s.NewId("mt");
-                s.Def($"<clipPath id=\"{mc}\"><path d=\"{UiSvg.RRect(2, 2, mw - 4, 16, new[] { 8f, 8, 8, 8 })}\"/></clipPath>");
-                s.Open($"clip-path=\"url(#{mc})\"");
-                float fw = (mw - 4) * Math.Max(4, pct) / 100f;
-                s.Box(2, 2, fw, 16, new BoxStyle { Radius = 10, Gradient = new[] { "#b9e6ff", "#8a5cff" }, GradientAngle = 90 });
-                s.Close();
-                s.Box(0, 0, mw, 20, new BoxStyle { Radius = 10, BorderWidth = 2, BorderColor = "#ffffff" });
-                var mt = T(Kit.Display, 11.5f, "#ffffff", 0, 0, new[] { new Shadow("#45189a", 0, 1.2f, 1) });
-                string mtext = $"{Prof.Fmt(gems)} / {Prof.Fmt(max)}";
-                TxtC(s, mtext, mw / 2, (20 - LH(mt)) / 2, mt);
-                return s;
-            }, x + ox + mf.X, y + oy + mf.Y));
-            Twinkle(list, "jar-tw", x + jx + 89 + 4 - 0, y + jy + 12, 12, "#ffffff", 1.6, 0, -TwinkleW(12, "#ffffff"), 0);
-            var bf = f["btn"];
-            string price = PriceLabel("offer:" + Prof.Str(o["id"]));
-            DealBtn(list, "jar:" + Prof.Str(o["id"]), new Frame(x + ox + bf.X, y + oy + bf.Y, bf.W, bf.H), 13, false, (b, w, h) =>
-            {
-                var lt = BtnLabel(PINK_RIM, 16);
-                TxtC(b, $"BREAK IT · {price}", w / 2, (h - LH(lt)) / 2, lt);
-            }, price);
-        }
-
-        // the jar's picture: its 89 x 114.5 drawing (the lid at 0, the shadow's foot at 114.5) and the stroke's spill
-        const float JarPad = 4, JarBoxW = 89 + 2 * JarPad, JarBoxH = 115 + 2 * JarPad;
-
-        // The jar's gems, bottom row first: 6 rows of 4 (x, y: the gem's centre in the jar's 89 x 113.5 box), staggered,
-        // each a little turned; a jar `pct` full shows the first pct % of them (2026-12-05, the user: the jar "doesn't look
-        // like a jar at all, and also, there should be more gems inside it": the design's box held two).
-        static readonly (float x, float y, float size, float rot)[] JAR_GEMS = MakeJarGems();
-        static (float, float, float, float)[] MakeJarGems()
-        {
-            var l = new List<(float, float, float, float)>();
-            uint seed = 7;
-            float Rnd() { seed = seed * 1664525 + 1013904223; return (seed >> 8) / 16777216f; }
-            for (int row = 0; row < 6; row++)
-            {
-                float y = 96 - row * 13.5f, x0 = row % 2 == 0 ? 15 : 24.5f;
-                var cells = new List<(float, float, float, float)>();
-                for (int c = 0; c < 4; c++)
-                    cells.Add((x0 + c * 19 + (Rnd() - 0.5f) * 4, y + (Rnd() - 0.5f) * 3, 25 + Rnd() * 5, (Rnd() - 0.5f) * 50));
-                // a row fills in no particular order
-                l.AddRange(cells.OrderBy(_ => Rnd()));
-            }
-            return l.ToArray();
-        }
-
-        /// <summary>The gem jar (89 x 113.5 at jx, jy): a gold screw lid with its ridges, the glass lip, the jar's
-        /// shoulders and round body in a dark ring and a white rim, the gems inside up to `pct`, the glass's shine. Drawn
-        /// once (the jar card is kept while its numbers stay the same): clip paths only, no layers.</summary>
-        static void JarArt(UiSvg s, float jx, float jy, int pct)
-        {
-            string P(float x, float y) => $"{F(jx + x)} {F(jy + y)}";
-            // the body: the neck (19..70) out to the shoulders and down to the round bottom
-            string body = $"M{P(19, 19)} C{P(19, 31)} {P(2, 27)} {P(2, 46)} L{P(2, 96)} Q{P(2, 111)} {P(17, 111)} L{P(72, 111)} Q{P(87, 111)} {P(87, 96)} L{P(87, 46)} C{P(87, 27)} {P(70, 31)} {P(70, 19)} Z";
-            s.Raw($"<ellipse cx=\"{F(jx + 44.5f)}\" cy=\"{F(jy + 111)}\" rx=\"40\" ry=\"3.5\" fill=\"rgba(10,80,70,0.22)\"/>");
-            s.Raw($"<path d=\"{body}\" fill=\"#45189a\" stroke=\"#45189a\" stroke-width=\"6\" stroke-linejoin=\"round\"/>");
-            var gl = s.NewId("jg");
-            s.Def($"<linearGradient id=\"{gl}\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"0\"><stop offset=\"0\" stop-color=\"#d9ecff\"/><stop offset=\"0.45\" stop-color=\"#f4fbff\"/><stop offset=\"1\" stop-color=\"#c7dcff\"/></linearGradient>");
-            s.Raw($"<path d=\"{body}\" fill=\"url(#{gl})\"/>");
-            var jc = s.NewId("jc");
-            s.Def($"<clipPath id=\"{jc}\"><path d=\"{body}\"/></clipPath>");
-            s.Open($"clip-path=\"url(#{jc})\"");
-            int n = (int)Math.Round(JAR_GEMS.Length * pct / 100.0);
-            if (n > 0)
-            {
-                // a purple glow behind the gems, fading in from the top of the pile down
-                float top = JAR_GEMS.Take(n).Min(g => g.y - g.size / 2);
-                var fg = s.NewId("jf");
-                s.Def($"<linearGradient id=\"{fg}\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#b9a4ff\" stop-opacity=\"0\"/><stop offset=\"0.3\" stop-color=\"#a58aff\" stop-opacity=\"0.3\"/><stop offset=\"1\" stop-color=\"#6a22d6\" stop-opacity=\"0.55\"/></linearGradient>");
-                s.Box(jx, jy + top, 89, 111 - top, new BoxStyle { Background = $"url(#{fg})" });
-                for (int i = 0; i < n; i++)
-                {
-                    var g = JAR_GEMS[i];
-                    s.Open($"transform=\"translate({F(jx + g.x)} {F(jy + g.y)}) rotate({F(g.rot)})\"");
-                    s.Image(Gem(i * 3 + i / 4), -g.size / 2, -g.size / 2, g.size, g.size);
-                    s.Close();
-                }
-            }
-            // the glass in front: a pale tint, a long shine down the left, a short one on the right, the shoulder's glint
-            s.Raw($"<path d=\"{body}\" fill=\"rgba(225,242,255,0.16)\"/>");
-            s.Box(jx + 9, jy + 44, 7, 50, new BoxStyle { Radius = 3.5f, Background = "rgba(255,255,255,0.7)" });
-            s.Box(jx + 10, jy + 98, 5, 5, new BoxStyle { Radius = 2.5f, Background = "rgba(255,255,255,0.6)" });
-            s.Box(jx + 76, jy + 52, 4, 30, new BoxStyle { Radius = 2, Background = "rgba(255,255,255,0.45)" });
-            s.Raw($"<path d=\"M{P(13, 37)} C{P(16, 31)} {P(21, 29)} {P(26, 28)}\" stroke=\"rgba(255,255,255,0.8)\" stroke-width=\"3.5\" stroke-linecap=\"round\" fill=\"none\"/>");
-            s.Close();
-            s.Raw($"<path d=\"{body}\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"2.5\" stroke-linejoin=\"round\"/>");
-            // the lip under the lid, then the gold lid: its ridges and its top's glint
-            s.Box(jx + 16, jy + 14, 57, 9, new BoxStyle { Radius = 3, Background = "#e8f4ff", BorderWidth = 2.5f, BorderColor = "#45189a" });
-            s.Box(jx + 19, jy + 17, 51, 2.5f, new BoxStyle { Radius = 1.25f, Background = "rgba(255,255,255,0.9)" });
-            s.Box(jx + 12, jy, 65, 17, new BoxStyle { Radius = 6, Gradient = new[] { "#fff3b0", "#ffc933", "#f08c00" }, BorderWidth = 2.5f, BorderColor = "#a04a00" });
-            for (float rx = 19; rx <= 70; rx += 5.5f)
-                s.Raw($"<path d=\"M{P(rx, 5)} L{P(rx, 13)}\" stroke=\"rgba(160,74,0,0.45)\" stroke-width=\"1.6\" stroke-linecap=\"round\"/>");
-            s.Box(jx + 17, jy + 3, 55, 3, new BoxStyle { Radius = 1.5f, Background = "rgba(255,255,255,0.65)" });
-        }
-
-        static float TwinkleW(float size, string color) => TwinkleArt.Of(size, color)?.w ?? size;
-
         // ---- bundles --------------------------------------------------------------------------------------------------------
         static readonly Dictionary<string, (string[] bg, string rim, string glow)> STYLES = new Dictionary<string, (string[], string, string)>
         {
@@ -1091,15 +884,14 @@ namespace SquishSquad.Screens
         };
         // Jinni peeking out from behind the top gem (the last pack's Easter egg)
         static readonly (float dx, float up, float size, float rot) EGG = (21, 38, 30, 16);
-        static readonly string[] SWAP_TAGS = { "", "+12%", "+25%" };
 
         void Gems(List<ScreenPiece> list)
         {
             var packs = ShopData.Packs(_offers);
             var first = Prof.Map(Prof.Get(_profile, "gemFirst"));
             bool anyDouble = packs.Any(p => !Prof.Truthy(Prof.Get(first, Prof.Str(p["product"]))));
-            int packsShown = Math.Min(_shown, packs.Count + 1);
-            float y = 108 + 2;
+            int packsShown = Math.Min(_shown, packs.Count);
+            float y = 108 + 2 + 16;
             if (anyDouble)
             {
                 var (rsvg, rw, rh) = _kept.Get("gem-ribbon", "", () =>
@@ -1119,7 +911,7 @@ namespace SquishSquad.Screens
             // the packs: a row (paddingTop 10), bottoms aligned (alignItems flex-end)
             var packH = new List<float>();
             var packSvgs = new List<string>();
-            for (int pi = 0; pi < Math.Min(packsShown, packs.Count); pi++) { var (s, h) = PackKept(packs[pi], pi, !Prof.Truthy(Prof.Get(first, Prof.Str(packs[pi]["product"]))), pi == packs.Count - 1); packSvgs.Add(s); packH.Add(h); }
+            for (int pi = 0; pi < packsShown; pi++) { var (s, h) = PackKept(packs[pi], pi, !Prof.Truthy(Prof.Get(first, Prof.Str(packs[pi]["product"]))), pi == packs.Count - 1); packSvgs.Add(s); packH.Add(h); }
             int n = packs.Count;
             float rowW = n * 120 + (n - 1) * 10, x0 = (SW - rowW) / 2, rowH = packH.Count > 0 ? packH.Max() : 0;
             float py = y + 10;
@@ -1130,50 +922,84 @@ namespace SquishSquad.Screens
                 var p = packs[pi];
                 _hits.Add("pack:" + pi, px, ty, 120, packH[pi]);
             }
-            if (packsShown <= packs.Count) return;
-            // the swaps
-            float sy = py + rowH + 10;
-            var lab = T(Kit.Display, 14, CREAM, 0, 0, new[] { new Shadow("rgba(107,68,38,0.8)", 0, 1.5f, 1) });
-            var cT = T(Kit.Display, 14, "#5b3418"); var gT = T(Kit.Display, 13, "#5b3418"); var tagT = T(Black, 8.5f, "#ffffff");
-            // a chip: border 2, paddingLeft 8, the coin, gap 5, the coins, gap 5, the price pill (its 1.5 border as Chrome
-            // draws it, Bw: 1), paddingRight 4, border 2
-            float pb = Bw(1.5f);
-            var chips = ShopData.Swaps.Select((w, i) => (w, i, cw: 8 + 22 + 5 + W(Prof.Fmt(w.coins), cT) + 5 + (8 + 18 + 2 + W(Prof.Fmt(w.gems), gT) + 8 + 2 * pb) + 4 + 4)).ToList();
-            float total = W("Swap gems for coins", lab) + chips.Sum(c => c.cw + 10);
-            float sx = (SW - total) / 2;
-            list.Add(_kept.Piece("swaps-label", "", () =>
+        }
+
+        // ---- Coins ---------------------------------------------------------------------------------------------------------
+        // the gem → coin swaps, a card each (2026-12-25, the user: "give them a section of their own in the shop not under
+        // them", "also give it the images"): the gem packs' card, bigger, with a heap of the game's coins and its price in
+        // gems. Nothing on the page moves: each card is drawn once.
+        const float COIN_W = 190, COIN_GAP = 16, COIN_PILE = 88;
+        static readonly (string name, string[] bg, string rim)[] COIN_LOOK =
+        {
+            ("HANDFUL", new[] { "#fff8ec", "#ffdfb4" }, "#c46a1c"), ("SACK", new[] { "#ecfff5", "#b3f0d2" }, "#16a86a"), ("TREASURE", new[] { "#f6efff", "#d9c4ff" }, "#6a3aa8"),
+        };
+        // each card's heap, back to front, as HEAP's: (centre from the card's middle, bottom raised over the pile's foot,
+        // size, turn, which coin: ShopArt.Coin, 0 Mittens … 5 the jellyfish)
+        static readonly (float dx, float up, float size, float rot, int coin)[][] COIN_HEAP =
+        {
+            new[] { (-27f, 2f, 58f, -10f, 2), (27f, 4f, 62f, 8f, 0) },
+            new[] { (-23f, 32f, 50f, -8f, 5), (23f, 32f, 50f, 8f, 4), (-48f, 0f, 52f, -10f, 3), (48f, 0f, 52f, 10f, 2), (0f, 3f, 60f, 0f, 1) },
+            new[] { (0f, 46f, 42f, 0f, 3), (-32f, 34f, 44f, -10f, 2), (32f, 34f, 44f, 10f, 5), (-61f, 0f, 42f, -14f, 4), (61f, 0f, 42f, 14f, 1), (-35f, 1f, 52f, -6f, 1), (35f, 1f, 52f, 6f, 4), (0f, 4f, 60f, 0f, 0) },
+        };
+
+        void Coins(List<ScreenPiece> list)
+        {
+            PageHead(list, "coins-head", 108 + 2, null, null, "Swap gems for coins", null, HeadTimer, false);
+            int n = ShopData.Swaps.Count;
+            float x0 = (SW - (n * COIN_W + (n - 1) * COIN_GAP)) / 2, y = 108 + 2 + 32 + 16;
+            for (int i = 0; i < Math.Min(_shown, n); i++)
             {
-                var ls = new UiSvg(W("Swap gems for coins", lab), LH(lab));
-                ls.Text("Swap gems for coins", 0, 0, lab);
-                return ls;
-            }, sx, sy + (36 - LH(lab)) / 2, 1, null, 4));
-            sx += W("Swap gems for coins", lab) + 10;
-            foreach (var (w, i, cw) in chips)
-            {
-                var chip = _kept.Markup("swap-" + i, $"{w.coins}|{w.gems}", () =>
-                {
-                    var s = new UiSvg(cw, 36);
-                    s.Box(0, 0, cw, 36, new BoxStyle { Radius = 999, Background = "#fff6e2", Borders = new[] { 2f, 2, 4, 2 }, BorderColor = "#6b4426" });
-                    float cx = 2 + 8;
-                    s.Image(Coin(i + 1), cx, 2 + (30 - 22) / 2, 22, 22); cx += 22 + 5;
-                    s.Text(Prof.Fmt(w.coins), cx, 2 + (30 - LH(cT)) / 2, cT); cx += W(Prof.Fmt(w.coins), cT) + 5;
-                    float pw = 8 + 18 + 2 + W(Prof.Fmt(w.gems), gT) + 8 + 2 * pb;
-                    s.Box(cx, 2 + (30 - 26) / 2, pw, 26, new BoxStyle { Radius = 999, Background = "#ffd24a", BorderWidth = Bw(1.5f), BorderColor = "#9c4d06" });
-                    s.Image(Gem(0), cx + 1 + 8, 2 + (30 - 18) / 2, 18, 18);
-                    s.Text(Prof.Fmt(w.gems), cx + 1 + 8 + 18 + 2, 2 + (30 - LH(gT)) / 2, gT);
-                    if (SWAP_TAGS[i] != "")
-                    {
-                        float tw = W(SWAP_TAGS[i], tagT) + 8;
-                        // (right -6, top -9: from the padding box, inside the chip's 2 border)
-                        s.Box(cw + 4 - tw, -7, tw, LH(tagT), new BoxStyle { Radius = 999, Background = "#26a94e" });
-                        s.Text(SWAP_TAGS[i], cw + 4 - tw + 4, -7, tagT);
-                    }
-                    return s.Markup;
-                });
-                list.Add(Piece("swap-" + i, chip, cw, 36, sx, sy, 1, Shrink(_pressed == "swap:" + i, cw / 2, 36 / 2f), 12));
-                _hits.Add("swap:" + i, sx, sy, cw, 36);
-                sx += cw + 10;
+                int at = i;
+                var (svg, _, h) = _kept.Get("swap-" + i, "", () => CoinCard(at));
+                float x = x0 + i * (COIN_W + COIN_GAP);
+                list.Add(Piece("swap-" + i, svg, COIN_W, h, x, y, 1, Shrink(_pressed == "swap:" + i, COIN_W / 2, h / 2), 16));
+                _hits.Add("swap:" + i, x, y, COIN_W, h);
             }
+        }
+
+        static UiSvg CoinCard(int i)
+        {
+            var (coins, gems) = ShopData.Swaps[i];
+            var look = COIN_LOOK[Math.Min(i, COIN_LOOK.Length - 1)];
+            var amtT = T(Kit.Display, 28, "#ffffff", 0, 33, Outline3(look.rim, 2.5f));
+            var nameT = T(Black, 11, look.rim, 1);
+            // paddingTop 16, the pile, 4, the amount, the name, 6, the price 40, paddingBottom 10
+            float faceH = 16 + COIN_PILE + 4 + LH(amtT) + LH(nameT) + 6 + 40 + 10, h = faceH + 2.5f + 7, mid = COIN_W / 2;
+            var s = new UiSvg(COIN_W, h);
+            s.Box(0, 0, COIN_W, h, new BoxStyle { Radius = 28, Background = look.rim });
+            s.Box(2.5f, 2.5f, COIN_W - 5, faceH, new BoxStyle { Radius = 25.5f, Gradient = look.bg, BorderWidth = 3, BorderColor = "#ffffff" });
+            float cy = 2.5f + 16;
+            var gid = s.NewId("cg");
+            s.Def($"<radialGradient id=\"{gid}\" cx=\"50%\" cy=\"50%\" r=\"50%\"><stop offset=\"0\" stop-color=\"#ffffff\" stop-opacity=\"0.95\"/><stop offset=\"0.55\" stop-color=\"#ffffff\" stop-opacity=\"0.4\"/><stop offset=\"1\" stop-color=\"#ffffff\" stop-opacity=\"0\"/></radialGradient>");
+            s.Raw($"<ellipse cx=\"{F(mid)}\" cy=\"{F(cy + COIN_PILE / 2)}\" rx=\"86\" ry=\"58\" fill=\"url(#{gid})\"/>");
+            foreach (var c in COIN_HEAP[Math.Min(i, COIN_HEAP.Length - 1)])
+            {
+                s.Open($"transform=\"translate({F(mid + c.dx)} {F(cy + COIN_PILE - c.up - c.size / 2)}) rotate({F(c.rot)})\"");
+                s.Image(Coin(c.coin), -c.size / 2, -c.size / 2, c.size, c.size);
+                s.Close();
+            }
+            cy += COIN_PILE + 4;
+            TxtC(s, Prof.Fmt(coins), mid, cy, amtT); cy += LH(amtT);
+            TxtC(s, look.name, mid, cy, nameT); cy += LH(nameT) + 6;
+            // the price: a gem and how many, on the packs' gold plaque
+            Plaque(s, 14, cy, COIN_W - 28, 38, "gold", 15);
+            string price = Prof.Fmt(gems);
+            var (pw, ph) = LetteringSize(price, 19);
+            float px = mid - (26 + 5 + pw) / 2;
+            Contain(s, Gem(0), px, cy + 6, 26, 26);
+            Lettering(s, price, "whiteB", 19, px + 31, cy + (38 - ph) / 2);
+            // how many more coins a gem buys than on the first card
+            var (c0, g0) = ShopData.Swaps[0];
+            int more = (int)Math.Floor((coins / gems / (c0 / g0) - 1) * 100 + 1e-6);
+            if (more > 0)
+            {
+                string tag = $"+{more}% COINS";
+                var tt = T(Black, 10.5f, "#ffffff", 0.6f);
+                float tw = W(tag, tt) + 26, th = LH(tt) + 8;
+                s.Box(mid - tw / 2, -11, tw, th, new BoxStyle { Radius = 999, Gradient = i == ShopData.Swaps.Count - 1 ? new[] { "#7be884", "#26a94e" } : new[] { "#ffb347", "#ff7a1e" }, BorderWidth = 2, BorderColor = "#ffffff" });
+                s.Text(tag, mid - tw / 2 + 13, -11 + 4, tt);
+            }
+            return s;
         }
 
         /// <summary>A pack's markup and height: kept while its double and its price stay the same, unless it turns its rays
@@ -1259,13 +1085,7 @@ namespace SquishSquad.Screens
         bool TapDeals(string h)
         {
             if (h == "noads") { BuyProduct("removeAds"); return true; }
-            if (h.StartsWith("jar:"))
-            {
-                var o = ShopData.OfferList(_offers).FirstOrDefault(x => Prof.Str(x["id"]) == h.Substring(4));
-                if (o != null && ShopData.JarGems(_profile, o) < 100) Flash("The jar is nearly empty. Play to fill it!");
-                else BuyProduct("offer:" + h.Substring(4));
-                return true;
-            }
+            if (h.StartsWith("jar-")) { TapJar(h); return true; }
             if (h.StartsWith("bundle:")) { BuyProduct("offer:" + h.Substring(7)); return true; }
             if (h.StartsWith("pack:"))
             {
@@ -1324,14 +1144,6 @@ namespace SquishSquad.Screens
                 if (chests.Count > 0) OnOpenChest?.Invoke(new ChestRequest { Group = Prof.Str(chests[0]["group"]), Size = Prof.Str(chests[0]["size"]), Rolled = chests });
             }
             else if (g == "pass") Flash("Season pass unlocked!");
-            else if (g == "gems" && Prof.Truthy(Prof.Get(r, "offer")))
-            {
-                // the gem jar (2026-12-08): to the gem vault, the jar smashed there, its gems burst out (granted already:
-                // the toast when it's collected, ShopView.Collected); with no opening to show it in, the toast now
-                double n = Prof.Num(Prof.Get(r, "gems"));
-                if (OnOpenChest != null) OnOpenChest(new ChestRequest { Group = "jar", Size = "common", JarGems = n, Grant = r });
-                else Flash($"Gem jar broken: +{Prof.Fmt(n)} gems!");
-            }
         }
 
         async void Swap(int i)

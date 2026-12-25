@@ -11,14 +11,14 @@ R = os.path.join(os.path.dirname(__file__), '../../../unity/Assets/Resources')
 shot = Image.open(sys.argv[1]).convert('RGBA')
 k = 1100 / shot.width
 shot = shot.resize((1100, round(shot.height * k)), Image.LANCZOS)   # 1100 x 508
-# the Gems tab (1108..1352 x 120..198 of the 1664 render): a gold ring round it
+# the Gems tab (974..1222 x 120..198 of the 1664 render): a gold ring round it
 plain = shot.copy()
 d = ImageDraw.Draw(shot)
-tx0, ty0, tx1, ty1 = [round(v * k) for v in (1100, 112, 1360, 206)]
+tx0, ty0, tx1, ty1 = [round(v * k) for v in (966, 112, 1230, 206)]
 for w, col in ((12, (255, 210, 58, 90)), (7, (255, 210, 58, 170)), (4, (255, 243, 176, 255))):
     d.rounded_rectangle((tx0 - w // 2, ty0 - w // 2, tx1 + w // 2, ty1 + w // 2), 30, outline=col, width=w)
 # (its "2X" badge, at the tab's top right corner, back over the ring)
-bx, by, br = [round(v * k) for v in (1340, 125, 24)]
+bx, by, br = [round(v * k) for v in (1210, 125, 24)]
 bm = Image.new('L', shot.size, 0)
 ImageDraw.Draw(bm).rounded_rectangle((bx - br - 6, by - br + 2, bx + br + 6, by + br - 2), br, fill=255)
 shot.paste(plain, (0, 0), bm)

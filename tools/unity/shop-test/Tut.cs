@@ -29,7 +29,7 @@ static partial class Program
         var t = new Ticker(0);
         Ticker.Default = t;
         Func<DateTime> now = () => T0.AddMilliseconds(t.Now);
-        var profile = Prof.Map(Json.Parse("{\"nickname\":\"Mia\",\"coins\":300,\"gems\":600,\"ownedIds\":[\"1\"],\"chestOpens\":1,\"tut\":\"2\",\"tutPaid\":{\"gift\":true},\"lobby\":{\"sel\":\"1\"}}"));
+        var profile = Prof.Map(Json.Parse("{\"nickname\":\"Mia\",\"coins\":500,\"gems\":600,\"ownedIds\":[\"1\"],\"chestOpens\":1,\"tut\":\"2\",\"tutPaid\":{\"gift\":true},\"lobby\":{\"sel\":\"1\"}}"));
         var shop = new ShopView(profile, null, "daily", W, H, t, now);
         var stack = new WithChests(shop);
         // the tutorial's chest: a Snack Shack common the player hasn't got
@@ -102,7 +102,7 @@ static partial class Program
                     {
                         var b = Box("buy:snack:common").Value;
                         v.Light(b); v.Hand(b.Cx, b.Cy);
-                        v.Say("Let's open a *Snack Shack Common* chest for *300 coins*!", false);
+                        v.Say("Let's open a *Snack Shack Common* chest for *500 coins*!", false);
                         Go("buy");
                     }
                     break;

@@ -211,7 +211,7 @@ assert.strictEqual(S.MOVES.equip(p, { id: '1', f: 'n' }).set['col.1'].eq, 'n');
 assert.strictEqual(S.MOVES.equip(p, { id: '1', f: 'r' }).error, 'not_owned');
 
 // gems → coins
-assert.deepStrictEqual(S.MOVES.swap({ gems: 250, coins: 5 }, { i: 1 }).set, { gems: 50, coins: 9005 });
+assert.deepStrictEqual(S.MOVES.swap({ gems: 250, coins: 5 }, { i: 1 }).set, { gems: 50, coins: 2255 });
 // Blitz saves: 10 gems, then twice the last each time in the run, never past 320
 assert.deepStrictEqual(S.MOVES.blitzSave({ gems: 25 }, { i: 0 }), { set: { gems: 15 }, result: { gems: 10 } });
 assert.deepStrictEqual(S.MOVES.blitzSave({ gems: 25 }, { i: 1 }).set, { gems: 5 });
@@ -269,7 +269,7 @@ for (let d = 1; d <= 60; d++) {
 }
 // a hidden group's chest isn't for sale; once it's out it is
 assert.strictEqual(S.MOVES.groupChest({ coins: 1000 }, { group: 'elemental', size: 'common', artIds: ALL, random: seq(0.99) }).error, 'unknown_chest');
-assert.ok(S.MOVES.groupChest({ gems: 1000 }, { group: 'elemental', size: 'epic', artIds: ALL, hidden: [], random: seq(0.99, 0.1, 0.1, 0.5) }).result.id);
+assert.ok(S.MOVES.groupChest({ gems: 2000 }, { group: 'elemental', size: 'epic', artIds: ALL, hidden: [], random: seq(0.99, 0.1, 0.1, 0.5) }).result.id);
 
 // a Common chest, no upgrade (first roll 0.99), a Common pull of the group
 m = S.MOVES.groupChest({ coins: 1000, gems: 0 }, { group: 'ocean', size: 'common', artIds: ALL, random: seq(0.99, 0.1, 0.1, 0.5) });
@@ -284,7 +284,7 @@ assert.deepStrictEqual(m.set.copies, { [m.result.id]: 1 });
 // no coins from a chest unless it's a duplicate (the user, 2026-10-25)
 assert.strictEqual(m.result.dupeCoins, 0);
 assert.strictEqual(m.result.coins, 0);
-assert.strictEqual(m.set.coins, 1000 - 300);
+assert.strictEqual(m.set.coins, 1000 - 500);
 assert.strictEqual(m.set.passXp, 20);
 // its last copy from a chest unlocks it
 const oceanId = m.result.id;
@@ -298,17 +298,27 @@ assert.deepStrictEqual(m.set.ownedIds, [oceanId]);
   const snackCommons = S.ROSTER.filter((c) => c.set === 'snack' && c.rar === 0).map((c) => c.id);
   const had = snackCommons[0];
   for (let i = 0; i < 12; i++) {
-    const t = S.MOVES.groupChest({ coins: 300, tut: '2', copies: { [had]: 1 } }, { group: 'snack', size: 'common', artIds: ALL, random: seq((i + 0.5) / 12) });
+    const t = S.MOVES.groupChest({ coins: 500, tut: '2', copies: { [had]: 1 } }, { group: 'snack', size: 'common', artIds: ALL, random: seq((i + 0.5) / 12) });
     assert.ok(snackCommons.includes(t.result.id) && t.result.id !== had, 'a snack common not had');
     assert.strictEqual(t.result.upgraded, false);
     assert.strictEqual(t.result.copies, 1);
     assert.strictEqual(t.set['tutPaid.chest'], true);
     assert.strictEqual(t.set.coins, 0);
   }
+  // with the 300 coins the tutorial gave before (or anything up to the price): all of them; not with less, nor
+  // for another chest
+  const cheap = (p, group = 'snack') => S.MOVES.groupChest(p, { group, size: 'common', artIds: ALL, random: seq(0.5, 0.5, 0.5) });
+  assert.strictEqual(cheap({ coins: 300, tut: '2' }).set.coins, 0);
+  assert.strictEqual(cheap({ coins: 420, tut: '2' }).set.coins, 0);
+  assert.strictEqual(cheap({ coins: 700, tut: '2' }).set.coins, 200);
+  assert.strictEqual(cheap({ coins: 299, tut: '2' }).error, 'not_enough_coins');
+  assert.strictEqual(cheap({ coins: 300, tut: '2' }, 'ocean').error, 'not_enough_coins');
+  assert.strictEqual(cheap({ coins: 300, tut: '2', tutPaid: { chest: true } }).error, 'not_enough_coins');
+  assert.strictEqual(cheap({ coins: 300 }).error, 'not_enough_coins');
   // paid already, another step, another chest: as ever
-  assert.strictEqual(S.MOVES.groupChest({ coins: 300, tut: '2', tutPaid: { chest: true } }, { group: 'snack', size: 'common', artIds: ALL, random: seq(0.99, 0.1, 0.5) }).set['tutPaid.chest'], undefined);
-  assert.strictEqual(S.MOVES.groupChest({ coins: 300, tut: '3' }, { group: 'snack', size: 'common', artIds: ALL, random: seq(0.99, 0.1, 0.5) }).set['tutPaid.chest'], undefined);
-  assert.strictEqual(S.MOVES.groupChest({ coins: 300, tut: '2' }, { group: 'ocean', size: 'common', artIds: ALL, random: seq(0.99, 0.1, 0.5) }).set['tutPaid.chest'], undefined);
+  assert.strictEqual(S.MOVES.groupChest({ coins: 500, tut: '2', tutPaid: { chest: true } }, { group: 'snack', size: 'common', artIds: ALL, random: seq(0.99, 0.1, 0.5) }).set['tutPaid.chest'], undefined);
+  assert.strictEqual(S.MOVES.groupChest({ coins: 500, tut: '3' }, { group: 'snack', size: 'common', artIds: ALL, random: seq(0.99, 0.1, 0.5) }).set['tutPaid.chest'], undefined);
+  assert.strictEqual(S.MOVES.groupChest({ coins: 500, tut: '2' }, { group: 'ocean', size: 'common', artIds: ALL, random: seq(0.99, 0.1, 0.5) }).set['tutPaid.chest'], undefined);
 }
 // a Rainbow (a set reward from a chest) takes Legendary's 14 (whichever roll of the snack set chest gives Corny)
 const cornyRoll = Array.from({ length: 40 }, (_, i) => (i + 0.5) / 40)
@@ -317,21 +327,27 @@ const cornyRoll = Array.from({ length: 40 }, (_, i) => (i + 0.5) / 40)
 assert.ok(cornyRoll, 'the snack set chest can give its reward');
 assert.strictEqual(cornyRoll.result.need, 14);
 // prices and money checks
-assert.strictEqual(S.MOVES.groupChest({ coins: 299 }, { group: 'ocean', size: 'common', artIds: ALL }).error, 'not_enough_coins');
-assert.strictEqual(S.MOVES.groupChest({ gems: 119 }, { group: 'ocean', size: 'epic', artIds: ALL }).error, 'not_enough_gems');
+assert.strictEqual(S.MOVES.groupChest({ coins: 499 }, { group: 'ocean', size: 'common', artIds: ALL }).error, 'not_enough_coins');
+assert.strictEqual(S.MOVES.groupChest({ gems: 1499 }, { group: 'ocean', size: 'epic', artIds: ALL }).error, 'not_enough_gems');
 assert.strictEqual(S.MOVES.groupChest({ gems: 1e4 }, { group: 'nope', size: 'epic', artIds: ALL }).error, 'unknown_chest');
 assert.strictEqual(S.MOVES.groupChest({ gems: 1e4 }, { group: 'ocean', size: 'huge', artIds: ALL }).error, 'unknown_chest');
 m = S.MOVES.groupChest({ gems: 700, coins: 0 }, { group: 'snack', size: 'set', artIds: ALL, rainbow: 'shop', random: seq(0.5) });
 assert.strictEqual(m.set.gems, 20);
 assert.strictEqual(m.result.rar, 4); // a Rainbow chest holds only a Rainbow
 assert.strictEqual(m.set.passXp, 80);
-// the first-smash upgrade: a Common under 25% becomes Epic (share roll < 78)
-m = S.MOVES.groupChest({ coins: 1000 }, { group: 'snack', size: 'common', artIds: ALL, random: seq(0.1, 0.5, 0.5, 0.5, 0.5) });
-assert.strictEqual(m.result.final, 'epic');
-assert.ok(m.result.upgraded);
-assert.strictEqual(m.result.coins, 0);
+// the prices (the user, 2026-12-24)
+assert.deepStrictEqual(S.SIZES.slice(0, 4).map((x) => `${x.price.n} ${x.price.cur}`), ['500 coins', '1200 coins', '1500 gems', '1700 gems']);
+// the first-smash upgrade, one roll: a Common to Rare 5%, Epic 3%, Legendary 2.2%; a Rare to Epic 3%, Legendary 2.2%
+{
+  const upTo = (size, roll) => S.MOVES.groupChest({ coins: 5000 }, { group: 'snack', size, artIds: ALL, random: seq(roll, 0.5, 0.5) }).result;
+  for (const [roll, final] of [[0, 'rare'], [0.0499, 'rare'], [0.0501, 'epic'], [0.0799, 'epic'], [0.0801, 'legendary'], [0.1019, 'legendary'], [0.1021, 'common'], [0.99, 'common']]) {
+    assert.strictEqual(upTo('common', roll).final, final, `common ${roll}`);
+    assert.strictEqual(upTo('common', roll).upgraded, final !== 'common');
+  }
+  for (const [roll, final] of [[0, 'epic'], [0.0299, 'epic'], [0.0301, 'legendary'], [0.0519, 'legendary'], [0.0521, 'rare'], [0.99, 'rare']]) assert.strictEqual(upTo('rare', roll).final, final, `rare ${roll}`);
+}
 // an Epic never upgrades
-m = S.MOVES.groupChest({ gems: 200 }, { group: 'snack', size: 'epic', artIds: ALL, random: seq(0.01, 0.01, 0.5) });
+m = S.MOVES.groupChest({ gems: 2000 }, { group: 'snack', size: 'epic', artIds: ALL, random: seq(0.01, 0.01, 0.5) });
 assert.strictEqual(m.result.final, 'epic');
 // no Lucky meter any more: a Common chest stays Common however long the run without an Epic
 m = S.MOVES.groupChest({ coins: 1000, epic: 9 }, { group: 'ocean', size: 'common', artIds: ALL, random: seq(0.99, 0.01, 0.5, 0.5) });
@@ -377,23 +393,23 @@ assert.strictEqual(S.BY_ID[m.result.id].rar, 0);
 assert.strictEqual(m.result.group, S.BY_ID[m.result.id].set);
 assert.notStrictEqual(m.result.group, 'elemental');
 // an upgrade only goes to a chest the group can fill (here only its Commons are out)
-m = S.openGroup({}, 'ocean', 'common', { artIds: S.ROSTER.filter((c) => c.set === 'ocean' && c.rar === 0).map((c) => c.id), random: seq(0.1, 0.5, 0.5) });
+m = S.openGroup({}, 'ocean', 'common', { artIds: S.ROSTER.filter((c) => c.set === 'ocean' && c.rar === 0).map((c) => c.id), random: seq(0.06, 0.5, 0.5) });
 assert.strictEqual(m.result.final, 'common');
 assert.strictEqual(m.result.upgraded, false);
 // a duplicate pays 7% of the chest's worth in coins (a gem at 40 coins)
 const dupId = S.ROSTER.find((c) => c.set === 'ocean' && c.rar === 0).id;
-assert.deepStrictEqual(S.SIZES.map((t) => S.dupeCoinsFor(t.k)), [21, 84, 336, 896, 1904]);
-assert.strictEqual(S.chestWorth('legendary'), 320 * 40);
+assert.deepStrictEqual(S.SIZES.map((t) => S.dupeCoinsFor(t.k)), [35, 84, 1050, 1190, 476]);
+assert.strictEqual(S.chestWorth('legendary'), 1700 * 10);
 m = S.MOVES.groupChest({ coins: 1000, ownedIds: S.ROSTER.filter((c) => c.set === 'ocean').map((c) => c.id) }, { group: 'ocean', size: 'common', artIds: ALL, random: seq(0.99, 0.01, 0.01, 0.5) });
 assert.strictEqual(m.result.isNew, false);
-assert.strictEqual(m.result.dupeCoins, 21);
+assert.strictEqual(m.result.dupeCoins, 35);
 assert.strictEqual(m.result.coins, 0);
-assert.strictEqual(m.set.coins, 700 + 21);
+assert.strictEqual(m.set.coins, 500 + 35);
 // …of the chest it opened as: a Common that upgraded to Epic pays an Epic's
-m = S.MOVES.groupChest({ coins: 1000, ownedIds: S.ROSTER.filter((c) => c.set === 'snack').map((c) => c.id) }, { group: 'snack', size: 'common', artIds: ALL, random: seq(0.1, 0.5, 0.5, 0.5, 0.5) });
+m = S.MOVES.groupChest({ coins: 1000, ownedIds: S.ROSTER.filter((c) => c.set === 'snack').map((c) => c.id) }, { group: 'snack', size: 'common', artIds: ALL, random: seq(0.06, 0.5, 0.5, 0.5, 0.5) });
 assert.strictEqual(m.result.final, 'epic');
-assert.strictEqual(m.result.dupeCoins, 336);
-assert.strictEqual(m.set.coins, 700 + 336);
+assert.strictEqual(m.result.dupeCoins, 1050);
+assert.strictEqual(m.set.coins, 500 + 1050);
 // with set rewards on, never a set reward; never a creature without art
 assert.strictEqual(S.MOVES.groupChest({ gems: 1e4 }, { group: 'snack', size: 'set', artIds: ALL, rainbow: 'shop', setRewards: true }).error, 'empty_chest');
 for (let i = 0; i < 200; i++) {
@@ -452,15 +468,17 @@ assert.strictEqual(m.result.size, 'rare');
 assert.deepStrictEqual(m.set.adChests, { day: D20, n: 1 });
 assert.strictEqual(S.MOVES.adChest({ adChests: { day: D20, n: 3 } }, { day: D20, artIds: ALL }).error, 'no_videos_left');
 assert.ok(!S.MOVES.adChest({ adChests: { day: '2026-10-19', n: 3 } }, { day: D20, artIds: ALL }).error);
-// the daily deal: 320 gems for a Legendary of the first HOT group + 2,000 coins, once a day
-m = S.MOVES.dealChest({ gems: 400, coins: 5 }, { day: D20, artIds: ALL, random: seq(0.5) });
+// the daily deal: 850 gems (half a Legendary's price) for a Legendary of the first HOT group + 2,000 coins, once a day
+assert.strictEqual(S.GDEAL.was, S.SIZES[S.SIZE_I[S.GDEAL.size]].price.n);
+assert.strictEqual(S.GDEAL.gems * 2, S.GDEAL.was);
+m = S.MOVES.dealChest({ gems: 930, coins: 5 }, { day: D20, artIds: ALL, random: seq(0.5) });
 assert.strictEqual(m.result.group, L20[0]);
 assert.strictEqual(m.result.final, 'legendary');
 assert.strictEqual(m.set.gems, 80);
 assert.strictEqual(m.set.dealDay, D20);
 assert.strictEqual(m.set.coins, 5 + 2000 + m.result.coins + m.result.dupeCoins + m.result.setBonus);
-assert.strictEqual(S.MOVES.dealChest({ gems: 400, dealDay: D20 }, { day: D20, artIds: ALL }).error, 'deal_used');
-assert.strictEqual(S.MOVES.dealChest({ gems: 300 }, { day: D20, artIds: ALL }).error, 'not_enough_gems');
+assert.strictEqual(S.MOVES.dealChest({ gems: 930, dealDay: D20 }, { day: D20, artIds: ALL }).error, 'deal_used');
+assert.strictEqual(S.MOVES.dealChest({ gems: 849 }, { day: D20, artIds: ALL }).error, 'not_enough_gems');
 
 // --- offers: the season pass, the 7-day streak, the gem jar (REDESIGN_V6 step 7) ---
 const OFF = S.DEFAULT_OFFERS;
@@ -494,14 +512,58 @@ m = S.MOVES.streakClaim({ shopStreak: { count: 2, last: '2026-10-19' } }, { offe
 assert.strictEqual(m.result.kind, 'chest');
 assert.strictEqual(m.result.chest.group, S.lineup(D20)[2]);
 assert.strictEqual(m.result.chest.size, 'common');
-// the jar: its jarFill gems, up to 500; before jarFill, a gem per 25 coins earned since it was broken
+// the jar: 100 gems a video, 3 videos every 5 hours, free at 1500; never sold
 const JAR = OFF.offers.find((o) => o.kind === 'jar');
-assert.strictEqual(S.jarGems({ totalEarned: 2500 }, JAR), 100);
-assert.strictEqual(S.jarGems({ totalEarned: 2500, jarBase: 2000 }, JAR), 20);
-assert.strictEqual(S.jarGems({ totalEarned: 1e7 }, JAR), 500);
-assert.strictEqual(S.jarGems({ totalEarned: 1e7, jarFill: 30 }, JAR), 30);
-assert.strictEqual(S.jarGems({ jarFill: 0 }, JAR), 0);
-assert.strictEqual(S.jarGems({ jarFill: 9999 }, { ...JAR, max: 1500 }), 500);
+assert.strictEqual(JAR.product, undefined);
+{
+  const H = 3600e3;
+  const t0 = 1e12;
+  let p = { gems: 7 };
+  const go = (move, now, offers = null) => {
+    const r = S.MOVES[move](p, { now, offers });
+    if (!r.error) p = { ...p, ...r.set };
+    return r.error || r.result;
+  };
+  assert.deepStrictEqual(S.jarOf(p, JAR, t0), { gems: 0, max: 1500, add: 100, videos: 3, left: 3, resetAt: 0, full: false });
+  assert.deepStrictEqual(go('jarVideo', t0), { from: 0, gems: 100, max: 1500, left: 2, full: false });
+  go('jarVideo', t0 + H);
+  assert.strictEqual(go('jarVideo', t0 + 2 * H).left, 0);
+  // the window runs from its first video, not its last
+  assert.strictEqual(S.jarOf(p, JAR, t0 + 2 * H).resetAt, t0 + 5 * H);
+  assert.strictEqual(go('jarVideo', t0 + 5 * H - 1), 'jar_wait');
+  // over: 3 again; and 3 again after a window with only 1 watched
+  assert.strictEqual(go('jarVideo', t0 + 5 * H).left, 2);
+  assert.strictEqual(S.jarOf(p, JAR, t0 + 10 * H).left, 3);
+  assert.strictEqual(go('jarVideo', t0 + 10 * H).left, 2);
+  assert.strictEqual(p.gemJar.gems, 500);
+  assert.strictEqual(p.gems, 7);
+  assert.strictEqual(go('jarClaim', t0 + 10 * H), 'jar_not_full');
+  // 15 videos fill it; no more until it's opened
+  let now = t0 + 10 * H;
+  let r;
+  while (p.gemJar.gems < 1500) {
+    r = go('jarVideo', now);
+    if (r === 'jar_wait') now += 5 * H;
+  }
+  assert.strictEqual(r.full, true);
+  assert.strictEqual(go('jarVideo', now + 5 * H), 'jar_full');
+  const { at, n } = p.gemJar;
+  assert.deepStrictEqual(go('jarClaim', now), { granted: 'gems', gems: 1500, offer: 'jar' });
+  assert.strictEqual(p.gems, 1507);
+  assert.deepStrictEqual(p.gemJar, { gems: 0, at, n }); // the window runs on
+  assert.strictEqual(go('jarClaim', now), 'jar_not_full');
+  // an old config/offers row (no new numbers) works the same; one switched off doesn't
+  p = {};
+  assert.strictEqual(go('jarVideo', t0, { offers: [{ id: 'jar', kind: 'jar', product: 'offer_gem_jar', max: 500, per: 25 }] }).max, 1500);
+  assert.strictEqual(go('jarVideo', t0, { offers: [{ id: 'jar', kind: 'jar', enabled: false }] }), 'jar_off');
+  // the gems the jar held before (jarFill, or a gem per 25 coins; up to 500) carry over, once
+  assert.strictEqual(S.jarOf({ jarFill: 370, totalEarned: 1e7 }, JAR, t0).gems, 370);
+  assert.strictEqual(S.jarOf({ jarFill: 9999 }, JAR, t0).gems, 500);
+  assert.strictEqual(S.jarOf({ totalEarned: 2500, jarBase: 2000 }, JAR, t0).gems, 20);
+  p = { jarFill: 500 };
+  assert.strictEqual(go('jarVideo', t0).gems, 600);
+  assert.strictEqual(S.jarOf({ ...p, jarFill: 500, gemJar: { ...p.gemJar, gems: 0 } }, JAR, t0).gems, 0);
+}
 // a broken config falls back to the design's
 assert.strictEqual(S.offersOf({ offers: 'x' }).offers.length, OFF.offers.length);
 
@@ -613,12 +675,11 @@ assert.strictEqual(m.result.size, 'legendary');
 assert.strictEqual(m.result.final, 'legendary');
 assert.ok(!m.result.upgraded);
 assert.strictEqual(S.openGroup({}, 'snack', 'set', { artIds: ALL, random: seq(0.5), rainbow: 'shop' }).result.size, 'set');
-// …and the first-smash upgrade tops out at Legendary (the share roll 0.99
-// would be Rainbow)
-m = S.MOVES.groupChest({ coins: 1000 }, { group: 'snack', size: 'common', artIds: ALL, random: seq(0.1, 0.99, 0.5, 0.5, 0.5) });
-assert.strictEqual(m.result.final, 'legendary');
-m = S.MOVES.groupChest({ coins: 1000 }, { group: 'snack', size: 'common', artIds: ALL, rainbow: 'shop', random: seq(0.1, 0.99, 0.5, 0.5, 0.5) });
-assert.strictEqual(m.result.final, 'set');
+// …and the first-smash upgrade tops out at Legendary, however the Rainbow chests are had
+for (const rainbow of ['chest', 'shop']) for (let i = 0; i < 100; i++) {
+  const x = S.MOVES.groupChest({ coins: 1000 }, { group: 'snack', size: 'common', artIds: ALL, rainbow, random: seq((i + 0.5) / 100, 0.5) }).result;
+  assert.ok(['common', 'rare', 'epic', 'legendary'].includes(x.final));
+}
 // the way to it: the group's other creatures that are out
 const snack = S.SET_OF.snack;
 assert.deepStrictEqual(S.rainbowProgress({}, 'snack', ALL), { have: 0, need: snack.ids.length, reward: snack.reward });

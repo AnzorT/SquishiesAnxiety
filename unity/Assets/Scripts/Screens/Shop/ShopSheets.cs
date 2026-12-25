@@ -4,7 +4,7 @@
 //           buy button on the left; its size and group, name, the upgrade chance, the odds, who's inside (with the
 //           copies found), what a duplicate pays on the right. An earned Rainbow chest: EarnedSheetBody.
 //   odds    every size's drop odds (OddsSheetBody)
-//   broke   not enough coins / gems, GET COINS / GET GEMS (to the Gems tab)
+//   broke   not enough coins / gems, GET COINS / GET GEMS (to the Coins / Gems tab)
 // The panel's content scrolls (a drag or the wheel) when it's taller than the panel allows.
 using System;
 using System.Collections.Generic;
@@ -157,7 +157,7 @@ namespace SquishSquad.Screens
                 flow.Draw(s, 12 + 80 + 8, y + (rh - fh) / 2, fw);
                 y += rh + 10;
             }
-            string note = "Each chest holds only pals of its own rarity. Common and Rare chests can upgrade on your first smash, and then hold the rarity they became. Duplicates turn into coins." + (earned ? " Rainbow pals come only from their group's Rainbow chest." : "");
+            string note = "Each chest holds only pals of its own rarity. Common and Rare chests can upgrade on your first smash, and then hold the rarity they became (Common: " + ShopData.UpgradeOdds("common") + "; Rare: " + ShopData.UpgradeOdds("rare") + "). Duplicates turn into coins." + (earned ? " Rainbow pals come only from their group's Rainbow chest." : "");
             var nf = new TextFlow(note, OddsNote, 0);
             float nh = nf.Measure(vw).h;
             // (a Text in a column with alignItems center: as wide as its longest line, centred)

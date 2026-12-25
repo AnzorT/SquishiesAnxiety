@@ -425,9 +425,9 @@ exports.squad = onCall(async (request) => {
   const db = admin.firestore();
   const day = dayKey(Date.now(), data.tzOffsetMinutes);
   const needsArt = ['buyChest', 'openChest', 'groupChest', 'freeChest', 'adChest', 'dealChest', 'passClaim', 'streakClaim', 'levelClaim', 'levelClaimAll', 'rainbowChest'].includes(data.move);
-  // the season pass and the 7-day streak read what config/offers sets, the
+  // the season pass, the 7-day streak and the gem jar read what config/offers sets, the
   // level road what config/levels does
-  const needsOffers = ['passClaim', 'streakClaim'].includes(data.move);
+  const needsOffers = ['passClaim', 'streakClaim', 'jarVideo', 'jarClaim'].includes(data.move);
   const offersSnap = needsOffers ? await db.collection('config').doc('offers').get() : null;
   const needsLevels = ['levelClaim', 'levelClaimAll'].includes(data.move);
   const levelsSnap = needsLevels ? await db.collection('config').doc('levels').get() : null;

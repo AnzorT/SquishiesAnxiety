@@ -289,8 +289,6 @@ namespace SquishSquad.Menu
                 foreach (var p in new[] { SquishSquad.Games.Stack.StackGame.Profile, SquishSquad.Games.Sort.SortGame.Profile, SquishSquad.Games.Hop.HopGame.Profile, SquishSquad.Games.Squishdoku.SdLevel.Profile, CharactersPageLink.Get()?.Profile })
                     SquishSquad.Games.Shared.AccountSaves.Bump(p, n);
             };
-            // (2026-12-19) the Shop's gem jar fills as games are finished (Backend/GemJar), on the menu's profile
-            SquishSquad.Backend.GemJar.Profile = () => CharactersPageLink.Get()?.Profile;
             SquishSquad.Ui.Cards.AdOffer.AdsFree = () => SquishSquad.Ui.AdHook.AdsFree(CharactersPageLink.Get()?.Profile);
             SquishSquad.Ui.Cards.AdOffer.Ready = () => SquishSquad.Ui.AdHook.Ready();
             SquishSquad.Ui.Cards.AdOffer.Show = earned => SquishSquad.Ui.AdHook.Show(earned);

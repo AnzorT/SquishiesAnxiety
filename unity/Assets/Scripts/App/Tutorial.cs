@@ -2,7 +2,7 @@
 // step, over whatever screen is up. Built so far: step 0 (hi, and the welcome gift: a treasure chest that bursts open
 // in a flash, the menu's wallet going from 0 to what the player has), step 1 (PLAY, the Game Park's cards, Squish Time in
 // 2D, earn 100 coins, back out), step 2 (home from the park, the Shop: the groups' chests and their rarities, a Snack
-// Shack Common bought with the 300 coins, its card and copies' bar, COLLECT, home: Characters) and step 3 (the XP for
+// Shack Common bought with the 500 coins, its card and copies' bar, COLLECT, home: Characters) and step 3 (the XP for
 // level 2 given, LEVEL UP with Cribfluf's card and the level's 300 coins, the level crest, the games collage: where XP
 // and coins come from, the gems and the Shop's Gems page, CRIBFLUF lit). The steps after
 // are TUTORIAL_PLAN's next phases: a profile at a step this build doesn't have yet runs nothing (the app as before).
@@ -31,7 +31,7 @@ namespace SquishSquad.App
         const float Off = 80000;
         /// <summary>The last step this build runs (TUTORIAL_PLAN's steps: 0 hi and the gift, 1 Squish Time, 2 the Shop, 3 level 2).</summary>
         public const int LastBuilt = TutorialSteps.LastBuilt;
-        public const double GiftCoins = 200, GiftGems = 600, SquishGoal = 100;
+        public const double GiftCoins = 400, GiftGems = 600, SquishGoal = 100;
         static Tutorial _it;
 
         // ---- what the rest of the app asks ---------------------------------------------------------------------------------
@@ -375,7 +375,7 @@ namespace SquishSquad.App
                 {
                     var b = ShopBox("buy:snack:common");
                     v.Dim(true); v.Light(b); v.ShowGuide(true, true);
-                    v.Say("Let's open a *Snack Shack Common* chest for *300 coins*!", false);
+                    v.Say("Let's open a *Snack Shack Common* chest for *500 coins*!", false);
                     if (b.HasValue) { v.Hand(b.Value.Cx, b.Value.Cy); _allow = Only(b.Value.Grow(4)); } else _allow = Nothing;
                     break;
                 }
@@ -2071,8 +2071,8 @@ namespace SquishSquad.App
 
         // ---- the profile -------------------------------------------------------------------------------------------------
         double _giftCoins, _giftGems;
-        // what the gift shows it gives: all the player will have (the wallet goes up from 0 to it): the gift's 200 coins
-        // (a new account has none before it) and the starting gems (an offline or lab run: 200 and 600)
+        // what the gift shows it gives: all the player will have (the wallet goes up from 0 to it): the gift's 400 coins
+        // (a new account has none before it) and the starting gems (an offline or lab run: 400 and 600)
         static (double coins, double gems) GiftAmounts()
         {
             var p = CharactersPageLink.Get()?.Profile;
@@ -2082,7 +2082,7 @@ namespace SquishSquad.App
             return (coins, g == null ? HudValues.StartGems : HudValues.Num(g));
         }
 
-        // the welcome gift's 200 coins, with the step moved on and its mark, in one write (never twice: a replay or a
+        // the welcome gift's 400 coins (with the 100 squished they buy step 2's Common: 500 since 2026-12-24), with the step moved on and its mark, in one write (never twice: a replay or a
         // second device finds the mark). The 600 gems are the starting gems every new squad gets (functions/squad.js START:
         // a profile without `gems` has them; only the server writes gems).
         void PayGift()

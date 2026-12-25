@@ -94,7 +94,7 @@ namespace SquishSquad.Screens
         }
 
         sealed class Mo { public double X, Vx, Y, Vy, R, Vr, Q, Vq, Ps = 1, Vps; }
-        sealed class Charge { public int I; public double K, Rate, Acc, Ra; public string C; public bool Rb, Fin; public List<(double a, double w, double l, double at, double f)> Beams; }
+        sealed class Charge { public int I; public double K, Rate, Acc, Ra; public string C; public bool Rb; public List<(double a, double w, double l, double at, double f)> Beams; }
 
         public double Time, Ts = 1;
         readonly List<(double t, Action fn)> _q = new List<(double, Action)>();
@@ -648,38 +648,35 @@ namespace SquishSquad.Screens
             Busy = false; On?.Invoke("ko", new Dictionary<string, object> { ["tier"] = Tier });
         }
 
+        /// <summary>The first tap's upgrade: one charge and one poof, straight into the chest it becomes (the user,
+        /// 2026-12-24: a Common that became an Epic showed a Rare on the way).</summary>
         public void Upgrade(int to)
         {
             if (Busy || Ch == null || to <= Tier) return;
-            Busy = true; _upTo = to; double t = Time + 0.05;
-            for (int i = Tier + 1; i <= to; i++)
-            {
-                bool fin = i == to; double dur = UPD[i] * (fin ? 1 : 0.55); int ti = i;
-                At(t, () => BeginCharge(ti, dur, fin)); At(t + dur, () => Poof(ti, fin)); t += dur + (fin ? 0 : 0.6);
-            }
-            At(t + UPH[to], EndUp);
+            Busy = true; _upTo = to; double t = Time + 0.05, dur = UPD[to];
+            At(t, () => BeginCharge(to, dur)); At(t + dur, () => Poof(to)); At(t + dur + UPH[to], EndUp);
         }
 
-        public void SkipUp() { if (_upTo == null) return; _q.Clear(); _charge = null; if (Tier != _upTo) Poof(_upTo.Value, true); EndUp(); }
+        public void SkipUp() { if (_upTo == null) return; _q.Clear(); _charge = null; if (Tier != _upTo) Poof(_upTo.Value); EndUp(); }
         void EndUp() { var to = _upTo; Busy = false; _upTo = null; On?.Invoke("upgradeDone", new Dictionary<string, object> { ["tier"] = to }); }
 
-        void BeginCharge(int i, double dur, bool fin)
+        void BeginCharge(int i, double dur)
         {
             int n = 5 + 3 * i;
             var beams = new List<(double, double, double, double, double)>();
             for (int j = 0; j < n; j++) { double a = (j + Rnd(-0.3, 0.3)) / n * TAU, w = Rnd(0.04, 0.1), l = Rnd(0.8, 1.25), at = Rnd(0.06, 0.85), f = Rnd(0, TAU); beams.Add((a, w, l, at, f)); }
-            _charge = new Charge { I = i, K = 0, Rate = 1 / dur, C = ChestModels.TIER[i].Fx, Rb = ChestModels.TIER[i].Rb, Fin = fin, Beams = beams };
+            _charge = new Charge { I = i, K = 0, Rate = 1 / dur, C = ChestModels.TIER[i].Fx, Rb = ChestModels.TIER[i].Rb, Beams = beams };
             { double cd = dur / Ts; Sfx(() => Audio.ChestSounds.Charge(cd)); }
             On?.Invoke("charge", new Dictionary<string, object> { ["tier"] = i });
         }
 
-        void Poof(int i, bool fin)
+        void Poof(int i)
         {
             _charge = null; Load(Group, i, true);
-            var m = Ch.M; var T = ChestModels.TIER[i]; double cy = -m.H * 0.5, P = fin ? 1 : 0.7;
+            var m = Ch.M; var T = ChestModels.TIER[i]; double cy = -m.H * 0.5;
             string Col() => T.Rb ? Pick(RB) : T.Fx;
             _mo.Ps = 0.3; _mo.Vps = 6 + i;
-            _burst = 1; _burstI = i; _burstR = 1 / (0.75 + 0.3 * i); _pillar = Math.Max(_pillar, (0.45 + 0.15 * i) * P); _stop = (0.05 + 0.03 * i) * P;
+            _burst = 1; _burstI = i; _burstR = 1 / (0.75 + 0.3 * i); _pillar = Math.Max(_pillar, 0.45 + 0.15 * i); _stop = 0.05 + 0.03 * i;
             int nd = 18 + 6 * i;
             for (int k = 0; k < nd; k++)
             {
@@ -687,7 +684,7 @@ namespace SquishSquad.Screens
                 var p = Np("dust"); p.X = ex; p.Y = cy + ey; p.Vx = Math.Cos(a) * Rnd(110, 240) * v; p.Vy = Math.Sin(a) * Rnd(80, 190) * v - 30; p.S = Rnd(20, 36); p.C = k % 3 != 0 ? "#ffffff" : Col(); p.A = 0.95; p.Life = Rnd(0.7, 1.2); p.G = -30; p.Drag = 2.6;
                 Add(p);
             }
-            for (int k = 0; k < (24 + i * 16) * P; k++)
+            for (int k = 0; k < 24 + i * 16; k++)
             {
                 double a = Rnd(0, TAU), v = Rnd(180, 460 + i * 60);
                 var p = Np("star"); p.X = Rnd(-20, 20); p.Y = cy; p.Vx = Math.Cos(a) * v; p.Vy = Math.Sin(a) * v; p.S = Rnd(6, 14 + i); p.C = T.Rb ? Pick(RB) : (k % 3 != 0 ? T.Fx : "#ffffff"); p.Life = Rnd(0.6, 1.1); p.G = 120; p.Drag = 2.2; p.Bounce = -1;
@@ -699,7 +696,7 @@ namespace SquishSquad.Screens
                 At(Time + k * 0.11, () => { var p = Np("ring"); p.X = 0; p.Y = cy; p.R0 = 20; p.R1 = m.W * (1.1 + kk * 0.45); p.C = kk % 2 == 1 ? "#ffffff" : (T.Rb ? RB[(kk * 2) % 5] : T.Fx); p.Lw = 12 - kk; p.Life = 0.55 + kk * 0.08; p.G = 0; p.Bounce = -1; Add(p); });
             }
             { var p = Np("gring"); p.X = 0; p.Y = 0; p.R0 = 10; p.R1 = m.W * (1.3 + 0.25 * i); p.C = T.Rb ? "#ffffff" : T.Fx; p.Lw = 10; p.Life = 0.75; p.G = 0; p.Bounce = -1; Add(p); }
-            if (i >= 3 && fin)
+            if (i >= 3)
             {
                 var cc = T.Rb ? RB.Concat(new[] { "#ffd23a", "#ffffff" }).ToArray() : new[] { "#ffd23a", "#fff6c0", "#ffb020", "#ffffff" };
                 for (int k = 0; k < (T.Rb ? 80 : 34); k++)
@@ -708,7 +705,7 @@ namespace SquishSquad.Screens
                     Add(p);
                 }
             }
-            if (T.Rb && fin)
+            if (T.Rb)
                 for (int k = 1; k < 5; k++)
                 {
                     int kk = k;
@@ -724,7 +721,7 @@ namespace SquishSquad.Screens
                         }
                     });
                 }
-            _sflash = (0.75 + i * 0.06) * P; _sfc = "#ffffff"; _shake = (8 + i * 4) * P; Sfx(() => Audio.ChestSounds.Poof(i));
+            _sflash = 0.75 + i * 0.06; _sfc = "#ffffff"; _shake = 8 + i * 4; Sfx(() => Audio.ChestSounds.Poof(i));
             On?.Invoke("step", new Dictionary<string, object> { ["tier"] = i, ["hp"] = Hp, ["max"] = m.Hp, ["name"] = m.Name });
         }
 

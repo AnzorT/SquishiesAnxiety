@@ -35,7 +35,10 @@
 //                              what each sells is Firestore config/offers
 //                              (squad.js DEFAULT_OFFERS until it exists): a
 //                              bundle's gems, coins and chests (rolled here,
-//                              at once), the gem jar's gems, the season pass.
+//                              at once), the season pass. (Never the gem jar,
+//                              free since 2026-12-24: a payment for it is
+//                              refused and never acknowledged, so Google
+//                              Play refunds it.)
 //                              The gem packs' amounts come from it too.
 //
 // Price levels: each product can also be sold at other prices, as its own
@@ -52,7 +55,7 @@ const CREATURE_KEY = 'creature_key';
 const CREATION = 'creature_creation';
 const CREATION_DISCOUNTED = 'creature_creation_15off';
 const CREATION_HALF = 'creature_creation_half';
-const { GEM_PACKS, offersOf, openGroup, jarGems, lineup } = require('./squad');
+const { GEM_PACKS, offersOf, openGroup, lineup } = require('./squad');
 const GEM_IDS = Object.keys(GEM_PACKS);
 const PRODUCT_IDS = [REMOVE_ADS, CREATURE_KEY, CREATION, CREATION_DISCOUNTED, CREATION_HALF, ...GEM_IDS];
 const CONSUMABLES = [CREATURE_KEY, CREATION, CREATION_DISCOUNTED, CREATION_HALF, ...GEM_IDS];
@@ -69,8 +72,9 @@ function baseProduct(productId) {
   const m = LEVEL_RE.exec(id) || OFFER_RE.exec(id);
   return m ? m[1] : null;
 }
-// the enabled offer that sells `productId`, from config/offers
-const offerFor = (productId, offers) => offersOf(offers).offers.find((o) => o.enabled !== false && o.product === baseProduct(productId)) || null;
+// the enabled offer that sells `productId`, from config/offers (the gem jar is never sold, even if that
+// document still names its old product)
+const offerFor = (productId, offers) => offersOf(offers).offers.find((o) => o.enabled !== false && o.kind !== 'jar' && o.product === baseProduct(productId)) || null;
 const isConsumable = (productId, offers) => {
   const base = baseProduct(productId);
   if (CONSUMABLES.includes(base)) return true;
@@ -157,10 +161,6 @@ function offerGrant(offer, profile, offers, { artIds = [], hidden, setRewards, n
       return o.result;
     });
     return { update: { set: { ...set, offersBought: bought } }, result: { granted: 'bundle', offer: offer.id, gems, coins, chests } };
-  }
-  if (offer.kind === 'jar') {
-    const gems = jarGems(profile, offer);
-    return { update: { set: { gems: num(profile.gems) + gems, jarBase: num(profile.totalEarned), jarFill: 0, offersBought: bought } }, result: { granted: 'gems', gems, offer: offer.id } };
   }
   if (offer.kind === 'pass') {
     const season = offersOf(offers).pass.season;

@@ -31,9 +31,10 @@
 //   passGot              { [season]: { [node]: true } } — pass rewards claimed
 //   passPrem             { [season]: true } — the pass bought (verifyPurchase)
 //   shopStreak           { count, last } — the Deals tab's 7-day streak
-//   jarBase              totalEarned when the gem jar was last broken
-//   jarFill              the gem jar's gems (the app adds them as games are
-//                        finished; breaking the jar sets 0)
+//   gemJar               { gems, at, n } — the gem jar: the gems in it, when its
+//                        video window started (ms) and the videos watched in it
+//   jarBase, jarFill     the jar before 2026-12-24 (sold; filled by games):
+//                        read once, for the gems it held (jarHeld)
 //   offersBought         { [offer id]: true } — one-time offers bought
 //   gemFirst             { g1: true … } — packs whose first-buy double is used
 //   copies               { [id]: n } — copies found of creatures not
@@ -203,8 +204,8 @@ const inGroupChest = (c, k, setRewards = SET_REWARDS, rainbow = RAINBOW) => c.se
 // Rainbow creature has no chest for that group. Groups without one
 // (Dreamland, the season, the Heroes) have no Rainbow chest.
 // Meanwhile Rainbow creatures drop from no other chest, none is sold, and a
-// Rainbow chest from anywhere else (a bundle, the level road, the pass, a
-// first-smash upgrade) comes as a Legendary (givenSize).
+// Rainbow chest from anywhere else (a bundle, the level road, the pass)
+// comes as a Legendary (givenSize); no first-smash upgrade goes to one.
 // Firestore config/roster { rainbow: 'shop' } brings back the old way (Rainbow
 // chests sold; Rainbow creatures in chests, or given for a finished set with
 // setRewards), for the app and the server alike; 'chest' or nothing is this.
@@ -274,8 +275,9 @@ const PITY_MAX = 30;
 const EPIC_MAX = 10;
 const DEAL = { tier: 'crystal', gems: 105 };
 const VIDEO_CHESTS = 3; // free Basic chests a day, one video each
-// gems → coins (Shop Screen v5's SWAPS)
-const SWAPS = [{ coins: 2000, gems: 50 }, { coins: 9000, gems: 200 }, { coins: 25000, gems: 500 }];
+// gems → coins, a quarter of what they gave before 2026-12-25 (the user: with the chests' new prices, 500 gems of
+// Common chests held a Legendary; now that takes ~1,800 gems, more than the Legendary chest's 1,700)
+const SWAPS = [{ coins: 500, gems: 50 }, { coins: 2250, gems: 200 }, { coins: 6250, gems: 500 }];
 // What every player starts with (user, 2026-10-06), given on their first
 // squad move: the profile has no `gems` yet.
 const START = { gems: 600 };
@@ -292,10 +294,11 @@ const GEM_PACKS = { gems_80: 80, gems_450: 450, gems_950: 950, gems_2000: 2000, 
 // rarity it became. Group chests drop no finishes (the design's grant is
 // always Normal).
 const SIZES = [
-  { k: 'common', price: { cur: 'coins', n: 300 } },
+  // (prices: the user, 2026-12-24; before, 300 and 1,200 coins, 120 and 320 gems)
+  { k: 'common', price: { cur: 'coins', n: 500 } },
   { k: 'rare', price: { cur: 'coins', n: 1200 } },
-  { k: 'epic', price: { cur: 'gems', n: 120 } },
-  { k: 'legendary', price: { cur: 'gems', n: 320 } },
+  { k: 'epic', price: { cur: 'gems', n: 1500 } },
+  { k: 'legendary', price: { cur: 'gems', n: 1700 } },
   { k: 'set', price: { cur: 'gems', n: 680 } },
 ];
 const SIZE_I = Object.fromEntries(SIZES.map((t, i) => [t.k, i]));
@@ -306,23 +309,25 @@ const SIZE_I = Object.fromEntries(SIZES.map((t, i) => [t.k, i]));
 const chestPool = (k, size, artIds, setRewards = SET_REWARDS, rainbow = RAINBOW) =>
   ROSTER.filter((c) => c.rar === SIZE_I[size] && inGroupChest(c, k, setRewards, rainbow) && artIds.includes(c.id));
 // A chest's worth in coins: its price, a gem counted at the Shop's first
-// swap (50 gems → 2,000 coins). A duplicate pays 7% of it — of the chest it
-// opened as, when it upgraded: Common 21, Rare 84, Epic 336, Legendary 896,
-// Rainbow 1,904 coins.
-const GEM_COINS = 40;
+// swap (50 gems → 500 coins). A duplicate pays 7% of it — of the chest it
+// opened as, when it upgraded: Common 35, Rare 84, Epic 1,050, Legendary 1,190,
+// Rainbow 476 coins.
+const GEM_COINS = SWAPS[0].coins / SWAPS[0].gems;
 const DUPE_SHARE = 0.07;
 const chestWorth = (size) => {
   const T = SIZES[SIZE_I[size]];
   return T ? T.price.n * (T.price.cur === 'gems' ? GEM_COINS : 1) : 0;
 };
 const dupeCoinsFor = (size) => Math.round(chestWorth(size) * DUPE_SHARE);
-// first-smash upgrade: % chance for a Common / Rare chest; then Epic 78%,
-// Legendary 19%, Rainbow the rest (Chest Smash v2's commonUp / rareUp /
-// epicShare / legendaryShare)
-const UPGRADE = { common: 25, rare: 35, epic: 78, legendary: 19 };
+// first-smash upgrade: a Common or Rare chest's % chance to become each rarer
+// one (the user, 2026-12-24: "make the chance to upgrade to rare 5%, epic wil
+// be 3% and legendary will be 2.2%"; before, 25% of Commons and 35% of Rares,
+// never to a Rare). It goes straight there (the smash shows no step between).
+const UPGRADE = { common: { rare: 5, epic: 3, legendary: 2.2 }, rare: { epic: 3, legendary: 2.2 } };
 const FREE_MS = 4 * 3600e3;
 const AD_CHESTS = 3;
-const GDEAL = { gems: 320, was: 640, coins: 2000, size: 'legendary' };
+// (850 of a Legendary's 1,700: the user, 2026-12-24; before, 320 of "640")
+const GDEAL = { gems: 850, was: 1700, coins: 2000, size: 'legendary' };
 const passXpFor = (size) => 20 + SIZE_I[size] * 15;
 
 // --- the offers (REDESIGN_V6 step 7, ruling 2) -------------------------------
@@ -338,9 +343,9 @@ const passXpFor = (size) => 20 + SIZE_I[size] * 15;
 //               consumable, enabled, order, name, tag, off, was, style,
 //               once, windowHours (one-time offers: shown that long from
 //               the player's first sight), gems, coins, chests: [size],
-//               max (the jar: up to `max` gems, never more than JAR_MAX;
-//               per: a gem per `per` coins earned, for a profile from before
-//               jarFill), season, ends (the pass) } — an offer with a
+//               add, videos, hours (the jar, never sold: `add` gems a video,
+//               `videos` of them every `hours`; it holds JAR_MAX), season,
+//               ends (the pass) } — an offer with a
 //               negative order shows above the daily streak
 //   packs[]   { product, gems, name, tag, icons } — the Gems tab
 //   pass      { season, name, ends, nodes: [{ xp, k: 'coins'|'gems'|'chest',
@@ -352,7 +357,7 @@ const DEFAULT_OFFERS = {
     { id: 'starter', kind: 'bundle', product: 'offer_starter', usd: 1.99, consumable: false, enabled: true, order: 1, name: 'Starter pack', off: '80% OFF', was: '$9.99', tag: 'BEST VALUE', style: 'green', once: true, windowHours: 48, gems: 500, coins: 5000, chests: ['epic'] },
     { id: 'collector', kind: 'bundle', product: 'offer_collector', usd: 9.99, consumable: true, enabled: true, order: 2, name: 'Collector bundle', off: '60% OFF', was: '$24.99', tag: 'MOST POPULAR', style: 'blue', gems: 1200, coins: 10000, chests: ['legendary'] },
     { id: 'mega', kind: 'bundle', product: 'offer_mega', usd: 19.99, consumable: true, enabled: true, order: 3, name: 'Mega bundle', off: '66% OFF', was: '$59.99', style: 'pink', gems: 2800, coins: 25000, chests: ['set', 'set'] },
-    { id: 'jar', kind: 'jar', product: 'offer_gem_jar', usd: 2.99, consumable: true, enabled: true, order: 0, name: 'Gem jar', max: 500, per: 25 },
+    { id: 'jar', kind: 'jar', enabled: true, order: 0, name: 'Gem jar', max: 1500, add: 100, videos: 3, hours: 5 },
     { id: 'pass', kind: 'pass', product: 'offer_pass_spooky', usd: 1.99, consumable: false, enabled: true, order: 4 },
     // first, above the daily streak (a negative order); $0.99 (user, 2026-10-24)
     { id: 'noads', kind: 'noads', product: 'remove_ads', consumable: false, enabled: true, order: -1, name: 'Remove ads', tag: 'BEST DEAL' },
@@ -390,17 +395,31 @@ function offersOf(cfg) {
     streak: Array.isArray(c.streak) && c.streak.length ? c.streak : DEFAULT_OFFERS.streak,
   };
 }
-// The gem jar (2026-12-19, the user: "gem jar holds max 500 gems, gems are
-// added each time a minigame is completed"): the app adds gems to `jarFill`
-// as games are finished (unity Backend/GemJar.cs), up to JAR_MAX; breaking it
-// pays them and empties it. A profile from before jarFill still reads as
-// before: a gem per `per` coins earned since it was last broken.
-const JAR_MAX = 500;
-function jarGems(p, jar) {
-  if (!jar) return 0;
-  const max = Math.min(num(jar.max) || JAR_MAX, JAR_MAX);
-  if (p.jarFill !== undefined && p.jarFill !== null) return Math.max(0, Math.min(max, Math.floor(num(p.jarFill))));
-  return Math.max(0, Math.min(max, Math.floor((num(p.totalEarned) - num(p.jarBase)) / (num(jar.per) || 25))));
+// The gem jar (2026-12-24, the user: no real money for it any more, no gems
+// from finished games): each rewarded video puts `add` gems in it, and once it
+// holds JAR_MAX they're the player's for free. `videos` videos every `hours`:
+// the window starts with its first video, and when it's over the count starts
+// again however many were watched. `jar` is its offer. JAR_MAX isn't read from
+// config/offers: a document from before still has the sold jar's `max`.
+//   → { gems, max, add, videos, left (videos now), resetAt (the window's end,
+//       0 when none is running), full }
+const JAR_MAX = 1500;
+function jarOf(p, jar, now) {
+  const j = jar || {};
+  const g = p && p.gemJar && typeof p.gemJar === 'object' ? p.gemJar : null;
+  const add = num(j.add) || 100;
+  const videos = num(j.videos) || 3;
+  const at = num(g && g.at);
+  const ends = at + (num(j.hours) || 5) * 3600e3;
+  const running = at > 0 && now < ends;
+  const gems = Math.max(0, Math.min(JAR_MAX, g ? num(g.gems) : jarHeld(p || {})));
+  return { gems, max: JAR_MAX, add, videos, left: running ? Math.max(0, videos - num(g.n)) : videos, resetAt: running ? ends : 0, full: gems >= JAR_MAX };
+}
+// What the jar held before its first video (up to 500, its size then): the gems
+// games put in it (`jarFill`), or a gem per 25 coins earned before that.
+function jarHeld(p) {
+  const had = p.jarFill !== undefined && p.jarFill !== null ? num(p.jarFill) : (num(p.totalEarned) - num(p.jarBase)) / 25;
+  return Math.max(0, Math.min(500, Math.floor(had)));
 }
 
 // --- reading a profile -------------------------------------------------------
@@ -587,12 +606,11 @@ function openChest(p, { tier, artIds, random = Math.random, setRewards, need, ra
 function rollGroup(p, group, size, artIds, random, fixed, setRewards = SET_REWARDS, rainbow = RAINBOW) {
   if (fixed) return { final: SIZES[SIZE_I[size]].k, id: fixed, rar: BY_ID[fixed].rar };
   let to = SIZE_I[size];
-  if ((size === 'common' || size === 'rare') && random() * 100 < UPGRADE[size]) {
-    const r = random() * 100;
-    // (no upgrade to a Rainbow chest while those are earned: a Legendary)
-    const up = r < UPGRADE.epic ? 2 : r < UPGRADE.epic + UPGRADE.legendary || rainbow === 'chest' ? 3 : 4;
+  if (UPGRADE[size]) {
+    let r = random() * 100;
+    const up = Object.keys(UPGRADE[size]).find((k) => (r -= UPGRADE[size][k]) < 0);
     // (only to a chest this group can fill)
-    if (chestPool(group, SIZES[up].k, artIds, setRewards, rainbow).length) to = up;
+    if (up && chestPool(group, up, artIds, setRewards, rainbow).length) to = SIZE_I[up];
   }
   const T = SIZES[to];
   const pool = chestPool(group, T.k, artIds, setRewards, rainbow);
@@ -825,8 +843,11 @@ function levelClaimAll(p, args) {
 // The first-run tutorial's chest (the app's step 2, TUTORIAL_PLAN.md): the
 // Snack Shack Common bought while the profile's `tut` is "2" holds a Snack Shack
 // common the player has neither unlocked nor found a copy of, never upgraded;
-// once (`tutPaid.chest`). Null: an ordinary chest.
-const TUT_CHEST = { step: '2', group: 'snack', size: 'common' };
+// once (`tutPaid.chest`). Null: an ordinary chest. It costs what a Common does,
+// or all the player has from `least` coins up: the tutorial gave 300 while a
+// Common was 300 (before 2026-12-24), and a player between the two (or on an
+// app from then) must still be able to buy it.
+const TUT_CHEST = { step: '2', group: 'snack', size: 'common', least: 300 };
 function tutorialPick(p, group, size, args) {
   if (String(p.tut) !== TUT_CHEST.step || group !== TUT_CHEST.group || size !== TUT_CHEST.size) return null;
   if (p.tutPaid && p.tutPaid.chest) return null;
@@ -845,9 +866,9 @@ function groupChest(p, args) {
   // (nothing of this rarity in the group: not for sale, and nothing is charged)
   if (!chestPool(group, size, args.artIds || [], args.setRewards, args.rainbow).length) return bad('empty_chest');
   const T = SIZES[SIZE_I[size]];
-  const paid = pay(p, T.price.cur, T.price.n);
-  if (!paid) return bad(T.price.cur === 'gems' ? 'not_enough_gems' : 'not_enough_coins');
   const tut = tutorialPick(p, group, size, args);
+  const paid = pay(p, T.price.cur, tut ? Math.min(T.price.n, Math.max(TUT_CHEST.least, num(p.coins))) : T.price.n);
+  if (!paid) return bad(T.price.cur === 'gems' ? 'not_enough_gems' : 'not_enough_coins');
   if (tut) return openGroup({ ...p, ...paid }, group, size, { ...args, fixed: tut }, { ...paid, 'tutPaid.chest': true });
   return openGroup({ ...p, ...paid }, group, size, args, paid);
 }
@@ -873,6 +894,32 @@ function adChest(p, args) {
   const n = p.adChests && p.adChests.day === args.day ? num(p.adChests.n) : 0;
   if (n >= AD_CHESTS) return bad('no_videos_left');
   return openGroup(p, lineup(args.day, args.hidden)[1], 'rare', args, { adChests: { day: args.day, n: n + 1 } });
+}
+
+// The gem jar's offer, while it's on.
+const jarOffer = (cfg) => offersOf(cfg).offers.find((o) => o.kind === 'jar' && o.enabled !== false) || null;
+
+// A video for the gem jar (the app plays it first, for Remove Ads players
+// too): its gems go into the jar.
+function jarVideo(p, { now, offers }) {
+  const offer = jarOffer(offers);
+  if (!offer) return bad('jar_off');
+  const j = jarOf(p, offer, now);
+  if (j.full) return bad('jar_full');
+  if (!j.left) return bad('jar_wait');
+  const gems = Math.min(j.max, j.gems + j.add);
+  const gemJar = { gems, at: j.resetAt ? p.gemJar.at : now, n: j.videos - j.left + 1 };
+  return { set: { gemJar }, result: { from: j.gems, gems, max: j.max, left: j.left - 1, full: gems >= j.max } };
+}
+
+// The full jar's gems, free. It starts over empty; the video window runs on.
+// (The result is what breaking it always answered: the app's smash shows it.)
+function jarClaim(p, { now, offers }) {
+  const offer = jarOffer(offers);
+  if (!offer) return bad('jar_off');
+  const j = jarOf(p, offer, now);
+  if (!j.full) return bad('jar_not_full');
+  return { set: { gems: num(p.gems) + j.gems, gemJar: { ...p.gemJar, gems: 0 } }, result: { granted: 'gems', gems: j.gems, offer: offer.id } };
 }
 
 // The daily deal: a Legendary of the first HOT group and 2,000 coins, at
@@ -953,7 +1000,7 @@ function dailyGift(p, { day, reward }) {
 const start = (p) => ({ set: {}, result: { gems: num(p.gems) } });
 
 // (no buyCreature: squishies aren't sold for coins any more, 2026-10-24)
-const MOVES = { start, dailyGift, buyChest, videoChest, openChest, grow, equip, swap, blitzSave, hintGems, groupChest, freeChest, adChest, dealChest, passClaim, streakClaim, levelClaim, levelClaimAll, rainbowChest };
+const MOVES = { start, dailyGift, buyChest, videoChest, openChest, grow, equip, swap, blitzSave, hintGems, groupChest, freeChest, adChest, dealChest, jarVideo, jarClaim, passClaim, streakClaim, levelClaim, levelClaimAll, rainbowChest };
 
 module.exports = {
   RARITY,
@@ -1014,7 +1061,7 @@ module.exports = {
   openGroup,
   DEFAULT_OFFERS,
   offersOf,
-  jarGems,
+  jarOf,
   DEFAULT_LEVELS,
   levelsOf,
   prizeGroup,

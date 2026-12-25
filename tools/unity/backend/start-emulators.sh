@@ -18,7 +18,7 @@ if [ ! -x "$WORK/node_modules/.bin/firebase" ]; then
 fi
 
 cp "$REPO/firestore.rules" "$REPO/storage.rules" "$PROJ/"
-cp "$REPO"/functions/*.js "$REPO/functions/package.json" "$REPO/functions/package-lock.json" "$PROJ/functions/"
+cp "$REPO"/functions/*.js "$REPO"/functions/*.json "$PROJ/functions/"
 cp -r "$REPO/functions/apple" "$PROJ/functions/"
 if [ ! -d "$PROJ/functions/node_modules" ] || [ "$REPO/functions/package-lock.json" -nt "$PROJ/functions/node_modules" ]; then
   (cd "$PROJ/functions" && npm ci)

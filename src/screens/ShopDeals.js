@@ -8,7 +8,7 @@ import ShadowText, { outline3 } from '../components/candy/ShadowText';
 import ShineSweep from '../components/candy/ShineSweep';
 import { RaysSpin } from '../components/candy/Decor';
 import { Twinkle } from '../components/candy/Sparkles';
-import { SWAPS, jarGems, lineup, offersOf, shownSize } from '../squad/data';
+import { SWAPS, lineup, offersOf, shownSize } from '../squad/data';
 import GCHEST from '../squad/groupChestArt';
 import { COIN, GEM } from '../squad/currencyArt';
 import { F, hms, untilMidnight } from '../squad/ui';
@@ -28,7 +28,7 @@ import { stepKeys, useKeyLoop, usePingPong } from '../components/idleLoop';
 // cards side by side, each in a column of the same height; the buttons are the
 // wood look's plaques.
 //   Deals: offers with a negative `order` first (Remove Ads, $0.99), then the
-//   7-day streak, then the rest in order: the gem jar, the season pass. With
+//   7-day streak, then the rest in order: the season pass. With
 //   ads already off, Remove Ads is a thank-you line at the end.
 //   Special offers: the bundles.
 //   Gems: the first-buy 2X ribbon, the packs (double on a pack's first buy),
@@ -388,55 +388,6 @@ function Streak({ streak, profile, day, hot, onClaim }) {
   );
 }
 
-// --- the gem jar --------------------------------------------------------------------------
-
-function Jar({ offer, profile, price, onBuy }) {
-  const gems = jarGems(profile || {}, offer);
-  const max = offer.max || 1500;
-  const pct = Math.min(100, Math.round((gems / max) * 100));
-  const full = gems >= max;
-  return (
-    <View style={[styles.cardWrap, styles.flex1]}>
-      <View style={[styles.cardRing, { backgroundColor: '#14917e' }, styles.flex1]}>
-        <LinearGradient colors={['#effffb', '#bff2e8', '#6fd6c4']} locations={[0, 0.6, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.card, styles.jarCard, styles.cardFit]}>
-          <View style={styles.jarRing}>
-            <View style={styles.jar}>
-              <LinearGradient colors={['#b9e6ff', '#8a5cff', '#6a22d6']} style={[styles.jarFill, { height: `${pct}%` }]} />
-              <Image source={GEM[1]} style={[styles.jarGem, { transform: [{ rotate: '-12deg' }] }]} />
-              <Image source={GEM[5]} style={[styles.jarGem2, { transform: [{ rotate: '14deg' }] }]} />
-              <View style={styles.jarLid} />
-              <View style={styles.jarShine} />
-            </View>
-            <Twinkle size={12} color="#ffffff" duration={1.6} style={{ position: 'absolute', top: 12, right: -4 }} />
-          </View>
-          <View style={styles.jarText}>
-            <View style={styles.row6}>
-              <ShadowText style={styles.cardTitle} shadows={outline3('#45189a', 2)}>
-                {offer.name || 'Gem jar'}
-              </ShadowText>
-              {full ? (
-                <View style={styles.fullChip}>
-                  <Text style={styles.fullText}>FULL!</Text>
-                </View>
-              ) : null}
-            </View>
-            <Text style={styles.jarNote}>Fills with gems as you earn coins. Break it to keep them all!</Text>
-            <View style={styles.meter}>
-              <LinearGradient colors={['#b9e6ff', '#8a5cff']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[styles.meterFill, { width: `${Math.max(4, pct)}%` }]} />
-              <Text style={styles.meterText}>{`${fmt(gems)} / ${fmt(max)}`}</Text>
-            </View>
-            <Btn height={38} radius={13} onPress={() => onBuy(offer, gems)}>
-              <BtnLabel look={PINK_BTN} size={16}>
-                {`BREAK IT · ${price}`}
-              </BtnLabel>
-            </Btn>
-          </View>
-        </LinearGradient>
-      </View>
-    </View>
-  );
-}
-
 // --- bundles -----------------------------------------------------------------------------
 
 // A mountain of coins or gems (2026-11-16, the user: "add mountains of golds and gems" to the special offers): rows of
@@ -669,6 +620,8 @@ export const DealsTab = memo(function DealsTab({ config, profile, day, hidden, p
   const adsFree = !!profile?.adsFree;
   const offers = C.offers
     .filter((o) => o.enabled !== false)
+    // (the gem jar is the Unity app's: filled by videos, free, since 2026-12-24)
+    .filter((o) => o.kind !== 'jar')
     .filter((o) => !(o.once && bought[o.id]))
     .filter((o) => !(o.once && o.windowHours && seen[o.id] && now > seen[o.id] + o.windowHours * 3600e3))
     .filter((o) => !(o.kind === 'pass' && C.pass.ends && now > Date.parse(C.pass.ends)))
@@ -682,7 +635,6 @@ export const DealsTab = memo(function DealsTab({ config, profile, day, hidden, p
   const priceFor = (o) => (o.kind === 'noads' ? priceOf('removeAds') : priceOf(`offer:${o.id}`));
   const card = (o, i) => {
     if (o.kind === 'noads') return adsFree ? null : <NoAds key={o.id} offer={o} price={priceFor(o)} onPress={onNoAds} />;
-    if (o.kind === 'jar') return <Jar key={o.id} offer={o} profile={profile} price={priceFor(o)} onBuy={(off, gems) => (gems < 100 ? toast('The jar is nearly empty. Play to fill it!') : onBuyOffer(off))} />;
     if (o.kind === 'bundle') return <Bundle key={o.id} offer={o} index={i} hot={hot} price={priceFor(o)} seenAt={seen[o.id] || now} onBuy={onBuyOffer} />;
     if (o.kind === 'pass')
       return (
@@ -913,17 +865,6 @@ const styles = StyleSheet.create({
   streakWait: { height: 52, alignItems: 'center', justifyContent: 'center', gap: 1, borderRadius: 22, backgroundColor: 'rgba(122,30,0,0.28)', borderWidth: 2.5, borderColor: 'rgba(255,255,255,0.85)' },
   streakWaitTitle: { fontFamily: F.display, fontSize: 20, color: '#ffffff', includeFontPadding: false },
   streakWaitText: { fontFamily: F.black, fontSize: 12, letterSpacing: 0.4, color: '#fff3d6' },
-  // jar
-  jarCard: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  jarRing: { borderTopLeftRadius: 34, borderTopRightRadius: 34, borderBottomLeftRadius: 28, borderBottomRightRadius: 28, backgroundColor: '#45189a', padding: 2.5, paddingBottom: 7 },
-  jar: { width: 84, height: 104, borderTopLeftRadius: 32, borderTopRightRadius: 32, borderBottomLeftRadius: 26, borderBottomRightRadius: 26, backgroundColor: 'rgba(255,255,255,0.85)', borderWidth: 3, borderColor: '#ffffff', overflow: 'hidden' },
-  jarFill: { position: 'absolute', left: 0, right: 0, bottom: 0 },
-  jarGem: { position: 'absolute', left: 8, bottom: 8, width: 42, height: 42 },
-  jarGem2: { position: 'absolute', right: 6, bottom: 22, width: 34, height: 34 },
-  jarLid: { position: 'absolute', left: '50%', top: 7, width: 34, height: 6, marginLeft: -17, borderRadius: 3, backgroundColor: '#c9a8ef' },
-  jarShine: { position: 'absolute', left: 9, top: 18, width: 9, height: 42, borderRadius: 5, backgroundColor: 'rgba(255,255,255,0.8)' },
-  jarText: { flex: 1, minWidth: 0, gap: 7 },
-  jarNote: { fontFamily: F.heavy, fontSize: 11.5, lineHeight: 15, color: '#45107a' },
   fullChip: { paddingHorizontal: 7, paddingVertical: 1, borderRadius: 999, backgroundColor: '#e01e4a', borderWidth: 2, borderColor: '#ffffff' },
   fullText: { fontFamily: F.black, fontSize: 10, color: '#ffffff' },
   meter: { height: 20, borderRadius: 10, backgroundColor: 'rgba(69,24,154,0.22)', borderWidth: 2, borderColor: '#ffffff', overflow: 'hidden', justifyContent: 'center' },

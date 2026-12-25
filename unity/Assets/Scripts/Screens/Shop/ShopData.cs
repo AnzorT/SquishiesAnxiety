@@ -68,7 +68,9 @@ namespace SquishSquad.Screens
         public static Dictionary<string, SquadCreature> ById;
         public static Dictionary<string, (string[] ids, string reward)> SetOf;
         public static List<ChestSize> Sizes;
-        public static Dictionary<string, double> Upgrade, DupeCoins;
+        public static Dictionary<string, double> DupeCoins;
+        /// <summary>A Common or Rare chest's first-smash upgrades: the size it can become and its % chance.</summary>
+        public static Dictionary<string, List<(string size, double pct)>> Upgrade;
         public static double[] Copies;
         public static double DealGems, DealWas, DealCoins, LuckMax, AdChests, FreeMs, StartGems;
         public static string DealSize, RainbowMode;
@@ -94,7 +96,7 @@ namespace SquishSquad.Screens
             SetOf = Prof.Map(j["setOf"]).ToDictionary(kv => kv.Key, kv => { var m = Prof.Map(kv.Value); return (Prof.List(m["ids"]).Select(x => (string)x).ToArray(), Prof.Str(Prof.Get(m, "reward"))); });
             int si = 0;
             Sizes = Prof.List(j["sizes"]).Select(Prof.Map).Select(m => { var p = Prof.Map(m["price"]); return new ChestSize { K = (string)m["k"], Odds = m.ContainsKey("odds") ? Prof.List(m["odds"]).Select(Prof.D).ToArray() : null, Cur = (string)p["cur"], Price = Prof.Num(p["n"]), I = si++ }; }).ToList();
-            Upgrade = Prof.Map(j["upgrade"]).ToDictionary(kv => kv.Key, kv => Prof.D(kv.Value));
+            Upgrade = Prof.Map(j["upgrade"]).ToDictionary(kv => kv.Key, kv => Prof.Map(kv.Value).Select(u => (u.Key, Prof.D(u.Value))).ToList());
             DupeCoins = Prof.Map(j["dupeCoins"]).ToDictionary(kv => kv.Key, kv => Prof.D(kv.Value));
             Copies = Prof.List(j["copies"]).Select(Prof.D).ToArray();
             var d = Prof.Map(j["deal"]);
@@ -304,9 +306,13 @@ namespace SquishSquad.Screens
                 LookBg = coins ? GOLD_BG : PURPLE_BG, LookRim = coins ? "#b86200" : "#45189a", LookInk = coins ? "#7a3d00" : "#ffffff", LookTs = coins ? null : "#45189a",
                 Odds = $"Only {SIZE_NAME[ti]} pals",
                 DupeCoins = "+" + Prof.Fmt(DupeCoins[size]),
-                UpNote = ti <= 1 ? $"{Prof.JsStr(Upgrade[size])}% chance it upgrades on your first smash" : "",
+                UpNote = Upgrade.ContainsKey(size) ? "First smash can upgrade it: " + UpgradeOdds(size) : "",
             };
         }
+
+        /// <summary>"Rare 5% · Epic 3% · Legendary 2.2%" (the lowest first).</summary>
+        public static string UpgradeOdds(string size) =>
+            string.Join(" · ", Upgrade[size].OrderBy(u => SizeI(u.size)).Select(u => $"{SIZE_NAME[SizeI(u.size)]} {Prof.JsStr(u.pct)}%"));
 
         public static readonly string[] GREY_LOOK_BG = GREY_BG;
 
@@ -341,11 +347,6 @@ namespace SquishSquad.Screens
             var l = Prof.List(Prof.Get(cfg, "streak"));
             return (l != null && l.Count > 0 ? l : Prof.List(DefaultOffers["streak"])).Select(Prof.Map).ToList();
         }
-
-        /// <summary>The gem jar's gems: Backend/GemJar (a game finished adds some, up to 500; 2026-12-19, before: a gem
-        /// per `per` coins earned since it was last broken, up to 1500).</summary>
-        public static double JarGems(IDictionary<string, object> p, IDictionary<string, object> jar) =>
-            jar == null ? 0 : SquishSquad.Backend.GemJar.Gems(p, jar);
 
         /// <summary>A chest of `size` as it's given (squad.js givenSize; data.js shownSize).</summary>
         public static string ShownSize(string t) { Ensure(); return t == "set" && RainbowMode == "chest" ? "legendary" : t; }

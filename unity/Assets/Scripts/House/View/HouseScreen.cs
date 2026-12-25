@@ -514,7 +514,6 @@ namespace SquishSquad.House.View
             {
                 foreach (var k in keys) _sim.RaiseNeed(k, "e", gain);
                 if (keys.Count > 0) SquishSquad.App.DailyProgress.Note("sleep", keys.Count);   // (each friend tucked in: "Tuck N friends into bed")
-                SquishSquad.Backend.GemJar.Played("sleep");   // (a night played: the Shop's gem jar, Backend/GemJar)
             };
             _sleep.Coins = n => Earn?.Invoke(n);
             _sleep.OnExit = () => { _overGone = Time.frameCount; _sleep?.Close(); _sleep = null; if (_camera != null) _camera.enabled = true; _squad?.Freeze(false); };
@@ -713,19 +712,19 @@ namespace SquishSquad.House.View
                 case SquishSquad.House.HouseClub.Beat:
                 {
                     var s = SquishSquad.Games.Club.Beat.BeatScreen.Create(transform.parent, squad, NameOf);
-                    s.Played = keys => { Tired(keys, 1); Care("dance", keys); SquishSquad.Backend.GemJar.Played("beat"); }; s.Coins = n => Earn?.Invoke(n);   // (the dance floor: "Get N friends dancing")
+                    s.Played = keys => { Tired(keys, 1); Care("dance", keys); }; s.Coins = n => Earn?.Invoke(n);   // (the dance floor: "Get N friends dancing")
                     _clubGameClose = s.Close; s.OnExit = Back; break;
                 }
                 case SquishSquad.House.HouseClub.Machine:
                 {
                     var s = SquishSquad.Games.Club.Machine.MachineScreen.Create(transform.parent, squad, NameOf);
-                    s.Played = keys => { Tired(keys, 1); Care("play", keys); SquishSquad.Backend.GemJar.Played("machine"); }; s.Coins = n => Earn?.Invoke(n); s.Xp = n => EarnXp?.Invoke(n);
+                    s.Played = keys => { Tired(keys, 1); Care("play", keys); }; s.Coins = n => Earn?.Invoke(n); s.Xp = n => EarnXp?.Invoke(n);
                     _clubGameClose = s.Close; s.OnExit = Back; break;
                 }
                 case SquishSquad.House.HouseClub.Hockey:
                 {
                     var s = SquishSquad.Games.Club.Hockey.HockeyScreen.Create(transform.parent, squad, NameOf);
-                    s.Played = keys => { Tired(keys, 1); Care("play", keys); SquishSquad.Backend.GemJar.Played("hockey"); }; s.Coins = n => Earn?.Invoke(n);
+                    s.Played = keys => { Tired(keys, 1); Care("play", keys); }; s.Coins = n => Earn?.Invoke(n);
                     _clubGameClose = s.Close; s.OnExit = Back; break;
                 }
                 default: if (_camera != null) _camera.enabled = true; _squad?.Freeze(false); return;
@@ -1110,7 +1109,7 @@ namespace SquishSquad.House.View
                 _camera.enabled = false; if (_yardBtn != null) _yardBtn.Visible = false; if (_yardNew != null) _yardNew.Visible = false;
                 _squad.Freeze(true);
             };
-            _yard.Played = (k, n) => { Tired(new[] { k }, n); SquishSquad.Backend.GemJar.Played("yard"); };   // (and the Shop's gem jar: Backend/GemJar)
+            _yard.Played = (k, n) => Tired(new[] { k }, n);
             _yard.Started = () => SquishSquad.App.DailyProgress.Note("play");   // (a game played: "Send N friends out to play")
             _yard.Coins = n => Earn?.Invoke(n);   // (2026-12-14: the yard games pay their coins, and the ×2's)
             _yard.OnExit = () => { _overGone = Time.frameCount; _yard = null; if (_camera != null) _camera.enabled = true; _squad?.Freeze(false); };
