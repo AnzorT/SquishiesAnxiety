@@ -16,6 +16,11 @@ namespace SquishSquad.Menu
         object _profileSeen;
         readonly float _openedReal;
         public bool Closed { get; private set; }
+        /// <summary>The creature CHOOSE picked while the page was open (null: none), for a screen that opened it other than
+        /// the menu (the Yard Games), and where the page's words go there (null: the menu's toast).</summary>
+        public string Chosen { get; private set; }
+        public Action<string> Say;
+        void Tell(string text) { if (Say != null) Say(text); else MenuScreen.Instance?.ShowToast(text, 2f); }
         public bool Covers => true;   // (develop: whole from its first frame, the menu under it not drawn: PageMotion.Layer)
 
         /// <summary>Opens the page (null: not exported: tools/unity/export-pages.mjs).</summary>
@@ -39,12 +44,12 @@ namespace SquishSquad.Menu
             var (owned, inUse) = CharactersPageLink.Squad(l.roster, l.demo, pl);
             int tips = l.gs?.tips?.Length ?? 1;
             _m = new CharactersModel(l, w, h, owned, inUse, nowMs, UnityEngine.Random.Range(0, Math.Max(1, tips)));
-            _m.OnChoose = key => { var c = Array.Find(l.roster, x => x.key == key); if (c != null) CharactersPageLink.Select(c); };
+            _m.OnChoose = key => { var c = Array.Find(l.roster, x => x.key == key); if (c != null) { Chosen = key; CharactersPageLink.Select(c); } };
             _m.OnShop = () =>
             {
                 // the app closes the page and opens the Shop (not in the Unity version yet)
                 Closed = true;
-                MenuScreen.Instance?.ShowToast("The Shop isn't in the Unity version yet", 2f);
+                Tell("The Shop isn't in the Unity version yet");
             };
             _view = new CharactersPageView(CharactersLayout.Root, parent, order);
             _parent = parent;
@@ -136,7 +141,7 @@ namespace SquishSquad.Menu
         void OpenMoves(double now)
         {
             var list = _liveRig?.MoveList();
-            if (string.IsNullOrEmpty(list)) { MenuScreen.Instance?.ShowToast("No moves for this one yet", 2f); return; }
+            if (string.IsNullOrEmpty(list)) { Tell("No moves for this one yet"); return; }
             _m.OpenMoves(list, _liveRig.MoveNow(), now);
             _nowAskedAt = now;
         }

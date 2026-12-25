@@ -42,7 +42,7 @@ namespace SquishSquad.Games.Yard.View
         [Serializable] public class Game { public string id; public int segs; public float[] box, win, chip, chipLock, play; public Cards card; public Overs over; public Slot[] slots; }
     }
 
-    public sealed partial class YardPageModel
+    public sealed class YardPageModel
     {
         public readonly YardPageLayout L;
         public readonly PageGeom G;
@@ -57,6 +57,13 @@ namespace SquishSquad.Games.Yard.View
         /// <summary>(2026-12-24) The creature is too worn out to play: "hungry", "smelly"... (null: it can), and what a tap on
         /// a game says. The bought games' PLAY is grey ("TOO HUNGRY") under a padlock, the subtitle says it too.</summary>
         public string LowWord, LowText;
+        /// <summary>(2026-12-25, the user) The pill top right: the player's name and picture (null: no pill, as the app's page)
+        /// and CHANGE; it opens the Characters page over this one (YardScreen).</summary>
+        public string PlayerName; public PagePic PlayerStill;
+        /// <summary>The player's picture's name starts with this (YardScreen's ResolveRes: Characters/).</summary>
+        public const string StillRes = "@";
+        double[] PlayerBox => new[] { G.PgW - 172, 14, 156, 40.0 };
+
         /// <summary>A creature in a poster: the rig's picture for (game, slot) as SVG in a w x w box (the rig's own
         /// svg, x / y / width / height set), or null (none drawn). `grey`: the locked poster's filter applied.</summary>
         public Func<string, int, bool, string> Creature;
@@ -81,7 +88,7 @@ namespace SquishSquad.Games.Yard.View
             // the subtitle: "<open> of <n> ready · your creature plays every game" (main-menu.js openGames; the yard page
             // keeps the design's note)
             int nOpen = 0; foreach (var g in L.games) if (Open(g.id)) nOpen++;
-            string sub = nOpen + " of " + L.games.Length + " ready · " + (Player?.Name ?? "your creature") + " " + (LowWord != null ? "is too " + LowWord + " to play" : "plays every game");
+            string sub = nOpen + " of " + L.games.Length + " ready · " + (PlayerName ?? "your creature") + " " + (LowWord != null ? "is too " + LowWord + " to play" : "plays every game");
             var st = new TextStyle { Font = "Nunito_700Bold", Size = 11.5f, Color = Css(L.sub.color) };
             var sb = L.sub.box;
             d.Add(G.Svg("sub:" + sub, sb[0], sb[1], PageText.Width(sub, st) + 2, sb[3], (s, x, y) => s.Text(sub, x, y + (sb[3] - (float)PageText.Line(st)) / 2, st)));
@@ -113,7 +120,6 @@ namespace SquishSquad.Games.Yard.View
                 // held: the whole card (its poster, creatures, chip and padlock) shrinks about its middle
                 if (Held == Hit.Card && HeldGame == g.id) G.Shrink(d, c0, cx + g.box[2] / 2, cy + g.box[3] / 2);
             }
-            DrawPicker(d, now);
             if (now - ToastAt < 2400 && ToastText != null) d.Add(Toast(now));
             return PageMotion.Layer(G, d, now);
         }
@@ -132,6 +138,32 @@ namespace SquishSquad.Games.Yard.View
                 if (ring.Success) s.Box(x, y0, w, h, new BoxStyle { Radius = 999, BorderWidth = 1, BorderColor = ring.Value });
                 s.Text(text, x, y0 + c.padY + (c.h - (float)PageText.Line(ts)) / 2, ts, w, 0.5f);
             });
+        }
+
+        void DrawPlayer(List<PageDraw> d)
+        {
+            if (PlayerName == null) return;
+            var b = PlayerBox; int c0 = d.Count;
+            d.Add(G.Svg("who:" + PlayerName, b[0], b[1], b[2], b[3], (s, x, y) =>
+            {
+                float w = (float)b[2], h = (float)b[3];
+                s.Box(x, y, w, h, new BoxStyle { Gradient = new[] { "#fff3b8", "#ffd45a", "#f0a828" }, Radius = 999, BorderWidth = 2.5f, BorderColor = PageText.Ink, Shadows = new[] { new Shadow(PageText.Ink, 0, 3, 0) } });
+                Fit(s, PlayerName, x + 42, y + 5, w - 56, PageText.OnGold(13));
+                Fit(s, "CHANGE", x + 42, y + 21, w - 56, new TextStyle { Font = "Nunito_800ExtraBold", Size = 9, Color = "#8a5a12", LetterSpacing = 0.8f });
+            }, 6));
+            var p = PlayerStill;
+            if (p?.size != null && p.size.Length == 2 && p.size[0] > 0 && p.size[1] > 0)
+            {
+                // (unstretched, its feet on the pill's floor)
+                double k = Math.Min(32.0 / p.size[0], 30.0 / p.size[1]);
+                d.Add(new PageDraw { Key = "who still", Res = StillRes + p.res, W = p.size[0], H = p.size[1], U0 = 0, V0 = 0, U1 = 1, V1 = 1, Opacity = 1, M = Affine.Translate((b[0] + 23 - p.size[0] * k / 2) * G.Pu, (b[1] + 35 - p.size[1] * k) * G.Pu) * Affine.ScaleBy(k * G.Pu, k * G.Pu) });
+            }
+            if (Held == Hit.Player) G.Shrink(d, c0, b[0] + b[2] / 2, b[1] + b[3] / 2);
+        }
+        static void Fit(UiSvg s, string text, float x, float y, float w, TextStyle st)
+        {
+            float line = UiSvg.LineBox(st), tw = UiSvg.BoxWidth(text, st); if (tw > w) st.Size *= w / tw;
+            s.Text(text, x, y + (line - UiSvg.LineBox(st)) / 2, st, w, 0.5f);
         }
 
         // over PLAY while the creature is too worn out: a grey pill of its size, saying why
@@ -185,7 +217,7 @@ namespace SquishSquad.Games.Yard.View
         {
             game = null; double x = px / G.Pu, y = py / G.Pu;
             if (PageGeom.In(Array.ConvertAll(L.orb, v => (double)v), x, y)) return Hit.Back;
-            if (Player != null && PageGeom.In(PlayerBox, x, y)) return Hit.Player;
+            if (PlayerName != null && PageGeom.In(PlayerBox, x, y)) return Hit.Player;
             foreach (var g in L.games)
             {
                 double cx = g.box[0] - Scroll, cy = L.list.top + g.box[1];

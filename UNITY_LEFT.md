@@ -56,12 +56,12 @@ under a mark, or with one of them empty. Those are the seven yard games, played 
 - `HouseNeeds.CantPlay`: the average of the four needs (hunger, clean, sleep, fun) under `PlayMin` (30), or any one empty.
 - The page opens, its bought games with a grey "TOO HUNGRY" (smelly, sleepy, bored) for PLAY and a padlock; a tap says
   what helps. Looked up as the page opens and after each game; playing costs no needs.
-- **The picker** (`Games/Yard/View/YardPagePicker.cs`): the pill top right (the player, CHANGE) opens "Who's playing?",
-  every owned creature, the ready ones first, the worn out grey with why. The pick is kept while the app runs, until
-  another creature is chosen on the menu (whose own creature it doesn't change). The posters are posed anew one a frame.
+- **CHANGE** (2026-12-25, the user): the pill top right (the player) opens the menu's own Characters page over the Yard
+  Games; CHOOSE there changes the creature everywhere, as from the menu; back returns to the Yard Games, played by it.
+  The posters are posed anew one a frame.
 - Checked off Unity: `house-test -- needs`, `pages-test -- pick` (taps and pictures).
-- [ ] In the Editor and on the A15: the picker with many creatures owned, the posters after a pick, a game played by the
-  picked one. Not measured yet (each picture ~0.4 MB, freed as it closes).
+- [ ] In the Editor and on the A15: CHANGE, CHOOSE, back (Android's too), the posters after it, a game played by the new
+  one, and the menu's creature on leaving the house. Not measured yet.
 
 ## The bedroom's games, Shh! Sleepover, and the squad's needs: in the code (2026-12-01, branch `ccr-4d97c36d-5fded9`)
 

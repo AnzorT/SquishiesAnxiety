@@ -29,43 +29,49 @@ static partial class Program
         }
     }
 
-    // The creature too worn out to play (HouseNeeds.CantPlay) and the picker: their taps checked, their moments drawn (no
-    // screenshots of the app to compare with), at the A15's shape and a 16:9 one.
-    //   dotnet run -c Release --project tools/unity/pages-test -- pick
-    static IEnumerable<object> PickScenes()
+    // CHANGE on the page (the pill, a creature too worn out to play), the Characters page, CHOOSE, and back: its taps
+    // checked, and with a frame rate every frame drawn (v-NNNN, for a video; the creatures are stills: no rigs here).
+    //   dotnet run -c Release --project tools/unity/pages-test -- pick [fps]
+    static IEnumerable<object> PickScenes(double fps)
     {
         var L = JsonSerializer.Deserialize<YardPageLayout>(File.ReadAllText(Res("Yard/page/yardpage.json")), Opts);
         var C = JsonSerializer.Deserialize<CharactersLayout>(File.ReadAllText(Res("Characters/characters.json")), Opts);
         void Check(bool ok, string what) { Console.WriteLine((ok ? "  ok  " : "  BAD ") + what); if (!ok) Environment.ExitCode = 1; }
-        var all = new List<YardPageModel.Pick>();
-        for (int i = 0; i < 40; i++)
+        double W = L.reference.px[0], H = L.reference.px[1], now = 0; int n = 0; var frames = new List<object>(); var size = new[] { W, H };
+        string player = C.demo.sel, name = Array.Find(C.roster, c => c.key == player).name; string chosen = null;
+        YardPageModel Yard(string key, bool low) => new YardPageModel(L, W, H)
         {
-            var c = C.roster[i]; string word = i % 5 == 3 ? "hungry" : i % 7 == 5 ? "sleepy" : null;
-            all.Add(new YardPageModel.Pick { Key = c.key, Name = c.name, Word = word, Text = word == null ? null : c.name + " is too " + word + " to play. Feed them in the Kitchen!", Still = Array.Find(C.stills, s => s.key == c.key).still });
-        }
-        foreach (double W in new[] { 2340.0, 1920.0 })
+            Open = id => id != "soccer", PlayerName = Array.Find(C.roster, c => c.key == key).name, PlayerStill = Array.Find(C.stills, s => s.key == key).still,
+            LowWord = low ? "hungry" : null, LowText = low ? name + " is too hungry to play. Feed them in the Kitchen!" : null,
+        };
+        double fx = -1, fy = -1; var touches = new List<string>();
+        void Run(double ms, string root, Func<double, PageDraw> draw)
         {
-            const double H = 1080; double now = 5000; string shape = W > 2000 ? "a15" : "16x9"; int asked = 0; string got = null;
-            var me = all[3];
-            var m = new YardPageModel(L, W, H) { Open = id => id != "soccer", Player = me, LowWord = me.Word, LowText = me.Text, Picks = () => { asked++; return all; } };
-            m.OnPick = p => { got = p.Key; m.LowWord = p.Word; };
-            double pu = m.G.Pu;
-            PageDraw Run(int f) { PageDraw d = default; for (int i = 0; i < f; i++) { now += 16.7; d = m.Draw(now); } return d; }
-            bool Tap(double x, double y) { m.PickDown(x * pu, y * pu, now); Run(2); return m.PickUp(x * pu, y * pu, now); }
-            m.Toast(me.Text, now); yield return Scene("low-" + shape, null, null, "Yard/page", Run(30), new[] { W, H });
-            Check(m.HitTest(W - 90 * pu, 34 * pu, out _) == YardPageModel.Hit.Player, shape + ": the pill top right");
-            now += 3000; m.OpenPicker(now); int first = m.Draw(now).Layer.Count(d => d.Key != null && d.Key.StartsWith("still:")); Check(m.Picking && asked == 1 && first <= 3, $"  opens, {first - 1} cards the first frame");
-            yield return Scene("pick-" + shape, null, null, "Yard/page", Run(40), new[] { W, H });
-            Check(!Tap(34 + 14 + 40, 108 + 50) && m.Picking && m.ToastText == me.Text, "  the player, worn out, tapped: says what helps");
-            now += 3000;
-            m.PickDown(600 * pu, 200 * pu, now); for (int i = 1; i <= 10; i++) { now += 16.7; m.PickMove((600 - i * 40) * pu, now); m.Draw(now); }
-            Check(!m.PickUp(200 * pu, 200 * pu, now) && m.Picking && got == null, "  dragged: nobody picked"); m.PickWheel(5000); 
-            m.Toast(all[8].Text, now); yield return Scene("pick-end-" + shape, null, null, "Yard/page", Run(40), new[] { W, H });
-            m.PickWheel(-9000); Run(5);
-            Check(Tap(34 + 14 + 40, 108 + 117 + 50) && got == all[0].Key && !m.Picking && m.Player == all[0] && m.ToastText == null, "  a ready one tapped: it plays (" + got + ")"); yield return Scene("picked-" + shape, null, null, "Yard/page", Run(5), new[] { W, H });
-            got = null; m.OpenPicker(now); Check(Tap(34 + 14 + 40, 108 + 50) && !m.Picking && got == null, "  the player's own card: closes, nothing changes");
-            m.OpenPicker(now); Check(Tap(W / pu - 10, 200) && !m.Picking, "  beside the panel: closes");
-            m.OpenPicker(now); Check(Tap(W / pu - 34 - 28, 62 + 24) && !m.Picking, "  the X: closes");
+            double step = fps > 0 ? 1000 / fps : ms;
+            for (double t = 0; t < ms - 1e-6; t += step) { now += step; var d = draw(now); if (fps <= 0) continue; frames.Add(Scene($"v-{n++:0000}", null, null, root, d, size)); touches.Add(fx < 0 ? "null" : FormattableString.Invariant($"[{fx:0},{fy:0}]")); }
         }
+        var y = Yard(player, true); double pu = y.G.Pu;
+        Run(1200, "Yard/page", y.Draw);
+        // a game tapped: too hungry
+        fx = 150 * pu; fy = 310 * pu; Check(y.HitTest(fx, fy, out var g) == YardPageModel.Hit.Card && g == "hoop", "Hoop Shot under the finger"); y.Held = YardPageModel.Hit.Card; y.HeldGame = g;
+        Run(200, "Yard/page", y.Draw); fx = -1; y.Held = YardPageModel.Hit.None; y.Toast(y.LowText, now); Run(2100, "Yard/page", y.Draw);
+        // CHANGE
+        fx = W - 90 * pu; fy = 34 * pu; Check(y.HitTest(fx, fy, out _) == YardPageModel.Hit.Player, "CHANGE under the finger"); y.Held = YardPageModel.Hit.Player;
+        Run(200, "Yard/page", y.Draw); fx = -1;
+        var m = new CharactersModel(C, W, H, C.demo.owned, player, now) { OnChoose = k => chosen = k };
+        double t0 = now; while (m.Loading(now)) Run(100, "Characters", m.Draw); Console.WriteLine($"the Characters page's loading screen: {now - t0:0} ms"); Run(900, "Characters", m.Draw);
+        // another owned one's card, then CHOOSE
+        string pick = null; for (double cy = 300; cy < 380 && pick == null; cy += 12) for (double cx = 60; cx < W / pu - 60 && pick == null; cx += 12) if (m.HitTest(cx * pu, cy * pu, out var k) == CharactersModel.HitKind.Card && k != player && m.Owns(k)) { pick = k; fx = (cx + 18) * pu; fy = (cy + 24) * pu; }
+        Check(pick != null, "an owned creature's card in view: " + pick);
+        m.Press(pick, now); Run(200, "Characters", m.Draw); m.Release(now); m.Choose(pick, now); fx = -1; Run(1100, "Characters", m.Draw);
+        for (double cy = 60; cy < 284 && fx < 0; cy += 6) for (double cx = W / pu / 2; cx < W / pu && fx < 0; cx += 6) if (m.HitTest(cx * pu, cy * pu, out _) == CharactersModel.HitKind.Act) { fx = (cx + 30) * pu; fy = (cy + 14) * pu; }
+        Check(fx > 0, "CHOOSE on the page"); m.Held = CharactersModel.HitKind.Act; Run(200, "Characters", m.Draw); m.Held = CharactersModel.HitKind.None; m.Act(now); fx = -1;
+        Check(chosen == pick && m.InUse == pick, "CHOOSE: " + pick + " in use"); Run(1500, "Characters", m.Draw);
+        // back: the Yard Games, played by it
+        fx = 36 * pu; fy = 35 * pu; Check(m.HitTest(fx, fy, out _) == CharactersModel.HitKind.Back, "back under the finger"); m.Held = CharactersModel.HitKind.Back; Run(200, "Characters", m.Draw); fx = -1;
+        y = Yard(chosen, false); Run(2500, "Yard/page", y.Draw);
+        if (fps <= 0) { frames.Add(Scene("change-low", null, null, "Yard/page", Yard(player, true).Draw(now), size)); frames.Add(Scene("change-back", null, null, "Yard/page", y.Draw(now), size)); }
+        else File.WriteAllText(Path.Combine(_out, "touches.json"), "[" + string.Join(",", touches) + "]");
+        return frames;
     }
 }

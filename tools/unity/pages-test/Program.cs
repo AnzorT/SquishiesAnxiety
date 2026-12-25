@@ -41,12 +41,13 @@ static partial class Program
             jobs.AddRange(Shapes(sw, sh));
             which = "";
         }
-        if (which == "pick") { jobs.AddRange(PickScenes()); which = ""; }
+        if (which == "pick") { jobs.AddRange(PickScenes(args.Length > 1 ? double.Parse(args[1]) : 0)); which = ""; }
         if (which.Contains("yd")) jobs.AddRange(YardScenes());
         if (which.Contains("lp")) jobs.AddRange(LevelPassScenes());
         if (which.Contains("ch") && File.Exists(Res("Characters/characters.json"))) jobs.AddRange(CharactersScenes());
         var json = Path.Combine(_out, "draws.json");
         File.WriteAllText(json, JsonSerializer.Serialize(new { shots = shotsDir, scenes = jobs }));
+        if (args.Length > 1 && args[0] == "pick") { Console.WriteLine($"{jobs.Count} frames: compose.py on parts of {json}"); return Environment.ExitCode; }   // (a video's frames: drawn in parts, side by side)
         var p = Process.Start(new ProcessStartInfo("python3", $"\"{Path.Combine(Root, "tools/unity/pages-test/compose.py")}\" \"{json}\" \"{_out}\"") { UseShellExecute = false });
         p.WaitForExit();
         return p.ExitCode;
