@@ -248,16 +248,17 @@ namespace SquishSquad.Games.Squishdoku
             return ms <= spec.AMs ? 3 : ms <= spec.BMs ? 2 : 1;
         }
 
+        // (12 more each: 2026-12-26, the user: more coins and XP from Sort, Stack and Squishdoku)
         static int BaseCoins(int n)
         {
             switch (n)
             {
-                case 4: return 15;
-                case 5: return 25;
-                case 6: return 35;
-                case 7: return 50;
-                case 8: return 65;
-                case 9: return 85;
+                case 4: return 27;
+                case 5: return 37;
+                case 6: return 47;
+                case 7: return 62;
+                case 8: return 77;
+                case 9: return 97;
                 default: throw new ArgumentOutOfRangeException(nameof(n));
             }
         }
@@ -306,11 +307,11 @@ namespace SquishSquad.Games.Squishdoku
         {
             switch (n)
             {
-                case 4: return 30;
-                case 5: return 50;
-                case 6: return 70;
-                case 7: return 100;
-                case 8: return 130;
+                case 4: return 35;
+                case 5: return 60;
+                case 6: return 85;
+                case 7: return 120;
+                case 8: return 155;
                 default: throw new ArgumentOutOfRangeException(nameof(n));
             }
         }
@@ -423,13 +424,14 @@ namespace SquishSquad.Games.Squishdoku
             var rec = Record(profile);
             var update = new Dictionary<string, object> { { "sdk.plays", rec.Plays + 1 } };
             if (!solved) return new LevelOutcome { Update = update, Coins = 0, Xp = 0, LevelUps = new List<int>(), Unlocked = false };
-            int coins = CoinsFor(spec, stars, perfect);
             string key = Js.IntKey(spec.Lv);
             object bestRaw = Get(rec.Best, key);
             double best = Js.OrNumber(bestRaw, 0);
             double? prev = null;
             if (Js.Truthy(bestRaw)) prev = PlayerXp.GameXp(XpFor(spec, best, Js.Truthy(Get(rec.Perfect, key))));
             double xp = PlayerXp.WinXp(PlayerXp.GameXp(XpFor(spec, stars, perfect)), prev);
+            // (a replay pays half its coins, as its XP, or what a better result adds: 2026-12-26)
+            int coins = (int)PlayerXp.WinXp(CoinsFor(spec, stars, perfect), Js.Truthy(bestRaw) ? CoinsFor(spec, (int)best, Js.Truthy(Get(rec.Perfect, key))) : (double?)null);
             var gain = PlayerXp.AddXp(profile, xp);
             update["sdk.solves"] = rec.Solves + 1;
             if (stars > best) update["sdk.best." + key] = (double)stars;

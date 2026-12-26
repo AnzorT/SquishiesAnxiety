@@ -13,9 +13,9 @@ namespace SquishSquad.Games.Stack
     public sealed class XpRules
     {
         public double XpPerLevel = 100; // xpPerLevel
-        public double Games = 1; // xp.games: × every mini-game level's XP
+        public double Games = 2; // xp.games: × every mini-game level's XP
         public double Replay = 0.5; // xp.replay: a level beaten before pays this share
-        public double BlitzStack = 200; // xp.blitz.stack: a won Blitz run
+        public double BlitzStack = 500; // xp.blitz.stack: a won Blitz run
     }
 
     // playerLevel(): { level, into, need }

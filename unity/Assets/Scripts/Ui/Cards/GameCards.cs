@@ -70,10 +70,9 @@ namespace SquishSquad.Ui.Cards
             var buttons = new List<CardButton> { Trio("white", backLabel, onBack), Trio("white", "REPLAY", onReplay) };
             if (!last) buttons.Add(Trio("gold", "NEXT ▶", onNext));
             double bAt = rigs ? 1500 : buttonsAt ?? StarsT0 + 2 * StarsStep + 300;
-            // (2026-12-14) the ×2 after REPLAY (AdRowItem): watch an ad, the coins paid again
-            var ad = AdOffer.For(res.Coins);
-            if (ad != null) { ad.Line = row as IDoubles; R.Add(new AdRowItem(8, 6, ad, 2, bAt + 300, buttons.ToArray()) { Slide = new SlideIn(bAt, 30) }); }
-            else R.Add(new ButtonsItem(false, buttons.ToArray()) { Slide = new SlideIn(bAt, 30) });
+            // (2026-12-26, the user: a video offered after every single level is a bad experience) no ×2 here, only the banner
+            // under the card (Card.Banner); Blitz's GAME OVER keeps its ×2 (SdBlitzCards.Over)
+            R.Add(new ButtonsItem(false, buttons.ToArray()) { Slide = new SlideIn(bAt, 30) });
             return c;
         }
 

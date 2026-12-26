@@ -128,9 +128,11 @@ export function starsFor(spec, { mistakes, ms }) {
 }
 
 const STAR_MULT = [0, 1, 1.5, 2];
+// what every win pays on top of the level's own, before its stars (2026-12-26, the user: more coins and XP from Sort, Stack and Squishdoku)
+export const WIN_COINS = 12;
+const baseCoins = (spec) => 6 + 3 * spec.count + 4 * spec.decoys + 6 * spec.swaps + 3 * spec.mixed;
 export function coinsFor(spec, stars) {
-  const base = 6 + 3 * spec.count + 4 * spec.decoys + 6 * spec.swaps + 3 * spec.mixed;
-  return Math.round(base * STAR_MULT[stars] * (1 + 0.15 * spec.tier));
+  return Math.round((WIN_COINS + baseCoins(spec)) * STAR_MULT[stars] * (1 + 0.15 * spec.tier));
 }
 
 // The player's XP for a win: Squishdoku's range (base 10 at level 1, 50 at
@@ -172,11 +174,11 @@ export function blitzSpec(i, skill = 0) {
   return { ...s, round: i + 1, limitMs };
 }
 
-// coins for a round cleared: twice what the same level pays Regular with 1 star (as Squishdoku's Blitz boards)
-export const blitzCoins = (spec) => 2 * coinsFor(spec, 1);
+// coins for a round cleared: 2.4 times the level's own coins (2 until 2026-12-26), without Regular's WIN_COINS
+export const blitzCoins = (spec) => Math.round(2.4 * baseCoins(spec) * (1 + 0.15 * spec.tier));
 
 // What `cleared` rounds pay: their coins, and the player's XP (config/levels `xp.blitz.sort` is the XP for ten
-// rounds: 20 a round by default).
+// rounds: 50 a round by default).
 export function blitzPrize(cleared, skill = 0) {
   let coins = 0;
   for (let i = 0; i < cleared; i++) coins += blitzCoins(blitzSpec(i, skill));
@@ -242,8 +244,9 @@ export function afterLevel(profile, theme, spec, result) {
     [`sort.${theme}.skill`]: nextSkill(t.skill, { won, stars, mistakes: result.mistakes || 0 }),
   };
   if (!won) return { update, coins: 0, xp: 0, levelUps: [], stars: 0, unlocked: false };
-  const coins = coinsFor(spec, stars);
   const best = t.best[spec.lv] || 0;
+  // (a replay pays half its coins, as its XP, or what a better result adds: 2026-12-26)
+  const coins = winXp(coinsFor(spec, stars), best ? coinsFor(spec, best) : null);
   const xp = winXp(gameXp(xpFor(spec, stars)), best ? gameXp(xpFor(spec, best)) : null);
   update['sort.wins'] = rec.wins + 1;
   if (stars > best) update[`sort.${theme}.best.${spec.lv}`] = stars;

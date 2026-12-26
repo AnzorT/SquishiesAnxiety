@@ -180,14 +180,14 @@ export const afterStuck = (profile) => ({ 'hop.plays': record(profile).plays + 1
 // blitzSave). Every board cleared pays.
 
 // What `cleared` boards pay: their coins (by their grid), and the player's XP
-// (config/levels `xp.blitz.hop` is the XP for ten boards: 20 a board by default).
+// (config/levels `xp.blitz.hop` is the XP for ten boards: 50 a board by default).
 export function blitzPrize(cleared) {
   let coins = 0;
   for (let i = 0; i < cleared; i++) {
     const b = blitzShape(i);
     coins += BLITZ_COINS[b.w * b.h];
   }
-  return { coins, xp: Math.round(((xpRules().blitz.hop || 200) / 10) * cleared) };
+  return { coins, xp: Math.round(((xpRules().blitz.hop || 500) / 10) * cleared) };
 }
 
 // The fields to write when a Blitz run is over (`cleared`: the boards it

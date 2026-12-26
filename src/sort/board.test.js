@@ -212,24 +212,26 @@ assert.equal(notBest.newTop, false);
 assert.ok(afterBlitz({}, { cleared: 12 }).update['sort.bSkill'] > 0);
 
 // the player's XP (PLAYER_XP.md): all of it on a first win, half on a replay,
-// the difference when a replay beats the best by more; 20 for each Blitz round cleared
+// the difference when a replay beats the best by more; 50 for each Blitz round cleared
 {
   const spec = levelSpec(10);
-  const full = xpFor(spec, 3);
-  assert.equal(full, Math.round((10 + 5 + 5 * spec.tier) * 1.2));
+  const full = 2 * xpFor(spec, 3); // (config's games: 2)
+  assert.equal(full / 2, Math.round((10 + 5 + 5 * spec.tier) * 1.2));
   const first = afterLevel({ pxp: 0 }, 'fridge', spec, { won: true, mistakes: 0, ms: 1 });
   assert.equal(first.xp, full);
   assert.equal(first.before.level, 1);
   const again = afterLevel({ pxp: 0, sort: { fridge: { lv: 11, best: { 10: 3 } } } }, 'fridge', spec, { won: true, mistakes: 0, ms: 1 });
   assert.equal(again.xp, Math.round(full / 2));
+  assert.equal(first.coins, coinsFor(spec, 3));
+  assert.equal(again.coins, Math.round(coinsFor(spec, 3) / 2), 'half the coins too');
   const better = afterLevel({ pxp: 0, sort: { fridge: { lv: 11, best: { 10: 1 } } } }, 'fridge', spec, { won: true, mistakes: 0, ms: 1 });
-  assert.equal(better.xp, Math.max(Math.round(full / 2), full - xpFor(spec, 1)));
+  assert.equal(better.xp, Math.max(Math.round(full / 2), full - 2 * xpFor(spec, 1)));
   assert.equal(afterLevel({}, 'fridge', spec, { won: false }).xp, 0);
-  // Blitz: config/levels xp.blitz.sort (200 by default) is ten rounds' XP
+  // Blitz: config/levels xp.blitz.sort (500 by default) is ten rounds' XP
   const run = afterBlitz({ pxp: 150 }, { cleared: 10 });
-  assert.equal(run.xp, 200);
-  assert.deepEqual(run.levelUps, [2]);
-  assert.equal(afterBlitz({ pxp: 0 }, { cleared: 1 }).xp, 20);
+  assert.equal(run.xp, 500);
+  assert.deepEqual(run.levelUps, [2, 3]);
+  assert.equal(afterBlitz({ pxp: 0 }, { cleared: 1 }).xp, 50);
 }
 
 console.log('sort board.test.js: all passed');

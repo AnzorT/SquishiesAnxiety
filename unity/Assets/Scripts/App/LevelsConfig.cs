@@ -33,17 +33,17 @@ namespace SquishSquad.App
             var xp = Map(cfg, "xp");
             var blitz = Map(xp, "blitz");
             double replay = Num(xp, "replay", out var r) && r >= 0 && r <= 1 ? r : 0.5;
-            double games = Num(xp, "games", out var g) && g > 0 ? g : 1;
+            double games = Num(xp, "games", out var g) && g > 0 ? g : 2;
             Menu.HudValues.XpPerLevel = per;
             Games.Stack.StackXp.Rules = new Games.Stack.XpRules
             {
                 XpPerLevel = per, Games = games, Replay = replay,
-                BlitzStack = Num(blitz, "stack", out var bs) && bs > 0 ? bs : 200,
+                BlitzStack = Num(blitz, "stack", out var bs) && bs > 0 ? bs : 500,
             };
             Games.Squishdoku.PlayerXp.Rules = new Games.Squishdoku.XpRules
             {
                 XpPerLevel = per, Games = games, Replay = replay,
-                BlitzSquishdoku = Num(blitz, "squishdoku", out var bq) && bq > 0 ? bq : 400,
+                BlitzSquishdoku = Num(blitz, "squishdoku", out var bq) && bq > 0 ? bq : 500,
             };
         }
 

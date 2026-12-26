@@ -143,19 +143,21 @@ assert.equal(run.newTop, true);
 assert.equal(run.update['stack.blitz.top'], 5);
 assert.equal(run.update['stack.blitz.runs'], 5);
 assert.equal(run.coins, BLITZ_COINS[3] * 2 + BLITZ_COINS[4] * 3);
-assert.equal(run.xp, 100);
+assert.equal(run.xp, 250);
 assert.equal(afterBlitz({ stack: { blitz: { top: 9 } } }, { cleared: 5 }).update['stack.blitz.top'], undefined);
-assert.equal(blitzPrize(10).xp, 200);
+assert.equal(blitzPrize(10).xp, 500);
 
 // the player's XP: all of it on a first win, half on a replay; a hint's lost star costs some
 {
   const spec = levelSpec(20);
   const first = afterLevel({ pxp: 0 }, spec, 9, { won: true, moves: 9, hinted: false });
-  assert.equal(first.xp, xpFor(spec, 3));
+  assert.equal(first.xp, 2 * xpFor(spec, 3));
   const again = afterLevel({ pxp: 0, stack: { lv: 21, best: { 20: 3 } } }, spec, 9, { won: true, moves: 9, hinted: false });
-  assert.equal(again.xp, Math.round(xpFor(spec, 3) / 2));
+  assert.equal(again.xp, xpFor(spec, 3));
+  assert.equal(first.coins, coinsFor(spec, 9, 3));
+  assert.equal(again.coins, Math.round(coinsFor(spec, 9, 3) / 2), 'half the coins too');
   assert.ok(afterLevel({ pxp: 0 }, spec, 9, { won: true, moves: 9, hinted: true }).xp < first.xp);
-  assert.equal(afterBlitz({ pxp: 0 }, { cleared: 10 }).xp, 200);
+  assert.equal(afterBlitz({ pxp: 0 }, { cleared: 10 }).xp, 500);
   assert.equal(afterBlitz({ pxp: 0 }, { cleared: 0 }).xp, 0);
 }
 

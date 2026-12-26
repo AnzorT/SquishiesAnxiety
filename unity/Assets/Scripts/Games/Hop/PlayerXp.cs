@@ -28,10 +28,10 @@ namespace SquishSquad.Games.Hop
 
     public static class PlayerXp
     {
-        public const double DefaultXpPerLevel = 100, DefaultGames = 1, DefaultReplay = 0.5;
+        public const double DefaultXpPerLevel = 100, DefaultGames = 2, DefaultReplay = 0.5;
         static double xpPerLevel = DefaultXpPerLevel, games = DefaultGames, replay = DefaultReplay;
-        // config/levels `xp.blitz.hop`: the XP for ten Blitz boards (functions/squad.js levelsOf: 200 by default)
-        public const double DefaultBlitzHop = 200;
+        // config/levels `xp.blitz.hop`: the XP for ten Blitz boards (functions/squad.js levelsOf: 500 by default, 200 until 2026-12-26)
+        public const double DefaultBlitzHop = 500;
         public static double BlitzHop { get; private set; } = DefaultBlitzHop;
 
         static double PosNum(object v, double d)

@@ -1,7 +1,7 @@
 // node src/squishdoku/levels.test.js: the 600 fixed levels (levelData.js).
 import assert from 'node:assert/strict';
 import { conflicts, countSolutions, grade } from './engine.js';
-import { BLITZ_SECS, CHAPTER, CHAPTERS, HEARTS, HEARTS_FROM, LEVELS, LEVEL_LIST, afterBlitz, blitzPrize, blitzSaveGems, blitzSpec, chapterOf, levelSpec, record, stageOf, tierOfEffort } from './levels.js';
+import { BLITZ_SECS, CHAPTER, CHAPTERS, HEARTS, HEARTS_FROM, LEVELS, LEVEL_LIST, afterBlitz, afterLevel, blitzPrize, blitzSaveGems, blitzSpec, chapterOf, coinsFor, levelSpec, record, stageOf, tierOfEffort } from './levels.js';
 import { shapeFits } from '../../tools/squishdoku/shape.mjs';
 
 let n = 0;
@@ -133,9 +133,17 @@ ok('Blitz is endless: sizes climb to 8x8, clocks are short and shrink, then stop
   assert.ok(blitzSpec(200).tier <= 2 && blitzSpec(0, -2).tier === 0);
 });
 
+ok('a replay pays half its coins, or what a better result adds', () => {
+  const spec = levelSpec(10);
+  const won = (best, perfect) => afterLevel({ pxp: 0, sdk: { lv: 11, best: best ? { 10: best } : {}, perfect: perfect ? { 10: true } : {} } }, spec, { solved: true, stars: 3, perfect: false }).coins;
+  const full = coinsFor(spec, { stars: 3, perfect: false });
+  assert.equal(won(0), full);
+  assert.equal(won(3), Math.round(full / 2));
+  assert.equal(won(3, true), Math.round(full / 2));
+});
 ok('Blitz runs pay per board and keep the best', () => {
   assert.deepEqual(blitzPrize(0), { coins: 0, xp: 0 });
-  assert.equal(blitzPrize(2).coins, 60);
+  assert.equal(blitzPrize(2).coins, 70);
   const none = afterBlitz({}, { cleared: 0 });
   assert.equal(none.coins, 0);
   assert.equal(none.update['sdk.blitz.runs'], 1);
