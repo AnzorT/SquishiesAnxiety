@@ -129,7 +129,7 @@ namespace SquishSquad.Screens
         /// <summary>The gem jar on screen (its gems already granted: `gems` is the server's count, shown on the reveal).</summary>
         public void StartJar(double gems)
         {
-            _jar = true; _jarGems = gems;
+            _jar = true; _jarGems = gems; _jarNum = _packWord = null;
             S.Jar = true; S.SpillPart = "gems"; S.GlowC = "#b98cff"; S.LootN = 26;
             S.TierHp = new[] { JAR_HP, JAR_HP, JAR_HP, JAR_HP, JAR_HP };
             S.LootPics = Enumerable.Range(0, ShopArt.GEMS).Select(ShopArt.Gem).ToArray();
@@ -160,7 +160,7 @@ namespace SquishSquad.Screens
         /// 2X in it, `doubled`); `name` as the Shop shows it.</summary>
         public void StartPack(string group, string name, double gems, bool doubled)
         {
-            _jar = true; _jarGems = gems; _pack = PACKS[group]; _packName = string.IsNullOrEmpty(name) ? "GEMS" : name.ToUpperInvariant(); _packDouble = doubled;
+            _jar = true; _jarGems = gems; _jarNum = _packWord = null; _pack = PACKS[group]; _packName = string.IsNullOrEmpty(name) ? "GEMS" : name.ToUpperInvariant(); _packDouble = doubled;
             _cardFront = GemDir + "front-pack";
             S.SpillPart = "gems"; S.GlowC = group == "gemmountain" ? "#ff9aec" : "#b98cff"; S.LootN = _pack.Loot; S.Drops = true; S.Erupts = group == "gemmountain";
             S.TierHp = Enumerable.Repeat(_pack.Hp, 5).ToArray();
@@ -913,14 +913,14 @@ namespace SquishSquad.Screens
 
         // ---- the gem jar's reveal: the chests' three columns, in the jar's purple --------------------------------------------
         // The middle: the +N gems card (2026-12-26, the user's pick), out of the place the jar was smashed (CardFlight): gold and
-        // rainbow frame, the crystal cat on a heap of gems; once it lands, crystals burst out round it, its number counts up,
-        // GEMS drops in, a shine sweeps it, stars fly and twinkle. Pictures (Resources/Chests/gemcard, made by
-        // tools/shop-cards/bake.cjs), only moved; the number is drawn as it counts (16 steps, its own small box). The left:
+        // rainbow frame, the crystal cat on a heap of gems; once it lands, crystals burst out round it, its number
+        // pops, GEMS drops in, a shine sweeps it, stars fly and twinkle. Pictures (Resources/Chests/gemcard, made by
+        // tools/shop-cards/bake.cjs), only moved; the number is drawn once, the whole of it from the start (the
+        // user, 2026-12-26: no counting up from 0). The left:
         // SMASHED! on the wood plaque and the gems pill (+N gems); the right: COLLECT.
         const string GemDir = "Chests/gemcard/";
         static readonly string[] GemPics = new[] { "front", "back", "gems", "foil", "ring", "white", "light", "star", "crystal-p", "crystal-v", "crystal-b", "crystal-g" }.Select(n => GemDir + n).ToArray();
         string _jarGlow, _jarNum, _packWord;
-        int _jarStep = -1;
         // the crystals (the card's middle at 0, 0, its half 100 x 140): their foot, width, length, turn, colour, when (s)
         static readonly (float x, float y, float w, float h, float r, char c, double d)[] CRYSTALS =
         {
@@ -993,29 +993,27 @@ namespace SquishSquad.Screens
                 }
                 list.Add(Piece("gemcard-name", _packWord, 150, 34, 0, 0, o, side * Affine.Translate(-75, -156), 0));
             }
-            // the number, counting up once it's landed (0 on the way), and GEMS under it
-            int step = (int)Math.Round(16 * Out2((a - 0.12) / 0.85));
-            if (step != _jarStep || _jarNum == null)
+            // the number (all of it as the card comes; a pop once it's landed), and GEMS under it
+            if (_jarNum == null)
             {
-                _jarStep = step;
                 var s = new UiSvg(230, 78);
-                string num = "+" + Prof.Fmt(Math.Round(_jarGems * step / 16));
+                string num = "+" + Prof.Fmt(_jarGems);
                 float size = Math.Min(50, 50 * 176 / Math.Max(1, BigW(num, 50)));
                 Big(s, num, 115, 61, size, "#2a0560", "#2a0560", 15);
                 Big(s, num, 115, 57, size, "#ffffff", "#ffffff", 13.5f);
                 Big(s, num, 115, 57, size, null, "#5a14b8", 9.5f, 0.5f, Display, NUM_FILL, NUM_STOPS);
                 _jarNum = s.Markup;
             }
-            double np = a > 0.97 && a < 1.27 ? 1 + 0.16 * Math.Sin((a - 0.97) / 0.3 * Math.PI) : 1;
+            double np = a > 0.12 && a < 0.42 ? 1 + 0.16 * Math.Sin((a - 0.12) / 0.3 * Math.PI) : 1;
             list.Add(Piece("gemcard-num", _jarNum, 230, 78, 0, 0, o, side * Affine.Translate(0, 92) * Affine.ScaleBy(np, np) * Affine.Translate(-115, -41), 0));
             if (a <= 0) return;
-            if (a > 0.95)
+            if (a > 0.12)
             {
-                double gk = Back((a - 0.95) / 0.3, 2.2);
+                double gk = Back((a - 0.12) / 0.3, 2.2);
                 list.Add(GemPic("gemcard-word", GemDir + "gems", -66, -18, 132, 40, at * Affine.Translate(0, 130) * Affine.ScaleBy(gk, gk), 1));
             }
             // the shine, cut to the card's window by its quad's clip
-            q = a > 1.35 ? (a - 1.35) % 3.2 / 0.75 : 2;
+            q = a > 0.6 ? (a - 0.6) % 3.2 / 0.75 : 2;
             if (q < 1)
             {
                 float hw = 100 * k, hh = 140 * k;
