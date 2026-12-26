@@ -236,6 +236,7 @@ namespace SquishSquad.Screens
             {
                 var p = built[k];
                 float w = widths[k];
+                if (_jarFind && p.kind == "offer" && Prof.Str(p.o["kind"]) == "jar") ScrollDeals(x + _scrollX - (SW - w) / 2);
                 if (x + w > -20 && x < SW + 20)
                 {
                     if (p.kind == "streak") Streak(list, x, y);

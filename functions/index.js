@@ -671,6 +671,8 @@ function newProfile(who) {
 // reached and seen: `lvSeen` at it (no LEVEL UP card paying every level
 // between; "Claim prizes again" brings it back) and the road's prizes above
 // it no longer claimed (a lower level's road shows them waiting again).
+// (2026-12-27) `jar: 'fill'` fills the Shop's gem jar and answers what it went
+// from and to (`jar: { from, gems }`): the app plays its filling up.
 // `reset: 'all'` makes the account new again: the profile as a new player's
 // (its email, age, nickname, provider, phone for reminders, paid Remove Ads
 // and creation credits kept), its Crib and Squad House saves gone, the
@@ -719,12 +721,18 @@ exports.testWallet = onCall(async (request) => {
       update.lvSeen = squad.playerLevel(p.pxp, await levelsCfg()).level - 1;
     }
   }
+  let jar;
+  if (d.jar === 'fill') {
+    const f = squad.fillJar((await userRef.get()).data() || {});
+    update.gemJar = f.gemJar;
+    jar = f.jar;
+  }
   if (!Object.keys(update).length) return { ok: true };
   await userRef.update(update);
   logger.info(`[${uid}] test wallet`, update);
   // the plain values only (a FieldValue.delete() can't go back as JSON)
   const { coins, gems, level, pxp } = update;
-  return { ok: true, coins, gems, level, pxp };
+  return { ok: true, coins, gems, level, pxp, ...(jar ? { jar } : {}) };
 });
 
 // --- the push reminders (2026-11-29) -------------------------------------------

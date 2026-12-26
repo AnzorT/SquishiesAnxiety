@@ -8,6 +8,8 @@
 //   - RESET EVERYTHING: testWallet reset 'all' (the account as a new player's, its Crib and house saves gone), then this
 //     device's saves (DevReset.WipeDevice: what PlayerPrefs keeps but the sign-in, sound, FPS and developer switches),
 //     then the app starts again (DevReset.Restart), so the tutorial runs from its first step.
+//   - the gem jar's "Fill it up": testWallet jar 'fill', then the Shop over this page, on its Deals tab, where the jar is seen
+//     filling (ShopScreen.FillJar) and can be opened; its back comes back here.
 // Typing goes through App/TextEntry (the phone's number keyboard).
 using System;
 using System.Collections.Generic;
@@ -52,6 +54,7 @@ namespace SquishSquad.Screens
                 },
                 OnReplayTutorial = () => { if (_fb != null && _uid != null) _ = _fb.Data.SetTutorialStep(_uid, "start"); },
                 OnReset = ResetAll,
+                OnJarFilled = ShowJar,
             };
         }
 
@@ -62,6 +65,21 @@ namespace SquishSquad.Screens
             if (data.TryGetValue("level", out var lv)) SquishSquad.Menu.MenuScreen.DevLevelSet((int)Prof.Num(lv));
             try { if (_fb.Data.Feed != null) await _fb.Data.Feed.Refresh(); } catch (Exception) { }
             return res;
+        }
+
+        ShopScreen _shop;
+        void ShowJar(double from, double to)
+        {
+            if (_shop != null || this == null) return;
+            // (the answer is ahead of the feed: the Shop opens with the jar as the server has it now)
+            var p = new Dictionary<string, object>(_profile ?? new Dictionary<string, object>());
+            var had = Prof.Map(Prof.Get(p, "gemJar"));
+            p["gemJar"] = new Dictionary<string, object>(had ?? new Dictionary<string, object>()) { ["gems"] = to };
+            _shop = ShopScreen.Create(transform.parent, p, _fb, _uid, "deals", null, ScreenW, ScreenH);
+            _shop.PriceOf = Billing.PriceLabel;
+            _shop.FillJar(from, to);
+            _shop.OnExit = () => { Destroy(_shop.gameObject); _shop = null; gameObject.SetActive(true); };
+            gameObject.SetActive(false);
         }
 
         async Task ResetAll()

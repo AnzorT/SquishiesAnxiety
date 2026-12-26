@@ -927,6 +927,13 @@ function jarClaim(p, { now, offers }) {
   return { set: { gems: num(p.gems) + j.gems, gemJar: { ...p.gemJar, gems: 0 } }, result: { granted: 'gems', gems: j.gems, offer: offer.id } };
 }
 
+// Developer mode's "Fill it up" (testWallet jar: 'fill', a tester's): the jar full at once, its video window as it was.
+// → { gemJar, jar: { from (what was in it; 0 if it was full already), gems } }
+function fillJar(p) {
+  const j = jarOf(p, null, 0);
+  return { gemJar: { ...((p && p.gemJar) || {}), gems: j.max }, jar: { from: j.full ? 0 : j.gems, gems: j.max } };
+}
+
 // The daily deal: a Legendary of the first HOT group and 2,000 coins, at
 // half price, once a day.
 function dealChest(p, args) {
@@ -1067,6 +1074,7 @@ module.exports = {
   DEFAULT_OFFERS,
   offersOf,
   jarOf,
+  fillJar,
   DEFAULT_LEVELS,
   levelsOf,
   prizeGroup,

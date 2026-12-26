@@ -9,6 +9,7 @@
 //   sheet-<size> (a Snack Shack chest's sheet: its price, what it can upgrade to).
 //   jarwait (its videos watched: the time to the next ones), jarpour-<from>-<ms> (2026-12-24): a video watched with
 //   <from> gems in the jar, <ms> after its gems came: the pop-up; it prints how often its count was drawn and how many pieces it had at most.
+//   jardev-<from>-<ms> (2026-12-27): Developer mode's "Fill it up", <ms> into its pop-up, from <from> gems to 1500.
 //   jarfill-<from>-<to>-<ms> (2026-12-19): the jar filling from `from` gems (seen last time) to `to` (in it now),
 //   drawn at <ms> on the clock, not scrolled (the jar's at the row's right edge); it prints how often the jar's
 //   gems changed picture and its count was drawn again on the way.
@@ -42,8 +43,8 @@ static partial class Program
         foreach (var name in shots)
         {
             bool owned = name.StartsWith("owned-"), scrolled = name.StartsWith("scroll-") || owned, fill = name.StartsWith("jarfill-");
-            bool jarShot = name.StartsWith("jar-") || name == "jarwait" || name.StartsWith("jarpour-");
-            string tab = jarShot || scrolled || fill ? "deals" : name.StartsWith("sheet-") ? "chests" : name;
+            bool jarShot = name.StartsWith("jar-") || name == "jarwait" || name.StartsWith("jarpour-"), dev = name.StartsWith("jardev-");
+            string tab = jarShot || dev || scrolled || fill ? "deals" : name.StartsWith("sheet-") ? "chests" : name;
             var t = new Ticker(0);
             Ticker.Default = t;
             var player = ShopPlayer(20000);
@@ -52,6 +53,7 @@ static partial class Program
             void InJar(double g, double n) => player["gemJar"] = new Dictionary<string, object> { ["gems"] = g, ["at"] = nowMs - 3600e3, ["n"] = n };
             if (name.StartsWith("jar-")) InJar(Math.Round(GemJar.Max * double.Parse(name.Substring(4)) / 100), 1);
             if (name == "jarwait") InJar(600, 3);
+            if (dev) InJar(1500, 1);
             if (name.StartsWith("jarpour-")) { JarFrom = double.Parse(name.Split('-')[1]); InJar(JarFrom, 0); }
             if (fill)
             {
@@ -94,6 +96,16 @@ static partial class Program
                 view.Pieces(); wv.Wheel(416, 250, scrolled ? float.Parse(name.Substring(name.IndexOf('-') + 1), System.Globalization.CultureInfo.InvariantCulture) : 700);
                 double end = t.Now + 1000;
                 while (t.Now < end) { t.Tick(t.Now + 16); Frame(view); }
+            }
+            if (dev)
+            {
+                var a = name.Split('-');
+                view.JarWaits(double.Parse(a[1]));
+                double end = t.Now + 500;
+                while (t.Now < end) { t.Tick(t.Now + 16); view.Pieces(); }
+                view.ShowJarFill(double.Parse(a[1]), 1500);
+                end = t.Now + double.Parse(a[2]);
+                while (t.Now < end) { t.Tick(Math.Min(end, t.Now + 16)); view.Pieces(); }
             }
             if (name.StartsWith("jarpour-"))
             {

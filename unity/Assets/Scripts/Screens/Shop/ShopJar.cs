@@ -197,6 +197,25 @@ namespace SquishSquad.Screens
             StartPour(from, to);
         }
 
+        // ---- filled in Developer mode (2026-12-27; ShopScreen.FillJar) ----
+        bool _jarFind;   // the row scrolls to the jar (Deals)
+        /// <summary>The jar is about to be seen filling from `from`: it stands with that in it, in the middle of the row, its
+        /// pop-up's pictures on their way.</summary>
+        public void JarWaits(double from)
+        {
+            if (_jarFind) return;
+            _jarFind = true;
+            _jarHeldAt = JarHas(); _jarHold = from;
+            Preload?.Invoke(PopPictures());
+        }
+        /// <summary>The pop-up, from `from` to `to`: the gems are the server's already.</summary>
+        public void ShowJarFill(double from, double to)
+        {
+            JarWaits(from);
+            _jarHeldAt = JarHas(); _jarHold = to;
+            StartPour(from, to);
+        }
+
         async void UnlockJar()
         {
             _jarHeldAt = _jarHold = JarHas();
@@ -305,6 +324,7 @@ namespace SquishSquad.Screens
         void ClosePour()
         {
             _pour = null;
+            _jarFind = false;
             _pourT.StopAnimation();
         }
 

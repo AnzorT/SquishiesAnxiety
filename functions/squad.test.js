@@ -564,6 +564,13 @@ assert.strictEqual(JAR.product, undefined);
   assert.strictEqual(go('jarVideo', t0).gems, 600);
   assert.strictEqual(S.jarOf({ ...p, jarFill: 500, gemJar: { ...p.gemJar, gems: 0 } }, JAR, t0).gems, 0);
 }
+// Developer mode fills it: from what's in it (from empty when it was full), the video window as it was, and it opens as any
+{
+  assert.deepStrictEqual(S.fillJar({ gemJar: { gems: 600, at: 5, n: 2 } }), { gemJar: { gems: 1500, at: 5, n: 2 }, jar: { from: 600, gems: 1500 } });
+  assert.deepStrictEqual(S.fillJar({ gemJar: { gems: 1500, at: 5, n: 2 } }).jar, { from: 0, gems: 1500 });
+  assert.deepStrictEqual(S.fillJar({}), { gemJar: { gems: 1500 }, jar: { from: 0, gems: 1500 } });
+  assert.strictEqual(S.jarOf(S.fillJar({}), null, 0).full, true);
+}
 // a broken config falls back to the design's
 assert.strictEqual(S.offersOf({ offers: 'x' }).offers.length, OFF.offers.length);
 

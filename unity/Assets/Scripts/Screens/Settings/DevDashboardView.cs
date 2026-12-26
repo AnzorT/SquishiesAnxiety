@@ -4,8 +4,8 @@
 // wood, the back orb and the gold title, one cream sheet, here in three columns:
 //   WALLET          Coins and Gems (a box to type a number in, quick buttons), Level (− box +, quick levels)
 //   TESTING         All levels open, God mode (DevTools: they count only on a tester account), FPS counter
-//   REPLAY & RESET  the Deals streak's next day / start over, the level road's prizes again, the tutorial again, and
-//                   RESET EVERYTHING (a second tap within 3 s does it)
+//   REPLAY & RESET  the Deals streak's next day / start over, the level road's prizes again, the tutorial again, the gem
+//                   jar filled up (2026-12-27, the user: "and then ... i will see the animation": OnJarFilled), and RESET EVERYTHING (a second tap within 3 s does it)
 // In the design's 393-tall units (royal Stage). The host makes the calls: OnCall (the testWallet function: it answers
 // with the new coins / gems / level, shown at once, so a second + counts from the new level), OnSwitch, OnReplayTutorial,
 // OnReset. Typing goes through the host (Focused / SetText / Commit: App/TextEntry on the phone's keyboard).
@@ -33,8 +33,10 @@ namespace SquishSquad.Screens
         public int Level;
 
         public Action OnBack, OnReplayTutorial;
-        /// <summary>testWallet with this data ({ coins } / { gems } / { level } / { streak } / { road }): its answer.</summary>
+        /// <summary>testWallet with this data ({ coins } / { gems } / { level } / { streak } / { road } / { jar }): its answer.</summary>
         public Func<IDictionary<string, object>, Task<object>> OnCall;
+        /// <summary>The gem jar was filled, from this many gems to this many: the host shows it filling up in the Shop.</summary>
+        public Action<double, double> OnJarFilled;
         /// <summary>A switch flipped: "all" (All levels open), "god" (God mode), "fps" (FPS counter), and its new state.</summary>
         public Action<string, bool> OnSwitch;
         /// <summary>RESET EVERYTHING confirmed: the host resets the account and the device and starts the app again.</summary>
@@ -114,7 +116,17 @@ namespace SquishSquad.Screens
             Call(new Dictionary<string, object> { ["level"] = (double)lv }, $"Level {lv}");
         }
 
-        async void Call(Dictionary<string, object> data, string done)
+        // the jar filled: over to the Shop, where it's seen filling (a server from before 2026-12-27 answers without `jar`)
+        string JarFilled(IDictionary<string, object> r)
+        {
+            var j = Prof.Map(Prof.Get(r, "jar"));
+            if (j == null) return "Update the server functions first";
+            OnJarFilled?.Invoke(Prof.Num(Prof.Get(j, "from")), Prof.Num(Prof.Get(j, "gems")));
+            return "The gem jar is full";
+        }
+
+        // `then`: what the answer means, and what to say
+        async void Call(Dictionary<string, object> data, string done, Func<IDictionary<string, object>, string> then = null)
         {
             int me = ++_seq;
             _out++;
@@ -129,7 +141,7 @@ namespace SquishSquad.Screens
                     if (Prof.Get(r, "gems") != null) Gems = Prof.Num(Prof.Get(r, "gems"));
                     if (Prof.Get(r, "level") != null) Level = (int)Prof.Num(Prof.Get(r, "level"));
                 }
-                if (me == _seq) Flash(done);
+                if (me == _seq) Flash(then == null ? done : then(res as IDictionary<string, object>));
             }
             catch (Exception e)
             {
@@ -233,9 +245,10 @@ namespace SquishSquad.Screens
             Row2(ry, ("snext", "Next day", () => Call(new Dictionary<string, object> { ["streak"] = "next" }, "Next day ready in Deals")),
                 ("sreset", "Start over", () => Call(new Dictionary<string, object> { ["streak"] = "reset" }, "Streak back to day 1")));
             ry += 56;
-            Row2(ry, ("road", "Claim prizes again", () => Call(new Dictionary<string, object> { ["road"] = "replay" }, "LEVEL UP shows on the menu")));
+            Row2(ry, ("road", "Claim again", () => Call(new Dictionary<string, object> { ["road"] = "replay" }, "LEVEL UP shows on the menu")),
+                ("tut", "Play again", () => { OnReplayTutorial?.Invoke(); Flash("The tutorial starts on the menu"); }));
             ry += 56;
-            Row2(ry, ("tut", "Play it again", () => { OnReplayTutorial?.Invoke(); Flash("The tutorial starts on the menu"); }));
+            Row2(ry, ("jar", "Fill it up", () => Call(new Dictionary<string, object> { ["jar"] = "fill" }, null, JarFilled)));
             ry += 42;
             _reset = new Frame(x, ry, cw, 44);
             _resetNote = new Frame(x, ry + 44 + 7, cw, 34);
@@ -419,9 +432,10 @@ namespace SquishSquad.Screens
             new TextFlow(info, InfoT).Draw(s, L(1) + 2, ROW_Y + 3 * 54 + 8, _colW - 4);
             // REPLAY & RESET's names
             ry = ROW_Y;
-            foreach (var label in new[] { "Daily streak (Shop)", "Level road", "Tutorial" })
+            foreach (var (label, second) in new[] { ("Daily streak (Shop)", null), ("Level road", "Tutorial"), ("Gem jar (Shop)", null) })
             {
                 s.Text(label, L(2) + 2, ry, SubT);
+                if (second != null) s.Text(second, L(2) + (_colW + 6) / 2 + 2, ry, SubT);
                 ry += 56;
             }
             var nt = _resetNote;

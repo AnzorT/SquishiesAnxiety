@@ -109,6 +109,19 @@ namespace SquishSquad.Screens
         /// <summary>Opened again on a tab (a pill, GET SEASON CHEST…): that tab, no sheet up.</summary>
         public void GoTab(string tab) => Shop?.GoTab(tab);
 
+        // (Developer mode's "Fill it up") the jar's pop-up, once the loading screen is gone
+        double _fillFrom = -1, _fillTo;
+        /// <summary>Shows the gem jar filling from `from` to `to` gems (the server's already) once the Shop is up.</summary>
+        public void FillJar(double from, double to) { _fillFrom = from; _fillTo = to; }
+
+        protected override void Frame()
+        {
+            if (_fillFrom < 0 || Shop == null) return;
+            if (!Settled) { Shop.JarWaits(_fillFrom); return; }
+            Shop.ShowJarFill(_fillFrom, _fillTo);
+            _fillFrom = -1;
+        }
+
         protected override void Gone() => SquishSquad.App.ScreenHost.ForgetPictures(ShopView.DealsDir);
 
         protected override void Back() { if (_stack?.Opening == null) Exit(); }
