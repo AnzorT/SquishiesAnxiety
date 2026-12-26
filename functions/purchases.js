@@ -39,7 +39,8 @@
 //                              free since 2026-12-24: a payment for it is
 //                              refused and never acknowledged, so Google
 //                              Play refunds it.)
-//                              The gem packs' amounts come from it too.
+//                              The gem packs' amounts come from it too
+//                              (not from GEM_PACKS, unless it lacks the pack).
 //
 // Price levels: each product can also be sold at other prices, as its own
 // store product named `<id>_<cents>` (creature_key_149 is a $1.49 key). The

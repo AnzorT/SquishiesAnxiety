@@ -105,7 +105,7 @@ namespace SquishSquad.Screens
             var p = Menu.CharactersPageLink.Get();
             double n = App.PerfLab.GemJar;
             // (gempack=1..6: that pack, cheapest first)
-            var packs = new[] { ("gemhandful", "Handful", 80.0), ("gempouch", "Pouch", 500), ("gembag", "Bag", 1200), ("gemtreasure", "Treasure", 2500), ("gemvault", "Vault", 6500), ("gemmountain", "Mountain", 14000) };
+            var packs = new[] { ("gemhandful", "Handful", 80.0), ("gempouch", "Pouch", 500), ("gembag", "Bag", 1300), ("gemtreasure", "Treasure", 3000), ("gemvault", "Vault", 8000), ("gemmountain", "Mountain", 18000) };
             int k = App.PerfLab.GemPack;
             if (k > 0) n = packs[k - 1].Item3;
             var grant = new Dictionary<string, object> { ["granted"] = "gems", ["gems"] = n, ["offer"] = "lab" };

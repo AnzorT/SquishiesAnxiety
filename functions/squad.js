@@ -367,13 +367,15 @@ const DEFAULT_OFFERS = {
     // first, above the daily streak (a negative order); $0.99 (user, 2026-10-24)
     { id: 'noads', kind: 'noads', product: 'remove_ads', consumable: false, enabled: true, order: -1, name: 'Remove ads', tag: 'BEST DEAL' },
   ],
+  // (2026-12-26, the user: more gems a dollar the dearer the pack, 81 to 180; a tag is how many more a dollar than the
+  // Handful's, rounded down: purchases.test.js checks them)
   packs: [
     { product: 'gems_80', gems: 80, name: 'Handful', icons: 1 },
-    { product: 'gems_450', gems: 500, name: 'Pouch', tag: 'MOST POPULAR', icons: 2 },
-    { product: 'gems_950', gems: 1200, name: 'Bag', icons: 3 },
-    { product: 'gems_2000', gems: 2500, name: 'Treasure', tag: 'BEST VALUE', icons: 3 },
-    { product: 'gems_5500', gems: 6500, name: 'Vault', icons: 4 },
-    { product: 'gems_12000', gems: 14000, name: 'Mountain', icons: 5 },
+    { product: 'gems_450', gems: 500, name: 'Pouch', tag: '+23% GEMS', icons: 2 },
+    { product: 'gems_950', gems: 1300, name: 'Bag', tag: '+61% GEMS', icons: 3 },
+    { product: 'gems_2000', gems: 3000, name: 'Treasure', tag: '+85% GEMS', icons: 3 },
+    { product: 'gems_5500', gems: 8000, name: 'Vault', tag: '+98% GEMS', icons: 4 },
+    { product: 'gems_12000', gems: 18000, name: 'Mountain', tag: 'BEST VALUE', icons: 5 },
   ],
   pass: {
     season: 'spooky',

@@ -54,8 +54,8 @@ static partial class Program
     // in `dir`/<pack> (`-`: none), what it draws again against the gem jar's.
     static readonly (string group, string name, double gems, bool twice)[] PACKS6 =
     {
-        ("gemhandful", "Handful", 160, true), ("gempouch", "Pouch", 500, false), ("gembag", "Bag", 1200, false),
-        ("gemtreasure", "Treasure", 5000, true), ("gemvault", "Vault", 6500, false), ("gemmountain", "Mountain", 28000, true),
+        ("gemhandful", "Handful", 160, true), ("gempouch", "Pouch", 500, false), ("gembag", "Bag", 1300, false),
+        ("gemtreasure", "Treasure", 6000, true), ("gemvault", "Vault", 8000, false), ("gemmountain", "Mountain", 36000, true),
     };
     static int PackFrames(string dir, string only)
     {

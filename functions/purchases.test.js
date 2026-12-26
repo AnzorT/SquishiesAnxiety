@@ -74,6 +74,15 @@ assert.strictEqual(g.result.chests[1].copies, 1);
 assert.deepStrictEqual(g.update.set.copies, { [two]: 1 });
 assert.deepStrictEqual(g.update.set[`col.${one}`], { f: { n: 1 }, eq: 'n', st: 0 });
 
+// gem packs as sold: more gems a dollar the dearer the pack, and the tags say it right
+{
+  const usd = { gems_80: 0.99, gems_450: 4.99, gems_950: 9.99, gems_2000: 19.99, gems_5500: 49.99, gems_12000: 99.99 };
+  const packs = require('./squad').DEFAULT_OFFERS.packs, per = packs.map((p) => p.gems / usd[p.product]);
+  per.slice(1).forEach((v, i) => assert.ok(v > per[i], `${packs[i + 1].name}: more gems a dollar than ${packs[i].name}`));
+  packs.slice(1, -1).forEach((p, i) => assert.strictEqual(p.tag, `+${Math.floor((per[i + 1] / per[0] - 1) * 100)}% GEMS`));
+  assert.strictEqual(packs[packs.length - 1].tag, 'BEST VALUE');
+  packs.forEach((p) => assert.strictEqual(P.grantFor({ productId: p.product, profile: { gemFirst: { [p.product]: true } }, rosterIds: [] }).result.gems, p.gems, `${p.name} grants what it shows`));
+}
 // gem packs: the config's amount, doubled the first time
 g = P.grantFor({ productId: 'gems_450', profile: {}, rosterIds: [] });
 assert.strictEqual(g.result.gems, 1000);
