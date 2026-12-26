@@ -4,7 +4,7 @@
 //     account" for anyone else). After each call the profile is read again at once (the feed's Refresh: before, the
 //     menu, the house and the old panel showed the old numbers for up to 15 s, the feed's poll, so a second + set the
 //     same level again), and a level set tells the menu (MenuScreen.DevLevelSet) the LEVEL UP card waits for the next.
-//   - the switches: DevTools (All levels open, God mode; kept on the device: App/DevReset's DevSwitches), FpsCounter.
+//   - the switches: DevTools (All levels open, God mode, Full needs; kept on the device: App/DevReset's DevSwitches), FpsCounter.
 //   - RESET EVERYTHING: testWallet reset 'all' (the account as a new player's, its Crib and house saves gone), then this
 //     device's saves (DevReset.WipeDevice: what PlayerPrefs keeps but the sign-in, sound, FPS and developer switches),
 //     then the app starts again (DevReset.Restart), so the tutorial runs from its first step.
@@ -42,7 +42,7 @@ namespace SquishSquad.Screens
         {
             DevSwitches.Follow(_fb?.Auth.CurrentUser);
             return new DevDashboardView(w, h, Clock, DevTools.Tester, Prof.Num(Prof.Get(_profile, "coins")), Prof.Num(Prof.Get(_profile, "gems"), 30), Progression.Level(_profile),
-                DevTools.AllLevelsSwitch, DevTools.GodSwitch, FpsCounter.On)
+                DevTools.AllLevelsSwitch, DevTools.GodSwitch, DevTools.FullNeedsSwitch, FpsCounter.On)
             {
                 OnBack = Exit,
                 OnCall = Call,
@@ -50,6 +50,7 @@ namespace SquishSquad.Screens
                 {
                     if (k == "all") DevSwitches.SetAllLevels(on);
                     else if (k == "god") DevSwitches.SetGod(on);
+                    else if (k == "needs") DevSwitches.SetFullNeeds(on);
                     else { FpsCounter.On = on; OnToggleFps?.Invoke(); }
                 },
                 OnReplayTutorial = () => { if (_fb != null && _uid != null) _ = _fb.Data.SetTutorialStep(_uid, "start"); },
@@ -76,7 +77,7 @@ namespace SquishSquad.Screens
             var had = Prof.Map(Prof.Get(p, "gemJar"));
             p["gemJar"] = new Dictionary<string, object>(had ?? new Dictionary<string, object>()) { ["gems"] = to };
             _shop = ShopScreen.Create(transform.parent, p, _fb, _uid, "deals", null, ScreenW, ScreenH);
-            _shop.PriceOf = Billing.PriceLabel;
+            _shop.ConnectBilling();
             _shop.FillJar(from, to);
             _shop.OnExit = () => { Destroy(_shop.gameObject); _shop = null; gameObject.SetActive(true); };
             gameObject.SetActive(false);

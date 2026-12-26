@@ -1574,6 +1574,7 @@ namespace SquishSquad.House.View
         {
             if (now < _happyAt) return;
             _happyAt = now + 2000;
+            if (DevTools.FullNeeds) return;   // (Developer mode's Full needs: not earned)
             if (_sim.Cs.Count > 0 && _sim.Cs.TrueForAll(c => c.N != null && c.N["h"] > 90 && c.N["c"] > 90 && c.N["e"] > 90))
                 SquishSquad.Screens.Achieve.Flag("house.happy");
         }

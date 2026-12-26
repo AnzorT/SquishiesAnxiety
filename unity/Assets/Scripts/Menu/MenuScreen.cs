@@ -382,17 +382,9 @@ namespace SquishSquad.Menu
             var p = CharactersPageLink.Get();
             var s = SquishSquad.Screens.ShopScreen.Create(transform, ProfileOrEmpty(p), p?.Fb, p?.Uid, tab);
             s.OnExit = () => CloseScreen(s);
-            // real money: Google Play (Backend/Billing), granted by the verifyPurchase Cloud Function
-            if (p?.Fb != null && p.Uid != null)
-            {
-                if (!_billingStarted) { _billingStarted = true; _ = SquishSquad.Backend.Billing.Init(p.Fb); }
-                s.PriceOf = SquishSquad.Backend.Billing.PriceLabel;
-                s.OnBuyProduct = key => SquishSquad.Backend.Billing.Buy(p.Fb, p.Uid, key);
-            }
+            s.ConnectBilling();
             _game = s;
         }
-
-        static bool _billingStarted;
 
         // MY HOUSE: the Squad House (House/View/HouseScreen.cs) with the player's save (users/{uid}/crib/house6, the
         // same document the app's WebView house uses; offline: kept on the device), their level, their creatures and their

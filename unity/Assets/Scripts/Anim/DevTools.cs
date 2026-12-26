@@ -1,5 +1,6 @@
 // Developer mode's test switches (the user, 2026-12-17: the full-screen Developer mode in Settings,
-// Screens/Settings/DevDashboardView): every level on the game maps open, and god mode (no hearts lost in any game).
+// Screens/Settings/DevDashboardView): every level on the game maps open, god mode (no hearts lost in any game), and
+// (2026-12-26, the user: "a cheat that says all the characters have a filled bar") every squishy's needs kept full.
 // Pure C#, read by the games: the app (App/AppFlow, Screens/Settings/DevDashboardScreen) sets them, keeps the switches on
 // the device (PlayerPrefs) and says who's a tester. (In Anim/ only because every console test project compiles Anim/*.cs.)
 //
@@ -15,8 +16,8 @@ namespace SquishSquad
         /// <summary>The signed-in account has the tester claim (or this is the Editor): set by the app at each sign-in.</summary>
         public static bool Tester;
 
-        /// <summary>The switches as they're set on this device (they count only for a tester: AllLevels, God).</summary>
-        public static bool AllLevelsSwitch, GodSwitch;
+        /// <summary>The switches as they're set on this device (they count only for a tester: AllLevels, God, FullNeeds).</summary>
+        public static bool AllLevelsSwitch, GodSwitch, FullNeedsSwitch;
 
         /// <summary>Every level on the game maps can be played (Squish Sort, Squish Hop, Squish Stack, Squishdoku), the
         /// rooms' star gates open.</summary>
@@ -24,5 +25,9 @@ namespace SquishSquad
 
         /// <summary>No hearts lost: a mistake, a miss or a catch costs nothing, so a run only ends by its clock or a win.</summary>
         public static bool God => Tester && GodSwitch;
+
+        /// <summary>Every squishy's food, bath and sleep stay full (House/HouseNeeds.Full): none is ever too worn out to play,
+        /// shows a low need or is reminded of.</summary>
+        public static bool FullNeeds => Tester && FullNeedsSwitch;
     }
 }

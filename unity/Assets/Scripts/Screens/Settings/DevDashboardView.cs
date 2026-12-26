@@ -3,7 +3,7 @@
 // opened ... god mode"), opened from Settings' "Developer mode" row (DevDashboardScreen hosts it). Settings' look: the
 // wood, the back orb and the gold title, one cream sheet, here in three columns:
 //   WALLET          Coins and Gems (a box to type a number in, quick buttons), Level (− box +, quick levels)
-//   TESTING         All levels open, God mode (DevTools: they count only on a tester account), FPS counter
+//   TESTING         All levels open, God mode, Full needs (DevTools: they count only on a tester account), FPS counter
 //   REPLAY & RESET  the Deals streak's next day / start over, the level road's prizes again, the tutorial again, the gem
 //                   jar filled up (2026-12-27, the user: "and then ... i will see the animation": OnJarFilled), and RESET EVERYTHING (a second tap within 3 s does it)
 // In the design's 393-tall units (royal Stage). The host makes the calls: OnCall (the testWallet function: it answers
@@ -37,7 +37,7 @@ namespace SquishSquad.Screens
         public Func<IDictionary<string, object>, Task<object>> OnCall;
         /// <summary>The gem jar was filled, from this many gems to this many: the host shows it filling up in the Shop.</summary>
         public Action<double, double> OnJarFilled;
-        /// <summary>A switch flipped: "all" (All levels open), "god" (God mode), "fps" (FPS counter), and its new state.</summary>
+        /// <summary>A switch flipped: "all" (All levels open), "god" (God mode), "needs" (Full needs), "fps" (FPS counter), and its new state.</summary>
         public Action<string, bool> OnSwitch;
         /// <summary>RESET EVERYTHING confirmed: the host resets the account and the device and starts the app again.</summary>
         public Func<Task> OnReset;
@@ -52,12 +52,12 @@ namespace SquishSquad.Screens
         readonly Dictionary<string, bool> _on = new Dictionary<string, bool>();
         readonly Dictionary<string, string> _draft = new Dictionary<string, string>();
 
-        public DevDashboardView(float screenW, float screenH, Ticker ticker, bool tester, double coins, double gems, int level, bool allLevels, bool god, bool fps)
+        public DevDashboardView(float screenW, float screenH, Ticker ticker, bool tester, double coins, double gems, int level, bool allLevels, bool god, bool fullNeeds, bool fps)
         {
             _t = ticker; Tester = tester; Coins = coins; Gems = gems; Level = level;
             ScreenW = screenW; ScreenH = screenH; K = StageK(screenW, screenH); SW = Math.Max(screenW, screenH) / K;
             Audio.Snd.Play("popOpen");
-            _on["all"] = allLevels; _on["god"] = god; _on["fps"] = fps;
+            _on["all"] = allLevels; _on["god"] = god; _on["needs"] = fullNeeds; _on["fps"] = fps;
             foreach (var k in _on.Keys) _tg[k] = (new AnimatedValue(_on[k] ? 1 : 0), new AnimatedValue(0));
             Layout();
         }
@@ -175,6 +175,7 @@ namespace SquishSquad.Screens
         const string STAR_D = "M12 3.5l2.5 5.3 5.8.7-4.3 4 1.1 5.8L12 16.5l-5.1 2.8 1.1-5.8-4.3-4 5.8-.7Z";
         const string UNLOCK_D = "M5.5 11h13v9.5h-13Z M8.5 11V7.5a3.5 3.5 0 0 1 6.8-1.2 M12 14.5v2.5";
         const string SHIELD_D = "M12 3l7.5 3v5.2c0 4.6-3.2 8.2-7.5 9.8c-4.3-1.6-7.5-5.2-7.5-9.8V6Z M8.8 12.2l2.2 2.2 4.4-4.4";
+        const string HEART_D = "M12 20l-7.3-7.2a4.7 4.7 0 0 1 6.6-6.6l.7.7.7-.7a4.7 4.7 0 0 1 6.6 6.6Z";
         const string GAUGE_D = "M3.6 17.5a9 9 0 1 1 16.8 0 M12 16l4-5.5 M12 16h.01";
 
         static readonly TextStyle LabelT = T(Display, 16, INK);
@@ -224,10 +225,10 @@ namespace SquishSquad.Screens
             _chips.Add(new Chip { Id = "lvplus", Label = "+", Tone = "step", Do = () => SetLevel(Math.Min(999, Level + 1)), At = new Frame(x + cw - 28, ry + (BADGE - 28) / 2, 28, 28) });
             Chips(ry + 42, ("lv1", "1", "fire", () => SetLevel(1)), ("lv5", "5", "fire", () => SetLevel(5)), ("lv10", "10", "fire", () => SetLevel(10)), ("lv20", "20", "fire", () => SetLevel(20)));
 
-            // TESTING: three switches
+            // TESTING: four switches
             x = ColX(1);
             ry = y0 + ROW_Y;
-            foreach (var k in new[] { "all", "god", "fps" })
+            foreach (var k in new[] { "all", "god", "needs", "fps" })
             {
                 _switches[k] = new Frame(x + cw - SettingsView.TW, ry + (BADGE - SettingsView.TH - 3) / 2, SettingsView.TW, SettingsView.TH + 3);
                 ry += 54;
@@ -267,6 +268,7 @@ namespace SquishSquad.Screens
             if (k != "fps" && !Tester) Flash("This account isn't a tester: the switch does nothing", 3000);
             else if (k == "all") Flash(_on[k] ? "Every level is open" : "Levels as you reached them");
             else if (k == "god") Flash(_on[k] ? "God mode: no hearts lost" : "God mode off");
+            else if (k == "needs") Flash(_on[k] ? "Every squishy is fed, clean and rested" : "Needs drop again from full");
         }
 
         void Spring(string k) => Animated.Spring(_tg[k].pos, new SpringConfig { ToValue = On(k) ? 1 : 0, Friction = 6, Tension = 140, UseNativeDriver = true }).Start();
@@ -417,7 +419,7 @@ namespace SquishSquad.Screens
             }
             // TESTING's switches' rows
             ry = ROW_Y;
-            foreach (var (label, caption, fill, icon) in new[] { ("All levels open", "Every level on the maps", GREEN, UNLOCK_D), ("God mode", "No hearts lost in games", PINK, SHIELD_D), ("FPS counter", "Top right corner", PURPLE, GAUGE_D) })
+            foreach (var (label, caption, fill, icon) in new[] { ("All levels open", "Every level on the maps", GREEN, UNLOCK_D), ("God mode", "No hearts lost in games", PINK, SHIELD_D), ("Full needs", "Food, bath, sleep full", ORANGE, HEART_D), ("FPS counter", "Top right corner", PURPLE, GAUGE_D) })
             {
                 SettingsView.Badge(s, L(1), ry, fill, icon);
                 float lh = LH(LabelT), ch = LH(CaptionT), top = ry + (BADGE - lh - ch + 3) / 2 - 1;
@@ -427,9 +429,9 @@ namespace SquishSquad.Screens
                 ry += 54;
             }
             string info = Tester
-                ? "This account has the tester claim: the switches work here, and the server takes the wallet, level and reset."
-                : "This account isn't a tester: the switches do nothing and the server refuses every change. Ask for the tester claim (tools/admin/tester.mjs).";
-            new TextFlow(info, InfoT).Draw(s, L(1) + 2, ROW_Y + 3 * 54 + 8, _colW - 4);
+                ? "This account has the tester claim: everything here works."
+                : "Not a tester: only the FPS counter works. The claim: tools/admin/tester.mjs.";
+            new TextFlow(info, InfoT).Draw(s, L(1) + 2, ROW_Y + 4 * 54 + 2, _colW - 4);
             // REPLAY & RESET's names
             ry = ROW_Y;
             foreach (var (label, second) in new[] { ("Daily streak (Shop)", null), ("Level road", "Tutorial"), ("Gem jar (Shop)", null) })

@@ -450,6 +450,9 @@ namespace SquishSquad.Backend
                 u.ExpiresAtUtc = DateTime.TryParse(Json.Str(d, "expiresAt"), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out exp)
                     ? exp.ToUniversalTime()
                     : DateTime.MinValue;
+                // (2026-12-26) the tester claim is in the saved token: without it Developer mode's switches did nothing after a
+                // restart until the token was refreshed and the page opened again
+                u.Tester = DecodeJwtPayload(u.IdToken) is Dictionary<string, object> claims && Json.Get(claims, "tester") is bool t && t;
                 return u;
             }
             catch

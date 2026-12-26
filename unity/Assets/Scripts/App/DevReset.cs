@@ -1,6 +1,6 @@
 // Developer mode's device side (the user, 2026-12-17; Screens/Settings/DevDashboardScreen):
 //   DevSwitches  who's a tester (the signed-in account's `tester` claim, or the Editor) and the test switches kept on
-//                this device (All levels open, God mode), into DevTools for the games.
+//                this device (All levels open, God mode, Full needs), into DevTools for the games.
 //   DevReset     RESET EVERYTHING's device half: this device's saves dropped (PlayerPrefs: the house offline, the games'
 //                levels and records, the menu's intro, the achievements' moments ...) but the sign-in, the sound, the FPS
 //                counter and Developer mode's own switches, then the app started again from its launch screen.
@@ -12,7 +12,7 @@ namespace SquishSquad.App
 {
     public static class DevSwitches
     {
-        public const string AllKey = "squishsquad.dev.alllevels", GodKey = "squishsquad.dev.god";
+        public const string AllKey = "squishsquad.dev.alllevels", GodKey = "squishsquad.dev.god", FullNeedsKey = "squishsquad.dev.fullneeds";
 
         /// <summary>At each sign-in (AppFlow) and when Developer mode opens: who's signed in, and the switches.</summary>
         public static void Follow(AuthUser u)
@@ -20,10 +20,12 @@ namespace SquishSquad.App
             DevTools.Tester = Application.isEditor || (u?.Tester ?? false);
             DevTools.AllLevelsSwitch = PlayerPrefs.GetInt(AllKey, 0) == 1;
             DevTools.GodSwitch = PlayerPrefs.GetInt(GodKey, 0) == 1;
+            DevTools.FullNeedsSwitch = PlayerPrefs.GetInt(FullNeedsKey, 0) == 1;
         }
 
         public static void SetAllLevels(bool on) { DevTools.AllLevelsSwitch = on; PlayerPrefs.SetInt(AllKey, on ? 1 : 0); PlayerPrefs.Save(); }
         public static void SetGod(bool on) { DevTools.GodSwitch = on; PlayerPrefs.SetInt(GodKey, on ? 1 : 0); PlayerPrefs.Save(); }
+        public static void SetFullNeeds(bool on) { DevTools.FullNeedsSwitch = on; PlayerPrefs.SetInt(FullNeedsKey, on ? 1 : 0); PlayerPrefs.Save(); }
     }
 
     public static class DevReset
@@ -34,7 +36,7 @@ namespace SquishSquad.App
         static readonly string[] KeepInts =
         {
             SquishSquad.Audio.Sfx.PrefMusic, SquishSquad.Audio.Sfx.PrefEffects, "yardgames.v1.mute", "squishsquad.fps",
-            "squishsquad.devmode", DevSwitches.AllKey, DevSwitches.GodKey, "push.asked",
+            "squishsquad.devmode", DevSwitches.AllKey, DevSwitches.GodKey, DevSwitches.FullNeedsKey, "push.asked",
         };
 
         /// <summary>Every PlayerPrefs save dropped but the kept ones (PlayerPrefs can't list its keys: all go, the kept come

@@ -49,6 +49,8 @@ namespace SquishSquad.House
         /// <summary>The needs locked now, as letters ("" none; "hce" a new house's before its fridge, tub and bed).</summary>
         public static string Locked => _locked;
         public static bool Open(string need) => _locked.IndexOf(need, StringComparison.Ordinal) < 0;
+        /// <summary>This need stays full: locked, or Developer mode's Full needs is on (DevTools, 2026-12-26).</summary>
+        public static bool Full(string need) => DevTools.FullNeeds || !Open(need);
         /// <summary>Sets them from the house (its load, a fridge / tub / bed bought or given).</summary>
         public static void Gate(HouseSave s)
         {
@@ -108,7 +110,7 @@ namespace SquishSquad.House
             foreach (var key in needs.Keys)
             {
                 if (!(needs[key] is JObj n)) continue;
-                foreach (var k in Keys) if (!Open(k)) n[k] = Max; else if (n[k] is double v && !double.IsNaN(v)) n[k] = After(v, k, ms * pace);
+                foreach (var k in Keys) if (Full(k)) n[k] = Max; else if (n[k] is double v && !double.IsNaN(v)) n[k] = After(v, k, ms * pace);
             }
             return ms;
         }
@@ -143,7 +145,7 @@ namespace SquishSquad.House
                 if (kv.Value == null) continue;
                 foreach (var k in Shown)
                 {
-                    if (only != null && k != only || !Open(k)) continue;
+                    if (only != null && k != only || Full(k)) continue;
                     double v = kv.Value.TryGetValue(k, out var x) && !double.IsNaN(x) ? x : Start;
                     if (v < Low)
                     {

@@ -20,19 +20,31 @@ namespace SquishSquad.Screens
     {
         IDictionary<string, object> _profile, _offers;
         FirebaseClient _fb;
-        string _tab;
+        string _tab, _uid;
         WithChests _stack;
         public ShopView Shop { get; private set; }
         /// <summary>A real-money purchase (null: not possible in Unity yet).</summary>
         public Func<string, Task<IDictionary<string, object>>> OnBuyProduct;
         public Func<string, string> PriceOf;
 
+        static bool _billingStarted;
+        /// <summary>Real money: Google Play (Backend/Billing), granted by the verifyPurchase Cloud Function. Every place that
+        /// opens the Shop calls it right after Create (2026-12-26: Developer mode's Shop didn't, and every price in it said
+        /// purchases weren't in the Unity version). Signed out: nothing, the Shop says so when a price is tapped.</summary>
+        public void ConnectBilling()
+        {
+            if (_fb == null || _uid == null) return;
+            if (!_billingStarted) { _billingStarted = true; _ = Billing.Init(_fb); }
+            PriceOf = Billing.PriceLabel;
+            OnBuyProduct = key => Billing.Buy(_fb, _uid, key);
+        }
+
         /// <summary>`tab`: daily | chests | deals | gems (the old "special", Special offers, is Deals since 2026-12-08). `offers`: config/offers (null: the design's defaults).</summary>
         public static ShopScreen Create(Transform parent, IDictionary<string, object> profile, FirebaseClient fb, string uid, string tab = "chests", IDictionary<string, object> offers = null, float screenW = 0, float screenH = 0)
         {
             var s = Make<ShopScreen>(parent, "Shop", screenW, screenH);
             _current = s;
-            s._profile = profile; s._fb = fb; s._tab = tab; s._offers = offers;
+            s._profile = profile; s._fb = fb; s._uid = uid; s._tab = tab; s._offers = offers;
             s.Follow(fb?.Data.Feed);
             return s;
         }
