@@ -25,10 +25,9 @@
 //   NODE_PATH=<a folder with playwright> node tools/chest/vault-room.mjs [group]   -> tools/chest/vault/<group>.webp
 //   node tools/chest/build.mjs                                                    (copies them next to host.html)
 //
-// The gem vault (2026-12-08, the gem jar broken in the Shop: "same as the chest vault to be a gems vault"): the same
-// room (its wood, beam and open brass door) in a lilac light, the door's opening glowing lilac on a bank of gems, a
-// purple rug where the jar stands, and in the corners heaps of the Unity Shop's crystal gems (Resources/Shop/img/gem-<i>,
-// the jar's own), amethyst clusters, gem jars (the Shop's jar) and a few coin stacks. No chests, so no chest engine:
+// The crystal cave (`jar`, 2026-12-26, the user: the gem vault "changed to a layer of gems"; it was the same room recoloured,
+// 2026-12-08): where the Shop's gem jar is broken. Layers of rock and crystals round a glowing opening, the Unity Shop's
+// crystal gems (Resources/Shop/img/gem-<i>, the jar's own) heaped in front, the middle left clear for the jar:
 //   NODE_PATH=<a folder with playwright> node tools/chest/vault-room.mjs jar  -> tools/chest/vault/jar.webp and
 //                                                   jar-spots.json (its twinkles; spots.js is left as it is)
 import fs from 'node:fs';
@@ -358,7 +357,7 @@ async function drawChests(pg, gk) {
   }, { gk, px: CHEST_PX, tiers: TIERS });
 }
 
-// ---- the gem vault (`jar`) ----
+// ---- the crystal cave (`jar`) ----
 const SHOP_GEM = Array.from({ length: 8 }, (_, i) => dataUri(path.join(HERE, '..', '..', 'unity', 'Assets', 'Resources', 'Shop', 'img', `gem-${i}.png`)));
 const GOL = '#45189a'; // the Shop jar's purple outline
 // A crystal gem: one of the Shop's, in a soft white glow, a soft shadow under it
@@ -387,62 +386,6 @@ function gemHeap(cx, y0, w, h, { n = Math.round((w * h) / 640), size = 42, insid
   }
   return g;
 }
-// A crystal: a six-sided column standing on (x, y), turned `rot` degrees, its point up: three faces (light, lighter,
-// dark), the edges' glints, a sparkle on its point
-const CRYS = { lilac: ['#f3e8ff', '#c6a2ff', '#8a5cf0', '#3c1590'], pink: ['#ffeaf7', '#ffaee0', '#e266b4', '#7e1c5c'], aqua: ['#e8fcff', '#a6e8ff', '#52b6ea', '#1a4f8c'] };
-function crystal(x, y, h, w, rot, c) {
-  const C = CRYS[c], t = h + w * 0.95, d = w * 0.14, a = w / 2, b = w / 6;
-  const p = (pts) => pts.map(([px, py]) => `${r1(px)} ${r1(py)}`).join(' L');
-  return `<g transform="translate(${r1(x)} ${r1(y)}) rotate(${r1(rot)})">`
-    + `<path d="M${p([[-a, 0], [-a, -h], [0, -t], [a, -h], [a, 0]])}Z" fill="${C[2]}" stroke="${C[3]}" stroke-width="2.6" stroke-linejoin="round"/>`
-    + `<path d="M${p([[-a, 0], [-a, -h], [0, -t], [-b, -h + d], [-b, 0]])}Z" fill="${C[1]}"/>`
-    + `<path d="M${p([[-b, 0], [-b, -h + d], [0, -t], [b, -h + d], [b, 0]])}Z" fill="${C[0]}"/>`
-    + `<path d="M${p([[-b, 0], [-b, -h + d], [0, -t], [b, -h + d], [b, 0]])}" fill="none" stroke="#ffffff" stroke-width="1.3" opacity=".7"/>`
-    + `<path d="M${r1(-a + 3)} ${r1(-h * 0.15)} V${r1(-h * 0.85)}" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" opacity=".6"/>`
-    + `<path d="M${p([[-a, 0], [-a, -h], [0, -t], [a, -h], [a, 0]])}Z" fill="none" stroke="${C[3]}" stroke-width="2.6" stroke-linejoin="round"/>`
-    + `</g>`;
-}
-// A cluster of crystals fanned out of a rock (`m` -1: mirrored), its tips' middles twinkling as gems
-function cluster(x, y, k, c, m = 1) {
-  let g = `<ellipse cx="${r1(x)}" cy="${r1(y + 4 * k)}" rx="${r1(50 * k)}" ry="${r1(9 * k)}" fill="#2a0e4a" opacity=".3"/>`;
-  const cols = [[-30, -34, 46, 15], [28, 30, 54, 16], [-13, -14, 94, 23], [12, 13, 72, 19], [-26, -22, 34, 13], [33, 40, 30, 12], [1, 3, 56, 17]];
-  for (const [dx, rot, h, w] of cols) {
-    const bx = x + dx * k * m, rr = rot * m, L = (h + w * 0.95) * k * 0.72;
-    g += crystal(bx, y, h * k, w * k, rr, c);
-    if (REC && h > 50) SPOTS.gems.push([r1(bx + Math.sin(deg(rr)) * L), r1(y - Math.cos(deg(rr)) * L), r1(w * k * 2)]);
-  }
-  g += `<path d="M${r1(x - 42 * k)} ${r1(y + 3 * k)} Q${r1(x - 32 * k)} ${r1(y - 13 * k)} ${r1(x - 4 * k)} ${r1(y - 9 * k)} Q${r1(x + 30 * k)} ${r1(y - 16 * k)} ${r1(x + 44 * k)} ${r1(y + 3 * k)} Q${r1(x)} ${r1(y + 13 * k)} ${r1(x - 42 * k)} ${r1(y + 3 * k)}Z" fill="#8a7aa8" stroke="${GOL}" stroke-width="2.2"/>`
-    + `<path d="M${r1(x - 30 * k)} ${r1(y - 4 * k)} Q${r1(x - 14 * k)} ${r1(y - 10 * k)} ${r1(x + 4 * k)} ${r1(y - 7 * k)}" stroke="#d8cef0" stroke-width="2" fill="none" stroke-linecap="round" opacity=".7"/>`;
-  return g;
-}
-// A gem jar: the Shop's (89 x 113.5, ShopDeals.JarArt) `k` times, its bottom's middle at (x, y), full of gems; its lid
-// twinkles as gold, its gems as gems
-let JN = 0;
-function gemJar(x, y, k) {
-  const P = (px, py) => `${r1(x + (px - 44.5) * k)} ${r1(y + (py - 111) * k)}`, id = `jc${JN++}`;
-  const body = `M${P(19, 19)} C${P(19, 31)} ${P(2, 27)} ${P(2, 46)} L${P(2, 96)} Q${P(2, 111)} ${P(17, 111)} L${P(72, 111)} Q${P(87, 111)} ${P(87, 96)} L${P(87, 46)} C${P(87, 27)} ${P(70, 31)} ${P(70, 19)} Z`;
-  const box = (bx, by, bw, bh, rx, fill, extra = '') => `<rect x="${r1(x + (bx - 44.5) * k)}" y="${r1(y + (by - 111) * k)}" width="${r1(bw * k)}" height="${r1(bh * k)}" rx="${r1(rx * k)}" fill="${fill}"${extra}/>`;
-  let g = `<ellipse cx="${r1(x)}" cy="${r1(y)}" rx="${r1(44 * k)}" ry="${r1(6 * k)}" fill="#2a0e4a" opacity=".32"/>`
-    + `<clipPath id="${id}"><path d="${body}"/></clipPath>`
-    + `<path d="${body}" fill="${GOL}" stroke="${GOL}" stroke-width="${r1(6 * k)}" stroke-linejoin="round"/>`
-    + `<path d="${body}" fill="url(#jglass)"/><g clip-path="url(#${id})">`
-    + box(0, 34, 89, 78, 0, 'url(#jfill)');
-  for (let row = 0; row < 5; row++)
-    for (let i = 0; i < 4; i++) {
-      const gx = 12 + i * 22 + (row % 2) * 9 + (rnd() - 0.5) * 4, gy = 100 - row * 15 + (rnd() - 0.5) * 4, s = 28 * k;
-      g += `<use href="#j${Math.floor(rnd() * SHOP_GEM.length)}" transform="translate(${P(gx, gy)}) rotate(${r1((rnd() - 0.5) * 50)}) scale(${r1((s / 160) * 1000) / 1000}) translate(-80 -80)"/>`;
-    }
-  g += `<path d="${body}" fill="rgba(225,242,255,0.18)"/>`
-    + box(9, 44, 7, 50, 3.5, 'rgba(255,255,255,0.7)') + box(76, 52, 4, 30, 2, 'rgba(255,255,255,0.45)')
-    + `<path d="M${P(13, 37)} C${P(16, 31)} ${P(21, 29)} ${P(26, 28)}" stroke="rgba(255,255,255,0.8)" stroke-width="${r1(3.5 * k)}" stroke-linecap="round" fill="none"/></g>`
-    + `<path d="${body}" fill="none" stroke="#ffffff" stroke-width="${r1(2.5 * k)}" stroke-linejoin="round"/>`
-    + box(16, 14, 57, 9, 3, '#e8f4ff', ` stroke="${GOL}" stroke-width="${r1(2.5 * k)}"`) + box(19, 17, 51, 2.5, 1.25, 'rgba(255,255,255,0.9)')
-    + box(12, 0, 65, 17, 6, 'url(#jlid)', ` stroke="#a04a00" stroke-width="${r1(2.5 * k)}"`);
-  for (let rx = 19; rx <= 70; rx += 5.5) g += `<path d="M${P(rx, 5)} L${P(rx, 13)}" stroke="rgba(160,74,0,0.45)" stroke-width="${r1(1.6 * k)}" stroke-linecap="round"/>`;
-  g += box(17, 3, 55, 3, 1.5, 'rgba(255,255,255,0.65)');
-  if (REC) { SPOTS.gold.push([r1(x), r1(y - 104 * k), r1(40 * k)]); SPOTS.gems.push([r1(x), r1(y - 40 * k), r1(42 * k)]); }
-  return g;
-}
 // Gems scattered on the floor
 function gemScatter(x0, x1, y0, y1, n, size = 34) {
   const it = [];
@@ -450,73 +393,95 @@ function gemScatter(x0, x1, y0, y1, n, size = 34) {
   it.sort((a, b) => a[1] - b[1]);
   return it.map(([x, y]) => jgem(x, y - 8, size * (0.85 + rnd() * 0.3), (rnd() - 0.5) * 40)).join('');
 }
-// One corner of the gem vault, the left one as drawn (the right one mirrored, other crystals): back to front
-function gemCorner(m, cols) {
-  const X = (x) => (m ? W - x : x), M = m ? -1 : 1;
-  let g = '';
-  g += gemHeap(X(64), 352, 380, 156, { size: 44 }); // the big heap up the corner wall
-  g += cluster(X(78), 236, 1.3, cols[0], M); // amethysts growing out of it
-  g += gemHeap(X(158), 330, 170, 52, { size: 38 });
-  g += gemJar(X(210), 338, 0.8); // a jar on its shoulder
-  g += gemHeap(X(36), 396, 340, 96, { size: 42 });
-  g += gemHeap(X(196), 362, 110, 30, { size: 34 });
-  g += cluster(X(256), 402, 0.8, cols[1], M);
-  g += gemHeap(X(266), 414, 120, 32, { size: 34 }) + gemHeap(X(196), 420, 110, 30, { size: 34 });
-  g += gemHeap(X(22), 490, 420, 124, { size: 46 }); // the front heap
-  g += gemJar(X(138), 474, 1); // a jar sunk in it
-  g += gemHeap(X(100), 494, 190, 48, { size: 40 }) + gemHeap(X(214), 486, 100, 28, { size: 34 });
-  g += stack(X(292), 452, 5, 27) + stack(X(234), 462, 7, 28);
-  g += gemScatter(X(m ? 330 : 176), X(m ? 176 : 330), 426, 452, 7, 32);
+// ---- the crystal cave: layers of rock and crystals round a glowing opening, gems heaped in the front
+let gid = 0, DEFS = '';
+const lin = (st, v = 1) => { const id = 'q' + gid++; DEFS += `<linearGradient id="${id}" x1="0" y1="0" x2="${v ? 0 : 1}" y2="${v ? 1 : 0}">${st.map(([o, c, a]) => `<stop offset="${o}" stop-color="${c}"${a == null ? '' : ` stop-opacity="${a}"`}/>`).join('')}</linearGradient>`; return `url(#${id})`; };
+const rad = (x, y, q, c, a) => { const id = 'q' + gid++; DEFS += `<radialGradient id="${id}"><stop stop-color="${c}" stop-opacity="${a}"/><stop offset=".5" stop-color="${c}" stop-opacity="${a * 0.45}"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient>`; return `<circle cx="${x}" cy="${y}" r="${q}" fill="url(#${id})"/>`; };
+const rr = (a, b) => a + rnd() * (b - a);
+const CC = [500, 218];
+// one crystal: its base's middle at (x, y), `rot` 0 = up; four faces, a lit edge, a glint
+const GR = {};
+const face = (pal) => { const k = pal.join(); return GR[k] ??= { l: lin([[0, '#ffffff'], [0.35, pal[0]], [1, pal[1]]]), m: lin([[0, pal[0]], [0.45, pal[1]], [1, pal[2]]]), d: lin([[0, pal[1]], [0.55, pal[2]], [1, pal[3]]]) }; };
+function xtal(x, y, w, h, rot, pal, ol, lw, spot = 0) {
+  const t = w / 2, T = -h, sh = Math.min(h * 0.3, w * 1.15), S = T + sh, f = face(pal), n = (v) => r1(v);
+  if (spot) { const a = deg(rot), L = h * 0.78; SPOTS[spot === 2 ? 'gold' : 'gems'].push([r1(x + Math.sin(a) * L), r1(y - Math.cos(a) * L), r1(Math.min(44, w * 1.5))]); }
+  return `<g transform="translate(${n(x)} ${n(y)}) rotate(${n(rot)})"><path d="M${n(-t)} 0V${n(S)}L${n(-w * 0.08)} ${n(T)}L${n(t)} ${n(S + h * 0.05)}V0Z" fill="${f.m}" stroke="${ol}" stroke-width="${lw * 2}" stroke-linejoin="round"/>`
+    + `<path d="M${n(-t)} 0V${n(S)}L${n(-w * 0.08)} ${n(T)}L${n(-w * 0.2)} ${n(S + h * 0.06)}V0Z" fill="${f.l}"/><path d="M${n(w * 0.24)} ${n(S + h * 0.08)}L${n(-w * 0.08)} ${n(T)}L${n(t)} ${n(S + h * 0.05)}V0H${n(w * 0.24)}Z" fill="${f.d}"/>`
+    + `<path d="M${n(-w * 0.2)} 0V${n(S + h * 0.06)}L${n(-w * 0.08)} ${n(T)}M${n(-w * 0.2)} ${n(S + h * 0.06)}L${n(w * 0.24)} ${n(S + h * 0.08)}L${n(t)} ${n(S + h * 0.05)}" fill="none" stroke="#fff" stroke-width="${n(lw * 0.7)}" opacity=".75"/>`
+    + `<path d="M${n(-w * 0.35)} ${n(S + h * 0.14)}V${n(S + h * 0.42)}" stroke="#fff" stroke-width="${n(Math.max(1, w * 0.1))}" stroke-linecap="round" opacity=".95"/></g>`;
+}
+const FAR = [['#fff4ff', '#f2c4ff', '#cf96fa', '#b070ee'], ['#f2fcff', '#bfe9ff', '#96bcfa', '#8a8cf0'], ['#fff2fb', '#ffc4ea', '#e898f2', '#b87af0']];
+const MID = [['#f8e2ff', '#cf8aff', '#8a3ae8', '#5418b0'], ['#ffe2f6', '#ff86da', '#c838ba', '#6a1690'], ['#e2fbff', '#70dcff', '#3a8ce8', '#2c3cb8']];
+const NEAR = [['#f0d6ff', '#b05cff', '#5e18cc', '#2a0a78'], ['#ffd6f0', '#ff54c4', '#aa1698', '#4a0a6a'], ['#d2f8ff', '#38ccff', '#1668d0', '#141a7a']];
+const AMB = ['#fff6cc', '#ffce50', '#e87c1a', '#8a3a10'];
+// a layer: a wall of faceted rock with a hole in it, crystals in clumps growing out of the hole's rim to the light
+function layer(rx, ry, clumps, w, h, rock, edge, pals, ol, lw, o = {}) {
+  const N = 26, ph = rnd() * 6, at = (k, q0) => { const a = (k / N) * Math.PI * 2, q = q0 * (1 + 0.06 * Math.sin(a * 5 + ph) + 0.05 * Math.sin(a * 9 + ph * 2) + (k % 2 ? 0.05 : -0.03)); return [CC[0] + rx * q * Math.cos(a), CC[1] + ry * q * Math.sin(a)]; };
+  const ring = (q) => Array.from({ length: N }, (_, k) => at(k, q)), A = ring(1), B = ring(1.22), C = ring(1.6), D = ring(3.2), pt = (a) => a.map(r1).join(' '), p = 'M' + A.map(pt).join('L') + 'Z';
+  const list = [];
+  for (let k = 0; k < clumps; k++) {
+    const a0 = ((k + 0.5 + rr(-0.22, 0.22)) / clumps) * Math.PI * 2 - Math.PI / 2;
+    if (Math.sin(a0) > (o.open ?? 0.75)) continue;
+    const top = -Math.sin(a0), pal = o.amber && k % o.amber === 1 ? AMB : pals[k % pals.length];
+    for (const [da, q] of [[-0.2, 0.55], [0.2, 0.62], [-0.1, 0.85], [0.11, 0.78], [0, 1.15]]) {
+      const a = a0 + (da * 14) / clumps * (o.spread || 1), x = CC[0] + rx * 1.14 * Math.cos(a), y = CC[1] + ry * 1.14 * Math.sin(a);
+      const k2 = top > 0.8 ? (o.top ?? 0.75) : 1;
+      list.push([x, y, w * (0.6 + q * 0.42), h * q * rr(0.88, 1.16) * k2 + Math.hypot(rx * Math.cos(a), ry * Math.sin(a)) * 0.14, Math.atan2(CC[0] - x, -(CC[1] - y)) * 180 / Math.PI + da * 100 + rr(-5, 5), pal]);
+    }
+  }
+  const c = list.map(([x, y, ww, l, rot, pal]) => xtal(x, y, ww, l, rot, pal, ol, lw, o.spot && l > h * 0.8 ? (pal === AMB ? 2 : 1) : 0)).join('');
+  let f = ''; const tri = (a, b, e, v) => { f += `<path d="M${pt(a)}L${pt(b)}L${pt(e)}Z" fill="${v > 0 ? edge : '#12033f'}" opacity="${r1(Math.abs(v) * 10) / 10}"/>`; };
+  for (let k = 0; k < N; k++) { const m = (k + 1) % N; tri(A[k], A[m], B[k], rr(0.2, 0.42)); tri(A[m], B[m], B[k], -rr(0.05, 0.25)); tri(B[k], B[m], C[m], k % 2 ? rr(0.06, 0.2) : -rr(0.1, 0.25)); tri(B[k], C[m], C[k], -rr(0.1, 0.35)); tri(C[k], C[m], D[k], k % 2 ? rr(0.03, 0.12) : -rr(0.15, 0.35)); }
+  return c + `<path fill-rule="evenodd" d="M-260 -160H1260V620H-260Z${p}" fill="${lin([[0, rock[0]], [1, rock[1]]])}"/>${f}<path d="${p}" fill="none" stroke="${edge}" stroke-width="${lw * 1.6}" stroke-linejoin="round" opacity=".9"/>`;
+}
+// a clump standing on the floor
+function stand(x, y, k, pal, ol = '#1c0450', m = 1) {
+  let g = `<ellipse cx="${x}" cy="${y}" rx="${60 * k}" ry="${11 * k}" fill="#12033f" opacity=".5"/>` + rad(x, y - 50 * k, 100 * k, pal[1], 0.4);
+  for (const [dx, rot, h, w] of [[-34, -36, 62, 20], [34, 33, 72, 22], [-17, -16, 122, 30], [17, 15, 98, 26], [0, 1, 150, 34], [-28, -24, 44, 18], [36, 44, 36, 16], [8, 7, 60, 24]]) g += xtal(x + dx * k * m, y, w * k, h * k, rot * m, pal, ol, 1.5, h > 90 ? 1 : 0);
   return g;
 }
-function gemTreasure() {
-  seed = 4343;
-  REC = true;
-  const inside = gemHeap(DX, DY + IR + 6, IR * 2.3, 80, { size: 32, inside: true, n: 44 });
-  let g = gemHeap(322, 348, 150, 40, { size: 32 }) + gemHeap(678, 348, 150, 40, { size: 32 });
-  g += cluster(286, 330, 0.62, 'pink', 1) + cluster(714, 330, 0.62, 'aqua', -1);
-  g += gemScatter(300, 360, 352, 372, 4, 28) + gemScatter(640, 700, 352, 372, 4, 28);
-  g += gemCorner(false, ['lilac', 'aqua']) + gemCorner(true, ['pink', 'lilac']);
-  // the vault door's rivets twinkle as gold too
-  for (let i = 0; i < 20; i += 3) { const [x, y] = onR(DR - 13, i * 18); SPOTS.gold.push([x, y, 16]); }
-  REC = false;
-  return { inside, corners: g };
-}
-// the room's own parts, lit lilac: the bulbs, the rug's colours (their gradients are the defs')
-const LILAC_BULBS = { '#fff1a8': '#f6eaff', '#ffd36a': '#e2c6ff', '#ffb870': '#ffc8ee', '#ffe08a': '#cdeeff' };
 const gemSvg = () => {
-  const { inside, corners } = gemTreasure();
-  const lit = lights.replace(/#fff1a8|#ffd36a|#ffb870|#ffe08a/g, (c) => LILAC_BULBS[c]);
-  const prug = rug.replace('#8a2034', '#3c1590').replace('#ffe2a0', '#f2e2ff');
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMax slice" width="100%" height="100%">
-<defs>
-  ${COINS.map((u, i) => `<image id="c${i}" width="160" height="160" href="${u}"/>`).join('')}
-  ${SHOP_GEM.map((u, i) => `<image id="j${i}" width="160" height="160" href="${u}"/>`).join('')}
+  seed = 90210; REC = false; let o = '';
+  o += `<rect x="-260" y="-160" width="1520" height="800" fill="${lin([[0, '#a23cf0'], [1, '#6a1cd0']])}"/>` + rad(500, 218, 330, '#ff9af0', 1) + rad(500, 218, 210, '#fff2ff', 1) + rad(500, 218, 120, '#ffffff', 1);
+  for (let k = 0; k < 22; k++) { const a = (k / 22) * Math.PI * 2 + 0.07, w = 0.05 + (k % 3) * 0.02; o += `<path d="M500 218L${r1(500 + 700 * Math.cos(a - w))} ${r1(218 + 700 * Math.sin(a - w))}L${r1(500 + 700 * Math.cos(a + w))} ${r1(218 + 700 * Math.sin(a + w))}Z" fill="#fff" opacity=".22"/>`; }
+  o += layer(150, 104, 13, 13, 44, ['#b66af6', '#9246ec'], '#ffe6ff', FAR, '#8a48e0', 0.9, { open: 0.95 });
+  o += rad(500, 218, 200, '#fff0ff', 0.5);
+  o += layer(240, 152, 12, 20, 66, ['#9444ee', '#7a2ae0'], '#ffb0ff', MID, '#4a10a0', 1.1, { open: 0.8, spot: 1 });
+  o += rad(500, 226, 300, '#ff7af0', 0.22);
+  SPOTS.gems = []; SPOTS.gold = [];
+  o += layer(352, 216, 11, 30, 92, ['#5a1cc0', '#3e0e9c'], '#d884ff', NEAR, '#1c0450', 1.5, { open: 0.45, spot: 1, amber: 5, top: 0.62 });
+  // the floor: cave rock in facets lit from the opening, then the beds of gems
+  const fy = 336;
+  o += `<path d="M-260 ${fy + 18}L120 ${fy + 4}L300 ${fy - 6}H700L880 ${fy + 4}L1260 ${fy + 18}V640H-260Z" fill="${lin([[0, '#a45cf4'], [0.35, '#6a28d0'], [1, '#28086e']])}" stroke="#e6a8ff" stroke-width="2.4"/>`;
+  for (let i = 0; i < 46; i++) { const x = rr(-40, 1040), y = fy + 14 + rnd() * 120, w = rr(26, 70) * (0.5 + (y - fy) / 130), h = w * 0.2; o += `<path d="M${r1(x - w)} ${r1(y)}L${r1(x - w * 0.2)} ${r1(y - h)}L${r1(x + w)} ${r1(y - h * 0.2)}L${r1(x + w * 0.3)} ${r1(y + h)}Z" fill="${i % 2 ? '#e2a6ff' : '#1c0450'}" opacity="${i % 2 ? 0.2 : 0.24}"/>`; }
+  o += rad(500, 360, 260, '#ffd8ff', 0.6);
+  REC = true;
+  o += gemHeap(300, 356, 230, 40, { size: 28, n: 40 }) + gemHeap(700, 356, 230, 40, { size: 28, n: 40 });
+  o += stand(238, 356, 0.72, MID[1], '#3c0c80') + stand(762, 356, 0.72, MID[2], '#3c0c80', -1);
+  // the jar's place: a cut slab of amethyst
+  REC = false;
+  const P = (rx, ry, y) => Array.from({ length: 14 }, (_, i) => { const a = ((i + 0.5) / 14) * Math.PI * 2; return [500 + rx * Math.cos(a), y + ry * Math.sin(a)]; }), pth = (p) => 'M' + p.map((q) => q.map(r1).join(' ')).join('L') + 'Z';
+  const U = P(262, 38, 398), V = P(268, 40, 416), I = P(222, 29, 397);
+  o += `<ellipse cx="500" cy="424" rx="310" ry="42" fill="#12033f" opacity=".5"/>`;
+  for (let i = 0; i < 14; i++) { const j = (i + 1) % 14; if (U[i][1] < 396 && U[j][1] < 396) continue; o += `<path d="M${U[i].map(r1).join(' ')}L${U[j].map(r1).join(' ')}L${V[j].map(r1).join(' ')}L${V[i].map(r1).join(' ')}Z" fill="${['#8a3af0', '#5a18c0', '#a65cff', '#6a22d6'][i % 4]}" stroke="#1c0450" stroke-width="2.4" stroke-linejoin="round"/>`; }
+  o += `<path d="${pth(U)}" fill="${lin([[0, '#f6d8ff'], [0.5, '#c88aff'], [1, '#9a4af6']])}" stroke="#1c0450" stroke-width="2.8" stroke-linejoin="round"/>`;
+  for (let i = 0; i < 14; i++) { const j = (i + 1) % 14; o += `<path d="M${U[i].map(r1).join(' ')}L${U[j].map(r1).join(' ')}L${I[j].map(r1).join(' ')}L${I[i].map(r1).join(' ')}Z" fill="${i % 2 ? '#ffffff' : '#7a2ae0'}" opacity="${i % 2 ? 0.45 : 0.3}"/>`; }
+  o += `<path d="${pth(I)}" fill="none" stroke="#fff" stroke-width="2" opacity=".85"/>` + `<ellipse cx="500" cy="392" rx="170" ry="15" fill="#fff" opacity=".35"/><path d="M330 404L372 378M348 410L398 377M640 414L690 384" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".5"/>`;
+  // the corners: ledges of gems with great crystals between them, one before another
+  REC = true;
+  const corner = (m, A, B, C) => { const X = (x) => (m ? 1000 - x : x), q = m ? -1 : 1; return stand(X(66), 330, 1.5, A, '#1c0450', q) + gemHeap(X(80), 366, 380, 84, { size: 38, n: 84 }) + stand(X(196), 382, 0.86, B, '#1c0450', q) + gemHeap(X(40), 420, 400, 78, { size: 42, n: 74 }) + gemHeap(X(196), 424, 190, 38, { size: 36, n: 24 }) + stand(X(20), 440, 1.0, C, '#1c0450', q) + gemHeap(X(40), 492, 480, 92, { size: 46, n: 92 }) + gemHeap(X(250), 486, 170, 40, { size: 38, n: 22 }) + gemScatter(X(m ? 372 : 270), X(m ? 270 : 372), 436, 456, 5, 32); };
+  o += corner(false, NEAR[0], AMB, NEAR[2]) + corner(true, NEAR[1], NEAR[2], NEAR[0]);
+  REC = false;
+  // nearest of all: dark crystals hanging in from the top corners, out of the light
+  for (const [x, y, w, h, rot, p] of [[60, -14, 44, 150, 170, 0], [116, -14, 34, 108, 184, 2], [10, -14, 40, 118, 156, 1], [164, -14, 24, 66, 192, 0], [940, -14, 44, 150, 190, 1], [884, -14, 34, 104, 176, 0], [990, -14, 40, 122, 204, 2], [836, -14, 24, 64, 168, 1]]) o += xtal(x, y, w, h, rot, NEAR[p], '#1c0450', 1.8, 1);
+  for (let i = 0; i < 60; i++) o += `<circle cx="${r1(rr(60, 940))}" cy="${r1(rr(60, 390))}" r="${r1(rr(0.8, 2.6))}" fill="#fff" opacity="${r1(rr(0.4, 0.95) * 10) / 10}"/>`;
+  // (nothing twinkles off the picture)
+  for (const k of ['gems', 'gold']) SPOTS[k] = SPOTS[k].filter(([x, y]) => x > 20 && x < 980 && y > 10 && y < 446);
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMax slice" width="100%" height="100%"><defs>${SHOP_GEM.map((u, i) => `<image id="j${i}" width="160" height="160" href="${u}"/>`).join('')}
   <radialGradient id="jgGlow"><stop offset="0" stop-color="#ffffff" stop-opacity=".45"/><stop offset=".55" stop-color="#f1e6ff" stop-opacity=".18"/><stop offset="1" stop-color="#f1e6ff" stop-opacity="0"/></radialGradient>
   <linearGradient id="gheap" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b48af4"/><stop offset=".45" stop-color="#7d4ad8"/><stop offset="1" stop-color="#4f22a6"/></linearGradient>
-  <linearGradient id="jglass" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#d9ecff"/><stop offset=".45" stop-color="#f4fbff"/><stop offset="1" stop-color="#c7dcff"/></linearGradient>
-  <linearGradient id="jfill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b9a4ff" stop-opacity="0"/><stop offset=".3" stop-color="#a58aff" stop-opacity=".3"/><stop offset="1" stop-color="#6a22d6" stop-opacity=".55"/></linearGradient>
-  <linearGradient id="jlid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3b0"/><stop offset=".5" stop-color="#ffc933"/><stop offset="1" stop-color="#f08c00"/></linearGradient>
-  <linearGradient id="heap" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe07a"/><stop offset=".45" stop-color="#f2b830"/><stop offset="1" stop-color="#c98a1c"/></linearGradient>
-  <linearGradient id="brass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff1b0"/><stop offset=".35" stop-color="#f6c64e"/><stop offset=".75" stop-color="#d99a28"/><stop offset="1" stop-color="#a8681a"/></linearGradient>
-  <linearGradient id="brassSide" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b8781e"/><stop offset=".45" stop-color="#f6c64e"/><stop offset=".7" stop-color="#ffe08a"/><stop offset="1" stop-color="#c98a24"/></linearGradient>
-  <radialGradient id="rivet" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff8d8"/><stop offset=".5" stop-color="#f2c24a"/><stop offset="1" stop-color="#a8681a"/></radialGradient>
-  <radialGradient id="opening" cx=".5" cy=".8" r=".85"><stop offset="0" stop-color="#fdf6ff"/><stop offset=".3" stop-color="#e6cfff"/><stop offset=".65" stop-color="#b08af2"/><stop offset="1" stop-color="#5e2fa8"/></radialGradient>
-  <linearGradient id="openTop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a0e4a" stop-opacity=".45"/><stop offset="1" stop-color="#2a0e4a" stop-opacity="0"/></linearGradient>
-  <clipPath id="openClip"><circle cx="${DX}" cy="${DY}" r="${IR}"/></clipPath>
-  <radialGradient id="doorHalo"><stop offset=".45" stop-color="#ead6ff" stop-opacity=".5"/><stop offset="1" stop-color="#ead6ff" stop-opacity="0"/></radialGradient>
-  <radialGradient id="bulbGlow"><stop offset="0" stop-color="#f6eaff" stop-opacity=".75"/><stop offset="1" stop-color="#c9a2ff" stop-opacity="0"/></radialGradient>
-  <linearGradient id="floorG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c88a50"/><stop offset=".5" stop-color="#d9a066"/><stop offset="1" stop-color="#c58750"/></linearGradient>
-  <radialGradient id="rugG" cx=".5" cy=".4" r=".7"><stop offset="0" stop-color="#a874f0"/><stop offset=".7" stop-color="#7c46d6"/><stop offset="1" stop-color="#5a2aae"/></radialGradient>
-  <radialGradient id="warm" cx=".5" cy=".55" r=".6"><stop offset="0" stop-color="#f4e6ff" stop-opacity=".2"/><stop offset="1" stop-color="#f4e6ff" stop-opacity="0"/></radialGradient>
-  <linearGradient id="lilacLight" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a5cf0" stop-opacity=".14"/><stop offset="1" stop-color="#8a5cf0" stop-opacity=".06"/></linearGradient>
-  <radialGradient id="vig" cx=".5" cy=".5" r=".72"><stop offset=".6" stop-color="#2a0e4a" stop-opacity="0"/><stop offset="1" stop-color="#2a0e4a" stop-opacity=".5"/></radialGradient>
-</defs>
-<rect x="-200" y="-100" width="${W + 400}" height="${H + 200}" fill="#c88a50"/>
-${wall}<rect x="-200" y="0" width="${W + 400}" height="${FLOOR}" fill="url(#lilacLight)"/>${door.replace('@@INSIDE@@', inside)}${floor}${prug}${beam}${lit}${corners}
-<rect x="-200" y="-100" width="${W + 400}" height="${H + 200}" fill="url(#warm)"/>
-<rect x="-200" y="-100" width="${W + 400}" height="${H + 200}" fill="url(#vig)"/>
-</svg>`;
+  <radialGradient id="vig" cx=".5" cy=".5" r=".72"><stop offset=".6" stop-color="#1c0450" stop-opacity="0"/><stop offset="1" stop-color="#1c0450" stop-opacity=".5"/></radialGradient>${DEFS}</defs>${o}
+  <rect x="-260" y="-160" width="1520" height="800" fill="url(#vig)"/></svg>`;
 };
 async function gemVault() {
   fs.mkdirSync(OUT, { recursive: true });
@@ -539,7 +504,6 @@ async function gemVault() {
   fs.writeFileSync(f, Buffer.from(webp, 'base64'));
   console.log(path.relative(process.cwd(), f), Math.round(fs.statSync(f).size / 1024) + ' KB');
   // (gems in the opening: only those inside it; the twinkles' file as Unity reads it, Resources/Chests/vault/jar-spots.json)
-  SPOTS.gems = SPOTS.gems.filter(([x, y]) => !((x - DX) ** 2 + (y - DY) ** 2 < (IR + 30) ** 2) || inOpening(x, y));
   fs.writeFileSync(path.join(OUT, 'jar-spots.json'), JSON.stringify(SPOTS));
   console.log('jar spots:', SPOTS.gold.length, 'gold,', SPOTS.gems.length, 'gems');
 }

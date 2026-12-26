@@ -4,7 +4,7 @@
 // answer later than ANSWER_MAX isn't waited for: the smash holds a tap until it lands, as before). The answer fills
 // the smash in when it lands (no answer: an error, the opening ends); COLLECT opens the next chest of a bundle or a
 // claim (Rolled) on the same page, or ends it (OnDone, with each result collected: the host's toast).
-// The gem jar (req.IsJar, 2026-12-08): "To the gem vault" (VaultView's gem look), then the jar smashed in the gem vault
+// The gem jar (req.IsJar, 2026-12-08): "To the crystal cave" (VaultView's gem look), then the jar smashed in the crystal cave
 // (ChestSmashView.StartJar); nothing to wait for (its gems were granted with the purchase); COLLECT hands the purchase's
 // answer (req.Grant) to OnCollected and ends it.
 using System;

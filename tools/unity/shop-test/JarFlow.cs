@@ -68,10 +68,10 @@ static partial class Program
         Is("a rule said no: a new video next time", (ads, moves.Count), (3, 4));
         call.SetResult(Got(1400, 1500)); Run(300);
         Is("the last one's pour is up", Has("pour-jar"), true);
-        Run(6000);
+        Run(7700);
         Is("it closes by itself", Has("pour-jar"), false);
         player["gemJar"] = Jar(1500, 2); v.SetProfile(player); Run(100);
-        Is("full: UNLOCK, no WATCH", (v.BoxOf("jar-open") != null, v.BoxOf("jar-add") != null), (true, false));
+        Is("full: GET GEMS, no WATCH", (v.BoxOf("jar-open") != null, v.BoxOf("jar-add") != null), (true, false));
         Tap("jar-open"); call.SetResult(FakeSquad("jarClaim", null, T0)); Run(50);
         Is("the claim, then the vault with 1500", (moves.Last(), opened?.Group, opened?.JarGems), ("jarClaim", "jar", (double?)1500));
         Is("the card's empty at once", (Meter(v) == MeterAt(0), v.BoxOf("jar-open") != null), (true, false));

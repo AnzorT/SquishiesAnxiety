@@ -11,7 +11,7 @@
 // clipped to its polygon (the dark side: a colour matrix), covered() samples the hull minus the holes.
 // The page's own changes to it (host.html): the chest's size (fitStage, Resize) and its HP by rarity (rarityHp, TierHp).
 // Its sounds are chest-sfx.js's, synthesized the same way (Audio/ChestSounds.cs on Audio/WebSynth.cs), through Snd.Synth.
-// The gem jar (2026-12-08, the Shop's jar smashed in the gem vault: Jar, its model chest-jar.js) is Unity's own: glass
+// The gem jar (2026-12-08, the Shop's jar smashed in the crystal cave: Jar, its model chest-jar.js) is Unity's own: glass
 // star cracks from the first tap (kept off the lid), glass shards for chips, its gems (SpillPart) left off the shards and
 // burst out as the loot (the Shop's gem pictures, LootPics), in the jar's colour (GlowC); and drawn as pieces (Split,
 // DrawSplit), not one whole-screen picture a frame.

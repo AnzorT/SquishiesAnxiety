@@ -32,7 +32,7 @@
 // page, aren't ported).
 // THE GEM JAR (2026-12-08, the user: "when we choose to break the gems jar ... the mini game that we did for smashing the
 // chest only that here it will be smashing a glass container"): StartJar puts the Shop's gem jar (chest-jar.js, group
-// 'jar') in the gem vault (Resources/Chests/vault/jar.jpg, its twinkles jar-spots.json): GEM JAR on the chip, a gem where
+// 'jar') in the crystal cave (Resources/Chests/vault/jar.jpg, its twinkles jar-spots.json): GEM JAR on the chip, a gem where
 // the padlock is, glass star cracks, the jar shattering and its gems bursting out (ChestEngine.Jar), SMASHED!, then the
 // reveal: the gems' card (+N gems, the server's N) in the middle, SMASHED! and the gems pill on the left, COLLECT. The
 // jar and (since 2026-12-10) the chests are drawn as pieces (ChestEngine.DrawSplit), not one whole-screen picture a frame.
@@ -131,6 +131,7 @@ namespace SquishSquad.Screens
             S.TierHp = new[] { JAR_HP, JAR_HP, JAR_HP, JAR_HP, JAR_HP };
             S.LootPics = Enumerable.Range(0, ShopArt.GEMS).Select(ShopArt.Gem).ToArray();
             Start("jar", "common", new Dictionary<string, object> { ["final"] = "common" });
+            Preload?.Invoke(GemPics);
         }
 
         /// <summary>chestHost.start: a chest on screen (`result` null: the server's answer is on its way, Fill brings it).</summary>
@@ -145,6 +146,7 @@ namespace SquishSquad.Screens
             Closed = false;
             bool firstStart = S.Ch == null;
             if (firstStart) S.Load(_gk, _start, true); else S.Reset(_gk, _start);
+            ReadyCard();
             Paint();
             if (firstStart)
             {
@@ -162,6 +164,7 @@ namespace SquishSquad.Screens
         {
             _final = Math.Max(_start, TI.TryGetValue(Prof.Str(Prof.Get(result, "final")) ?? "", out var f) ? f : _start);
             _reward = Reward.Of(result);
+            ReadyCard();
             if (_phase != "wait") return;
             _phase = "idle";
             var h = _held; _held = null;
@@ -350,7 +353,7 @@ namespace SquishSquad.Screens
         void Twinkles()
         {
             if (_tw.Count > 0) return;
-            // (the gem vault's: its gems, and its gold, tools/chest/vault-room.mjs jar -> Resources/Chests/vault/jar-spots.json)
+            // (the crystal cave's: its gems, and its gold, tools/chest/vault-room.mjs jar -> Resources/Chests/vault/jar-spots.json)
             _spots = _jar
                 ? _jarSpots ??= Prof.Map(Json.Parse(Roster.ReadText?.Invoke("Chests/vault/jar-spots") ?? throw new InvalidOperationException("Resources/Chests/vault/jar-spots.json is missing: node tools/chest/vault-room.mjs jar")))
                 : _roomSpots ??= Prof.Map(Json.Parse(Roster.ReadText?.Invoke("Chests/vault/spots") ?? throw new InvalidOperationException("Resources/Chests/vault/spots.json is missing: run node tools/unity/export-shop.mjs")));
@@ -367,7 +370,7 @@ namespace SquishSquad.Screens
             var boxes = Prof.List(Prof.Get(Prof.Map(Prof.Get(_spots, "chests")), _gk)) ?? (IList<object>)new List<object>();
             double r = Rnd(), x, y, size;
             string kind = "";
-            // (the gem vault: mostly its gems)
+            // (the crystal cave: mostly its gems)
             if (_jar) r = r < 0.7 ? 0.3 : 0.9;
             if (boxes.Count > 0 && r < 0.28)
             {
@@ -461,7 +464,7 @@ namespace SquishSquad.Screens
         {
             var T0 = TN[Math.Min(4, _tier)];
             // the chip: a cream pill in a brown rim; the name in the gold lettering
-            string label = _jar ? "GEM VAULT · GEM JAR" : $"{GROUPS[_gk].ToUpperInvariant()} · {T0.n.ToUpperInvariant()}";
+            string label = _jar ? "CRYSTAL CAVE · GEM JAR" : $"{GROUPS[_gk].ToUpperInvariant()} · {T0.n.ToUpperInvariant()}";
             var tt = T(Black, 12, _jar ? TN[2].ink : T0.ink, 1.4f, 16);
             float tw = Kit.W(label, tt) + 26 + 4;
             var s = new UiSvg(W, TOP + 26 + 4 + NAME_LH);
@@ -686,8 +689,18 @@ namespace SquishSquad.Screens
         /// <summary>Lets go of the decoded pictures under a Resources path (ScreenHost.ForgetPictures; the Unity host sets
         /// it): a chest's card is freed when the next chest starts and when the opening ends.</summary>
         public static Action<string> Forget;
-        /// <summary>Frees the cards' decoded pictures (the reveal's ~2.7 MB, the unlock's small ones, the sparkles).</summary>
-        public static void ForgetCards() { Forget?.Invoke(CardDir); Forget?.Invoke("Characters/card/"); }
+        /// <summary>Loads pictures in the background, and decodes ones kept as bytes off the main thread, ahead of their use
+        /// (ScreenHost.PreloadPictures, DecodeAhead; null: as they show).</summary>
+        public static Action<IEnumerable<string>> Preload, Decode;
+        /// <summary>Frees the cards' decoded pictures (the reveal's ~2.7 MB, the unlock's small ones, the sparkles, the back,
+        /// the gems' card).</summary>
+        public static void ForgetCards() { Forget?.Invoke(CardDir); Forget?.Invoke("Characters/card/"); Forget?.Invoke(CARD_BACK); Forget?.Invoke(GemDir); }
+        // the card that will fly out of this chest: its front and its back ready (both sides show on the way)
+        void ReadyCard()
+        {
+            if (_reward?.Key == null || Unlocks(_reward)) return;   // (a new squishy comes out itself)
+            Decode?.Invoke(new[] { CARD_BACK, RevealPic(_reward.Key) });
+        }
         const float CARD_W = 600, CARD_H = 894, CANVAS_W = 680, CANVAS_H = 982, CARD_X = 40, CARD_Y = 44, CARD_R = 40;
         static readonly string[] FR = { "common", "rare", "epic", "legendary", "rainbow" };
         static float CardH(float cw) => cw * CARD_H / CARD_W;
@@ -864,18 +877,123 @@ namespace SquishSquad.Screens
         }
 
         // ---- the gem jar's reveal: the chests' three columns, in the jar's purple --------------------------------------------
-        // The middle: the gems' card (a purple card in a white rim, a heap of the Shop's gem pictures, "+N" in the gold
-        // lettering and GEMS under it), popping in as the creature's card does (c2Card) in its glow; the left: SMASHED! on
-        // the wood plaque and the gems pill (+N gems); the right: COLLECT. Each piece drawn once, only moved and faded (the
-        // card's sparkle glints are pictures of their own).
-        string _jarCard, _jarGlow;
-        float _jarCardW;
-        static readonly (float x, float y, float s, float rot, int g)[] HEAP =
+        // The middle: the +N gems card (2026-12-26, the user's pick), out of the place the jar was smashed (CardFlight): gold and
+        // rainbow frame, the crystal cat on a heap of gems; once it lands, crystals burst out round it, its number counts up,
+        // GEMS drops in, a shine sweeps it, stars fly and twinkle. Pictures (Resources/Chests/gemcard, made by
+        // tools/shop-cards/bake.cjs), only moved; the number is drawn as it counts (16 steps, its own small box). The left:
+        // SMASHED! on the wood plaque and the gems pill (+N gems); the right: COLLECT.
+        const string GemDir = "Chests/gemcard/";
+        static readonly string[] GemPics = new[] { "front", "back", "gems", "foil", "ring", "white", "light", "star", "crystal-p", "crystal-v", "crystal-b", "crystal-g" }.Select(n => GemDir + n).ToArray();
+        string _jarGlow, _jarNum;
+        int _jarStep = -1;
+        // the crystals (the card's middle at 0, 0, its half 100 x 140): their foot, width, length, turn, colour, when (s)
+        static readonly (float x, float y, float w, float h, float r, char c, double d)[] CRYSTALS =
         {
-            // the heap on the card (x, y: the gem's middle as a share of the card's width / height; size, a share of its width)
-            (0.22f, 0.50f, 0.30f, -14, 3), (0.78f, 0.50f, 0.30f, 12, 5), (0.36f, 0.40f, 0.32f, -6, 1), (0.64f, 0.40f, 0.32f, 8, 6),
-            (0.50f, 0.30f, 0.36f, 0, 0), (0.30f, 0.56f, 0.30f, 10, 7), (0.70f, 0.56f, 0.30f, -10, 2), (0.50f, 0.50f, 0.34f, -4, 4),
+            (-84, -128, 20, 52, -38, 'p', 0), (-58, -134, 15, 40, -18, 'v', .05), (-98, -98, 16, 42, -62, 'b', .08), (84, -128, 20, 52, 38, 'b', .02),
+            (58, -134, 15, 40, 18, 'g', .07), (98, -98, 16, 42, 62, 'v', .1), (-98, -46, 13, 28, -84, 'g', .14), (98, -40, 13, 28, 84, 'p', .12),
+            (-98, 40, 16, 34, -98, 'v', .1), (98, 46, 16, 34, 98, 'b', .13), (-98, 86, 20, 46, -118, 'b', .04), (98, 90, 20, 46, 118, 'p', .06),
+            (-80, 126, 22, 50, -146, 'p', .02), (80, 126, 22, 50, 146, 'v', .03), (-46, -136, 10, 24, -6, 'b', .16), (46, -136, 10, 24, 6, 'p', .17),
         };
+        static readonly string[] CrystalIds = Enumerable.Range(0, 16).Select(i => "gemcard-crystal" + i).ToArray(), CrystalPics = CRYSTALS.Select(c => GemDir + "crystal-" + c.c).ToArray(),
+            FlyIds = Enumerable.Range(0, 28).Select(i => "gemcard-fly" + i).ToArray(), GlintIds = Enumerable.Range(0, 6).Select(i => "gemcard-glint" + i).ToArray();
+        static readonly (float x, float y, double d)[] GLINTS = { (-60, -70, 0), (58, -84, .5), (70, 10, .9), (-74, 20, 1.3), (0, -112, 1.7), (40, -20, 2.1) };
+        static readonly double[][] FLYING = MakeFly();
+        static double[][] MakeFly()
+        {
+            var rnd = new Random(5);
+            double R(double a, double b) => a + rnd.NextDouble() * (b - a);
+            return Enumerable.Range(0, 28).Select(i => { double a = -Math.PI / 2 + (i / 27.0 - 0.5) * Math.PI * 1.75, v = R(330, 560); return new[] { Math.Cos(a) * v * 1.1, Math.Sin(a) * v, R(-400, 400), R(7, 11), R(0, .28) }; }).ToArray();
+        }
+        static double Out2(double k) { k = 1 - Math.Max(0, Math.Min(1, k)); return 1 - k * k; }
+        static double Back(double k, double s) { k = Math.Max(0, Math.Min(1, k)) - 1; return 1 + k * k * ((s + 1) * k + s); }
+        /// <summary>A picture of the gems' card: its box (bx, by, w, h) in the card's units, `m` taking them to the screen.</summary>
+        static ScreenPiece GemPic(string id, string pic, float bx, float by, float w, float h, Affine m, double o) =>
+            new ScreenPiece { Id = id, Picture = pic, W = w, H = h, Margin = 0, Opacity = (float)o, Transform = m * Affine.Translate(bx, by) };
+
+        void GemCard(List<ScreenPiece> list, double ms, float cx, float cy, float k)
+        {
+            var (fly, face, o) = CardFlight(ms, cx, cy);
+            double a = (ms - CARD_MS) / 1000, q;
+            if (ms < 300)
+            {
+                q = ms / 300;
+                double ls = (20 + 70 * Out2(q)) / 100;
+                list.Add(GemPic("gemcard-light", GemDir + "light", -100, -100, 200, 200, Affine.Translate(S.Gx, S.Gy - 60 * S.S) * Affine.ScaleBy(ls, ls), 1 - q));
+            }
+            var at = fly;
+            if (a > 0)
+            {
+                // landed: a little punch, then floating
+                double pun = a < 0.35 ? 1 + 0.13 * Math.Sin(a / 0.35 * Math.PI) * (1 - a / 0.35) : 1;
+                at = Affine.Translate(0, 2.2 * Math.Sin(a * 1.9)) * fly * Affine.Rotate(1.1 * Math.Sin(a * 1.35)) * Affine.ScaleBy(pun, pun);
+                for (int i = 0; i < FLYING.Length; i++)
+                {
+                    var f = FLYING[i];
+                    double t = a - f[4], fx = f[0] * t * 0.62, fy = f[1] * t * 0.62 + 430 * t * t;
+                    if (t <= 0 || fy > 330) continue;
+                    double fs = f[3] * Math.Min(1, t / 0.12) / 12;
+                    list.Add(GemPic(FlyIds[i], GemDir + "star", -13, -13, 26, 26, Affine.Translate(cx, cy) * Affine.ScaleBy(k, k) * Affine.Translate(fx, fy) * Affine.Rotate(f[2] * t * 0.4) * Affine.ScaleBy(fs, fs), 1));
+                }
+            }
+            at = at * Affine.ScaleBy(k, k);
+            if (a > 0)
+                for (int i = 0; i < CRYSTALS.Length; i++)
+                {
+                    var c = CRYSTALS[i];
+                    q = (a - c.d) / 0.3;
+                    if (q <= 0) continue;
+                    list.Add(GemPic(CrystalIds[i], CrystalPics[i], -12, -66, 24, 68, at * Affine.Translate(c.x, c.y) * Affine.Rotate(c.r) * Affine.ScaleBy(c.w / 20 * (0.5 + 0.5 * Back(q, 1.6)), (c.h + 16) / 64 * Back(q, 2.4)), 1));
+                }
+            var side = at * Affine.ScaleBy(Math.Max(0.03, Math.Abs(face)), 1);
+            list.Add(face < 0 ? GemPic("gemcard-back", GemDir + "back", -112, -156, 224, 312, side, o) : GemPic("gemcard", GemDir + "front", -112, -156, 224, 312, side, o));
+            if (face < 0) return;
+            // the number, counting up once it's landed (0 on the way), and GEMS under it
+            int step = (int)Math.Round(16 * Out2((a - 0.12) / 0.85));
+            if (step != _jarStep || _jarNum == null)
+            {
+                _jarStep = step;
+                var s = new UiSvg(230, 78);
+                string num = "+" + Prof.Fmt(Math.Round(_jarGems * step / 16));
+                float size = Math.Min(50, 50 * 176 / Math.Max(1, BigW(num, 50)));
+                Big(s, num, 115, 61, size, "#2a0560", "#2a0560", 15);
+                Big(s, num, 115, 57, size, "#ffffff", "#ffffff", 13.5f);
+                Big(s, num, 115, 57, size, null, "#5a14b8", 9.5f, 0.5f, Display, NUM_FILL, NUM_STOPS);
+                _jarNum = s.Markup;
+            }
+            double np = a > 0.97 && a < 1.27 ? 1 + 0.16 * Math.Sin((a - 0.97) / 0.3 * Math.PI) : 1;
+            list.Add(Piece("gemcard-num", _jarNum, 230, 78, 0, 0, o, side * Affine.Translate(0, 92) * Affine.ScaleBy(np, np) * Affine.Translate(-115, -41), 0));
+            if (a <= 0) return;
+            if (a > 0.95)
+            {
+                double gk = Back((a - 0.95) / 0.3, 2.2);
+                list.Add(GemPic("gemcard-word", GemDir + "gems", -66, -18, 132, 40, at * Affine.Translate(0, 130) * Affine.ScaleBy(gk, gk), 1));
+            }
+            // the shine, cut to the card's window by its quad's clip
+            q = a > 1.35 ? (a - 1.35) % 3.2 / 0.75 : 2;
+            if (q < 1)
+            {
+                float hw = 100 * k, hh = 140 * k;
+                var foil = GemPic("gemcard-foil", GemDir + "foil", -38, -230, 76, 460, at * Affine.Translate(-190 + 380 * q, 0) * Affine.Rotate(22), 0.8);
+                foil.Clip = new[] { (float)at.E - hw + 3, (float)at.F - hh + 3, 2 * hw - 6, 2 * hh - 6, 17 * k };
+                list.Add(foil);
+            }
+            for (int i = 0; i < GLINTS.Length && a > 0.4; i++)
+            {
+                q = (a + GLINTS[i].d) % 2.2 / 0.8;
+                if (q >= 1) continue;
+                double gs = 13 * Math.Sin(q * Math.PI) / 12;
+                list.Add(GemPic(GlintIds[i], GemDir + "star", -13, -13, 26, 26, at * Affine.Translate(GLINTS[i].x, GLINTS[i].y) * Affine.Rotate(q * 50) * Affine.ScaleBy(gs, gs), 1));
+            }
+            if (a >= 0.5) return;
+            q = a / 0.5;
+            var mid = Affine.Translate(cx, cy);
+            double rs = k * (1 + 0.75 * Out2(q));
+            list.Add(GemPic("gemcard-ring", GemDir + "ring", -108, -148, 216, 296, mid * Affine.ScaleBy(rs, rs), (1 - q) * (1 - q)));
+            if (a < 0.16) list.Add(GemPic("gemcard-white", GemDir + "white", -105, -147, 210, 294, mid * Affine.ScaleBy(k, k), 1 - a / 0.16));
+        }
+        static readonly string[] NUM_FILL = { "#ffffff", "#ffec7a", "#ffb81a", "#ff7a0a" };
+        static readonly float[] NUM_STOPS = { 0.12f, 0.4f, 0.62f, 1 };
+
         void JarReveal(List<ScreenPiece> list, double now)
         {
             double ms = now - _revealAt;
@@ -897,24 +1015,9 @@ namespace SquishSquad.Screens
             double breath = 0.5 - 0.5 * Math.Cos(ms / 3200 * 2 * Math.PI), gs = 0.94 + 0.1 * breath;
             list.Add(Piece("reveal-glow", _jarGlow, GLOW * 2, GLOW * 2, W / 2 - GLOW, H / 2 - GLOW, fade * (float)(0.72 + 0.28 * breath), About(GLOW * 2, GLOW * 2, Affine.ScaleBy(gs, gs)), 0));
 
-            // the middle: the gems' card, popping in (c2Card 0.6 s: scale .2 → 1.08 → 1, turning -14° → 3° → 0)
-            float cw = CW, ch = CardH(cw), colM = 20 + SideW + 22, colE = colM + cw + 22, mainY = 12 + (H - 24 - ch) / 2;
-            var cat = new[] { 0, 0.55, 1 };
-            double sc = Kf(ms, 600, 0, cat, new[] { 0.2, 1.08, 1 }, Pop), rot = Kf(ms, 600, 0, cat, new[] { -14.0, 3, 0 }, Pop), op = Kf(ms, 600, 0, cat, new[] { 0.0, 1, 1 }, Pop);
-            float o = (float)Math.Max(0, Math.Min(1, op)) * fade;
-            var body = Affine.Translate(colM, mainY) * About(cw, ch, Affine.ScaleBy(sc, sc) * Affine.Rotate(rot));
-            if (_jarCard == null || _jarCardW != cw) { _jarCard = JarCard(cw, ch); _jarCardW = cw; }
-            float m = 26;   // (the card's glow, round it)
-            list.Add(Piece("jar-card", _jarCard, cw + 2 * m, ch + 2 * m, 0, 0, o, body * Affine.Translate(-m, -m), 0));
-            // its glints: a few four-point sparkles twinkling on the heap (pictures of their own: only faded and turned)
-            for (int i = 0; i < 4; i++)
-            {
-                double t = (ms + i * 610) % 2400 / 2400, a = Math.Sin(Math.PI * Math.Min(1, t / 0.5)) * (t < 0.5 ? 1 : 0);
-                if (a <= 0.02 || ms < 600) continue;
-                var hp = HEAP[(i * 3) % HEAP.Length];
-                float d = cw * 0.16f, gx = cw * hp.x + (i % 2 == 0 ? -1 : 1) * cw * 0.07f, gy = ch * hp.y - cw * 0.08f;
-                list.Add(Piece("jar-glint" + i, TwSvg("gem"), 40, 40, 0, 0, (float)a * o, body * Affine.Translate(gx, gy) * Affine.Rotate(45 * t) * Affine.ScaleBy(d / 40 * (0.6 + 0.4 * a), d / 40 * (0.6 + 0.4 * a)) * Affine.Translate(-20, -20), 2));
-            }
+            // the middle: the gems' card
+            float cw = CW, colM = 20 + SideW + 22, colE = colM + cw + 22;
+            GemCard(list, ms, colM + cw / 2, H / 2 + 4, CardH(cw) / 300);
             // the left column: SMASHED! on the plaque (c2Pop after 350 ms), the gems pill (c2Rise after 500 ms)
             string gemsText = "+" + Prof.Fmt(_jarGems);
             {
@@ -937,39 +1040,6 @@ namespace SquishSquad.Screens
                 list.Add(Piece("jar-pill", p, col1 + SideW / 2 - pw / 2, yy + h + 12, ro * fade, Affine.Translate(0, rdy), 30));
             }
             CollectButton(list, colE, ms, ms, fade);
-        }
-
-        // the gems' card (cw x ch, `m` of glow round it): the purple card in its white rim and dark ring, the light at its
-        // top, GEM JAR, the heap of gem pictures, "+N" in the gold lettering and GEMS under it
-        string JarCard(float cw, float ch)
-        {
-            const float m = 26;
-            var s = new UiSvg(cw + 2 * m, ch + 2 * m);
-            var gg = s.NewId("jg");
-            s.Def($"<radialGradient id=\"{gg}\" cx=\"0.5\" cy=\"0.5\" r=\"0.5\"><stop offset=\"0\" stop-color=\"rgba(214,179,255,0.7)\"/><stop offset=\"0.6\" stop-color=\"rgba(196,150,255,0.25)\"/><stop offset=\"1\" stop-color=\"rgba(196,150,255,0)\"/></radialGradient>");
-            s.Raw($"<ellipse cx=\"{F(cw / 2 + m)}\" cy=\"{F(ch / 2 + m)}\" rx=\"{F(cw / 2 + m)}\" ry=\"{F(ch / 2 + m)}\" fill=\"url(#{gg})\"/>");
-            float r = cw * 0.09f;
-            s.Box(m, m, cw, ch, new BoxStyle { Radius = r, Gradient = new[] { "#c9a8ff", "#8a4cf0", "#4a1aa8" }, GradientStops = new[] { 0f, 0.5f, 1 }, Shadows = new[] { new Shadow("#2a0a5a", 0, 0, 0, 3), new Shadow("rgba(20,5,40,0.45)", 0, 8, 14) } });
-            Inset(s, m + 4, m + 4, cw - 8, ch - 8, r - 4, 0, 3, 0, "rgba(255,255,255,0.45)");
-            s.Box(m + cw * 0.08f, m + 7, cw * 0.84f, ch * 0.16f, new BoxStyle { Radius = 999, Background = "rgba(255,255,255,0.16)" });
-            s.Box(m, m, cw, ch, new BoxStyle { Radius = r, BorderWidth = 4, BorderColor = "#ffffff" });
-            var tt = T(Black, 14, "#ffffff", 1.6f, 0, new[] { new Shadow("#2a0a5a", 0, 1.5f, 0) });
-            TxtC(s, "GEM JAR", m + cw / 2, m + ch * 0.07f, tt);
-            // the heap: back to front
-            foreach (var hp in HEAP)
-            {
-                float d = cw * hp.s, x = m + cw * hp.x, y = m + ch * hp.y;
-                s.Raw($"<ellipse cx=\"{F(x)}\" cy=\"{F(y + d * 0.42f)}\" rx=\"{F(d * 0.34f)}\" ry=\"{F(d * 0.07f)}\" fill=\"rgba(30,5,60,0.35)\"/>");
-                s.Open($"transform=\"translate({F(x)} {F(y)}) rotate({F(hp.rot)})\"");
-                s.Image(ShopArt.Gem(hp.g), -d / 2, -d / 2, d, d);
-                s.Close();
-            }
-            string num = "+" + Prof.Fmt(_jarGems);
-            float size = Math.Min(44, cw * 0.95f / Math.Max(1, num.Length) * 1.55f), lh = size * 1.15f;
-            Gold(s, num, m + cw / 2, m + ch * 0.66f, size, lh, 0.8f, 0, 12);
-            var gt2 = T(Display, 20, "#ffffff", 2, 0, new[] { new Shadow("#2a0a5a", 0, 2, 0), new Shadow("#2a0a5a", 1.5f, 0, 0), new Shadow("#2a0a5a", -1.5f, 0, 0), new Shadow("#2a0a5a", 0, -1, 0) });
-            TxtC(s, "GEMS", m + cw / 2, m + ch * 0.66f + lh + 2, gt2);
-            return s.Markup;
         }
 
         // COLLECT, the app's gold button (c2Rise 0.4 s after 0.7 s), in the middle of the right column (from colE)
@@ -1017,19 +1087,33 @@ namespace SquishSquad.Screens
             return Affine.Translate(sw / 2, h / 2) * Affine.Translate(tx, 0) * skew * Affine.Translate(-sw / 2, -h / 2);
         }
 
-        // the reveal's card, popping in (c2Card 0.6 s: scale .2 → 1.08 → 1, turning -14° → 3° → 0), as pieces drawn once
-        // and only moved (2026-12-04; the old card was one picture of all its layers, drawn again every frame for its
-        // creature's bob and its shine): the warm glow round it, the card's picture, its sparkles twinkling (epic and up:
-        // their layer 1 → 0.15 → 1 every 2.4 s, card-spec.json animation.sparkles), and after the pop the light sweeping
-        // across it (rare and up: animation.shine, a white band skewed -18°, -200 → 860 card px in the first half of each
-        // 4.4 s, 3.2 s for legendary and rainbow, 35 % / 50 %), cut to the card's rounded body by its quad's clip.
+        /// <summary>A card on its way out of what was just smashed (2026-12-26, the user: "it comes from the place the jar was
+        /// smashed and it starts as small and then gets bigger", the characters' cards too, flipping as the gems' does): tiny
+        /// there, growing as it flies to its own place, a turn and a half on the way, a little past its size, settling. `ms`
+        /// since it began; the middle of its place.</summary>
+        const double CARD_MS = 1000;
+        (Affine at, double face, float o) CardFlight(double ms, double cx, double cy)
+        {
+            double u = Math.Pow(Math.Max(0, Math.Min(1, ms / CARD_MS)), 1.5), left = Math.Pow(1 - u, 3), v = u - 1;
+            double sc = 0.04 + 0.96 * (1 + v * v * (2.9 * v + 1.9));
+            var at = Affine.Translate(cx + (S.Gx - cx) * left, cy + (S.Gy - 60 * S.S - cy) * left) * Affine.ScaleBy(sc, sc) * Affine.Rotate(-16 * left);
+            return (at, Math.Cos(left * Math.PI * 3), (float)Math.Max(0, Math.Min(1, ms / 60)));
+        }
+        const string CARD_BACK = "Characters/gs/back.png";
+
+        // the reveal's card, flying out of the broken chest (CardFlight; it popped in where it stands before 2026-12-26), as
+        // pieces drawn once and only moved (2026-12-04; the old card was one picture of all its layers, drawn again every
+        // frame for its creature's bob and its shine): the warm glow round it, the card's picture (its back while it faces
+        // away), its sparkles twinkling (epic and up: their layer 1 → 0.15 → 1 every 2.4 s, card-spec.json
+        // animation.sparkles), and once it's landed the light sweeping across it (rare and up: animation.shine, a white band
+        // skewed -18°, -200 → 860 card px in the first half of each 4.4 s, 3.2 s for legendary and rainbow, 35 % / 50 %),
+        // cut to the card's rounded body by its quad's clip.
         void RevealCard(List<ScreenPiece> list, Reward rw, float x, float y, float cw, double ms, float fade, Affine shake)
         {
             float ch = CardH(cw), gx = cw * 0.14f, gy = ch * 0.09f, k = cw / CARD_W;
-            var cat = new[] { 0, 0.55, 1 };
-            double sc = Kf(ms, 600, 0, cat, new[] { 0.2, 1.08, 1 }, Pop), rot = Kf(ms, 600, 0, cat, new[] { -14.0, 3, 0 }, Pop), op = Kf(ms, 600, 0, cat, new[] { 0.0, 1, 1 }, Pop);
-            float o = (float)Math.Max(0, Math.Min(1, op)) * fade;
-            var body = shake * Affine.Translate(x, y) * About(cw, ch, Affine.ScaleBy(sc, sc) * Affine.Rotate(rot));
+            var (fly, face, o) = CardFlight(ms, x + cw / 2, y + ch / 2);
+            var body = shake * fly * Affine.Translate(-cw / 2, -ch / 2);
+            var flip = shake * fly * Affine.ScaleBy(Math.Max(0.03, Math.Abs(face)), 1) * Affine.Translate(-cw / 2, -ch / 2);
             if (_cardGlow == null || _cardGlowW != cw)
             {
                 var s = new UiSvg(cw + 2 * gx, ch + 2 * gy);
@@ -1041,12 +1125,13 @@ namespace SquishSquad.Screens
             list.Add(Piece("card-glow", _cardGlow, cw + 2 * gx, ch + 2 * gy, 0, 0, o, body * Affine.Translate(-gx, -gy), 0));
             var pic = RevealPic(rw.Key);
             if (pic == null) return;
-            list.Add(CardPic("card", pic, cw, body, o));
+            if (face < 0) { list.Add(new ScreenPiece { Id = "card-back", Picture = CARD_BACK, W = cw, H = ch, Opacity = o, Transform = flip }); return; }
+            list.Add(CardPic("card", pic, cw, flip, o));
             int r = Math.Max(0, Math.Min(4, rw.Rar));
-            if (r >= 2) list.Add(CardPic("card-fx", CardDir + "fx/" + FR[r] + ".png", cw, body, o * (float)(0.575 + 0.425 * Math.Cos(ms / 2400 * 2 * Math.PI))));
-            if (r >= 1 && ms >= 600)
+            if (r >= 2) list.Add(CardPic("card-fx", CardDir + "fx/" + FR[r] + ".png", cw, flip, o * (float)(0.575 + 0.425 * Math.Cos(ms / 2400 * 2 * Math.PI))));
+            if (r >= 1 && ms >= CARD_MS)
             {
-                double cycle = r >= 3 ? 3200 : 4400, t = (ms - 600) % cycle / cycle;
+                double cycle = r >= 3 ? 3200 : 4400, t = (ms - CARD_MS) % cycle / cycle;
                 if (t < 0.5)
                 {
                     float bw = (r >= 3 ? 120 : 90) * k, lean = (float)Math.Tan(18 * Math.PI / 180) * ch;

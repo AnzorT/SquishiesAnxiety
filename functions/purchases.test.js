@@ -38,6 +38,19 @@ assert.deepStrictEqual(g.update.set.offersBought, { starter: true });
 // two chests: the first and second HOT groups
 g = P.grantFor({ productId: 'offer_mega', profile: {}, rosterIds: ALL, artIds: ALL, day: DAY, random: seq(0.3) });
 assert.deepStrictEqual(g.result.chests.map((c) => c.group), S.lineup(DAY).slice(0, 2));
+// the Collector bundles: each its own group's Legendary chest, whatever today's groups are
+for (const [product, group] of [['offer_collector', 'snack'], ['offer_collector_fruit', 'fruit'], ['offer_collector_pet', 'pet']]) {
+  assert.strictEqual(P.baseProduct(product), product);
+  assert.strictEqual(P.isConsumable(product), true);
+  for (const day of [DAY, '2026-10-21', '2026-12-26']) {
+    g = P.grantFor({ productId: product, profile: {}, rosterIds: ALL, artIds: ALL, day, random: seq(0.3) });
+    assert.deepStrictEqual(g.result.chests.map((c) => [c.group, c.size]), [[group, 'legendary']]);
+    assert.strictEqual(g.result.gems, 1200);
+  }
+}
+// (their group hidden: today's first)
+g = P.grantFor({ productId: 'offer_collector_pet', profile: {}, rosterIds: ALL, artIds: ALL, day: DAY, hidden: ['heroes', 'elemental', 'pet'], random: seq(0.3) });
+assert.strictEqual(g.result.chests[0].group, S.lineup(DAY, ['heroes', 'elemental', 'pet'])[0]);
 // the jar is never sold, even where config/offers still names its old product
 assert.strictEqual(P.grantFor({ productId: 'offer_gem_jar', profile: { gems: 1 }, rosterIds: [] }).error, 'unknown_product');
 assert.strictEqual(P.grantFor({ productId: 'offer_gem_jar', profile: { gems: 1 }, rosterIds: [], offers: { offers: [{ id: 'jar', kind: 'jar', product: 'offer_gem_jar', enabled: true }] } }).error, 'unknown_product');

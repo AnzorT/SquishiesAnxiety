@@ -1,11 +1,10 @@
 // The Shop's Deals, Gems and Coins tabs, landscape (src/screens/ShopDeals.js DealsTab / GemsTab; the buttons are the wood
 // look's gold plaques), from config/offers (the design's defaults when it's missing: ShopData):
 //   Deals    a row that scrolls sideways (a drag or the wheel), each card in a 330 x 262 column, in config/offers'
-//            `order` (the negative ones, then the streak, then the rest): Remove Ads (the TV wobbling, its rays turning,
-//            the shine sweeping, the twinkles, BEST DEAL ribbon), the 7-day streak (the flame flickering with the count
-//            on it, the seven days, CLAIM DAY n or the time to the next gift), the gem jar, the bundles (their pods:
-//            mountains of gems and coins, the chest; the burst badge, 60% OFF…, the one-time timer), the season pass
-//            (until it ends); a thank-you line once ads are off. The bundles had a tab of their own, Special offers
+//            `order` (the negative ones, then the streak, then the rest): Remove Ads, the 7-day streak, the bundles, each a
+//            scene (ShopScenes.cs, 2026-12-26: flat cards before), the gem jar (ShopJar.cs), the season pass (until it
+//            ends); a thank-you line once ads are off. A bundle with no scene of its own keeps the plain card here (its
+//            pods: mountains of gems and coins, the chest; the burst badge, 60% OFF…). The bundles had a tab of their own, Special offers
 //            (DealsTab part 'special', 2026-11-16, the user), until 2026-12-08 (the owner: "maybe we should merge them
 //            together because they are the same thing?"): one row again, as before 2026-11-16, so a one-time bundle's
 //            window (its "One time only" countdown) now starts the first time Deals shows
@@ -51,7 +50,7 @@ namespace SquishSquad.Screens
         }
 
         Loop L(string id, double ms, double delay = 0) { if (!_loops.TryGetValue(id, out var l)) _loops[id] = l = new Loop(_t, ms, delay); return l; }
-        /// <summary>A sequence loop 0 → 1 → 0 (two eased halves of `a` and `b` ms), as Burst / NoAdsArt / StreakFlame run it.</summary>
+        /// <summary>A sequence loop 0 → 1 → 0 (two eased halves of `a` and `b` ms), as Burst runs it.</summary>
         double Swing(string id, double a, double b)
         {
             if (!_spins.TryGetValue(id, out var spin))
@@ -145,23 +144,6 @@ namespace SquishSquad.Screens
             s.Box(pad.X + (float)tx, pad.Y, sw, pad.H, new BoxStyle { Gradient = new[] { "rgba(255,255,255,0)", $"rgba(255,255,255,{F(strength)})", "rgba(255,255,255,0)" }, GradientAngle = Pseudo(sw, pad.H, 0, 0.4f, 1, 0.6f) });
         }
 
-        /// <summary>The ribbon across the card's top-right corner.</summary>
-        static void Ribbon(UiSvg s, Frame pad, string text, string[] colors, string rim)
-        {
-            var id = s.NewId("rb");
-            s.Def($"<clipPath id=\"{id}\"><path d=\"{UiSvg.RRect(pad.Right - 96, pad.Y, 96, 96, new[] { 0f, 22.5f, 0, 0 })}\"/></clipPath>");
-            s.Open($"clip-path=\"url(#{id})\"");
-            var tt = T(Black, 11, "#ffffff", 1);
-            float bw = Bw(2), fh = LH(tt) + 8 + 2 * bw, rh = fh + 3;
-            float rx = pad.Right + 44 - 150, ry = pad.Y + 16;
-            s.Open($"transform=\"translate({F(rx + 75)} {F(ry + rh / 2)}) rotate(45) translate({F(-75)} {F(-rh / 2)})\"");
-            s.Box(0, 0, 150, rh, new BoxStyle { Background = rim });
-            s.Box(0, 0, 150, fh, new BoxStyle { Gradient = colors, Borders = new[] { bw, 0, bw, 0 }, BorderColor = "#ffffff" });
-            s.Text(text, 75 - W(text, tt) / 2, bw + 4, tt);
-            s.Close();
-            s.Close();
-        }
-
         /// <summary>The royal Btn (a plaque, gold or wood) of ShopDeals' RoyalShop: `content` draws its face.</summary>
         /// <summary>`key`: what `content` draws with (the face is kept while it and the button's size stay the same).</summary>
         void DealBtn(List<ScreenPiece> list, string id, Frame at, float radius, bool wood, Action<UiSvg, float, float> content, string key)
@@ -177,7 +159,7 @@ namespace SquishSquad.Screens
         }
 
         static TextStyle BtnLabel(string rim, float size) => T(Kit.Display, size, "#ffffff", 0, 0, Outline3(rim, 2));
-        static readonly string GREEN_RIM = "#17652f", GOLD_RIM = "#9c4d06", PINK_RIM = "#8a3a0e", WOOD_RIM = "#6b4426";
+        static readonly string GREEN_RIM = "#17652f", GOLD_RIM = "#9c4d06", WOOD_RIM = "#6b4426";
 
         /// <summary>Twinkle (candy/Sparkles.js): ✦ with its pink glow, as Chrome draws it (Resources/Shop/twinkle-*.png).</summary>
         void Twinkle(List<ScreenPiece> list, string id, float x, float y, float size, string color, double durS, double delayS, float ox, float oy)
@@ -213,6 +195,7 @@ namespace SquishSquad.Screens
                 .Where(o => !(Prof.Truthy(Prof.Get(o, "once")) && Prof.Truthy(Prof.Get(bought, Prof.Str(o["id"])))))
                 .Where(o => !(Prof.Truthy(Prof.Get(o, "once")) && Prof.Truthy(Prof.Get(o, "windowHours")) && Prof.Truthy(Prof.Get(seen, Prof.Str(o["id"]))) && now > Prof.Num(Prof.Get(seen, Prof.Str(o["id"]))) + Prof.Num(Prof.Get(o, "windowHours")) * 3600e3))
                 .Where(o => !(Prof.Str(o["kind"]) == "pass" && passEnds > 0 && now > passEnds))
+                .Where(o => !LaterOffer(Prof.Str(o["id"])) || Sells == null || Sells("offer:" + Prof.Str(o["id"])))
                 .OrderBy(o => Prof.Num(Prof.Get(o, "order"))).ToList();
             // (a one-time bundle's window starts here now: the first time Deals shows, as before Special offers)
             foreach (var o in shown.Where(o => Prof.Truthy(Prof.Get(o, "once")) && Prof.Truthy(Prof.Get(o, "windowHours")) && !Prof.Truthy(Prof.Get(seen, Prof.Str(o["id"])))))
@@ -246,8 +229,8 @@ namespace SquishSquad.Screens
             _scrollMax = Math.Max(0, content - viewW);
             _scrollX = Math.Min(_scrollX, _scrollMax);
             float x0 = Math.Max(0, (viewW - content) / 2) + 24 - _scrollX;
-            // the row: centred in the 285 under the tabs (paddingTop 10, paddingBottom 8)
-            float y = 108 + (285 - (COL_H + 18)) / 2 + 10;
+            // the row: from the tabs to the bottom, room over it for the tags (11 up) and under it for the frames' lip (10)
+            float y = 118.5f;
             float x = x0;
             for (int k = 0; k < built.Count; k++)
             {
@@ -270,6 +253,9 @@ namespace SquishSquad.Screens
             }
         }
 
+        // offers whose store products came after the others' (2026-12-26): no card before the store has them
+        static bool LaterOffer(string id) => id == "collector_fruit" || id == "collector_pet";
+
         readonly HashSet<string> _seenSent = new HashSet<string>();
         /// <summary>When the tab was built (its clock time): `seen[id] || now` until the profile has the offer's first
         /// sight (DealsTab's `now`, its render's), and when its Countdowns started ticking.</summary>
@@ -286,85 +272,6 @@ namespace SquishSquad.Screens
 
         // (Special offers' "No special offers right now." went with its tab, 2026-12-08: Deals always has the streak)
 
-        static readonly TextStyle PerkT = T(Black, 12, "#ffffff", 0, 0, new[] { new Shadow("rgba(110,0,40,0.55)", 0, 1, 1) });
-        static readonly TextStyle StreakPerkT = T(Black, 12, "#ffffff", 0, 0, new[] { new Shadow("rgba(122,30,0,0.6)", 0, 1, 1) });
-        static readonly TextStyle OneTime = T(Black, 9.5f, "#8a4a00", 1.2f);
-
-        void NoAds(List<ScreenPiece> list, IDictionary<string, object> o, float x, float y)
-        {
-            var title = BtnLabel("#1d4f9a", 21); title.LetterSpacing = 0; title.LineHeight = 25;
-            title.Shadows = Outline3("#1d4f9a", 2.5f);
-            string[] perks = { "No banner or pop-up ads", "Ad chests open with no video", "Boosts and revives, video-free" };
-            // the layout: the row (the TV, the text column), the button
-            var f = Flex("noads", "", () =>
-            {
-                var root = new FlexNode("card").Width(COL_W - 5 - 6).Height(COL_H - 10.5f - 6).Padding(10).Gap(6).Justify(YGJustify.SpaceBetween);
-                var row = root.Add(new FlexNode("row").Row().AlignItems(YGAlign.Center).Gap(12).Padding(YGEdge.Top, 4));
-                row.Add(FlexX.Box("tv", 96, 96));
-                var col = row.Add(new FlexNode("text").Flex(1).Gap(5).Padding(YGEdge.Right, 24));
-                col.Add(new FlexNode("titleBox").Padding(YGEdge.Right, 34)).Add(FlexX.Para("title", new TextFlow("NO MORE ADS", title)));
-                for (int i = 0; i < 3; i++)
-                {
-                    var pr = col.Add(new FlexNode("perk" + i).Row().AlignItems(YGAlign.Center).Gap(6));
-                    pr.Add(FlexX.Box("check" + i, 16, 16));
-                    pr.Add(FlexX.Para("perkText" + i, new TextFlow(perks[i], PerkT)).Flex(1));
-                }
-                root.Add(new FlexNode("btn").Height(50));
-                root.Layout(COL_W - 11, COL_H - 16.5f);
-                return Frames(root);
-            });
-            string tag = Prof.Str(Prof.Get(o, "tag"));
-            var pad = CardPad(0, 0, COL_W, COL_H);
-            float ox = pad.X, oy = pad.Y;
-            list.Add(_kept.Piece("noads", tag, () =>
-            {
-                var s = new UiSvg(COL_W, COL_H);
-                Card(s, 0, 0, COL_W, COL_H, "#1d4f9a", new[] { "#d6ecff", "#5aa8ff", "#2f6fd6" }, new[] { 0f, 0.5f, 1 }, 0.2f, 0, 0.8f, 1);
-                new TextFlow("NO MORE ADS", title).Draw(s, ox + f["title"].X, oy + f["title"].Y, f["title"].W);
-                for (int i = 0; i < 3; i++)
-                {
-                    Check(s, ox + f["check" + i].X, oy + f["check" + i].Y, 16, "#2f6fd6");
-                    new TextFlow(perks[i], PerkT).Draw(s, ox + f["perkText" + i].X, oy + f["perkText" + i].Y, f["perkText" + i].W);
-                }
-                if (tag != null) Ribbon(s, pad, tag, new[] { "#ff6f91", "#e0123f" }, "#8e0a2a");
-                return s;
-            }, x, y, 1, null, 8));
-            // what moves: the rays and the shine (clipped to the card), the twinkles, the TV
-            Fx(list, "noads", x, y, pad, 22000, 0.28f, "#ffffff", 3200, 0, 0.45f);
-            Twinkle(list, "noads-tw1", x + pad.X + 104, y + pad.Y + 14, 14, "#fff3a0", 1.8, 0, 0, 0);
-            Twinkle(list, "noads-tw2", x + pad.X + 14, y + pad.Y + pad.H - 86, 10, "#ffffff", 2.4, 0.7, 0, -1);
-            double tv = Swing("noads-tv", 700, 700);
-            var art = _kept.Markup("noads-tv", "", () => { var a = new UiSvg(96, 96); NoAdsArt(a); return a.Markup; });
-            var tvf = f["tv"];
-            float rot = (float)(-6 + 12 * tv), ty = (float)Motion.Lerp(tv, new[] { 0.0, 0.5, 1 }, new[] { 0.0, -4, 0 });
-            list.Add(new ScreenPiece { Id = "noads-tv", Svg = art, W = 96, H = 96, Margin = 8, Transform = Affine.Translate(x + ox + tvf.X, y + oy + tvf.Y) * About(96, 96, Affine.Rotate(rot) * Affine.Translate(0, ty)) });
-            var bf = f["btn"];
-            string price = PriceLabel("removeAds");
-            DealBtn(list, "noads", new Frame(x + ox + bf.X, y + oy + bf.Y, bf.W, bf.H), 20, false, (b, w, h) =>
-            {
-                var lt = BtnLabel(GOLD_RIM, 23);
-                float th = LH(lt) + LH(OneTime) - 1, ty0 = (h - th) / 2;
-                TxtC(b, price, w / 2, ty0, lt);
-                TxtC(b, "ONE-TIME PURCHASE", w / 2, ty0 + LH(lt) - 1, OneTime);
-            }, price);
-        }
-
-        static void NoAdsArt(UiSvg s)
-        {
-            var adT = "<text x=\"50\" y=\"58\" font-size=\"26\" font-weight=\"900\" fill=\"#ffd84a\" text-anchor=\"middle\">AD</text>";
-            var inner = "<path d=\"M38 20 L28 6 M62 20 L72 6\" stroke=\"#ffffff\" stroke-width=\"5\" stroke-linecap=\"round\"/>"
-                + "<circle cx=\"28\" cy=\"6\" r=\"4.5\" fill=\"#ffd84a\" stroke=\"#ffffff\" stroke-width=\"2\"/><circle cx=\"72\" cy=\"6\" r=\"4.5\" fill=\"#ffd84a\" stroke=\"#ffffff\" stroke-width=\"2\"/>"
-                + "<rect x=\"10\" y=\"22\" width=\"80\" height=\"60\" rx=\"16\" fill=\"#8e1040\"/><rect x=\"10\" y=\"18\" width=\"80\" height=\"60\" rx=\"16\" fill=\"#ffffff\"/><rect x=\"17\" y=\"25\" width=\"66\" height=\"46\" rx=\"10\" fill=\"#3a1a6a\"/>";
-            s.Drawing(inner, 0, 0, 96, 96, "0 0 100 100");
-            // react-native-svg's <Text fontWeight 900>: the page's default family at 900 (Nunito Black), as UiSvg glyphs
-            float k = 96 / 100f;
-            var at = T(Black, 26 * k, "#ffd84a");
-            s.Glyphs("AD", 50 * k - W("AD", at) / 2, 58 * k, Black, 26 * k, 0, "#ffd84a");
-            _ = adT;
-            s.Drawing("<circle cx=\"50\" cy=\"48\" r=\"31\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"12\"/><path d=\"M28 70 L72 26\" stroke=\"#ffffff\" stroke-width=\"12\" stroke-linecap=\"round\"/>"
-                + "<circle cx=\"50\" cy=\"48\" r=\"31\" fill=\"none\" stroke=\"#e0123f\" stroke-width=\"7\"/><path d=\"M28 70 L72 26\" stroke=\"#e0123f\" stroke-width=\"7\" stroke-linecap=\"round\"/>", 0, 0, 96, 96, "0 0 100 100");
-        }
-
         /// <summary>A card's rays turning and shine sweeping, clipped to it (a piece of its own: it changes every frame).</summary>
         void Fx(List<ScreenPiece> list, string id, float x, float y, Frame pad, double raysMs, float raysOp, string raysColor, double shineMs, double shineDelay, float strength, bool rays = true)
         {
@@ -375,220 +282,6 @@ namespace SquishSquad.Screens
             Sweep(s, pad, Spin(id + "-shine", shineMs, shineDelay, Easing.Bezier(0.42, 0, 0.58, 1)), strength);
             s.Close();
             list.Add(Piece(id + "-fx", s, x, y, 1, null, 0));
-        }
-
-        // ---- the daily streak ----------------------------------------------------------------------------------------------
-        readonly List<ScreenPiece> _ownTiles = new List<ScreenPiece>();   // (the streak's moving tiles and its countdown, over its card)
-        static readonly Dictionary<string, (string[] bg, string ring, string ink)> DAY_LOOK = new Dictionary<string, (string[], string, string)>
-        {
-            ["next"] = (new[] { "#ffffff", "#fff0dc" }, "#c2531c", "#a33a06"),
-            ["today"] = (new[] { "#fffbe0", "#ffd84a" }, "#9c4d06", "#7a3d00"),
-            ["done"] = (new[] { "#fff6ea", "#ffe0c2" }, "#d98a52", "#b8662a"),
-            ["big"] = (new[] { "#fbf5ff", "#dcc6ff" }, "#6a22d6", "#5a22c8"),
-        };
-
-        static string RewardText(IDictionary<string, object> r) => Prof.Str(r["k"]) == "coins" ? Prof.Fmt(Prof.Num(r["n"])) : Prof.Str(r["k"]) == "gems" ? Prof.JsStr(Prof.Num(r["n"])) : ShopData.SIZE_NAME[ShopData.SizeI(ShopData.ShownSize(Prof.Str(r["t"])))];
-        static string RewardLong(IDictionary<string, object> r) => Prof.Str(r["k"]) == "coins" ? $"{Prof.Fmt(Prof.Num(r["n"]))} coins" : Prof.Str(r["k"]) == "gems" ? $"{Prof.JsStr(Prof.Num(r["n"]))} gems" : $"{ShopData.SIZE_NAME[ShopData.SizeI(ShopData.ShownSize(Prof.Str(r["t"])))]} chest";
-
-        (int cnt, int idx, bool doneToday) StreakState(List<IDictionary<string, object>> streak)
-        {
-            var st = Prof.Map(Prof.Get(_profile, "shopStreak"));
-            string last = Prof.Str(Prof.Get(st, "last"));
-            bool doneToday = last == _day;
-            bool alive = doneToday || last == Prof.DayBefore(_day);
-            int cnt = alive ? (int)Prof.Num(Prof.Get(st, "count")) : 0;
-            int idx = doneToday ? ((cnt - 1) % streak.Count + streak.Count) % streak.Count : cnt % streak.Count;
-            return (cnt, idx, doneToday);
-        }
-
-        void Streak(List<ScreenPiece> list, float x, float y)
-        {
-            var streak = ShopData.Streak(_offers);
-            var (cnt, idx, doneToday) = StreakState(streak);
-            var hot = ShopData.Lineup(_day, _hidden);
-            string[] perks = { "A free gift every day", $"Day {streak.Count}: {RewardLong(streak[streak.Count - 1])}" };
-            var title = T(Kit.Display, 21, "#ffffff", 0, 25, Outline3("#9a2a06", 2.5f));
-            var labelT = T(Black, 8.5f, "#000", 0.3f);
-            var amtT = T(Kit.Display, 11.5f, "#000");
-            // (the layout: from the days' prizes, the perks and whether today's is claimed)
-            var sb = new System.Text.StringBuilder().Append(doneToday).Append('|').Append(perks[1]);
-            foreach (var r in streak) sb.Append('|').Append(Prof.Str(r["k"]));
-            var f = Flex("streak", sb.ToString(), () =>
-            {
-                var root = new FlexNode("card").Padding(10).Gap(6).Justify(YGJustify.SpaceBetween);
-                var top = root.Add(new FlexNode("top").Row().AlignItems(YGAlign.Center).Gap(12).Padding(YGEdge.Top, 4).Padding(YGEdge.Left, 4));
-                top.Add(FlexX.Box("flame", 62, 62 * 1.15f));
-                var col = top.Add(new FlexNode("text").Flex(1).Gap(5).Padding(YGEdge.Right, 24));
-                col.Add(new FlexNode("titleBox").Padding(YGEdge.Right, 34)).Add(FlexX.Para("title", new TextFlow("DAILY STREAK", title)));
-                for (int i = 0; i < 2; i++)
-                {
-                    var pr = col.Add(new FlexNode("perk" + i).Row().AlignItems(YGAlign.Center).Gap(6));
-                    pr.Add(FlexX.Box("check" + i, 16, 16));
-                    pr.Add(FlexX.Para("perkText" + i, new TextFlow(perks[i], StreakPerkT)).Flex(1));
-                }
-                var grid = root.Add(new FlexNode("grid").Row().Gap(4).MinH(84));
-                for (int i = 0; i < streak.Count; i++)
-                {
-                    bool last = i == streak.Count - 1;
-                    var slot = grid.Add(new FlexNode("slot" + i).Flex(last ? 1.35f : 1).MinW(0));
-                    slot.Add(new FlexNode("ring" + i).Flex(1).Padding(2).Padding(YGEdge.Bottom, 4))
-                        .Add(new FlexNode("face" + i).Flex(1).MinH(60).AlignItems(YGAlign.Center).Justify(YGJustify.Center).Gap(2).PadV(3).PadH(2).Border(2))
-                        .With(FlexX.Txt("label" + i, "DAY 7", labelT), FlexX.Box("art" + i, 1, 1), FlexX.Txt("amt" + i, "x", amtT));
-                }
-                if (doneToday) root.Add(new FlexNode("wait").Height(52));
-                else root.Add(new FlexNode("btn").Height(44));
-                float iw = COL_W - 11, ih = COL_H - 16.5f;
-                root.Width(iw).Height(ih);
-                // the days' art sizes into the measure
-                for (int i = 0; i < streak.Count; i++)
-                {
-                    bool last = i == streak.Count - 1, chest = Prof.Str(streak[i]["k"]) == "chest";
-                    var a = root.Find("art" + i);
-                    if (chest) a.Size(last ? 48 : 34, last ? 40 : 28); else a.Size(last ? 32 : 26, last ? 32 : 26);
-                }
-                root.Layout(iw, ih);
-                return Frames(root);
-            });
-            var pad = CardPad(0, 0, COL_W, COL_H);
-            float ox = pad.X, oy = pad.Y;
-            // (the rays and the shine go under the content: a piece between)
-            list.Add(_kept.Piece("streak", "", () =>
-            {
-                var cs = new UiSvg(COL_W, COL_H);
-                Card(cs, 0, 0, COL_W, COL_H, "#9a2a06", new[] { "#ffe27a", "#ff9a3d", "#ec4a22" }, new[] { 0f, 0.5f, 1 }, 0.2f, 0, 0.8f, 1);
-                return cs;
-            }, x, y, 1, null, 8));
-            Fx(list, "streak", x, y, pad, 22000, 0.28f, "#ffffff", 3400, 900, 0.4f);
-            var c = new UiSvg(COL_W, COL_H);
-            new TextFlow("DAILY STREAK", title).Draw(c, ox + f["title"].X, oy + f["title"].Y, f["title"].W);
-            for (int i = 0; i < 2; i++)
-            {
-                Check(c, ox + f["check" + i].X, oy + f["check" + i].Y, 16, "#ff6a1a");
-                new TextFlow(perks[i], StreakPerkT).Draw(c, ox + f["perkText" + i].X, oy + f["perkText" + i].Y, f["perkText" + i].W);
-            }
-            _ownTiles.Clear();
-            for (int i = 0; i < streak.Count; i++)
-            {
-                var r = streak[i];
-                bool last = i == streak.Count - 1;
-                bool done = doneToday ? i <= idx : i < idx, today = !doneToday && i == idx;
-                var look = DAY_LOOK[today ? "today" : done ? "done" : last ? "big" : "next"];
-                var rf = f["ring" + i]; var ff = f["face" + i];
-                bool dayHeld = _pressed == "day:" + i;
-                // (2026-12-08) a tile that moves (day 7's turning rays, today's bob) is a small picture of its own over the
-                // card: drawn in the card it changed the whole card every frame (12-25 ms of the A15's a redraw: 42 fps)
-                bool own = (last && !done) || today;
-                var d = c;
-                if (own) { d = new UiSvg(rf.W, rf.H); d.Open($"transform=\"translate({F(-(ox + rf.X))} {F(-(oy + rf.Y))})\""); }
-                if (dayHeld) d.Open(ShrinkAttr(ox + rf.X + rf.W / 2, oy + rf.Y + rf.H / 2));   // (held: the tile shrinks to 92 %)
-                d.Box(ox + rf.X, oy + rf.Y, rf.W, rf.H, new BoxStyle { Radius = 14, Background = look.ring });
-                d.Box(ox + ff.X, oy + ff.Y, ff.W, ff.H, new BoxStyle { Radius = 12, Gradient = look.bg, BorderWidth = 2, BorderColor = "#ffffff" });
-                var fclip = d.NewId("df");
-                d.Def($"<clipPath id=\"{fclip}\"><path d=\"{UiSvg.RRect(ox + ff.X + 2, oy + ff.Y + 2, ff.W - 4, ff.H - 4, new[] { 10f, 10, 10, 10 })}\"/></clipPath>");
-                d.Open($"clip-path=\"url(#{fclip})\"");
-                if (last && !done) Rays(d, ox + ff.X + ff.W / 2 - 65, oy + ff.Y + 2 - 30, 130, "#ffffff", 0.7f, 360 * Spin("day7-rays", 16000));
-                string label = today ? "TODAY" : $"DAY {i + 1}";
-                var lt = T(Black, 8.5f, look.ink, 0.3f);
-                FitText(d, label, lt, ox + f["label" + i].X, oy + f["label" + i].Y, ff.W - 8, 0.7f, ox + ff.X + ff.W / 2);
-                var af = f["art" + i];
-                float bob = today ? (float)Swing("today-day", 650, 650) : 0;
-                var artM = $"translate({F(ox + af.X + af.W / 2)} {F(oy + af.Y + af.H / 2 - 3 * bob)}) scale({F(1 + 0.08 * bob)}) translate({F(-af.W / 2)} {F(-af.H / 2)})";
-                d.Open($"transform=\"{artM}\"");
-                if (Prof.Str(r["k"]) == "chest") Contain(d, Chest(hot[2], ShopData.ShownSize(Prof.Str(r["t"])) + "-grow"), 0, 0, af.W, af.H);
-                else d.Image(Prof.Str(r["k"]) == "gems" ? Gem(i) : Coin(i), 0, 0, af.W, af.H);
-                d.Close();
-                var at = T(Kit.Display, 11.5f, look.ink);
-                FitText(d, RewardText(r), at, ox + f["amt" + i].X, oy + f["amt" + i].Y, ff.W - 8, 0.6f, ox + ff.X + ff.W / 2);
-                if (done)
-                {
-                    d.Box(ox + ff.X + 2, oy + ff.Y + 2, ff.W - 4, ff.H - 4, new BoxStyle { Background = "rgba(255,255,255,0.7)" });
-                    Check(d, ox + ff.X + ff.W / 2 - 11, oy + ff.Y + ff.H / 2 - 11, 22);
-                }
-                d.Close();
-                if (dayHeld) d.Close();
-                if (own) { d.Close(); _ownTiles.Add(Piece("streak-day" + i, d, x + ox + rf.X, y + oy + rf.Y, 1, null, 2)); }
-                _hits.Add("day:" + i, x + ox + rf.X, y + oy + rf.Y, rf.W, rf.H);
-            }
-            if (doneToday)
-            {
-                var wf = f["wait"];
-                c.Box(ox + wf.X, oy + wf.Y, wf.W, wf.H, new BoxStyle { Radius = 22, Background = "rgba(122,30,0,0.28)", BorderWidth = Bw(2.5f), BorderColor = "rgba(255,255,255,0.85)" });
-                var t1 = T(Kit.Display, 20, "#ffffff", 0, 0, Outline3("#9a2a06", 2));
-                var t2 = T(Black, 12, "#fff3d6", 0.4f);
-                string l1 = $"{cnt} DAY{(cnt == 1 ? "" : "S")} IN A ROW!", l2 = "Next gift in " + ShopData.Hms(ShopData.UntilMidnight(_now()));
-                float th = LH(t1) + 1 + LH(t2), ty = oy + wf.Y + (wf.H - th) / 2;
-                TxtC(c, l1, ox + wf.X + wf.W / 2, ty, t1);
-                // (its seconds: a strip of its own, not the whole card redrawn each second)
-                var w2 = new UiSvg(wf.W, LH(t2) + 4);
-                TxtC(w2, l2, wf.W / 2, 2, t2);
-                _ownTiles.Add(Piece("streak-next", w2, x + ox + wf.X, y + ty + LH(t1) + 1 - 2, 1, null, 2));
-            }
-            Ribbon(c, pad, "FREE", new[] { "#7be884", "#26a94e" }, "#17652f");
-            list.Add(Piece("streak-c", c, x, y, 1, null, 8));
-            list.AddRange(_ownTiles);
-            Twinkle(list, "streak-tw1", x + pad.X + 92, y + pad.Y + 12, 14, "#ffffff", 1.8, 0, 0, 0);
-            Twinkle(list, "streak-tw2", x + pad.X + 10, y + pad.Y + 96, 10, "#fff3a0", 2.4, 0.7, 0, 0);
-            Flame(list, x + ox + f["flame"].X, y + oy + f["flame"].Y, cnt);
-            if (!doneToday)
-            {
-                var bf = f["btn"];
-                DealBtn(list, "streak-claim", new Frame(x + ox + bf.X, y + oy + bf.Y, bf.W, bf.H), 18, false, (b, w, h) =>
-                {
-                    var lt = BtnLabel(GREEN_RIM, 21);
-                    var st = T(Black, 9.5f, "#17652f", 1.2f);
-                    float th = LH(lt) + LH(st) - 1, ty = (h - th) / 2;
-                    TxtC(b, $"CLAIM DAY {idx + 1}", w / 2, ty, lt);
-                    TxtC(b, $"FREE · {RewardLong(streak[idx]).ToUpperInvariant()}", w / 2, ty + LH(lt) - 1, st);
-                }, $"{idx}|{RewardLong(streak[idx])}");
-            }
-        }
-
-        /// <summary>A one-line Text with adjustsFontSizeToFit (web: shrinks the font to fit, down to minScale), centred on cx.</summary>
-        static void FitText(UiSvg s, string text, TextStyle t, float x, float y, float maxW, float minScale, float cx)
-        {
-            float w = W(text, t);
-            var st = t;
-            if (w > maxW)
-            {
-                float k = Math.Max(minScale, maxW / w);
-                st = T(t.Font, t.Size * k, t.Color, t.LetterSpacing * k);
-                w = W(text, st);
-                if (w > maxW) text = Ellipsize(text, st, maxW);
-                w = W(text, st);
-                y += (LH(t) - LH(st)) / 2;
-            }
-            s.Text(text, cx - w / 2, y, st);
-        }
-
-        void Flame(List<ScreenPiece> list, float x, float y, int count)
-        {
-            const float FW = 62, FH = 62 * 1.15f;
-            var glow = _kept.Markup("flame-glow", "", () =>
-            {
-                var g = new UiSvg(130, 130);
-                var gid = g.NewId("fg");
-                g.Def($"<radialGradient id=\"{gid}\" cx=\"50%\" cy=\"50%\" r=\"50%\"><stop offset=\"0\" stop-color=\"#fff6c4\" stop-opacity=\"0.95\"/><stop offset=\"0.55\" stop-color=\"#fff6c4\" stop-opacity=\"0.38\"/><stop offset=\"1\" stop-color=\"#fff6c4\" stop-opacity=\"0\"/></radialGradient>");
-                g.Raw($"<circle cx=\"65\" cy=\"65\" r=\"65\" fill=\"url(#{gid})\"/>");
-                return g.Markup;
-            });
-            list.Add(Piece("flame-glow", glow, 130, 130, x + (FW - 130) / 2, y + (FH - 130) / 2, 1, null, 0));
-            double t = Swing("flame", 520, 640);
-            var fl = _kept.Markup("flame", (count == 0).ToString(), () =>
-            {
-                var f0 = new UiSvg(FW, FH);
-                BigFlame(f0, 0, 0, FW, count == 0);
-                return f0.Markup;
-            });
-            var m = Affine.Translate(x, y) * About(FW, FH, Affine.Translate(0, FH / 2) * Affine.Rotate(-2 + 4 * t) * Affine.ScaleBy(1 - 0.04 * t, 1 + 0.07 * t) * Affine.Translate(0, -FH / 2));
-            list.Add(new ScreenPiece { Id = "flame", Svg = fl, W = FW, H = FH, Margin = 6, Transform = m });
-            var nt = T(Kit.Display, count >= 100 ? 22 : 30, "#ffffff", 0, 0, Outline3(count > 0 ? "#8a1d0c" : "#45189a", 2.5f));
-            list.Add(_kept.Piece("flame-num", count.ToString(), () =>
-            {
-                string n = count.ToString();
-                var s = new UiSvg(FW, LH(nt));
-                s.Text(n, (FW - W(n, nt)) / 2, 0, nt);
-                return s;
-            }, x, y + FH - FH * 0.09f - LH(nt), 1, null, 6));
         }
 
         // ---- bundles --------------------------------------------------------------------------------------------------------
@@ -602,6 +295,9 @@ namespace SquishSquad.Screens
 
         void Bundle(List<ScreenPiece> list, IDictionary<string, object> o, int index, float x, float y, double seenAt)
         {
+            // (its scene: ShopScenes.cs; the plain card below is an offer's that has none)
+            var scene = SceneFor(o);
+            if (scene != null) { SceneBundle(list, scene, o, x, y, seenAt); return; }
             var look = STYLES.TryGetValue(Prof.Str(Prof.Get(o, "style")) ?? "", out var lk) ? lk : STYLES["pink"];
             var chests = (Prof.List(Prof.Get(o, "chests")) ?? new List<object>()).Select(c => (string)c).ToList();
             double gems = Prof.Num(Prof.Get(o, "gems")), coins = Prof.Num(Prof.Get(o, "coins"));

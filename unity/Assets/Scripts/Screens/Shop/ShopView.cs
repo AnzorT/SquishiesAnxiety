@@ -33,7 +33,7 @@ namespace SquishSquad.Screens
         public Task<IDictionary<string, object>> Result;
         /// <summary>Chests already rolled (a bundle, a claim): the smash opens them one after the other.</summary>
         public List<IDictionary<string, object>> Rolled;
-        /// <summary>The gem jar unlocked (Group "jar", 2026-12-08): its gems the server granted (the gem vault, the glass jar
+        /// <summary>The gem jar unlocked (Group "jar", 2026-12-08): its gems the server granted (the crystal cave, the glass jar
         /// smashed, +N on the reveal), and the claim's answer, handed to OnCollected when it's collected.</summary>
         public double JarGems;
         public IDictionary<string, object> Grant;

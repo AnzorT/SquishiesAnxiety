@@ -247,6 +247,17 @@ namespace SquishSquad.Backend
             catch (Exception) { return false; }
         }
 
+        /// <summary>Whether Google Play has `key`'s product (its price has come); true where there's no billing (the editor).</summary>
+        public static bool Sold(string key)
+        {
+#if UNITY_ANDROID && !UNITY_EDITOR
+            var id = Products.ProductId(key);
+            return id != null && Prices.ContainsKey(id);
+#else
+            return true;
+#endif
+        }
+
         /// <summary>The store's price for the product sold for `key` right now, or the set price until it has loaded.</summary>
         public static string PriceLabel(string key)
         {

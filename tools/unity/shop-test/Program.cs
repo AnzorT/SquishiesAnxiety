@@ -13,10 +13,12 @@
 //   dotnet run -c Release --project tools/unity/shop-test -- vaultwalk [dir] [every ms]
 //       the treasure vault's coin walking with the smash's loading (VaultWalk.cs)
 //   dotnet run -c Release --project tools/unity/shop-test -- jarframes [dir] [gems]
-//       the gem jar broken: the gem vault, the jar cracked, its shatter, +N gems, COLLECT (Jar.cs), and what each
+//       the gem jar broken: the crystal cave, the jar cracked, its shatter, +N gems, COLLECT (Jar.cs), and what each
 //       frame draws again against a Common chest's smash
 //   dotnet run -c Release --project tools/unity/shop-test -- jarflow
 //       the gem jar's videos and unlock tapped through against a made-up server (JarFlow.cs)
+//   dotnet run -c Release --project tools/unity/shop-test -- dealscost
+//       the garbage, pieces and markup a frame of the Deals tab, the gem jar's pop-up and its card (Alloc.cs)
 //   dotnet run -c Release --project tools/unity/shop-test -- upgrades [dir]
 //       every first-tap upgrade: straight to the chest it becomes (Upgrades.cs)
 //   dotnet run -c Release --project tools/unity/shop-test -- coinsflow
@@ -60,6 +62,7 @@ static partial class Program
         if (mode == "upgrades") { ShopData.Ensure(); return Upgrades(args.Length > 1 ? args[1] : null); }
         if (mode == "coinsflow") { ShopData.Ensure(); return CoinsFlow(); }
         if (mode == "jarflow") return JarFlow();
+        if (mode == "dealscost") return DealsCost();
         if (mode == "unlockframes") return UnlockFrames(args[1], args[2], args.Length > 3 ? double.Parse(args[3], System.Globalization.CultureInfo.InvariantCulture) : 4800, args.Length > 4 ? double.Parse(args[4], System.Globalization.CultureInfo.InvariantCulture) : 10400, args.Length > 5 ? int.Parse(args[5]) : 2);
         return Shots(args.Length > 1 ? args[1] : "shop-shots", args.Skip(2).ToArray());
     }
@@ -137,7 +140,8 @@ static partial class Program
             var jpg = Res(href + ".jpg");
             if (!File.Exists(jpg)) return (0, 0, null);
             f = Path.Combine(Path.GetTempPath(), "shop-test-" + href.Replace('/', '_') + ".png");
-            if (!File.Exists(f)) Process.Start("python3", new[] { "-c", "import sys; from PIL import Image; Image.open(sys.argv[1]).convert('RGBA').save(sys.argv[2])", jpg, f }).WaitForExit();
+            // (again once the JPEG is newer: the gem jar's room redrawn, 2026-12-26)
+            if (!File.Exists(f) || File.GetLastWriteTimeUtc(f) < File.GetLastWriteTimeUtc(jpg)) Process.Start("python3", new[] { "-c", "import sys; from PIL import Image; Image.open(sys.argv[1]).convert('RGBA').save(sys.argv[2])", jpg, f }).WaitForExit();
         }
         var (w, h, rgba) = Png.Read(f);
         var px = new float[w * h * 4];

@@ -63,6 +63,10 @@ namespace SquishSquad.Screens
             // the gem jar fills from what it showed last time (kept on the device)
             v.JarSeen = () => PlayerPrefs.HasKey(JarSeenKey) ? PlayerPrefs.GetFloat(JarSeenKey) : double.NaN;
             v.JarSaw = n => { PlayerPrefs.SetFloat(JarSeenKey, (float)n); PlayerPrefs.Save(); };
+            // the Deals cards' scenes: loaded behind the loading screen, let go as the Shop closes (Gone)
+            v.Preload = SquishSquad.App.ScreenHost.PreloadPictures;
+            v.Sells = SquishSquad.Backend.Billing.Sold;
+            v.PreloadDeals();
             Shop = v;
             _stack = new WithChests(v);
             v.OnOpenChest = req =>
@@ -104,6 +108,8 @@ namespace SquishSquad.Screens
 
         /// <summary>Opened again on a tab (a pill, GET SEASON CHEST…): that tab, no sheet up.</summary>
         public void GoTab(string tab) => Shop?.GoTab(tab);
+
+        protected override void Gone() => SquishSquad.App.ScreenHost.ForgetPictures(ShopView.DealsDir);
 
         protected override void Back() { if (_stack?.Opening == null) Exit(); }
 

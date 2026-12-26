@@ -2,12 +2,15 @@
 //
 //   dotnet run -c Release --project tools/unity/shop-test -- jarframes [dir] [gems]
 //
-// ChestOpening as the Shop opens it for a jar bought (ChestRequest { Group "jar", JarGems, Grant }): "To the gem vault"
+// ChestOpening as the Shop opens it for a jar bought (ChestRequest { Group "jar", JarGems, Grant }): "To the crystal cave"
 // until it's done, then the jar tapped 16 times round its middle 150 ms apart (the last tap shatters it), the reveal
 // (1.7 s after the KO), COLLECT tapped. Pictures at set moments in `dir` (default shop-jar; `-`: none, the numbers only):
 // jar-<ms>-<what>.png, 1664 x 768 (2 px a dp). Then what each frame draws again (the pieces whose markup changed: how many, their markup's size,
 // their area on the screen) from the first tap to the reveal, the jar's against a Common chest's smash on the same
 // taps: the work the phone's frame does besides what's already drawn.
+//
+// JAR_SHOTS=<start of a name>[,...]: only those moments' pictures (vault, jar, crack, shatter, reveal), so the parts can
+// be drawn side by side.
 //
 // For a moving picture (2026-12-08, the web page that plays the opening): JAR_EVERY=<ms> writes a frame every <ms>
 // (frame-<n>.png, JAR_PX wide, default 1664) instead of the set moments, JAR_TAP=<ms> spaces the taps (default 150), and
@@ -66,7 +69,8 @@ static partial class Program
         var c = cost = new Cost();
         var last = new Dictionary<string, string>();
         var shots = new List<(double at, string what)>();
-        void Shot(double at, string what) => shots.Add((at, what));
+        var only = Environment.GetEnvironmentVariable("JAR_SHOTS")?.Split(',');
+        void Shot(double at, string what) { if (only == null || only.Any(o1 => what.StartsWith(o1))) shots.Add((at, what)); }
         Shot(200, "vault");
         Shot(1000, "vault");
         Shot(2200, "vault");   // (the coin at the X: the vault is done ~2.5 s in)
@@ -137,7 +141,7 @@ static partial class Program
             if (revealAt < 0 && o.Smash.Revealed)
             {
                 revealAt = now; revealFrame = frame;
-                foreach (var d in new[] { 100, 500, 1200, 2200 }) Shot(now + d, $"reveal+{d}");
+                foreach (var d in new[] { 120, 350, 550, 750, 1200, 2200 }) Shot(now + d, $"reveal+{d}");
                 collectAt = now + 2600;
             }
             if (collectAt > 0 && now >= collectAt)

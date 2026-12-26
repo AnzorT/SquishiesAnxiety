@@ -343,6 +343,8 @@ const passXpFor = (size) => 20 + SIZE_I[size] * 15;
 //               consumable, enabled, order, name, tag, off, was, style,
 //               once, windowHours (one-time offers: shown that long from
 //               the player's first sight), gems, coins, chests: [size],
+//               group (a bundle's: every chest in it is that group's; none:
+//               today's HOT groups, the first chest the first one's),
 //               add, videos, hours (the jar, never sold: `add` gems a video,
 //               `videos` of them every `hours`; it holds JAR_MAX), season,
 //               ends (the pass) } — an offer with a
@@ -355,7 +357,10 @@ const DEFAULT_OFFERS = {
   v: 1,
   offers: [
     { id: 'starter', kind: 'bundle', product: 'offer_starter', usd: 1.99, consumable: false, enabled: true, order: 1, name: 'Starter pack', off: '80% OFF', was: '$9.99', tag: 'BEST VALUE', style: 'green', once: true, windowHours: 48, gems: 500, coins: 5000, chests: ['epic'] },
-    { id: 'collector', kind: 'bundle', product: 'offer_collector', usd: 9.99, consumable: true, enabled: true, order: 2, name: 'Collector bundle', off: '60% OFF', was: '$24.99', tag: 'MOST POPULAR', style: 'blue', gems: 1200, coins: 10000, chests: ['legendary'] },
+    // the Collector bundle, one a group (2026-12-26, the user: Snack Shack, Fruit Patch and Pet Shop, all three in the shop)
+    { id: 'collector', kind: 'bundle', product: 'offer_collector', usd: 9.99, consumable: true, enabled: true, order: 2, name: 'Collector bundle', off: '60% OFF', was: '$24.99', tag: 'MOST POPULAR', style: 'blue', group: 'snack', gems: 1200, coins: 10000, chests: ['legendary'] },
+    { id: 'collector_fruit', kind: 'bundle', product: 'offer_collector_fruit', usd: 9.99, consumable: true, enabled: true, order: 2.1, name: 'Collector bundle', off: '60% OFF', was: '$24.99', style: 'blue', group: 'fruit', gems: 1200, coins: 10000, chests: ['legendary'] },
+    { id: 'collector_pet', kind: 'bundle', product: 'offer_collector_pet', usd: 9.99, consumable: true, enabled: true, order: 2.2, name: 'Collector bundle', off: '60% OFF', was: '$24.99', style: 'blue', group: 'pet', gems: 1200, coins: 10000, chests: ['legendary'] },
     { id: 'mega', kind: 'bundle', product: 'offer_mega', usd: 19.99, consumable: true, enabled: true, order: 3, name: 'Mega bundle', off: '66% OFF', was: '$59.99', style: 'pink', gems: 2800, coins: 25000, chests: ['set', 'set'] },
     { id: 'jar', kind: 'jar', enabled: true, order: 0, name: 'Gem jar', max: 1500, add: 100, videos: 3, hours: 5 },
     { id: 'pass', kind: 'pass', product: 'offer_pass_spooky', usd: 1.99, consumable: false, enabled: true, order: 4 },

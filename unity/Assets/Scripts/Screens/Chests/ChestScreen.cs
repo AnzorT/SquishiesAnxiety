@@ -3,7 +3,7 @@
 //   var c = ChestScreen.Create(parent, new List<IDictionary<string, object>> { result.chest }, profile);
 //   c.OnCollected = r => ...toast...; c.OnExit = () => Destroy(c.gameObject);
 // or for a move still on its way: ChestScreen.Create(parent, group, size, task, profile).
-// The gem jar broken (its gems granted already): ChestScreen.CreateJar(parent, gems, grant, profile): the gem vault, the
+// The gem jar broken (its gems granted already): ChestScreen.CreateJar(parent, gems, grant, profile): the crystal cave, the
 // glass jar smashed, +N gems. GemJarLab opens one over the menu at start for measuring (PerfLab gemjar=N).
 using System;
 using System.Collections.Generic;
@@ -60,7 +60,7 @@ namespace SquishSquad.Screens
     }
 
     /// <summary>PerfLab gemjar=N (App/PerfLog.cs): the gem jar's opening over the menu at start, N gems, nothing sent to
-    /// the server: the gem vault, the jar to smash, the reveal, COLLECT back to the menu. For measuring it on the phone
+    /// the server: the crystal cave, the jar to smash, the reveal, COLLECT back to the menu. For measuring it on the phone
     /// without buying a jar (tools/unity/perf/lab.sh). It waits for the menu to be up with nothing over it (the intro, the
     /// daily spin and streak are done), then opens it as the menu opens its screens (MenuScreen's BeforeGame / _game /
     /// CloseScreen, reached by name: this lab hook stays out of the menu's code).</summary>

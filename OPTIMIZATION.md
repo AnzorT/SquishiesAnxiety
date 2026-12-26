@@ -975,3 +975,29 @@ Checked:
 garbage a frame is the same. Moves added after the boot (a game's own) stay as they were. Not done: making a creature's
 moves only when it first appears (the other half of the idea: most of the 114 creatures' moves are never used in a session).
 
+## 9. The Deals cards, the gem jar's pop-up and the chests' cards (2026-12-26)
+
+**Not measured on the phone yet** (no phone or Unity in that session): before calling it done, run the Shop's and the chest's
+tours on a release APK of the commit before and of this one (section 2), Deals scrolled end to end, a gem video, the jar
+smashed, a Common and an epic chest opened. The numbers below are the PC's: `shop-test dealscost` (garbage, pieces, markup a
+frame) and `shop-test jarframes`.
+
+What's new: each Deals card is a scene made ahead (`tools/shop-cards/bake.cjs` → `Resources/Shop/deals`, `Screens/Shop/
+ShopScenes.cs`) with only its words, prices and counts drawn over it; the pop-up when a video's gems come (`ShopJar.cs`); the
++N gems card (`Resources/Chests/gemcard`, `ChestSmashView.GemCard`); the characters' card flying out of the chest, flipping
+(`CardFlight`, `RevealCard`); the jar's room, the crystal cave.
+
+| a frame, on the PC (832 x 384 dp) | before | after |
+|---|---|---|
+| Deals at rest: garbage / pieces drawn again / their markup | 815 KB / 4 / 18.0 KB | 17.5 KB / 0 / 0 |
+| Deals at the jar: the same | 822 KB / 4 / 17.3 KB | 24 KB / 0.02 / 0.1 KB |
+| a video's gems coming, start to end | 826 KB / 4.2 / 17.7 KB, 55 pieces at most | 30 KB / 0.07 / 0.4 KB, 153 pieces at most |
+| the +1,500 card flying | 634 KB / 0.2 / 0.1 KB, 93 pieces | 650 KB / 0.2 / 0.1 KB, 94 pieces |
+| the +1,500 card landed | 624 KB / 0.7 / 4.2 KB, 66 pieces | 648 KB / 0.8 / 4.7 KB, 112 pieces |
+
+- **To watch on the phone:** the pop-up's 153 pieces (100 gems falling, 44 in the air at once, their trails; each a small
+  picture drawn once and moved): if its draw calls or GPU are off, fewer in the air first. The reveal's ~630 KB of garbage a
+  frame is older than this and still there.
+- **Pictures:** the Deals scenes are 12.8 Mpx (12.8 MB as ASTC 4x4) with the shut chests, the jar's gems a picture at a time
+  (0.13 MB each), the pop-up's 1.7 MB (loaded as the video starts), the gem card's 1.7 MB (loaded as the jar's room opens). All
+  let go as the Shop or the chest closes (`ShopScreen.Gone`, `ChestSmashView.ForgetCards`). ~21 MB more in the APK.

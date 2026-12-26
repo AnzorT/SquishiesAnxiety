@@ -286,7 +286,7 @@ namespace SquishSquad.App
         /// to the server) landing on slice N (6: 500 coins, 7: 50 gems); spinfly=0: its Collect as before 2026-12-04 (the
         /// card just goes: no counter, no coins flying).</summary>
         public static int Spin = -1;
-        /// <summary>gemjar=N: the gem jar's opening (the gem vault, the glass jar smashed, +N gems) over the menu once it's up at
+        /// <summary>gemjar=N: the gem jar's opening (the crystal cave, the glass jar smashed, +N gems) over the menu once it's up at
         /// start (Screens/Chests/ChestScreen.cs GemJarLab), nothing sent to the server (2026-12-08). 0: off.</summary>
         public static int GemJar;
         public static bool SpinFly = true;

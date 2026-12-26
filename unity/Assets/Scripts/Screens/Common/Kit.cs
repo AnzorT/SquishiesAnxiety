@@ -107,6 +107,43 @@ namespace SquishSquad.Screens
             }
         }
 
+        /// <summary>One line of outlined letters (SVG text's `paint-order: stroke`): `size` tall, its baseline at (x, y), x its
+        /// start (anchor 0), middle (0.5) or end (1); `outline` `w` wide under the fill, or under `grad` from the letters'
+        /// top to their foot. Fredoka's words a little further apart than its own space.</summary>
+        public static void Big(UiSvg s, string text, float x, float y, float size, string fill, string outline, float w, float anchor = 0.5f, string fontName = Display, string[] grad = null, float[] stops = null)
+        {
+            var t = T(fontName, size, "#000");
+            float gap = W(" ", t) + (fontName == Display ? size * 0.16f : 0), all = BigW(text, size, fontName), x0 = x - all * anchor;
+            var words = text.Split(' ');
+            var font = UiFont.Get(fontName);
+            double k = (double)size / font.UnitsPerEm;
+            if (grad != null)
+            {
+                var id = s.NewId("bg");
+                var g = new StringBuilder($"<linearGradient id=\"{id}\" gradientUnits=\"userSpaceOnUse\" x1=\"0\" y1=\"{F(font.Ascender)}\" x2=\"0\" y2=\"{F(font.Descender)}\">");
+                for (int i = 0; i < grad.Length; i++) g.Append($"<stop offset=\"{F(stops != null ? stops[i] : (float)i / (grad.Length - 1))}\" stop-color=\"{grad[i]}\"/>");
+                s.Def(g.Append("</linearGradient>").ToString());
+                fill = $"url(#{id})";
+            }
+            for (int pass = outline != null && w > 0 ? 0 : 1; pass < 2; pass++)
+            {
+                float px = x0;
+                foreach (var word in words)
+                {
+                    if (word.Length > 0) s.Glyphs(word, px, y, fontName, size, 0, pass == 0 ? outline : fill, pass == 0 ? $"stroke=\"{outline}\" stroke-width=\"{F(w / k)}\" stroke-linejoin=\"round\"" : null);
+                    px += W(word, t) + gap;
+                }
+            }
+        }
+        /// <summary>Big's width, with no outline.</summary>
+        public static float BigW(string text, float size, string fontName = Display)
+        {
+            var t = T(fontName, size, "#000");
+            float gap = W(" ", t) + (fontName == Display ? size * 0.16f : 0), all = -gap;
+            foreach (var word in text.Split(' ')) all += W(word, t) + gap;
+            return all;
+        }
+
         /// <summary>candy/OutlinedTitle.js (Ui/Cards/CardArt.Title, with the hair space drawn as Chrome draws it): the
         /// sticker title, its box's top-left at (x, y).</summary>
         public static (float w, float h) OutlinedTitleSize(string text, float size, float outline, float ring, float drop, float ls)
