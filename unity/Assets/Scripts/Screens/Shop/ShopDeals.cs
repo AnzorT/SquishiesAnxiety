@@ -487,7 +487,7 @@ namespace SquishSquad.Screens
             s.Def($"<radialGradient id=\"{gid}\" cx=\"40%\" cy=\"35%\" r=\"70%\"><stop offset=\"0\" stop-color=\"{colors[0]}\"/><stop offset=\"1\" stop-color=\"{colors[1]}\"/></radialGradient>");
             s.Drawing($"<path d=\"{d}\" fill=\"{ink}\" transform=\"translate(0 4)\"/><path d=\"{d}\" fill=\"#ffffff\"/><path d=\"{d}\" fill=\"url(#{gid})\" transform=\"translate(50 50) scale(0.88) translate(-50 -50)\"/>", 0, 0, size, size, "0 0 100 100");
             float k = size / 100;
-            float fs = top != null && top.Length > 3 ? 23 : 28;
+            float fs = top != null && top.Length > 3 ? 23 : bottom == null ? 42 : 28;
             s.Glyphs(top, 50 * k - W(top, T(Black, fs * k, ink)) / 2, (bottom != null ? 50 : 60) * k, Black, fs * k, 0, ink);
             if (bottom != null) s.Glyphs(bottom, 50 * k - W(bottom, T(Black, 16 * k, ink)) / 2, 70 * k, Black, 16 * k, 0, ink);
             return s.Markup;
@@ -551,74 +551,6 @@ namespace SquishSquad.Screens
                 nx += 88;
             }
             list.Add(Piece("pass", s, x, y, 1, null, 8));
-        }
-
-        // ---- Gems ----------------------------------------------------------------------------------------------------------
-        static readonly (string[] bg, string rim, string glow)[] PACK_LOOK =
-        {
-            (new[] { "#f0f9ff", "#c7e9ff" }, "#2f7fd6", "#ffffff"), (new[] { "#ecfffb", "#b6f0e6" }, "#14917e", "#ffffff"), (new[] { "#fff3ea", "#ffd0b0" }, "#d0561c", "#ffffff"),
-            (new[] { "#ecfff5", "#b3f0d2" }, "#16a86a", "#ffffff"), (new[] { "#fffbe6", "#ffdc8a" }, "#c46a00", "#fff6c4"), (new[] { "#fff6e2", "#ffe0a8", "#ffc98a" }, "#a04a00", "#fff6c4"),
-        };
-        // A pack's heap of gems, back to front: (centre from the pack's middle, bottom raised over the pile's foot, size,
-        // turn). Up to three in front, two over them, one on top, all inside the card's 109 (2026-12-05, the user: the
-        // bigger packs' side gems were cut off: the design's row of up to five 43-55 wide gems ran past the card).
-        // A pack shows max(its `icons`, its place + 1): 1, 2, 3, 4, 5, 6 for the default packs.
-        static readonly (float dx, float up, float size, float rot)[] FRONT3 = { (-29, 0, 42, -10), (29, 0, 42, 10), (0, 3, 47, 0) };
-        static readonly (float dx, float up, float size, float rot)[][] HEAP =
-        {
-            new[] { (0f, 3f, 56f, 0f) },
-            new[] { (-18f, 2f, 47f, -8f), (18f, 2f, 47f, 8f) },
-            FRONT3,
-            new[] { (0f, 21f, 42f, 0f) }.Concat(FRONT3).ToArray(),
-            new[] { (-15f, 19f, 40f, -6f), (15f, 19f, 40f, 6f) }.Concat(FRONT3).ToArray(),
-            new[] { (0f, 36f, 36f, 0f), (-15f, 19f, 40f, -6f), (15f, 19f, 40f, 6f) }.Concat(FRONT3).ToArray(),
-        };
-        // which gems (ShopArt.Gem: 0 Mittens, 1 Dunkie, 2 Prickle, 3 Frybo, 4 Waffles, 5 Boba, 6 Biscuit, 7 Scoop) in each
-        // place of the heap, back to front: chosen, not cycled, so Dunkie (a ring when half hidden) is only ever in front
-        static readonly int[][] HEAP_GEMS =
-        {
-            new[] { 0 }, new[] { 1, 4 }, new[] { 2, 5, 0 }, new[] { 6, 3, 7, 1 }, new[] { 5, 4, 2, 7, 0 }, new[] { 7, 6, 5, 2, 3, 4 },
-        };
-        // Jinni peeking out from behind the top gem (the last pack's Easter egg)
-        static readonly (float dx, float up, float size, float rot) EGG = (21, 38, 30, 16);
-
-        void Gems(List<ScreenPiece> list)
-        {
-            var packs = ShopData.Packs(_offers);
-            var first = Prof.Map(Prof.Get(_profile, "gemFirst"));
-            bool anyDouble = packs.Any(p => !Prof.Truthy(Prof.Get(first, Prof.Str(p["product"]))));
-            int packsShown = Math.Min(_shown, packs.Count);
-            float y = 108 + 2 + 16;
-            if (anyDouble)
-            {
-                var (rsvg, rw, rh) = _kept.Get("gem-ribbon", "", () =>
-                {
-                    var a = T(Kit.Display, 15, "#e0123f"); var b = T(Black, 11.5f, "#7a3a00");
-                    string t2 = "FIRST BUY BONUS · every pack gives double gems the first time you buy it";
-                    float w0 = 14 + W("2X", a) + 8 + W(t2, b) + 14 + 4;
-                    var s = new UiSvg(w0, 26);
-                    s.Box(0, 0, w0, 26, new BoxStyle { Radius = 999, Gradient = new[] { "#fffbe0", "#ffe27a", "#ffb000" }, GradientAngle = 90, BorderWidth = 2, BorderColor = "#a04a00" });
-                    s.Text("2X", 16, (26 - LH(a)) / 2, a);
-                    s.Text(t2, 16 + W("2X", a) + 8, (26 - LH(b)) / 2, b);
-                    return s;
-                });
-                list.Add(Piece("gem-ribbon", rsvg, rw, rh, (SW - rw) / 2, y, 1, null, 4));
-                y += 26 + 10;
-            }
-            // the packs: a row (paddingTop 10), bottoms aligned (alignItems flex-end)
-            var packH = new List<float>();
-            var packSvgs = new List<string>();
-            for (int pi = 0; pi < packsShown; pi++) { var (s, h) = PackKept(packs[pi], pi, !Prof.Truthy(Prof.Get(first, Prof.Str(packs[pi]["product"]))), pi == packs.Count - 1); packSvgs.Add(s); packH.Add(h); }
-            int n = packs.Count;
-            float rowW = n * 120 + (n - 1) * 10, x0 = (SW - rowW) / 2, rowH = packH.Count > 0 ? packH.Max() : 0;
-            float py = y + 10;
-            for (int pi = 0; pi < packSvgs.Count; pi++)
-            {
-                float px = x0 + pi * 130, ty = py + rowH - packH[pi];
-                list.Add(Piece("pack-" + pi, packSvgs[pi], 120, packH[pi], px, ty, 1, Shrink(_pressed == "pack:" + pi, 120 / 2f, packH[pi] / 2), 16));
-                var p = packs[pi];
-                _hits.Add("pack:" + pi, px, ty, 120, packH[pi]);
-            }
         }
 
         // ---- Coins ---------------------------------------------------------------------------------------------------------
@@ -697,86 +629,6 @@ namespace SquishSquad.Screens
                 s.Text(tag, mid - tw / 2 + 13, -11 + 4, tt);
             }
             return s;
-        }
-
-        /// <summary>A pack's markup and height: kept while its double and its price stay the same, unless it turns its rays
-        /// (a tagged pack: drawn every frame). `egg`: the last (dearest) pack, with Jinni hiding in its heap.</summary>
-        (string, float) PackKept(IDictionary<string, object> p, int pi, bool dbl, bool egg)
-        {
-            if (Prof.Truthy(Prof.Get(p, "tag"))) { var (s, h) = Pack(p, pi, dbl, egg); return (s.Markup, h); }
-            string key = ShopData.ProductKey(Prof.Str(p["product"]));
-            var (svg, _, hh) = _kept.Get("pack-" + pi, $"{dbl}|{egg}|{(key != null ? PriceLabel(key) : "")}", () => Pack(p, pi, dbl, egg).Item1);
-            return (svg, hh);
-        }
-
-        (UiSvg, float) Pack(IDictionary<string, object> p, int pi, bool dbl, bool egg)
-        {
-            var look = PACK_LOOK[Math.Min(pi, PACK_LOOK.Length - 1)];
-            var heap = HEAP[Math.Min(HEAP.Length - 1, Math.Max(0, Math.Max((int)Prof.Num(Prof.Get(p, "icons"), pi + 1), pi + 1) - 1))];
-            double gems = Prof.Num(p["gems"]);
-            var amtT = T(Kit.Display, 21, "#ffffff", 0, 25, Outline3(look.rim, 2));
-            var wasT = T(Black, 11, "#a898c8"); var nameT = T(Black, 10, look.rim, 1);
-            string name = (Prof.Str(Prof.Get(p, "name")) ?? "").ToUpperInvariant();
-            // pack: paddingTop 12, padH 7, paddingBottom 8; gap 2: pile 64, the amount, the name row, the button (marginTop 4, 32)
-            float rowH = Math.Max(dbl ? LH(wasT) : 0, LH(nameT));
-            float innerH = 12 + 64 + 2 + LH(amtT) + 2 + rowH + 2 + 4 + 32 + 8;
-            float faceH = innerH + 6, h = faceH + 2.5f + 7;
-            var s = new UiSvg(120, h);
-            s.Box(0, 0, 120, h, new BoxStyle { Radius = 26, Background = look.rim });
-            s.Box(2.5f, 2.5f, 115, faceH, new BoxStyle { Radius = 23.5f, Gradient = look.bg, BorderWidth = 3, BorderColor = "#ffffff" });
-            var clip = s.NewId("pk");
-            s.Def($"<clipPath id=\"{clip}\"><path d=\"{UiSvg.RRect(5.5f, 5.5f, 109, faceH - 6, new[] { 20.5f, 20.5f, 20.5f, 20.5f })}\"/></clipPath>");
-            s.Open($"clip-path=\"url(#{clip})\"");
-            float cy = 5.5f + 12;
-            // RaysSpin 200 behind the pile (top -60), turning
-            if (Prof.Truthy(Prof.Get(p, "tag"))) Rays(s, 60 - 100, 5.5f - 60, 200, "#ffffff", 0.55f, 360 * Spin("pack-rays-" + pi, 18000));
-            // the glow and the pile
-            var gid = s.NewId("pg");
-            s.Def($"<radialGradient id=\"{gid}\" cx=\"50%\" cy=\"50%\" r=\"50%\"><stop offset=\"0\" stop-color=\"{look.glow}\" stop-opacity=\"0.95\"/><stop offset=\"0.55\" stop-color=\"{look.glow}\" stop-opacity=\"0.38\"/><stop offset=\"1\" stop-color=\"{look.glow}\" stop-opacity=\"0\"/></radialGradient>");
-            s.Raw($"<circle cx=\"60\" cy=\"{F(cy - 22 + 60)}\" r=\"60\" fill=\"url(#{gid})\"/>");
-            void PileGem(string href, (float dx, float up, float size, float rot) g)
-            {
-                float gx = 60 + g.dx, gy = cy + 64 - g.up - g.size / 2;
-                s.Open($"transform=\"translate({F(gx)} {F(gy)}) rotate({F(g.rot)})\"");
-                s.Image(href, -g.size / 2, -g.size / 2, g.size, g.size);
-                s.Close();
-            }
-            if (egg) PileGem(GemEgg, EGG);
-            var which = HEAP_GEMS[Array.IndexOf(HEAP, heap)];
-            for (int i = 0; i < heap.Length; i++) PileGem(Gem(which[i]), heap[i]);
-            cy += 64 + 2;
-            string amt = Prof.Fmt(dbl ? gems * 2 : gems);
-            TxtC(s, amt, 60, cy, amtT);
-            cy += LH(amtT) + 2;
-            float rw = (dbl ? W(Prof.Fmt(gems), wasT) + 4 : 0) + W(name, nameT), rx = 60 - rw / 2;
-            if (dbl) { Strike(s, Prof.Fmt(gems), rx, cy + (rowH - LH(wasT)) / 2, wasT); rx += W(Prof.Fmt(gems), wasT) + 4; }
-            s.Text(name, rx, cy + (rowH - LH(nameT)) / 2, nameT);
-            cy += rowH + 2 + 4;
-            // the price (a royal gold plaque), radius 13
-            Plaque(s, 5.5f + 7, cy, 109 - 14, 32, "gold", 13);
-            string key = ShopData.ProductKey(Prof.Str(p["product"]));
-            string price = key != null ? PriceLabel(key) : "";
-            var lt = BtnLabel(GREEN_RIM, 15);
-            TxtC(s, price, 60, cy + (32 - LH(lt)) / 2, lt);
-            if (dbl)
-            {
-                var xt = T(Kit.Display, 13, "#ffffff");
-                float xw = W("2X", xt) + 12 + 4, xh = LH(xt) + 4;
-                s.Open($"transform=\"translate({F(5.5f + 8 + xw / 2)} {F(5.5f + 8 + xh / 2)}) rotate(-8) translate({F(-xw / 2)} {F(-xh / 2)})\"");
-                s.Box(0, 0, xw, xh, new BoxStyle { Radius = 8, Background = "#e01e4a", BorderWidth = 2, BorderColor = "#ffffff" });
-                s.Text("2X", 8, 2, xt);
-                s.Close();
-            }
-            s.Close();
-            string tag = Prof.Str(Prof.Get(p, "tag"));
-            if (tag != null)
-            {
-                var tt = T(Black, 9.5f, "#ffffff", 0.6f);
-                float tw = W(tag, tt) + 24, th = LH(tt) + 8;
-                s.Box(60 - tw / 2, -11, tw, th, new BoxStyle { Radius = 999, Gradient = tag == "BEST VALUE" ? new[] { "#7be884", "#26a94e" } : new[] { "#ffb347", "#ff7a1e" }, BorderWidth = 2, BorderColor = "#ffffff" });
-                s.Text(tag, 60 - tw / 2 + 12, -11 + 4, tt);
-            }
-            return (s, h);
         }
 
         bool TapDeals(string h)

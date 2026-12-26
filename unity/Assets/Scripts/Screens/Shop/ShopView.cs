@@ -448,7 +448,7 @@ namespace SquishSquad.Screens
             int chest = (Prof.Num(Prof.Get(_profile, "freeAt")) <= NowMs ? 1 : 0) + (ads < ShopData.AdChests ? 1 : 0);
             bool streakWaiting = Prof.Str(Prof.Get(Prof.Map(Prof.Get(_profile, "shopStreak")), "last")) != _day;
             var first = Prof.Map(Prof.Get(_profile, "gemFirst"));
-            bool doubleLeft = _offers == null || ShopData.Packs(_offers).Any(p => !Prof.Truthy(Prof.Get(first, Prof.Str(Prof.Get(p, "product")))));
+            bool doubleLeft = ShopData.Packs(_offers).Any(p => !Prof.Truthy(Prof.Get(first, Prof.Str(Prof.Get(p, "product")))));
             return new Dictionary<string, string> { ["daily"] = chest > 0 ? chest.ToString() : "", ["chests"] = "", ["deals"] = streakWaiting ? "1" : "", ["gems"] = doubleLeft ? "2X" : "", ["coins"] = "" };
         }
 

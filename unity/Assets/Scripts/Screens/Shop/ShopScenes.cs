@@ -28,8 +28,8 @@ namespace SquishSquad.Screens
         public Func<string, bool> Sells;
 
         static readonly string[] SceneNames = { "noads", "streak", "streak0", "starter", "snack", "fruit", "pet", "mega" };
-        /// <summary>The cards' scenes, loaded behind the Shop's loading screen.</summary>
-        public void PreloadDeals() => Preload?.Invoke(SceneNames.Select(n => DealsDir + n).Concat(new[] { "mega-front", "jar", "jar-front", "jar-arc" }.Select(n => DealsDir + n)));
+        /// <summary>The cards' scenes (and the gem packs': ShopPacks.cs), loaded behind the Shop's loading screen.</summary>
+        public void PreloadDeals() => Preload?.Invoke(SceneNames.Select(n => DealsDir + n).Concat(new[] { "mega-front", "jar", "jar-front", "jar-arc" }.Select(n => DealsDir + n)).Concat(PACK_SCENES.Values));
 
         // the scene's place in its card
         const float SX = 6, SY = 6, SCENE_W = 318, SCENE_H = 250;
@@ -59,18 +59,22 @@ namespace SquishSquad.Screens
         static readonly string[] TITLE_FILL = { "#ffffff", "#fff6cf", "#ffd65a" };
         static readonly float[] TITLE_STOPS = { 0, 0.55f, 1 };
 
-        /// <summary>A wood sign with an amount on it, its middle at x, its top at y, turned `rot`.</summary>
-        static void WoodSign(UiSvg s, float cx, float y, string text, float rot, float size = 14)
+        /// <summary>A wood sign with an amount on it, its middle at cx, its top at y, turned `rot`.</summary>
+        static void WoodSign(UiSvg s, float cx, float y, string text, float rot, float size = 14, string was = null)
         {
             const string O = "#4a2208";
-            float w = text.Length * size * 0.56f + 18, h = size + 7, x = cx - w / 2;
+            // (`was`: what it was, struck through before it)
+            var wt = T(Black, size * 0.66f, "#ffd79a");
+            float ww = was == null ? 0 : W(was, wt) + 5, tw = was == null ? 0 : BigW(text, size);
+            float w = was == null ? text.Length * size * 0.56f + 18 : ww + tw + 16, h = size + 7, x = cx - w / 2;
             var g = s.NewId("ws");
             s.Def($"<linearGradient id=\"{g}\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#d9914a\"/><stop offset=\"0.5\" stop-color=\"#b06a2c\"/><stop offset=\"1\" stop-color=\"#8a4a1a\"/></linearGradient>");
             s.Open($"transform=\"rotate({F(rot)} {F(cx)} {F(y + h)})\"");
             s.Raw($"<rect x=\"{F(cx - 4)}\" y=\"{F(y + h - 3)}\" width=\"8\" height=\"15\" fill=\"#7a4218\" stroke=\"{O}\" stroke-width=\"1.6\"/>"
                 + $"<path d=\"M{F(x + 3)} {F(y + 1)}L{F(x + w * 0.4f)} {F(y)}L{F(x + w - 2)} {F(y + 1.5f)}L{F(x + w)} {F(y + h * 0.45f)}L{F(x + w - 2.5f)} {F(y + h)}L{F(x + w * 0.55f)} {F(y + h - 1)}L{F(x + 2)} {F(y + h)}L{F(x)} {F(y + h * 0.5f)}Z\" fill=\"url(#{g})\" stroke=\"{O}\" stroke-width=\"2\" stroke-linejoin=\"round\"/>"
                 + $"<path d=\"M{F(x + 5)} {F(y + 3)}H{F(x + w - 6)}\" stroke=\"#ffd79a\" stroke-width=\"1.5\" stroke-linecap=\"round\" opacity=\"0.8\"/>");
-            Big(s, text, cx, y + size + 1.2f, size, "#fff6dc", O, 3.4f);
+            if (was != null) Strike(s, was, cx - (ww + tw) / 2, y + (h - LH(wt)) / 2, wt);
+            Big(s, text, cx + ww / 2, y + size + 1.2f, size, "#fff6dc", O, 3.4f);
             s.Close();
         }
 

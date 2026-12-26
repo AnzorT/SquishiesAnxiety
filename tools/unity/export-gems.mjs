@@ -4,7 +4,7 @@
 // (android/app/src/main/assets/rig/export/tripo/<key>/<key>-front.svg), in headless Chrome.
 //
 // 2026-12-05, the user: the gems' creatures are only Pet Shop's and Snack Shack's; Jinni (Dreamland) only as an Easter
-// egg in the $99.99 pack (Shop/img/gem-jinni, ShopDeals.Pack). gem-0 stays Mittens: it's the currency's own picture
+// egg in the $99.99 pack (drawn in its scene now, 2026-12-26: tools/shop-cards/bake.cjs G.mountain). gem-0 stays Mittens: it's the currency's own picture
 // (the wallet pill, the prices, the Level Road's purse).
 //
 //   node tools/unity/export-gems.mjs                  writes Resources/Shop/img/gem-<i>.png + gem-jinni.png

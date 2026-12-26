@@ -1001,3 +1001,10 @@ ShopScenes.cs`) with only its words, prices and counts drawn over it; the pop-up
 - **Pictures:** the Deals scenes are 12.8 Mpx (12.8 MB as ASTC 4x4) with the shut chests, the jar's gems a picture at a time
   (0.13 MB each), the pop-up's 1.7 MB (loaded as the video starts), the gem card's 1.7 MB (loaded as the jar's room opens). All
   let go as the Shop or the chest closes (`ShopScreen.Gone`, `ChestSmashView.ForgetCards`). ~21 MB more in the APK.
+
+### The Gems tab's packs (2026-12-26)
+
+The same pattern (`Screens/Shop/ShopPacks.cs`, `Resources/Shop/deals/pack-*`): a scene a pack, with its name, amount, price, tag
+and 2X over it. **Not measured on the phone either**: add the Gems tab to the tour above. On the PC (`shop-test packsflow`), a
+frame at rest: 756 KB of garbage and 2 cards drawn again (46 KB of markup, their turning rays) before, 16 KB and none after, in
+42 pieces (17 before). Its pictures: 1.6 Mpx (1.6 MB as ASTC 4x4), loaded and let go with the Deals scenes; 2.2 MB more in the APK.

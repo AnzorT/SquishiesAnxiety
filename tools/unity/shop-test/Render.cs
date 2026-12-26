@@ -85,6 +85,8 @@ static partial class Program
             }
             // gems-tut: the Gems page as a new player sees it in the tutorial (step 3's picture: 300 coins, 600 gems)
             if (name == "gems-tut") { tab = "gems"; player["coins"] = 300.0; player["gems"] = 600.0; player.Remove("gemFirst"); }
+            // gems-bought: every pack bought once (no 2X, no bonus line)
+            if (name == "gems-bought") { tab = "gems"; player["gemFirst"] = ShopData.Packs(null).ToDictionary(x => (string)x["product"], x => (object)true); }
             if (owned) { player["adsFree"] = true; player["offersBought"] = new Dictionary<string, object> { ["starter"] = true }; }
             var view = new ShopView(player, null, tab, W, H, t, () => T0.AddMilliseconds(t.Now));
             view.ShowAd = () => Task.FromResult(true);
