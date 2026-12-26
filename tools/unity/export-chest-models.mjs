@@ -12,7 +12,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '.
 const CHESTS = path.join(ROOT, 'unity', 'Assets', 'Resources', 'Chests');
 const CHEST_DIR = path.join(ROOT, 'android', 'app', 'src', 'main', 'assets', 'chest');
 // (keep in step with export-shop.mjs's SCRIPTS)
-export const SCRIPTS = ['chest-models.js', 'chest-fruit.js', 'chest-ocean.js', 'chest-pet.js', 'chest-kit.js', 'chest-forest.js', 'chest-sky.js', 'chest-dream.js', 'chest-bakery.js', 'chest-heroes.js', 'chest-elemental.js', 'chest-spooky.js', 'chest-jar.js'];
+export const SCRIPTS = ['chest-models.js', 'chest-fruit.js', 'chest-ocean.js', 'chest-pet.js', 'chest-kit.js', 'chest-forest.js', 'chest-sky.js', 'chest-dream.js', 'chest-bakery.js', 'chest-heroes.js', 'chest-elemental.js', 'chest-spooky.js', 'chest-jar.js', 'chest-gems.js'];
 
 const ctx = { console, Math: Object.create(Math), performance: { now: () => 0 } };
 ctx.window = ctx;
@@ -41,7 +41,7 @@ for (const g of CM.groups) {
       hull: CM.H.P_(m.hull), rolls: peekRolls,
       parts: m.parts.map((p) => {
         const o = { id: p.id, sh: p.sh.map(shape) };
-        for (const k of ['launch', 'launchV', 'tear', 'hang', 'loose', 'hmax', 'hdir']) if (p[k] !== undefined) o[k] = p[k];
+        for (const k of ['launch', 'launchV', 'tear', 'hang', 'loose', 'hmax', 'hdir', 'spin']) if (p[k] !== undefined) o[k] = p[k];
         if (p.scar) o.scar = p.scar.map(shape);
         return o;
       }),

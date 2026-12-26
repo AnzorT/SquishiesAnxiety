@@ -38,6 +38,9 @@ namespace SquishSquad.Screens
         public double JarGems;
         public IDictionary<string, object> Grant;
         public bool IsJar => Group == "jar";
+        /// <summary>A gem pack bought (Group "gemhandful" ... "gemmountain", 2026-12-26): JarGems and Grant as the jar's, its name.</summary>
+        public string PackName;
+        public bool IsPack => ChestSmashView.IsPack(Group);
     }
 
     /// <summary>A rule error from the server ('not_enough_gems', 'deal_used' …): the message is its code.</summary>
@@ -108,7 +111,7 @@ namespace SquishSquad.Screens
             ("chests", "Chests", "M4 10h16v9H4Z M4 10l2-5h12l2 5 M12 10v4"),
             // (the offers and the bundles in one row: Special offers, their tab of 2026-11-16, merged back in on 2026-12-08)
             ("deals", "Deals", "M3 12V4h8l10 10-8 8Z M7.5 7.5h.01"),
-            ("gems", "Gems", "M6 3h12l4 6-10 12L2 9Z M2 9h20 M9 3l3 6 3-6"),
+            ("gems", "Gems", null),   // (its picture, not a drawn icon: the user, 2026-12-26)
             // (the gem → coin swaps: a page of their own, not a row under the gem packs; the user, 2026-12-25)
             ("coins", "Coins", "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18Z M12 7.5a4.5 4.5 0 1 0 0 9a4.5 4.5 0 1 0 0-9Z"),
         };
@@ -338,7 +341,7 @@ namespace SquishSquad.Screens
         public void Collected(IDictionary<string, object> r)
         {
             // (the gem jar's: its gems are in already, the counter shows them from the profile)
-            if (Prof.Str(Prof.Get(r, "granted")) == "gems") { Flash($"Gem jar unlocked: +{Prof.Fmt(Prof.Num(Prof.Get(r, "gems")))} gems!"); return; }
+            if (Prof.Str(Prof.Get(r, "granted")) == "gems") { Flash($"{(Prof.Get(r, "offer") != null ? "Gem jar unlocked: " : "")}+{Prof.Fmt(Prof.Num(Prof.Get(r, "gems")))} gems!"); return; }
             var id = Prof.Get(r, "id");
             if (id == null) return;
             var c = ShopData.ById.TryGetValue(Prof.IsNum(id) ? Prof.JsStr(Prof.D(id)) : id.ToString(), out var cc) ? cc : null;
@@ -448,7 +451,7 @@ namespace SquishSquad.Screens
             int chest = (Prof.Num(Prof.Get(_profile, "freeAt")) <= NowMs ? 1 : 0) + (ads < ShopData.AdChests ? 1 : 0);
             bool streakWaiting = Prof.Str(Prof.Get(Prof.Map(Prof.Get(_profile, "shopStreak")), "last")) != _day;
             var first = Prof.Map(Prof.Get(_profile, "gemFirst"));
-            bool doubleLeft = _offers == null || ShopData.Packs(_offers).Any(p => !Prof.Truthy(Prof.Get(first, Prof.Str(Prof.Get(p, "product")))));
+            bool doubleLeft = ShopData.Packs(_offers).Any(p => !Prof.Truthy(Prof.Get(first, Prof.Str(Prof.Get(p, "product")))));
             return new Dictionary<string, string> { ["daily"] = chest > 0 ? chest.ToString() : "", ["chests"] = "", ["deals"] = streakWaiting ? "1" : "", ["gems"] = doubleLeft ? "2X" : "", ["coins"] = "" };
         }
 
@@ -472,7 +475,8 @@ namespace SquishSquad.Screens
                     Plaque(s, 0, 0, tw, 36, on ? "gold" : "vel", 16);
                     var lt = on ? TabOn : TabOff;
                     float lw = W(label, lt), cw = 18 + 7 + lw, cx = (tw - cw) / 2;
-                    Icon(s, d, cx, 9, 18, on ? INK : CREAM, 2.4f, !on);
+                    if (d == null) Contain(s, Gem(0), cx - 6, 4, 26, 28);   // (Gems: the gem itself, as on its counter)
+                    else Icon(s, d, cx, 9, 18, on ? INK : CREAM, 2.4f, !on);
                     s.Text(label, cx + 25, (36 - LH(lt)) / 2, lt);
                     if (badge != "")
                     {

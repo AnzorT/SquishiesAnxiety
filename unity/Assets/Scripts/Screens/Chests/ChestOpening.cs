@@ -6,7 +6,8 @@
 // claim (Rolled) on the same page, or ends it (OnDone, with each result collected: the host's toast).
 // The gem jar (req.IsJar, 2026-12-08): "To the crystal cave" (VaultView's gem look), then the jar smashed in the crystal cave
 // (ChestSmashView.StartJar); nothing to wait for (its gems were granted with the purchase); COLLECT hands the purchase's
-// answer (req.Grant) to OnCollected and ends it.
+// answer (req.Grant) to OnCollected and ends it. A gem pack bought (req.IsPack, 2026-12-26): the same, the pack itself smashed
+// (ChestSmashView.StartPack).
 using System;
 using System.Collections.Generic;
 using SquishSquad.Anim;
@@ -35,11 +36,17 @@ namespace SquishSquad.Screens
         {
             _t = ticker;
             Smash = new ChestSmashView(w, h, ticker, random ?? new XorShift((uint)(Environment.TickCount | 1)).Next);
-            _vault = new VaultView(w, h, ticker, buddyKey, (int)(DateTime.Now.Ticks % VaultView.TIPS.Length), req.IsJar);
+            _vault = new VaultView(w, h, ticker, buddyKey, (int)(DateTime.Now.Ticks % VaultView.TIPS.Length), req.IsJar || req.IsPack);
             _vault.OnDone = () => _vault = null;
             Smash.OnShown = () => _shown = true;   // (painted: once its pieces have gone to the screen, Pieces)
             Smash.OnCollect = Collect;
-            if (req.IsJar)
+            if (req.IsPack)
+            {
+                _answered = true;
+                _current = req.Grant ?? new Dictionary<string, object> { ["granted"] = "gems", ["gems"] = req.JarGems };
+                Smash.StartPack(req.Group, req.PackName, req.JarGems, Prof.Truthy(Prof.Get(_current, "doubled")));
+            }
+            else if (req.IsJar)
             {
                 _answered = true;
                 _current = req.Grant ?? new Dictionary<string, object> { ["granted"] = "gems", ["gems"] = req.JarGems, ["offer"] = "jar" };
