@@ -108,7 +108,7 @@ namespace SquishSquad.Screens
             ("chests", "Chests", "M4 10h16v9H4Z M4 10l2-5h12l2 5 M12 10v4"),
             // (the offers and the bundles in one row: Special offers, their tab of 2026-11-16, merged back in on 2026-12-08)
             ("deals", "Deals", "M3 12V4h8l10 10-8 8Z M7.5 7.5h.01"),
-            ("gems", "Gems", "M6 3h12l4 6-10 12L2 9Z M2 9h20 M9 3l3 6 3-6"),
+            ("gems", "Gems", null),   // (its picture, not a drawn icon: the user, 2026-12-26)
             // (the gem → coin swaps: a page of their own, not a row under the gem packs; the user, 2026-12-25)
             ("coins", "Coins", "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18Z M12 7.5a4.5 4.5 0 1 0 0 9a4.5 4.5 0 1 0 0-9Z"),
         };
@@ -472,7 +472,8 @@ namespace SquishSquad.Screens
                     Plaque(s, 0, 0, tw, 36, on ? "gold" : "vel", 16);
                     var lt = on ? TabOn : TabOff;
                     float lw = W(label, lt), cw = 18 + 7 + lw, cx = (tw - cw) / 2;
-                    Icon(s, d, cx, 9, 18, on ? INK : CREAM, 2.4f, !on);
+                    if (d == null) Contain(s, Gem(0), cx - 6, 4, 26, 28);   // (Gems: the gem itself, as on its counter)
+                    else Icon(s, d, cx, 9, 18, on ? INK : CREAM, 2.4f, !on);
                     s.Text(label, cx + 25, (36 - LH(lt)) / 2, lt);
                     if (badge != "")
                     {
