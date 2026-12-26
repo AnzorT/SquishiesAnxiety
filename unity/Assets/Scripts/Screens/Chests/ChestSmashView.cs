@@ -1001,7 +1001,7 @@ namespace SquishSquad.Screens
                 float size = Math.Min(50, 50 * 176 / Math.Max(1, BigW(num, 50)));
                 Big(s, num, 115, 61, size, "#2a0560", "#2a0560", 15);
                 Big(s, num, 115, 57, size, "#ffffff", "#ffffff", 13.5f);
-                Big(s, num, 115, 57, size, null, "#5a14b8", 9.5f, 0.5f, Display, NUM_FILL, NUM_STOPS);
+                Big(s, num, 115, 57, size, null, "#3c0f9c", 9.5f, 0.5f, Display, NUM_FILL, NUM_STOPS);
                 _jarNum = s.Markup;
             }
             double np = a > 0.12 && a < 0.42 ? 1 + 0.16 * Math.Sin((a - 0.12) / 0.3 * Math.PI) : 1;
@@ -1035,7 +1035,8 @@ namespace SquishSquad.Screens
             list.Add(GemPic("gemcard-ring", GemDir + "ring", -108, -148, 216, 296, mid * Affine.ScaleBy(rs, rs), (1 - q) * (1 - q)));
             if (a < 0.16) list.Add(GemPic("gemcard-white", GemDir + "white", -105, -147, 210, 294, mid * Affine.ScaleBy(k, k), 1 - a / 0.16));
         }
-        static readonly string[] NUM_FILL = { "#ffffff", "#ffec7a", "#ffb81a", "#ff7a0a" };
+        // (the gems' own ice and violet: the user, 2026-12-26; gold before)
+        static readonly string[] NUM_FILL = { "#ffffff", "#c4e6ff", "#86a6ff", "#7a4df0" };
         static readonly float[] NUM_STOPS = { 0.12f, 0.4f, 0.62f, 1 };
 
         void JarReveal(List<ScreenPiece> list, double now)
