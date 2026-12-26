@@ -36,6 +36,9 @@
 // the padlock is, glass star cracks, the jar shattering and its gems bursting out (ChestEngine.Jar), SMASHED!, then the
 // reveal: the gems' card (+N gems, the server's N) in the middle, SMASHED! and the gems pill on the left, COLLECT. The
 // jar and (since 2026-12-10) the chests are drawn as pieces (ChestEngine.DrawSplit), not one whole-screen picture a frame.
+// A GEM PACK bought in the Shop (2026-12-26, the user: the packs themselves "will be the chests"): StartPack, the jar's opening
+// with the pack closed in the jar's place (chest-gems.js, groups "gemhandful" ... "gemmountain": PACKS), a gem or two falling
+// out as it breaks, the Mountain erupting before it bursts; the card with the pack's name on its ribbon and the gems granted.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -134,11 +137,43 @@ namespace SquishSquad.Screens
             Preload?.Invoke(GemPics);
         }
 
+        // ---- a gem pack ----------------------------------------------------------------------------------------------------
+        /// <summary>What each pack is to smash: its HP (one tap = 1 HP: the dearer the longer), how many gems burst out, what the
+        /// hint says to do, as the last hit lands and after it, the banner.</summary>
+        sealed class PackLook { public double Hp; public int Loot; public string Tap, Ko, Banner; }
+        static readonly Dictionary<string, PackLook> PACKS = new Dictionary<string, PackLook>
+        {
+            ["gemhandful"] = new PackLook { Hp = 8, Loot = 12, Tap = "Tap to smash the piggy bank!", Ko = "Shattering…", Banner = "SMASHED!" },
+            ["gempouch"] = new PackLook { Hp = 10, Loot = 16, Tap = "Tap to burst the pouch!", Ko = "Bursting open…", Banner = "BURST!" },
+            ["gembag"] = new PackLook { Hp = 12, Loot = 20, Tap = "Tap to burst the sack!", Ko = "Bursting open…", Banner = "BURST!" },
+            ["gemtreasure"] = new PackLook { Hp = 15, Loot = 26, Tap = "Tap to break the chest!", Ko = "Breaking open…", Banner = "OPENED!" },
+            ["gemvault"] = new PackLook { Hp = 20, Loot = 32, Tap = "Tap to break into the vault!", Ko = "The door's flying off!", Banner = "CRACKED!" },
+            ["gemmountain"] = new PackLook { Hp = 24, Loot = 30, Tap = "Tap to wake the volcano!", Ko = "It's erupting!", Banner = "ERUPTED!" },
+        };
+        public static bool IsPack(string group) => group != null && PACKS.ContainsKey(group);
+        public static double PackHp(string group) => PACKS[group].Hp;
+        PackLook _pack;
+        string _packName;
+        bool _packDouble;
+        string _cardFront = GemDir + "front";
+        /// <summary>A gem pack on screen (`group`: PACKS; its gems already granted: `gems` is the server's count, the first buy's
+        /// 2X in it, `doubled`); `name` as the Shop shows it.</summary>
+        public void StartPack(string group, string name, double gems, bool doubled)
+        {
+            _jar = true; _jarGems = gems; _pack = PACKS[group]; _packName = string.IsNullOrEmpty(name) ? "GEMS" : name.ToUpperInvariant(); _packDouble = doubled;
+            _cardFront = GemDir + "front-pack";
+            S.SpillPart = "gems"; S.GlowC = group == "gemmountain" ? "#ff9aec" : "#b98cff"; S.LootN = _pack.Loot; S.Drops = true; S.Erupts = group == "gemmountain";
+            S.TierHp = Enumerable.Repeat(_pack.Hp, 5).ToArray();
+            S.LootPics = Enumerable.Range(0, ShopArt.GEMS).Select(ShopArt.Gem).ToArray();
+            Start(group, "common", new Dictionary<string, object> { ["final"] = "common" });
+            Preload?.Invoke(GemPics.Select(p => p == GemDir + "front" ? _cardFront : p).ToArray());
+        }
+
         /// <summary>chestHost.start: a chest on screen (`result` null: the server's answer is on its way, Fill brings it).</summary>
         public void Start(string group, string size, IDictionary<string, object> result)
         {
             ForgetCards();   // (the last chest's card, if a bundle opens another)
-            _gk = _jar ? "jar" : GROUPS.ContainsKey(group ?? "") ? group : "ocean";
+            _gk = _pack != null ? group : _jar ? "jar" : GROUPS.ContainsKey(group ?? "") ? group : "ocean";
             _start = TI.TryGetValue(size ?? "", out var s0) ? s0 : 0;
             _final = Math.Max(_start, result != null && TI.TryGetValue(Prof.Str(Prof.Get(result, "final")) ?? "", out var f) ? f : _start);
             _tier = _start; _hp = 0; _max = 1; _name = ""; _phase = result == null ? "wait" : "idle"; _first = true; _reward = result != null ? Reward.Of(result) : null; _held = null;
@@ -198,7 +233,7 @@ namespace SquishSquad.Screens
             else if (type == "koStart") _phase = "ko";
             else if (type == "ko")
             {
-                _phase = "open"; if (_jar) Banner("SMASHED!", 2); else Banner("OPENED!", (int)N("tier"));
+                _phase = "open"; if (_jar) Banner(_pack?.Banner ?? "SMASHED!", 2); else Banner("OPENED!", (int)N("tier"));
                 int k = ++_revealKey;
                 _t.SetTimeout(() => { if (k == _revealKey) ShowReveal(); }, 1700);
             }
@@ -212,8 +247,8 @@ namespace SquishSquad.Screens
         double _hintAt, _bottomFrom = 1, _bottomTo = 1, _bottomAt;
         void Paint()
         {
-            string idle = _jar ? (_hp >= _max ? "Tap to smash the jar!" : "Keep tapping!") : _first && _start <= 1 ? "Tap to smash. The first tap might upgrade it!" : "Keep tapping!";
-            string h = _phase == "idle" || _phase == "wait" ? idle : _phase == "up" ? "Upgrading… tap to skip" : _phase == "ko" ? (_jar ? "Shattering…" : "Bursting open…") : _phase == "open" ? (_jar ? "Smashed!" : "Opened!") : "";
+            string idle = _jar ? (_hp >= _max ? _pack?.Tap ?? "Tap to smash the jar!" : "Keep tapping!") : _first && _start <= 1 ? "Tap to smash. The first tap might upgrade it!" : "Keep tapping!";
+            string h = _phase == "idle" || _phase == "wait" ? idle : _phase == "up" ? "Upgrading… tap to skip" : _phase == "ko" ? (_jar ? _pack?.Ko ?? "Shattering…" : "Bursting open…") : _phase == "open" ? (_jar ? "Smashed!" : "Opened!") : "";
             if (h != _hint) { _hint = h; _hintAt = _t.Now; }
             double to = _phase == "ko" || _phase == "open" ? 0.4 : 1;
             if (to != _bottomTo) { _bottomFrom = BottomOpacity(); _bottomTo = to; _bottomAt = _t.Now; }
@@ -429,7 +464,7 @@ namespace SquishSquad.Screens
             {
                 var b = new UiSvg(W, H);
                 b.Box(0, 0, W, H, new BoxStyle { Background = "#c88a50" });
-                b.Image("Chests/vault/" + _gk, vx, vy, vw, vh);
+                b.Image("Chests/vault/" + (_jar ? "jar" : _gk), vx, vy, vw, vh);
                 _room = b.Markup;
             }
             list.Add(Piece("room", _room, W, H, 0, 0, 1, null, 0));
@@ -464,7 +499,7 @@ namespace SquishSquad.Screens
         {
             var T0 = TN[Math.Min(4, _tier)];
             // the chip: a cream pill in a brown rim; the name in the gold lettering
-            string label = _jar ? "CRYSTAL CAVE · GEM JAR" : $"{GROUPS[_gk].ToUpperInvariant()} · {T0.n.ToUpperInvariant()}";
+            string label = _jar ? "CRYSTAL CAVE · " + (_packName ?? "GEM JAR") : $"{GROUPS[_gk].ToUpperInvariant()} · {T0.n.ToUpperInvariant()}";
             var tt = T(Black, 12, _jar ? TN[2].ink : T0.ink, 1.4f, 16);
             float tw = Kit.W(label, tt) + 26 + 4;
             var s = new UiSvg(W, TOP + 26 + 4 + NAME_LH);
@@ -884,7 +919,7 @@ namespace SquishSquad.Screens
         // SMASHED! on the wood plaque and the gems pill (+N gems); the right: COLLECT.
         const string GemDir = "Chests/gemcard/";
         static readonly string[] GemPics = new[] { "front", "back", "gems", "foil", "ring", "white", "light", "star", "crystal-p", "crystal-v", "crystal-b", "crystal-g" }.Select(n => GemDir + n).ToArray();
-        string _jarGlow, _jarNum;
+        string _jarGlow, _jarNum, _packWord;
         int _jarStep = -1;
         // the crystals (the card's middle at 0, 0, its half 100 x 140): their foot, width, length, turn, colour, when (s)
         static readonly (float x, float y, float w, float h, float r, char c, double d)[] CRYSTALS =
@@ -945,8 +980,19 @@ namespace SquishSquad.Screens
                     list.Add(GemPic(CrystalIds[i], CrystalPics[i], -12, -66, 24, 68, at * Affine.Translate(c.x, c.y) * Affine.Rotate(c.r) * Affine.ScaleBy(c.w / 20 * (0.5 + 0.5 * Back(q, 1.6)), (c.h + 16) / 64 * Back(q, 2.4)), 1));
                 }
             var side = at * Affine.ScaleBy(Math.Max(0.03, Math.Abs(face)), 1);
-            list.Add(face < 0 ? GemPic("gemcard-back", GemDir + "back", -112, -156, 224, 312, side, o) : GemPic("gemcard", GemDir + "front", -112, -156, 224, 312, side, o));
+            list.Add(face < 0 ? GemPic("gemcard-back", GemDir + "back", -112, -156, 224, 312, side, o) : GemPic("gemcard", _cardFront, -112, -156, 224, 312, side, o));
             if (face < 0) return;
+            if (_packName != null)
+            {
+                // the pack's name on the card's ribbon (the jar's is in its picture)
+                if (_packWord == null)
+                {
+                    var s = new UiSvg(150, 34);
+                    Big(s, _packName, 75, 22.5f, Math.Min(15, 15 * 112 / Math.Max(1, BigW(_packName, 15))), "#ffffff", "#6a0650", 3.6f);
+                    _packWord = s.Markup;
+                }
+                list.Add(Piece("gemcard-name", _packWord, 150, 34, 0, 0, o, side * Affine.Translate(-75, -156), 0));
+            }
             // the number, counting up once it's landed (0 on the way), and GEMS under it
             int step = (int)Math.Round(16 * Out2((a - 0.12) / 0.85));
             if (step != _jarStep || _jarNum == null)
@@ -1021,12 +1067,13 @@ namespace SquishSquad.Screens
             // the left column: SMASHED! on the plaque (c2Pop after 350 ms), the gems pill (c2Rise after 500 ms)
             string gemsText = "+" + Prof.Fmt(_jarGems);
             {
-                const string text = "SMASHED!";
+                string text = _pack?.Banner ?? "SMASHED!";
                 var gt = T(Display, 25, "#000", 0.8f, 28.75f);
                 float w = Kit.W(text, gt) + 44 + 4, h = 28.75f + 9 + 4;
                 var lt = T(Display, 18, "#5a1a9a");
                 float pw = 8 + 28 + 6 + Kit.W(gemsText + " gems", lt) + 14, ph = Math.Max(26, LH(lt)) + 12;
-                float sumH = h + 12 + ph, yy = 12 + (H - 24 - sumH) / 2, col1 = 20;
+                float two = _packDouble ? 26 + 10 : 0;   // (the first buy's 2X, under the gems)
+                float sumH = h + 12 + ph + two, yy = 12 + (H - 24 - sumH) / 2, col1 = 20;
                 var s = new UiSvg(w, h);
                 Plaque(s, 0, 0, w, h, 16, new Shadow("rgba(40,20,5,0.35)", 0, 8, 14));
                 Gold(s, text, w / 2, 2 + 3, 25, 28.75f, 0.8f, 4, 11);
@@ -1038,6 +1085,17 @@ namespace SquishSquad.Screens
                 p.Text(gemsText + " gems", 8 + 28 + 6, (ph - LH(lt)) / 2, lt);
                 var (ro, rdy) = Rise(ms, 400, 500);
                 list.Add(Piece("jar-pill", p, col1 + SideW / 2 - pw / 2, yy + h + 12, ro * fade, Affine.Translate(0, rdy), 30));
+                if (_packDouble)
+                {
+                    const string first = "2X FIRST BUY!";
+                    var ft = T(Black, 12, "#ffffff", 0.6f, 16);
+                    float fw = Kit.W(first, ft) + 24;
+                    var d = new UiSvg(fw, 26);
+                    d.Box(0, 0, fw, 26, new BoxStyle { Radius = 999, Gradient = new[] { "#ff6a8a", "#d8204a" }, Shadows = new[] { new Shadow("#ffffff", 0, 0, 0, 2) } });
+                    d.Text(first, 12, 5, ft);
+                    var (fo, fm) = PopIn(ms, 900, fw, 26);
+                    list.Add(Piece("pack-2x", d, col1 + SideW / 2 - fw / 2, yy + h + 12 + ph + 12, fo * fade, fm, 12));
+                }
             }
             CollectButton(list, colE, ms, ms, fade);
         }

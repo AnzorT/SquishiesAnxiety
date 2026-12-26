@@ -33,6 +33,8 @@ namespace SquishSquad.Screens
         public double LaunchV = 660, Hmax, Hdir;
         public double? Tear, Loose;
         public double[] Hang;
+        /// <summary>Turns freely about Hang, each hit kicking it on (the gem pack's safe: its wheel).</summary>
+        public bool Spin;
     }
 
     public sealed class ChestMat
@@ -128,7 +130,7 @@ namespace SquishSquad.Screens
             {
                 Id = (string)p["id"], Sh = Prof.List(p["sh"]).Select(Prof.Map).Select(Shape).ToList(), Scar = Prof.List(Prof.Get(p, "scar"))?.Select(Prof.Map).Select(Shape).ToList(),
                 Launch = Prof.Truthy(Prof.Get(p, "launch")), LaunchV = Prof.Num(Prof.Get(p, "launchV"), 660), Tear = Prof.IsNum(Prof.Get(p, "tear")) ? Prof.D(p["tear"]) : (double?)null,
-                Loose = Prof.IsNum(Prof.Get(p, "loose")) ? Prof.D(p["loose"]) : (double?)null, Hang = Prof.List(Prof.Get(p, "hang"))?.Select(Prof.D).ToArray(), Hmax = Prof.Num(Prof.Get(p, "hmax")), Hdir = Prof.Num(Prof.Get(p, "hdir")),
+                Loose = Prof.IsNum(Prof.Get(p, "loose")) ? Prof.D(p["loose"]) : (double?)null, Hang = Prof.List(Prof.Get(p, "hang"))?.Select(Prof.D).ToArray(), Spin = Prof.Truthy(Prof.Get(p, "spin")), Hmax = Prof.Num(Prof.Get(p, "hmax")), Hdir = Prof.Num(Prof.Get(p, "hdir")),
             }).ToList();
             m.HullSp = Flat(Prof.List(r["hull"]));
             double x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;

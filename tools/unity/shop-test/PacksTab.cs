@@ -1,7 +1,7 @@
 // dotnet run -c Release --project tools/unity/shop-test -- packsflow
 //   The Gems tab's packs on a virtual clock: a tap anywhere on a card buys its own product, the first buy's 2X goes once it's
 //   bought (its amount back to one pack's), every pack bought takes the bonus' line away, a pack added in config/offers still
-//   fits the page, and the page at rest draws nothing again. Then what it leaves for the garbage collector. Exit code 1 when something's off.
+//   fits the page, each pack bought opens as itself in the crystal cave with the server's gems, and the page at rest draws nothing again. Then what it leaves for the garbage collector. Exit code 1 when something's off.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -56,6 +56,23 @@ static partial class Program
             count = now.Count(); foreach (var x in now) if (!was.TryGetValue(x.Id, out var m) || !ReferenceEquals(m, x.Svg ?? x.Picture)) again++;
         }
         Ok(again == 0, $"at rest: {again} pieces drawn again in 120 frames ({count} pieces, {bytes / 120.0 / 1024:0.0} KB of garbage a frame)");
+        // bought: to the crystal cave, the pack itself to smash, the server's answer handed on; a cancel, a payment pending or
+        // an answer with no gems opens nothing
+        ChestRequest opened = null; IDictionary<string, object> answer = null;
+        v.OnOpenChest = r => opened = r;
+        v.OnBuyProduct = k => Task.FromResult(answer);
+        var groups = new[] { "gemhandful", "gempouch", "gembag", "gemtreasure", "gemvault", "gemmountain" };
+        for (int i = 0; i < packs.Count; i++)
+        {
+            answer = new Dictionary<string, object> { ["granted"] = "gems", ["gems"] = Convert.ToDouble(packs[i]["gems"]) * 2, ["doubled"] = true };
+            opened = null; var b = v.BoxOf("pack:" + i).Value; At(b.Cx, b.Cy);
+            Ok(opened != null && opened.Group == groups[i] && opened.IsPack && opened.PackName == (string)packs[i]["name"] && opened.JarGems == Convert.ToDouble(answer["gems"]) && ReferenceEquals(opened.Grant, answer), $"{packs[i]["name"]} bought: opens {opened?.Group ?? "nothing"}, +{opened?.JarGems}");
+        }
+        foreach (var (what, a) in new (string, IDictionary<string, object>)[] { ("cancelled", null), ("pending", new Dictionary<string, object> { ["pending"] = true }), ("no gems in the answer", new Dictionary<string, object> { ["granted"] = "gems" }) })
+        {
+            answer = a; opened = null; var b = v.BoxOf("pack:2").Value; At(b.Cx, b.Cy);
+            Ok(opened == null, what + ": nothing opens");
+        }
         // a seventh pack in config/offers
         var seven = packs.Concat(new[] { packs[5] }).Select(x => (object)x).ToList();
         v = new ShopView(p, new Dictionary<string, object> { ["packs"] = seven }, "gems", W, H, t, () => T0.AddMilliseconds(t.Now)); Run(800);

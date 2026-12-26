@@ -116,7 +116,7 @@ ctx.window = ctx;
 let rolls = 0;
 ctx.Math.random = () => (rolls++, 0.5);
 vm.createContext(ctx);
-const SCRIPTS = ['chest-models.js', 'chest-fruit.js', 'chest-ocean.js', 'chest-pet.js', 'chest-kit.js', 'chest-forest.js', 'chest-sky.js', 'chest-dream.js', 'chest-bakery.js', 'chest-heroes.js', 'chest-elemental.js', 'chest-spooky.js', 'chest-jar.js'];
+const SCRIPTS = ['chest-models.js', 'chest-fruit.js', 'chest-ocean.js', 'chest-pet.js', 'chest-kit.js', 'chest-forest.js', 'chest-sky.js', 'chest-dream.js', 'chest-bakery.js', 'chest-heroes.js', 'chest-elemental.js', 'chest-spooky.js', 'chest-jar.js', 'chest-gems.js'];
 for (const f of SCRIPTS) vm.runInContext(fs.readFileSync(path.join(CHEST_DIR, f), 'utf8'), ctx, { filename: f });
 const CM = ctx.ChestModels;
 const shape = (s) => {
@@ -138,7 +138,7 @@ for (const g of CM.groups) {
       hull: CM.H.P_(m.hull), rolls: peekRolls,
       parts: m.parts.map((p) => {
         const o = { id: p.id, sh: p.sh.map(shape) };
-        for (const k of ['launch', 'launchV', 'tear', 'hang', 'loose', 'hmax', 'hdir']) if (p[k] !== undefined) o[k] = p[k];
+        for (const k of ['launch', 'launchV', 'tear', 'hang', 'loose', 'hmax', 'hdir', 'spin']) if (p[k] !== undefined) o[k] = p[k];
         if (p.scar) o.scar = p.scar.map(shape);
         return o;
       }),

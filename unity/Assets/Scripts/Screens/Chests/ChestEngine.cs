@@ -170,6 +170,13 @@ namespace SquishSquad.Screens
         public int LootN;
         /// <summary>The loot as pictures (Resources paths, one per bit by its number) when drawn as pieces (Split).</summary>
         public string[] LootPics;
+        /// <summary>A gem pack's (ChestSmashView.StartPack): a gem or two drop out with each part torn off and each hole.</summary>
+        public bool Drops;
+        /// <summary>The Mountain's: at the last hit its peak blows and the gems erupt out of it for ERUPT seconds, then it bursts.</summary>
+        public bool Erupts;
+        const double ERUPT = 1.3;
+        bool _erupted;
+        int _lootNo;   // the loot's numbers so far (each bit its own piece)
         double _hitTop = double.NegativeInfinity;
 
         void At(double t, Action fn) => _q.Add((t, fn));
@@ -186,7 +193,7 @@ namespace SquishSquad.Screens
             Ch = new Chest { M = m };
             Ch.Lean = Random() < 0.5 ? -1 : 1;
             Ch.Seed = Random() * 100;
-            Hp = m.Hp; Open = null; _charge = null;
+            Hp = m.Hp; Open = null; _charge = null; _erupted = false; _lootNo = 0;
             // (the jar: taps on the lid crack the glass under it, 18 units below the lid's foot)
             _hitTop = double.NegativeInfinity;
             if (Jar) foreach (var p in m.Parts) if (p.Launch) foreach (var s in p.Sh) if (s.Sp != null) foreach (var (pp, _) in s.Sp) for (int i = 1; i < pp.Length; i += 2) _hitTop = Math.Max(_hitTop, pp[i] + 18);
@@ -247,7 +254,7 @@ namespace SquishSquad.Screens
                 if (d > 0.55) { double ax = x + Rnd(-14, 14), ay = y + Rnd(-14, 14), l2 = Rnd(14, 26); c.Cracks.Add(GenCrack(ax, ay, l2, M.Crack)); }
                 if (c.Cracks.Count > 24) c.Cracks.RemoveRange(0, c.Cracks.Count - 24);
             }
-            foreach (var p in m.Parts) if (p.Hang != null && !c.Torn.Contains(p.Id)) c.Av[p.Id] = (c.Av.TryGetValue(p.Id, out var v) ? v : 0) + (x < p.Hang[0] ? 1 : -1) * Rnd(2.5, 5) * P;
+            foreach (var p in m.Parts) if (p.Hang != null && !c.Torn.Contains(p.Id)) c.Av[p.Id] = (c.Av.TryGetValue(p.Id, out var v) ? v : 0) + (p.Spin ? Rnd(5, 8) : (x < p.Hang[0] ? 1 : -1) * Rnd(2.5, 5)) * P;
             if (!final)
             {
                 var fl = _flash; _flash = 0; RenderLayer(true); _flash = fl;
@@ -535,6 +542,7 @@ namespace SquishSquad.Screens
             double a2 = Math.Atan2(y + c.M.H * 0.5, x - (c.M.Bb.x0 + c.M.Bb.x1) / 2), v = Rnd(140, 260) * P / Math.Sqrt(M.Mass);
             double vy = Math.Sin(a2) * v * 0.5 - Rnd(180, 300) * P, vr = Rnd(-7, 7), vf = Rnd(-9, 9);
             AddSpr(s.Value, wx, wy, Math.Cos(a2) * v, vy, vr, vf, _mo.R);
+            if (Drops) Drop(wx, wy, 1);
             for (int i = 0; i < 4; i++) { var p = Np("dust"); p.X = wx + Rnd(-6, 6); p.Y = wy + Rnd(-6, 6); p.Vx = Rnd(-50, 50); p.Vy = Rnd(-50, 0); p.S = Rnd(12, 20); p.C = M.Dust; p.A = 0.75; p.Life = Rnd(0.6, 1); p.G = 0; p.Drag = 3; Add(p); }
         }
 
@@ -576,11 +584,51 @@ namespace SquishSquad.Screens
             else if (p.Hang != null) { vx = dx * Rnd(40, 90) * P; vy = -Rnd(30, 120) * P; vr = (c.Av.TryGetValue(p.Id, out var av) ? av : 0) * 0.8 + Rnd(-2, 2); vf = Rnd(-2, 2); }
             else { vx = dx * Rnd(160, 280) * P; vy = dy * Rnd(80, 160) * P - Rnd(200, 330) * P; vr = Rnd(-8, 8); vf = Rnd(-8, 8); }
             AddSpr(s.Value, wx, wy, vx, vy, vr, vf, _mo.R);
+            if (Drops && !launch) Drop(wx, wy, 2);
             if (c.M.M.Spark != null && !launch) for (int i = 0; i < 6; i++) Spark(wx, wy, 200, 420, 0.2, 0.4, 100, c.M.M.Spark);
+        }
+
+        // a gem of the pack's, out of (x, y): `v` how hard, `spread` how wide about straight up (radians)
+        void Gem(double x, double y, double v, double spread)
+        {
+            double a = -Math.PI / 2 + Rnd(-1, 1) * spread;
+            var p = Np("loot"); p.N = _lootNo++; p.K = "gem"; p.X = x; p.Y = y; p.Vx = Math.Cos(a) * v; p.Vy = Math.Sin(a) * v; p.S = Rnd(28, 38);
+            p.R = Rnd(-0.5, 0.5); p.Vr = Rnd(-6, 6); p.G = 1300; p.Bounce = 0.42; p.Life = Rnd(3.2, 4.2); p.C = Pick(RB);
+            Add(p);
+        }
+        void Drop(double x, double y, int n) { for (int i = 0; i < n; i++) Gem(x, y, Rnd(260, 420), 0.7); }
+
+        // the Mountain's last hit: the peak shot off, then the gems erupting out of its mouth (harder and harder, it shaking
+        // under them), then the burst itself (Ko again)
+        void Erupt(double hx, double hy)
+        {
+            var c = Ch; var m = c.M; _erupted = true; Busy = true; On?.Invoke("koStart", new Dictionary<string, object>());
+            _shake = 14; _sflash = 0.5;
+            RenderLayer(true);
+            foreach (var p in m.Parts) if (p.Launch && !c.Torn.Contains(p.Id)) TearPart(p, 0, -m.H * 0.2, 1.4, true);
+            double my = -m.H * 0.66;
+            { var p = Np("ring"); p.X = _mo.X; p.Y = my; p.R0 = 8; p.R1 = m.W * 0.5; p.C = GlowC ?? "#ffffff"; p.Life = 0.5; p.G = 0; p.Bounce = -1; Add(p); }
+            { string g = Group; int lv = Tier; var sx = m.M.Sfx; Sfx(() => Audio.ChestSounds.Hit("poke", true, g, lv, 1, false, sx)); }
+            const int STEPS = 22;
+            for (int i = 0; i < STEPS; i++)
+            {
+                double k = (double)i / STEPS;
+                At(Time + 0.08 + k * (ERUPT - 0.1), () =>
+                {
+                    if (Ch != c || c.Gone) return;
+                    var (x, y) = Tw(0, my);
+                    // (a fountain, arching over both its sides: no harder than keeps them on the screen)
+                    Gem(x + Rnd(-12, 12), y, Rnd(470, 580) + 110 * k, 0.3); Gem(x + Rnd(-12, 12), y, Rnd(400, 540) + 110 * k, 0.75);
+                    for (int j = 0; j < 3; j++) Spark(x, y, 260, 620, 0.35, 0.6, 320, j % 2 == 0 ? m.M.Spark : GlowC);
+                    _shake = Math.Max(_shake, 5 + 7 * k); _mo.Vq += 1.2 + 1.6 * k; _mo.Vr += Rnd(-0.5, 0.5);
+                });
+            }
+            At(Time + ERUPT, () => { if (Ch == c && !c.Gone) Ko(hx, hy); });
         }
 
         void Ko(double hx, double hy)
         {
+            if (Erupts && !_erupted) { Erupt(hx, hy); return; }
             var c = Ch; var m = c.M; var M = m.M; Busy = true; On?.Invoke("koStart", new Dictionary<string, object>());
             _stop = 0.13; _shake = 20; _sflash = 0.9; _flash = 0;
             RenderLayer(true);
@@ -621,7 +669,7 @@ namespace SquishSquad.Screens
             Open = new object();
             for (int i = 0; i < n; i++)
             {
-                var p = Np("loot"); p.N = i;
+                var p = Np("loot"); p.N = Drops ? _lootNo++ : i;
                 if (SpillPart != null)
                 {
                     // out of the whole jar, where they were packed: up and out, a little less hard (and bigger: the Shop's
@@ -748,6 +796,13 @@ namespace SquishSquad.Screens
                 foreach (var p in m.Parts)
                 {
                     if (p.Hang == null || ch.Torn.Contains(p.Id)) continue;
+                    if (p.Spin)
+                    {
+                        // (the safe's wheel: it turns freely about its middle, a hit's kick wearing off)
+                        double sv = (ch.Av.TryGetValue(p.Id, out var sv0) ? sv0 : 0) * Math.Exp(-1.5 * dt), sa = (ch.Ang.TryGetValue(p.Id, out var sa0) ? sa0 : 0) + sv * dt;
+                        ch.Av[p.Id] = Math.Abs(sv) < 0.02 ? 0 : sv; ch.Ang[p.Id] = sa % TAU;
+                        continue;
+                    }
                     double lo = p.Loose ?? (p.Tear != null ? p.Tear.Value - 0.3 : 0), te = p.Tear ?? 1, l = Clamp((ch.D - lo) / Math.Max(0.05, te - lo), 0, 1);
                     double a = ch.Ang.TryGetValue(p.Id, out var av0) ? av0 : 0, v = ch.Av.TryGetValue(p.Id, out var vv) ? vv : 0, nv = v + (-55 * (a - p.Hdir * p.Hmax * l * l) - 3.2 * v) * dt;
                     ch.Av[p.Id] = nv; ch.Ang[p.Id] = a + nv * dt;

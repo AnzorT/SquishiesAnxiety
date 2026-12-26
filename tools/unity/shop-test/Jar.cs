@@ -5,7 +5,7 @@
 // ChestOpening as the Shop opens it for a jar bought (ChestRequest { Group "jar", JarGems, Grant }): "To the crystal cave"
 // until it's done, then the jar tapped 16 times round its middle 150 ms apart (the last tap shatters it), the reveal
 // (1.7 s after the KO), COLLECT tapped. Pictures at set moments in `dir` (default shop-jar; `-`: none, the numbers only):
-// jar-<ms>-<what>.png, 1664 x 768 (2 px a dp). Then what each frame draws again (the pieces whose markup changed: how many, their markup's size,
+// jar-<ms>-<what>.png, 1664 x 768 (2 px a dp; JAR_PX: that wide). Then what each frame draws again (the pieces whose markup changed: how many, their markup's size,
 // their area on the screen) from the first tap to the reveal, the jar's against a Common chest's smash on the same
 // taps: the work the phone's frame does besides what's already drawn.
 //
@@ -13,7 +13,7 @@
 // be drawn side by side.
 //
 // For a moving picture (2026-12-08, the web page that plays the opening): JAR_EVERY=<ms> writes a frame every <ms>
-// (frame-<n>.png, JAR_PX wide, default 1664) instead of the set moments, JAR_TAP=<ms> spaces the taps (default 150), and
+// (frame-<n>.png) instead of the set moments, JAR_TAP=<ms> spaces the taps (default 150), and
 // frames.json says which frame each tap, the vault's end and the reveal fall on.
 using System;
 using System.Collections.Generic;
@@ -49,17 +49,48 @@ static partial class Program
         return fail == 0 ? 0 : 1;
     }
 
+    //   dotnet run -c Release --project tools/unity/shop-test -- packframes [dir] [pack,...]
+    // The same for the gem packs (2026-12-26): each smashed in the crystal cave with as many taps as it has HP, its pictures
+    // in `dir`/<pack> (`-`: none), what it draws again against the gem jar's.
+    static readonly (string group, string name, double gems, bool twice)[] PACKS6 =
+    {
+        ("gemhandful", "Handful", 160, true), ("gempouch", "Pouch", 500, false), ("gembag", "Bag", 1200, false),
+        ("gemtreasure", "Treasure", 5000, true), ("gemvault", "Vault", 6500, false), ("gemmountain", "Mountain", 28000, true),
+    };
+    static int PackFrames(string dir, string only)
+    {
+        if (dir == "-") dir = null;
+        ChestSmashView.LiveHero = _ => false;
+        int fail = 0;
+        var rows = new List<(string, Cost)>();
+        if (only == null) { Smash(null, true, 1500, out var jar, ref fail); rows.Add(("gem jar", jar)); }
+        foreach (var p in PACKS6)
+        {
+            if (only != null && !only.Split(',').Contains(p.group.Substring(3))) continue;
+            string d = dir == null ? null : Path.Combine(dir, p.group.Substring(3));
+            if (d != null) Directory.CreateDirectory(d);
+            var o = Smash(d, true, p.gems, out var c, ref fail, p.group, p.name, p.twice);
+            rows.Add((p.name, c));
+        }
+        Console.WriteLine("drawn again a frame, first tap to the reveal (16 ms frames):");
+        foreach (var (name, c) in rows)
+            Console.WriteLine($"  {name,-9} {c.Frames,4} frames, {c.Pieces / Math.Max(1, c.Frames),4:0.0} pieces ({c.MaxPieces,2} at most), {c.Kb / Math.Max(1, c.Frames),5:0.0} KB ({c.MaxKb,5:0.0}), {c.Area / Math.Max(1, c.Frames),5:0.00} screens ({c.MaxArea:0.00})");
+        Console.WriteLine(fail == 0 ? "packframes: all right" : $"packframes: {fail} failed");
+        return fail == 0 ? 0 : 1;
+    }
+
     static string ChestSize => Environment.GetEnvironmentVariable("CHEST_SIZE") ?? "common";
 
     sealed class Cost { public int Frames, Busy, Pieces, MaxPieces; public double Kb, MaxKb, Area, MaxArea; public readonly Dictionary<string, double> ByPiece = new Dictionary<string, double>(), Particles = new Dictionary<string, double>(); }
 
     // One opening, tapped through. `dir` null: no pictures (the chest, for the costs only).
-    static ChestOpening Smash(string dir, bool isJar, double gems, out Cost cost, ref int fail)
+    static ChestOpening Smash(string dir, bool isJar, double gems, out Cost cost, ref int fail, string pack = null, string packName = null, bool twice = false)
     {
         var t = new Ticker(0);
         Ticker.Default = t;
         var grant = new Dictionary<string, object> { ["granted"] = "gems", ["gems"] = gems, ["offer"] = "jar" };
-        var req = isJar
+        if (pack != null) { grant.Remove("offer"); grant["doubled"] = twice; }
+        var req = pack != null ? new ChestRequest { Group = pack, Size = "common", PackName = packName, JarGems = gems, Grant = grant } : isJar
             ? new ChestRequest { Group = "jar", Size = "common", JarGems = gems, Grant = grant }
             : new ChestRequest { Group = "pet", Size = ChestSize, Rolled = new List<IDictionary<string, object>> { new Dictionary<string, object> { ["group"] = "pet", ["size"] = ChestSize, ["final"] = Environment.GetEnvironmentVariable("CHEST_FINAL") ?? ChestSize, ["id"] = "1", ["rar"] = 0.0, ["isNew"] = false, ["copies"] = 3.0, ["need"] = 5.0, ["coins"] = 0.0, ["dupeCoins"] = 0.0 } } };
         var o = new ChestOpening(req, W, H, t, null, new XorShift(7).Next);
@@ -76,7 +107,7 @@ static partial class Program
         Shot(2200, "vault");   // (the coin at the X: the vault is done ~2.5 s in)
         double now = 0, vaultGone = -1, firstTap = -1, lastTap = -1, revealAt = -1, collectAt = -1;
         int taps = 0;
-        const int TAPS = 16;
+        int TAPS = pack != null ? (int)ChestSmashView.PackHp(pack) : 16;
         double every = double.TryParse(Environment.GetEnvironmentVariable("JAR_EVERY"), out var ev) ? ev : 0;
         double tapGap = double.TryParse(Environment.GetEnvironmentVariable("JAR_TAP"), out var tg) ? tg : 150;
         int px = int.TryParse(Environment.GetEnvironmentVariable("JAR_PX"), out var pw) ? pw : 1664, py = (int)Math.Round(px * (double)H / W);
@@ -131,11 +162,11 @@ static partial class Program
                 o.Down(x, y); o.Up(x, y);
                 if (Environment.GetEnvironmentVariable("CHEST_TIMING") == "1") Console.WriteLine($"  tap {taps + 1} at {now} ms: {tw.Elapsed.TotalMilliseconds:0.0} ms");
                 taps++; tapFrames.Add(frame);
-                if (taps == 5 || taps == 10 || taps == 15) Shot(now + 64, $"crack{taps:00}");
+                if (pack != null ? taps == TAPS / 3 || taps == TAPS * 2 / 3 || taps == TAPS - 1 : taps == 5 || taps == 10 || taps == 15) Shot(now + 64, $"crack{taps:00}");
                 if (taps == TAPS)
                 {
                     lastTap = now;
-                    foreach (var d in new[] { 32, 100, 200, 350, 600, 1000 }) Shot(now + d, $"shatter+{d}");
+                    foreach (var d in pack == "gemmountain" ? new[] { 100, 500, 900, 1250, 1400, 1700, 2200 } : new[] { 32, 100, 200, 350, 600, 1000 }) Shot(now + d, $"shatter+{d}");
                 }
             }
             if (revealAt < 0 && o.Smash.Revealed)
@@ -162,15 +193,16 @@ static partial class Program
                 foreach (var s in shots.Where(s => s.at > now - 16 && s.at <= now).ToList())
                 {
                     var f = Path.Combine(dir, $"jar-{now:00000}-{s.what}.png");
-                    Png.Write(f, 1664, 768, Draw(Pieces.Compose(pieces, W, H), 1664, 768));
+                    Png.Write(f, px, py, Draw(Pieces.Compose(pieces, W, H), px, py));
                     Console.WriteLine(Path.GetFullPath(f));
                 }
         }
         if (dir != null && every > 0)
             File.WriteAllText(Path.Combine(dir, "frames.json"), $"{{\"every\": {every}, \"frames\": {frame}, \"w\": {px}, \"h\": {py}, \"vault\": {vaultFrame}, \"taps\": [{string.Join(", ", tapFrames)}], \"reveal\": {revealFrame}}}");
-        string name = isJar ? "gem jar" : "Common chest";
+        string name = pack != null ? packName : isJar ? "gem jar" : "Common chest";
         Console.WriteLine($"{name}: vault done {vaultGone:0} ms, last tap {lastTap:0} ms, reveal {revealAt:0} ms ({revealAt - lastTap:0} ms after), finished {(o.Finished ? now.ToString("0") + " ms" : "no")}");
         if (vaultGone < 0 || revealAt < 0 || !o.Finished) { Console.WriteLine($"  {name}: didn't get through"); fail++; }
+        if (pack != null && (!ReferenceEquals(collected, grant) || taps != TAPS)) { Console.WriteLine($"  {packName}: {taps} taps, collected {(collected == null ? "nothing" : "another answer")}"); fail++; }
         if (isJar && (collected == null || Prof.Str(Prof.Get(collected, "granted")) != "gems")) { Console.WriteLine("  gem jar: COLLECT didn't hand on the purchase's answer"); fail++; }
         return o;
     }

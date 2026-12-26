@@ -22,6 +22,7 @@
 //   dotnet run -c Release --project tools/unity/shop-test -- upgrades [dir]
 //       every first-tap upgrade: straight to the chest it becomes (Upgrades.cs)
 //   dotnet run -c Release --project tools/unity/shop-test -- packsflow
+//   dotnet run -c Release --project tools/unity/shop-test -- packframes [dir] [pack,...]
 //     the Gems tab: every pack buys its own, the first buys' 2X, nothing drawn again at rest (PacksTab.cs)
 //   dotnet run -c Release --project tools/unity/shop-test -- coinsflow
 //       the Coins tab: the taps that lead to it, its swaps, nothing drawn again at rest (CoinsTab.cs)
@@ -62,6 +63,7 @@ static partial class Program
         if (mode == "journey") return Journey(args[1], args.Length > 2 ? int.Parse(args[2]) : 3);
         if (mode == "jarframes") return JarFrames(args.Length > 1 ? args[1] : "shop-jar", args.Length > 2 ? double.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture) : 120);
         if (mode == "upgrades") { ShopData.Ensure(); return Upgrades(args.Length > 1 ? args[1] : null); }
+        if (mode == "packframes") { ShopData.Ensure(); return PackFrames(args.Length > 1 ? args[1] : "-", args.Length > 2 ? args[2] : null); }
         if (mode == "packsflow") { ShopData.Ensure(); return PacksFlow(); }
         if (mode == "coinsflow") { ShopData.Ensure(); return CoinsFlow(); }
         if (mode == "jarflow") return JarFlow();

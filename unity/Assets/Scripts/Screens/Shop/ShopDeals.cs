@@ -692,6 +692,7 @@ namespace SquishSquad.Screens
                 var chests = (Prof.List(Prof.Get(r, "chests")) ?? new List<object>()).Select(Prof.Map).Where(c => c != null).ToList();
                 if (chests.Count > 0) OnOpenChest?.Invoke(new ChestRequest { Group = Prof.Str(chests[0]["group"]), Size = Prof.Str(chests[0]["size"]), Rolled = chests });
             }
+            else if (g == "gems") OpenPack(key, r);
             else if (g == "pass") Flash("Season pass unlocked!");
         }
 

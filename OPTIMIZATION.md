@@ -1008,3 +1008,25 @@ The same pattern (`Screens/Shop/ShopPacks.cs`, `Resources/Shop/deals/pack-*`): a
 and 2X over it. **Not measured on the phone either**: add the Gems tab to the tour above. On the PC (`shop-test packsflow`), a
 frame at rest: 756 KB of garbage and 2 cards drawn again (46 KB of markup, their turning rays) before, 16 KB and none after, in
 42 pieces (17 before). Its pictures: 1.6 Mpx (1.6 MB as ASTC 4x4), loaded and let go with the Deals scenes; 2.2 MB more in the APK.
+
+### The gem packs smashed in the crystal cave (2026-12-26)
+
+A pack bought opens in the crystal cave: the pack itself is smashed (`chest-gems.js` → `models.json`, six groups `gemhandful` …
+`gemmountain`; `ChestSmashView.StartPack`), the gem jar's engine, room and card, no new pictures but the card with a blank ribbon
+(`gemcard/front-pack.png`, let go with the others). A gem or two fall with each part broken off (`Drops`), the Vault's wheel
+turns (`spin`: its piece's turn, nothing drawn again), the Mountain erupts for 1.3 s before it bursts (`Erupts`, 44 gems, each a
+picture moved). **Not measured on the phone**: open each in the Shop's lab (`gempack=1` … `6`), the Mountain and the Vault first
+(the most gems; the largest pieces). On the PC (`shop-test packframes -`), first tap to the reveal:
+
+| drawn again a frame (at most) | pieces | markup | screens |
+|---|---|---|---|
+| the gem jar | 2.0 (33) | 55.9 KB (554) | 0.40 (2.23) |
+| Handful | 2.0 (93) | 23.0 KB (548) | 0.33 (3.08) |
+| Pouch | 2.0 (88) | 10.1 KB (234) | 0.21 (2.12) |
+| Bag | 2.0 (92) | 19.6 KB (542) | 0.24 (2.39) |
+| Treasure | 2.0 (92) | 22.2 KB (588) | 0.36 (3.02) |
+| Vault | 2.0 (91) | 33.8 KB (608) | 0.51 (5.28) |
+| Mountain | 2.0 (75) | 32.1 KB (557) | 0.50 (3.88) |
+
+- **To watch:** the Vault's worst frame redraws 5.3 screens (the burst: its shards are the largest). If that frame is long on
+  the phone, fewer shards (`pieN`) before a smaller vault.

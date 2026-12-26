@@ -60,6 +60,19 @@ namespace SquishSquad.Screens
             _packsDouble = _packs.Any(p => p.Double);
         }
 
+        /// <summary>A pack bought (`key`: its product, `r` the server's answer, its gems granted already): to the crystal cave, the
+        /// pack itself smashed there, its gems out of it (Screens/Chests, ChestSmashView.StartPack). An answer with no gems in it,
+        /// or no opening to show them in: the toast alone.</summary>
+        void OpenPack(string key, IDictionary<string, object> r)
+        {
+            double gems = Prof.Num(Prof.Get(r, "gems"));
+            var p = ShopData.Packs(_offers).FirstOrDefault(x => ShopData.ProductKey(Prof.Str(x["product"])) == key);
+            string product = p == null ? null : Prof.Str(p["product"]);
+            if (gems <= 0) return;
+            if (OnOpenChest == null || product == null || !PACK_SCENES.TryGetValue(product, out var scene)) { Collected(r); return; }
+            OnOpenChest(new ChestRequest { Group = "gem" + scene.Substring((DealsDir + "pack-").Length), Size = "common", PackName = Prof.Str(Prof.Get(p, "name")), JarGems = gems, Grant = r });
+        }
+
         void Gems(List<ScreenPiece> list)
         {
             if (_packs == null || _dirty) ReadPacks();

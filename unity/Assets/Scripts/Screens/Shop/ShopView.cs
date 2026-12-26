@@ -38,6 +38,9 @@ namespace SquishSquad.Screens
         public double JarGems;
         public IDictionary<string, object> Grant;
         public bool IsJar => Group == "jar";
+        /// <summary>A gem pack bought (Group "gemhandful" ... "gemmountain", 2026-12-26): JarGems and Grant as the jar's, its name.</summary>
+        public string PackName;
+        public bool IsPack => ChestSmashView.IsPack(Group);
     }
 
     /// <summary>A rule error from the server ('not_enough_gems', 'deal_used' …): the message is its code.</summary>
@@ -338,7 +341,7 @@ namespace SquishSquad.Screens
         public void Collected(IDictionary<string, object> r)
         {
             // (the gem jar's: its gems are in already, the counter shows them from the profile)
-            if (Prof.Str(Prof.Get(r, "granted")) == "gems") { Flash($"Gem jar unlocked: +{Prof.Fmt(Prof.Num(Prof.Get(r, "gems")))} gems!"); return; }
+            if (Prof.Str(Prof.Get(r, "granted")) == "gems") { Flash($"{(Prof.Get(r, "offer") != null ? "Gem jar unlocked: " : "")}+{Prof.Fmt(Prof.Num(Prof.Get(r, "gems")))} gems!"); return; }
             var id = Prof.Get(r, "id");
             if (id == null) return;
             var c = ShopData.ById.TryGetValue(Prof.IsNum(id) ? Prof.JsStr(Prof.D(id)) : id.ToString(), out var cc) ? cc : null;
