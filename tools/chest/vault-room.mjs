@@ -550,6 +550,13 @@ const coinSvg = (open = false) => {
   for (const k of [-5, -4, -3, -2, 2, 3, 4, 5]) o += `<path d="M${500 + k * 50} ${fy}L${500 + k * 150} 560" stroke="#ffc86a" stroke-width="1.600" opacity=".3"/>`;
   for (const y of [340, 366, 402, 446]) o += `<path d="M-260 ${y}H1260" stroke="#ffc86a" stroke-width="1.600" opacity=".22"/>`;
   o += rad(500, 356, 270, '#ffe09a', 0.55);
+  if (open) {
+    // (the gold that stays in the vault, more than half full: the user, 2026-12-27, "I also want there to be coins remaining in the
+    // vault". The rest slides out over it, ChestDoor.cs. The random draw put back after: the room's treasure is `coins`' own)
+    const sd = seed; seed = 777;
+    o += `<g clip-path="url(#holeClip)">${coinHill(CX - 58, CY + 150, 330, 196, 30)}${coinHill(CX + 84, CY + 150, 300, 172, 32)}${coinHill(CX - 6, CY + 160, 420, 158, 35)}</g>`;
+    seed = sd;
+  }
   o += `<path d="M430 ${fy}H570L690 480H310Z" fill="${lin([[0, '#ff4a50'], [1, '#a00a2c']])}" stroke="${COL}" stroke-width="2.400"/><path d="M440 ${fy}L330 480M560 ${fy}L670 480" stroke="#ffd23a" stroke-width="5"/>`;
   // the dais: two round steps of gold, a red cushion of carpet on top
   o += `<g transform="translate(0 ${dy})">`;
@@ -569,6 +576,7 @@ const coinSvg = (open = false) => {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMax slice" width="100%" height="100%"><defs>${SHOP_COIN.map((u, i) => `<image id="c${i}" width="160" height="160" href="${u}"/>`).join('')}
   ${box('cBox0', '#ffe27a', '#f0b02a', '#b8700c')}${box('cBox1', '#ffd45a', '#e09c1c', '#a05c08')}${box('cBox2', '#fff0a0', '#ffc42a', '#c8800c')}${box('cRed', '#ff6a5a', '#d01c3c', '#7a0626')}${box('cTop', '#fffbd8', '#ffd84a', '#f0a81c')}
   <linearGradient id="cEdge"><stop stop-color="#a85c04"/><stop offset=".3" stop-color="#ffe27a"/><stop offset="1" stop-color="#a85c04"/></linearGradient><linearGradient id="cBar" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffd84a"/><stop offset="1" stop-color="#d8860a"/></linearGradient>
+  <clipPath id="holeClip"><circle cx="500" cy="${VAULT.y}" r="${r1(152 * VAULT.k)}"/></clipPath>
   <radialGradient id="vig" cx=".5" cy=".5" r=".72"><stop offset=".55" stop-color="#2a0410" stop-opacity="0"/><stop offset="1" stop-color="#2a0410" stop-opacity=".55"/></radialGradient>${DEFS}</defs>${o}
   <rect x="-260" y="-160" width="1520" height="800" fill="url(#vig)"/></svg>`;
 };

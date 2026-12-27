@@ -5,6 +5,7 @@
 // casts a shadow, and a punch shakes the room with it (RoomShake). A punch knocks the door in and off its latch for a moment, more as its HP
 // goes, and spins its wheel; the last one swings it open about its hinge, past square, to the side. Behind it the vault is
 // full of coins: they slide down and out over the ring, some thrown up to rain down all round, and heap up in front.
+//   What stays in it (more than half full still) is in the room's picture: the rest slides out over it.
 //   Pieces only (DrawSplit): the door, its thickness and its wheel are their own (chest-coins.js `door`), narrowed about the
 //   hinge as they turn; the ring (`own`) is over the gold, so nothing is clipped; a coin is the Shop's picture, moved.
 using System;

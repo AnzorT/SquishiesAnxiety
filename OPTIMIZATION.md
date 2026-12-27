@@ -1055,6 +1055,7 @@ reveal (`shop-test packframes -`):
   pictures moved; a punch shakes the room by moving its picture (8 dp larger than the screen all round), not drawing it.
   509 coins come out in ~6 s (the user: "much more coins"), but what lands goes into five heaps (one picture, `gemcard/vault-spill`,
   grown), and a coin's piece is used again for the next: 220 pieces on the screen at most, the HUD's and the room's among them.
+  The gold that stays in the vault is painted in the room's picture, the rest slides over it: nothing more to draw.
   **To watch on the phone:** the frames while it pours. If they're long, shorter lives (`Pour`) or a slower slide before fewer rows
   (`ROWS_UP`): those two are what's up at once, the rows only how long it lasts.
 
