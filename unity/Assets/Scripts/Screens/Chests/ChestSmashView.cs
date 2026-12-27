@@ -154,7 +154,7 @@ namespace SquishSquad.Screens
             ["gemmountain"] = new PackLook { Hp = 24, Loot = 30, Tap = "Tap to wake the volcano!", Ko = "It's erupting!", Banner = "ERUPTED!" },
             ["coinpot"] = new PackLook { Hp = 8, Loot = 14, Tap = "Tap to smash the pot!", Ko = "Shattering…", Banner = "SMASHED!" },
             ["coinbarrel"] = new PackLook { Hp = 14, Loot = 24, Tap = "Tap to break the barrel!", Ko = "Bursting open…", Banner = "BURST!" },
-            ["coinvault"] = new PackLook { Hp = 20, Loot = 34, Tap = "Tap to break into the vault!", Ko = "The door's flying off!", Banner = "CRACKED!" },
+            ["coinvault"] = new PackLook { Hp = 20, Loot = 34, Tap = "Tap to smash the vault!", Ko = "The door's flying off!", Banner = "CRACKED!" },
         };
         /// <summary>A coin pack: the Coins tab's, smashed in the treasury.</summary>
         public static bool IsCoins(string group) => IsPack(group) && group.StartsWith("coin", StringComparison.Ordinal);
@@ -932,7 +932,7 @@ namespace SquishSquad.Screens
         const string GemDir = "Chests/gemcard/";
         static readonly string[] GemPics = new[] { "front", "back", "gems", "foil", "ring", "white", "light", "star", "crystal-p", "crystal-v", "crystal-b", "crystal-g" }.Select(n => GemDir + n).ToArray();
         // (a coin pack's: its own card, the same light round it; the Shop's coins pop out round it for the crystals)
-        static readonly string[] CoinPics = new[] { "front-coin", "back-coin", "coins", "foil", "ring", "white", "light", "star" }.Select(n => GemDir + n).ToArray();
+        static readonly string[] CoinPics = new[] { "front-coin", "back-coin", "coins", "foil", "ring", "white", "light", "star", "vault-coins" }.Select(n => GemDir + n).ToArray();
         static readonly string[] CoinOutPics = Enumerable.Range(0, 16).Select(i => ShopArt.Coin(i * 5 + i / 6)).ToArray();
         string _jarGlow, _jarNum, _packWord;
         // the crystals (the card's middle at 0, 0, its half 100 x 140): their foot, width, length, turn, colour, when (s)

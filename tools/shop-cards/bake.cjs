@@ -545,6 +545,8 @@ cc('front',[-112,-156,224,312],3.4,()=>shade+cardFront());
 cc('front-pack',[-112,-156,224,312],3.4,()=>shade+cardFront(''));cc('back',[-112,-156,224,312],2.4,()=>shade+cardBack());
 for(const k of'pvbg')cc('crystal-'+k,[-12,-66,24,68],3.4,()=>xtal(0,0,20,64,0,CP[k],'#1c0450',1.1));
 cc('gems',[-66,112,132,40],3.4,()=>ribbon(117,48,24,'GEMS',17));
+// (the Gold Vault's coins as it's smashed, chest-coins.js vault(): the card's hill, without the floor's)
+add('vault-coins',C,[0,0,168,168],4.5,()=>{seed=19;return chp(84,44,96,t=>8+34*Math.sqrt(t),20)+chp(86,92,136,t=>32+38*Math.pow(t,.9),21,{step:.4})+star(60,42,5.4)+star(110,58,4.8)+star(84,34,4.4)+star(52,104,4)});
 cc('front-coin',[-112,-156,224,312],3.4,()=>`<defs>${COIND}</defs>`+shade+coinFront());cc('back-coin',[-112,-156,224,312],2.4,()=>`<defs>${COIND}</defs>`+shade+coinBack());cc('coins',[-66,112,132,40],3.4,()=>`<defs>${COIND}</defs>`+kribbon(117,48,24,'COINS',17));
 cc('foil',[-38,0,76,8],2,()=>'<rect x="-38" width="76" height="8" fill="url(#cFoil)"/>');
 cc('ring',[-108,-148,216,296],2,()=>`<path d="${rrect(HW,HH,20)}" fill="none" stroke="#fff" stroke-width="7"/>`);

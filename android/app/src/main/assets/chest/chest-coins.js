@@ -3,7 +3,7 @@
 // coins.jpg) after a swap, their coins bursting out (Unity ChestSmashView.StartPack):
 //   coinpot     the pot at the rainbow's end, glazed green, its gold lid shut; its handles snap off
 //   coinbarrel  the pirate ship's barrel, full to the lid; its hoops and its tap break away
-//   coinvault   the great gold vault, a red door with a gold wheel; its four bolts shoot out, then the door flies off
+//   coinvault   the card's gold vault, its red door open, the coins pouring out; its corner plates break off, then the door flies
 // Front on, ink outline, light from the left, the foot's middle at 0, 0. Each has the one size, as chest-gems.js's.
 // Only Unity draws them (tools/unity/export-chest-models.mjs -> Resources/Chests/models.json).
 (function () {
@@ -93,38 +93,45 @@ function barrel() {
     parts: [{ id: 'body', sh: B }, { id: 'hoopA', sh: hoop(-138, 20), tear: 0.4 }, { id: 'tap', sh: tap, tear: 0.6, scar: [sh(disc(44, -44, 8), ink)] }, { id: 'hoopB', sh: hoop(-18, 20), tear: 0.82 }, { id: 'plate', sh: plate }, { id: 'lid', sh: lid, launch: true, launchV: 720 }] }, .8);
 }
 
-/* ---------- Vault: the great gold vault, as the gem pack's (the user's: "big and strong, gold, no unnecessary details, the spinning wheel in the middle and big"), its door red, the light of coins behind it ---------- */
+/* ---------- Vault: the +25 % card's own (tools/shop-cards/bake.cjs M.vault; the user, 2026-12-27: "change the gold vault to the gold vault in the +25% image"): a wall of gold plates, the great riveted ring, its red door thrown open at the side, the hill of coins pouring out (one picture, `gems`: SpillPart, gone at the burst as they fly out). Its four corner plates break off, then the door flies ---------- */
 function vault() {
-  const ink = '#4a1f02', CY = -108, G = (x0, y0, x1, y1, ...c) => lg(x0, y0, x1, y1, ...(c.length ? c : ['#fff3a8', '#ffcb2e', '#e0920c', '#a85c04']));
-  const at = (a, q) => [q * Math.cos(a), CY + q * Math.sin(a)];
-  const B = [
-    // a gabled wall of gold on its plinth, a coin over the door
-    sh(parse('M-140 -14 L-140 -190 Q-140 -206 -124 -207 L-52 -212 Q-40 -236 0 -238 Q40 -236 52 -212 L124 -207 Q140 -206 140 -190 L140 -14 Z'), G(-120, -230, 120, -12), { s: ink, w: 6 }),
-    st(line([[-131, -40], [-131, -186], [-118, -198], [-60, -202]]), 'rgba(255,255,255,0.8)', 4.6),
-    sh(rect(-147, -24, 294, 27, 8), G(0, -24, 0, 3, '#ffe066', '#e8a01c', '#a85c04'), { s: ink, w: 5.4 }), st(line([[-137, -16], [135, -16]]), 'rgba(255,255,255,0.75)', 3.4),
-    ...[[-118, -184], [118, -184], [-118, -40], [118, -40]].map(([x, y]) => rivet(x, y, 9, ink)),
-    // the ring the door shuts into, the light behind it
-    sh(ell(0, CY, 98), G(-80, CY - 80, 80, CY + 80, '#fff6bc', '#ffd23a', '#d8860a', '#8a4a04'), { s: ink, w: 6 }), st(parse(`M${at(3.35, 91).join(' ')} Q${at(3.95, 98).join(' ')} ${at(4.55, 91).join(' ')}`), 'rgba(255,255,255,0.85)', 4.4),
-    sh(ell(0, CY, 88), rg(0, CY, 88, '#fffbe0', '#ffc62a', '#8a3a04'), { s: ink, w: 5 }),
+  const ink = '#4a1f02', q = 1.7, X = (x) => (x - 90) * q - 15, Y = (y) => (y - 142) * q, CX = X(84), CY = Y(74);   // (the card's places)
+  const at = (a, r) => [CX + r * Math.cos(a), CY + r * Math.sin(a)], G = (x0, y0, x1, y1) => lg(x0, y0, x1, y1, '#fff6bc', '#ffd23a', '#d8860a', '#8a4a04');
+  // the wall: 4 x 3 plates, riveted; the corners are parts of their own
+  const L = X(17), T = Y(9), pw = 59.5, ph = 74, cols = 4, rows = 3;
+  const plate = (c, r) => { const x = L + c * pw, y = T + r * ph; return [
+    sh(rect(x + 1.5, y + 1.5, pw - 3, ph - 3, 6), lg(x, y, x + pw * 0.4, y + ph, '#ffd766', '#d8961f', '#96560c'), { s: ink, w: 3.4 }),
+    st(line([[x + 8, y + ph - 13], [x + 8, y + 9], [x + pw - 12, y + 9]]), 'rgba(255,246,192,0.75)', 3),
+    ...[[11, 12], [pw - 11, 12], [11, ph - 12], [pw - 11, ph - 12]].map(([i, j]) => sh(disc(x + i, y + j, 3.4), '#fffbe0', { s: ink, w: 1.8 })) ]; };
+  const scar = (c, r) => [sh(rect(L + c * pw + 3, T + r * ph + 3, pw - 6, ph - 6, 5), lg(0, T + r * ph, 0, T + (r + 1) * ph, '#5a0a1e', '#8a1230'), { s: ink, w: 2.6 })];
+  const corner = (c, r) => c % (cols - 1) === 0 && r % (rows - 1) === 0;
+  const B = [sh(rect(L - 5, T - 5, cols * pw + 10, rows * ph + 5, 12), '#6a2a04', { s: ink, w: 5.4 })];
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) if (!corner(c, r)) B.push(...plate(c, r));
+  // the ring, the light in it
+  const R = 58 * q, R1 = 47 * q, hole = disc(CX, CY, R1 - 1), ring = [
+    sh(disc(CX, CY, R), G(CX - 72, CY - 72, CX + 72, CY + 72), { s: ink, w: 4.2 }),
+    st(line(Array.from({ length: 9 }, (_, i) => at(3.35 + i * 0.15, R - 5.5))), 'rgba(255,255,255,0.9)', 3.6),
+    sh(disc(CX, CY, R1), rg(CX, CY, R1, '#fffbe0', '#ffc62a', '#b0480a'), { s: ink, w: 3.6 }),
+    ...Array.from({ length: 16 }, (_, i) => { const a = (i / 16) * 6.2832; return sh(poly([[CX, CY], at(a - 0.09, R1), at(a + 0.09, R1)]), 'rgba(255,251,224,0.5)', { clip: hole }); }),
+    ...Array.from({ length: 16 }, (_, i) => sh(disc(...at((i / 16) * 6.2832 + 0.2, 52.5 * q), 4), '#fffbe0', { s: ink, w: 1.7 })),
   ];
-  const crest = coin(0, -220, 17, ink);
-  const face = ell(0, CY, 85), door = [
-    sh(face, rg(-28, CY - 34, 126, '#ff8a7a', '#e8243c', '#8a0a2a'), { s: ink, w: 5 }), sh(poly([[-86, CY + 6], [6, CY - 86], [40, CY - 86], [-86, CY + 40]]), 'rgba(255,255,255,0.28)', { clip: face }),
-    st(ell(0, CY, 74), ink, 9), st(ell(0, CY, 74), '#ffc42a', 5), sh(ell(0, CY, 62), lg(0, CY - 62, 0, CY + 62, '#7a0626', '#d01c3c')),
+  // the door, open: its thick gold edge, its red face, the wheel
+  const DX = X(163), e = (x, rx, ry) => ell(X(x), CY, rx * q, ry * q), spoke = (k) => { const a = -1.5708 + k * 1.2566; return line([[DX + 1.5, CY], [DX + 1.5 + 9.5 * q * Math.cos(a), CY + 27 * q * Math.sin(a)]]); }, five = [0, 1, 2, 3, 4];
+  const gx = lg(X(139), 0, X(178), 0, '#fff6b0', '#ffc42a', '#c06a0c');
+  const door = [
+    ...[50, 90].map((y) => sh(rect(X(136), Y(y), 15 * q, 9 * q, 3), gx, { s: ink, w: 3 })),
+    sh(e(156, 17, 55), gx, { s: ink, w: 4.8 }), sh(e(162, 16, 54), gx, { s: ink, w: 4 }),
+    sh(e(163, 12.5, 46), lg(X(151), CY - 78, X(175), CY + 78, '#ff8a7a', '#e8243c', '#8a0a2a'), { s: ink, w: 3.6 }),
+    st(parse(`M${X(155)} ${CY - 24 * q} Q${X(157)} ${CY - 37 * q} ${X(162)} ${CY - 41 * q}`), 'rgba(255,255,255,0.8)', 3.6),
+    ...five.map((k) => st(spoke(k), ink, 9)), st(ell(DX + 1.5, CY, 6.6 * q, 19 * q), ink, 9.6), ...five.map((k) => st(spoke(k), '#ffd545', 4.8)), st(ell(DX + 1.5, CY, 6.6 * q, 19 * q), '#ffd545', 5.4),
+    sh(ell(DX + 2, CY, 3.6 * q, 8 * q), '#fff0a0', { s: ink, w: 3 }),
   ];
-  const wheel = [], spokes = Array.from({ length: 5 }, (_, i) => { const a = -Math.PI / 2 + i * 1.25664; return [line([[0, CY], at(a, 66)]), ...at(a, 70)]; });
-  spokes.forEach(([d]) => wheel.push(st(d, ink, 19)));
-  wheel.push(st(ell(0, CY, 46), ink, 21));
-  spokes.forEach(([d]) => wheel.push(st(d, '#ffd545', 11.5)));
-  wheel.push(st(ell(0, CY, 46), '#ffd545', 13.5), st(ell(0, CY, 48.6), '#fff3a8', 4), st(ell(0, CY, 40.6), '#c87a0a', 3));
-  spokes.forEach(([, x, y]) => wheel.push(sh(disc(x, y, 13), rg(x - 4, y - 4.5, 17, '#ffffff', '#ffe066', '#e0920c'), { s: ink, w: 4 })));
-  wheel.push(...coin(0, CY, 25, ink));
-  const box = (a, r0, r1, w) => { const c = Math.cos(a), s = Math.sin(a), P = (q, v) => [c * q - s * v, CY + s * q + c * v]; return [P, poly([P(r0, -w), P(r1 - 4, -w), P(r1, -w + 4), P(r1, w - 4), P(r1 - 4, w), P(r0, w)])]; };
-  const bolt = (i) => { const [P, d] = box(i * 1.5708 + 0.7854, 85, 122, 15), p = P(0, -15), q = P(0, 15), up = p[1] < q[1]; return [sh(d, lg(...(up ? p : q), ...(up ? q : p), '#ffffff', '#ffe27a', '#d8860a'), { s: ink, w: 4.6 }), st(line([P(94, up ? -7 : 7), P(114, up ? -7 : 7)]), 'rgba(255,255,255,0.9)', 4)]; };
-  const hole = (i) => [sh(box(i * 1.5708 + 0.7854, 92, 114, 11)[1], '#6a2a04', { s: ink, w: 3 })];
-  return scaled({ name: 'Gold Vault', mat: 'vaultgold', hp: 20, W: 290, H: 236, ko: 'pie', pieN: 8, ring: true, hull: hull([[-143, -190], [-126, -209], [-54, -214], [-36, -236], [0, -241], [36, -236], [54, -214], [126, -209], [143, -190], [150, -24], [149, 5], [-149, 5], [-150, -24]]), loot: ['coin'],
-    parts: [{ id: 'body', sh: B }, { id: 'crest', sh: crest }, { id: 'door', sh: door, launch: true, launchV: 700 }, { id: 'wheel', sh: wheel, tear: 0.94, hang: [0, CY], spin: 1 },
-      ...[2, 0, 3, 1].map((i, k) => ({ id: 'b' + i, sh: bolt(i), tear: +(0.22 + k * 0.2).toFixed(2), scar: hole(i) }))] }, .88);
+  const k = 0.85, m = scaled({ name: 'Gold Vault', mat: 'vaultgold', hp: 20, W: 288, H: 226, ko: 'pie', pieN: 8, ring: true, hull: hull([[L - 7, T - 7], [L + cols * pw + 7, T - 7], [L + cols * pw + 7, 3], [L - 7, 3]], round(X(156), CY, 17 * q + 3, 55 * q + 3), round(X(162), CY, 16 * q + 3, 54 * q + 3), [[X(16), 6], [X(156), 6]]), loot: ['coin'],
+    parts: [{ id: 'body', sh: B }, ...[[0, 0], [3, 2], [3, 0], [0, 2]].map(([c, r], i) => ({ id: 'p' + c + r, sh: plate(c, r), tear: +(0.22 + i * 0.2).toFixed(2), scar: scar(c, r) })),
+      { id: 'ring', sh: ring }, { id: 'door', sh: door, launch: true, launchV: 700 }, { id: 'gems', sh: [] }] }, k);
+  // (the coins' picture: 168 x 168 of the card's units round (84, 84), bake.cjs vault-coins)
+  m.parts[m.parts.length - 1].sh = [{ img: 'Chests/gemcard/vault-coins', x: X(84) * k, y: Y(84) * k, sz: 168 * q * k }];
+  return m;
 }
 
 // (tiers 1-4: the model without its shapes, as chest-gems.js's: only tier 0 is ever opened)
@@ -136,7 +143,7 @@ CM.register('coinvault', one(vault), {
   mat: {
     glaze: { soft: 0, lean: 2, sag: 1, dentK: 0.8, dentShade: 0.05, holeFrom: 0.3, holeP: 0.5, holeR: [13, 18], jag: 'shard', edge: '#eafff4', edgeW: 6, crack: 'glaze', chips: ['#4ae8a0', '#16b070', '#c8ffdc', '#ffc42a'], deb: 'chip', deb2: 'gem', dust: '#e6fff0', mass: 1.2, sfx: { m: 'jar', p: 0.92, x: ['clink'] }, rest: 0.26, spark: '#fff2a8', cav: CAV, glow: '#ffe27a' },
     barrel: { soft: 0.2, lean: 4, sag: 3, dentK: 4, dentShade: 0.26, holeFrom: 0.25, holeP: 0.55, holeR: [14, 20], jag: 'splinter', edge: '#ffdca8', edgeW: 6, crack: 'split', chips: ['#e8964a', '#c46e2c', '#ffc27a', '#ffc42a'], deb: 'splinter', deb2: 'gem', dust: '#ebd6b6', mass: 1.4, sfx: { m: 'hardwood', p: 0.92, x: ['goldx'] }, rest: 0.28, spark: '#fff2a8', cav: CAV, glow: '#ffe27a' },
-    vaultgold: { soft: 0, lean: 3, sag: 1, dentK: 2, dentShade: 0.45, holeFrom: 0.45, holeP: 0.45, holeR: [13, 18], jag: 'petal', edge: '#fff6c0', edgeW: 6, crack: 'scratch', chips: ['#ffd23a', '#fff0a0', '#e0920c', '#e8243c'], deb: 'chip', deb2: 'gem', dust: '#fff0c8', mass: 2.1, sfx: { m: 'steel', p: 0.95, x: ['vault'] }, rest: 0.32, spark: '#fff2a8', cav: CAV, glow: '#ffe27a' },
+    vaultgold: { soft: 0, lean: 3, sag: 1, dentK: 2, dentShade: 0.12, holeFrom: 2, holeP: 0, holeR: [13, 18], jag: 'petal', edge: '#fff6c0', edgeW: 6, crack: 'scratch', chips: ['#ffd23a', '#fff0a0', '#e0920c', '#e8243c'], deb: 'chip', deb2: 'gem', dust: '#fff0c8', mass: 2.1, sfx: { m: 'steel', p: 0.95, x: ['vault'] }, rest: 0.32, spark: '#fff2a8', cav: CAV, glow: '#ffe27a' },
   },
   crack: { glaze: [['rgba(2,48,32,0.75)', 2.4, 0, 0], ['rgba(255,255,255,0.9)', 1.1, 1.2, 1.2]] },
 });
