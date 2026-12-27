@@ -46,9 +46,10 @@ const PROVIDERS = {
 
 const b64u = (buf) => Buffer.from(buf).toString('base64url');
 
-// A signed, short-lived state: which provider, when, and a nonce.
-function makeState(provider, key, now = Date.now()) {
-  const body = b64u(JSON.stringify({ p: provider, t: now, n: b64u(crypto.randomBytes(9)) }));
+// A signed, short-lived state: which provider, when, a nonce, and where it goes back to (`to`: 'delete', the page that
+// deletes an account, deletePage.js; nothing: the app).
+function makeState(provider, key, now = Date.now(), to = undefined) {
+  const body = b64u(JSON.stringify({ p: provider, t: now, n: b64u(crypto.randomBytes(9)), to }));
   const sig = b64u(crypto.createHmac('sha256', key).update(body).digest());
   return `${body}.${sig}`;
 }

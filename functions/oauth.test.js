@@ -9,6 +9,8 @@ assert.strictEqual(O.readState(st, 'other', 2000), null);
 assert.strictEqual(O.readState(st, KEY, 1000 + O.STATE_TTL_MS + 1), null);
 assert.strictEqual(O.readState(`${st.slice(0, -1)}${st.endsWith('A') ? 'B' : 'A'}`, KEY, 2000), null);
 assert.strictEqual(O.readState('junk', KEY), null);
+assert.strictEqual(O.readState(st, KEY, 2000).to, undefined);
+assert.strictEqual(O.readState(O.makeState('google', KEY, 1000, 'delete'), KEY, 2000).to, 'delete');
 
 const u = new URL(O.authorizeUrl('google', { clientId: 'cid' }, 'https://x/cb', 's'));
 assert.strictEqual(u.searchParams.get('client_id'), 'cid');

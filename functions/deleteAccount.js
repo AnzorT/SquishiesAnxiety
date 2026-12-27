@@ -1,5 +1,5 @@
 // deleteAccount — a player deletes their account and everything kept about them (Google Play and the App Store both
-// ask for it, in the app; Google Play also for a way without the app: the page below).
+// ask for it, in the app; Google Play also for a way without the app: deletePage.js).
 //
 //   The app (Settings > Delete account) and the page call it: { confirm: 'DELETE', reason? }, signed in. It answers
 //   { ok: true }. `reason` (REASONS; anything else is ignored): why, kept as leaveReasons/{auto} = { reason, day }, with
@@ -105,65 +105,4 @@ function makeDeleteAccount({ db, auth, bucket, HttpsError, logger, now = Date.no
   return { deleteAccount, sweep };
 }
 
-// The page for a player without the app (its address goes in the Play Console's data safety form). It signs in with
-// the account's email and password straight at Firebase Auth, as the app does (the password never comes to our
-// functions), and calls deleteAccount. `apiKey` names the project, it isn't a secret (FirebaseConfig.cs);
-// `authBase` / `callUrl`: where to ask (the emulators', in the tests).
-function deletePage({ apiKey, callUrl, authBase = 'https://identitytoolkit.googleapis.com' }) {
-  const js = (v) => JSON.stringify(v).replace(/</g, '\\u003c');
-  return `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Delete your Squish Squad account</title>
-<style>
-body{margin:0;font-family:sans-serif;background:#b9e2ff;color:#45107a;padding:24px;line-height:1.45}
-main{max-width:440px;margin:0 auto;background:#fff;border-radius:20px;padding:24px}
-h1{font-size:24px;margin:0 0 12px}label{display:block;margin:14px 0 4px;font-weight:bold}
-input{width:100%;box-sizing:border-box;font-size:16px;padding:10px;border:2px solid #b9a0d4;border-radius:10px}
-button{font-size:16px;font-weight:bold;border:0;border-radius:12px;padding:12px 18px;margin-top:18px;cursor:pointer}
-#go{width:100%;background:#c62f1c;color:#fff}#go:disabled{opacity:.5}
-#forgot{background:none;color:#8a1fa3;padding:0;text-decoration:underline}#msg{font-weight:bold;min-height:1.4em}
-</style></head><body><main>
-<h1>Delete your Squish Squad account</h1>
-<div id="ask">
-<p>This deletes your account for good: your email, age and name, your squad, house, coins, gems, levels and records, the creatures you made, and the feedback you sent. Things you bought are lost too. It can't be undone.</p>
-<p>We keep store purchase receipts, without your account on them.</p>
-<form id="f">
-<label for="email">Email</label><input id="email" type="email" autocomplete="username" required>
-<label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" required>
-<button type="button" id="forgot">Forgot your password?</button>
-<label for="sure">Type DELETE to confirm</label><input id="sure" autocomplete="off" autocapitalize="characters" required>
-<button id="go">Delete my account</button>
-</form></div>
-<p id="msg" role="status"></p>
-</main><script>
-const KEY=${js(apiKey)},AUTH=${js(authBase)},CALL=${js(callUrl)};
-const $=(id)=>document.getElementById(id),say=(t)=>{$('msg').textContent=t};
-async function post(url,body,token){
-  const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify(body)});
-  const j=await r.json().catch(()=>({}));
-  if(!r.ok||j.error)throw new Error((j.error&&j.error.message)||'HTTP '+r.status);
-  return j;
-}
-const auth=(m,b)=>post(AUTH+'/v1/accounts:'+m+'?key='+encodeURIComponent(KEY),b);
-const why=(e)=>/INVALID_LOGIN|INVALID_PASSWORD|EMAIL_NOT_FOUND|INVALID_EMAIL/.test(e.message)?"That email and password don't match an account."
-  :/TOO_MANY/.test(e.message)?'Too many tries. Please wait a few minutes.':'Something went wrong. Please try again.';
-$('forgot').onclick=async()=>{
-  const email=$('email').value.trim();
-  if(!email)return say('Type your email first.');
-  try{await auth('sendOobCode',{requestType:'PASSWORD_RESET',email})}
-  catch(e){if(!/EMAIL_NOT_FOUND/.test(e.message))return say(why(e))}
-  say('If that email has an account, a link to set a new password is on its way.');
-};
-$('f').onsubmit=async(ev)=>{
-  ev.preventDefault();
-  if($('sure').value.trim().toUpperCase()!=='DELETE')return say('Type DELETE to confirm.');
-  $('go').disabled=true;say('Deleting\\u2026');
-  try{
-    const who=await auth('signInWithPassword',{email:$('email').value.trim(),password:$('pw').value,returnSecureToken:true});
-    await post(CALL,{data:{confirm:'DELETE'}},who.idToken);
-    $('ask').remove();say('Your account is deleted.');
-  }catch(e){$('go').disabled=false;say(why(e))}
-};
-</script></body></html>`;
-}
-
-module.exports = { CONFIRM, REASONS, SWEEP_MS, makeDeleteAccount, deletePage };
+module.exports = { CONFIRM, REASONS, SWEEP_MS, makeDeleteAccount };

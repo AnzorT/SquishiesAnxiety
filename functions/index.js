@@ -565,7 +565,8 @@ exports.rebuildGameConfig = onSchedule('every 1 minutes', async () => {
 const { onRequest } = require('firebase-functions/v2/https');
 const oauth = require('./oauth');
 
-const OAUTH_REDIRECT = 'https://us-central1-squishy-app-61445.cloudfunctions.net/oauth/callback';
+const FUNCTIONS_URL = 'https://us-central1-squishy-app-61445.cloudfunctions.net';
+const OAUTH_REDIRECT = `${FUNCTIONS_URL}/oauth/callback`;
 
 async function oauthFetch(req) {
   const res = await fetch(req.url, { method: req.method, headers: req.headers, body: req.body });
@@ -585,19 +586,25 @@ exports.oauth = onRequest(async (req, res) => {
   const sec = (await db.collection('secrets').doc('oauth').get()).data() || {};
   const page = (code, html) => res.status(code).set('Content-Type', 'text/html; charset=utf-8').send(html);
   const route = req.path.replace(/\/+$/, '');
+  // (start?to=delete) back to the page that deletes an account, with a token or why there's none (deletePage.js NO). In the
+  // address's #: a browser sends that to no server
+  let toDelete = false;
+  const back = (key, value) => res.redirect(`${FUNCTIONS_URL}/deleteAccountPage#${key}=${encodeURIComponent(value)}`);
   try {
     if (route.endsWith('/start')) {
       const provider = String(req.query.provider || '');
       const P = oauth.PROVIDERS[provider];
+      toDelete = req.query.to === 'delete';
       const cfg = sec[provider];
       if (!P) return page(400, oauth.messagePage('Unknown sign-in', "That way of signing in isn't available."));
-      if (!cfg || !cfg[P.idKey] || !cfg.secret || !sec.stateKey) return page(200, oauth.messagePage(`${P.name} sign-in is coming soon`, 'For now, log in or register with your email.'));
-      return res.redirect(oauth.authorizeUrl(provider, cfg, OAUTH_REDIRECT, oauth.makeState(provider, sec.stateKey)));
+      if (!cfg || !cfg[P.idKey] || !cfg.secret || !sec.stateKey) return toDelete ? back('no', 'off') : page(200, oauth.messagePage(`${P.name} sign-in is coming soon`, 'For now, log in or register with your email.'));
+      return res.redirect(oauth.authorizeUrl(provider, cfg, OAUTH_REDIRECT, oauth.makeState(provider, sec.stateKey, Date.now(), toDelete ? 'delete' : undefined)));
     }
     if (route.endsWith('/callback')) {
       const st = sec.stateKey ? oauth.readState(req.query.state, sec.stateKey) : null;
       if (!st) return page(400, oauth.messagePage('That took too long', 'Please try signing in again.'));
-      if (req.query.error || !req.query.code) return page(200, oauth.messagePage('Sign-in cancelled', 'No worries, try again any time.'));
+      toDelete = st.to === 'delete';
+      if (req.query.error || !req.query.code) return toDelete ? back('no', 'cancelled') : page(200, oauth.messagePage('Sign-in cancelled', 'No worries, try again any time.'));
       const provider = st.p;
       const cfg = sec[provider];
       const tok = await oauthFetch(oauth.tokenRequest(provider, cfg, String(req.query.code), OAUTH_REDIRECT));
@@ -610,6 +617,11 @@ exports.oauth = onRequest(async (req, res) => {
       try {
         await auth.getUser(uid);
       } catch (e) {
+        if (toDelete) {
+          // (never made here: there'd be nothing to delete)
+          if (e.code !== 'auth/user-not-found') throw e;
+          return back('no', 'none');
+        }
         await auth
           .createUser({ uid, displayName: who.name || undefined, ...(who.email ? { email: who.email, emailVerified: who.emailVerified } : {}) })
           // that email is already some other account's: make the user without it
@@ -618,16 +630,18 @@ exports.oauth = onRequest(async (req, res) => {
       // the profile Register would make (createUserProfile in the app); no
       // age is asked here: the provider's own age rules stand in
       const userRef = db.collection('users').doc(uid);
-      if (!(await userRef.get()).exists) {
+      if (!toDelete && !(await userRef.get()).exists) {
         await userRef.set(newProfile({ email: who.email || null, age: null, nickname: oauth.nicknameOf(who.name), provider }));
       }
       const token = await auth.createCustomToken(uid, { provider });
-      logger.info(`[${uid}] ${provider} sign-in`);
+      logger.info(`[${uid}] ${provider} sign-in${toDelete ? ', to delete the account' : ''}`);
+      if (toDelete) return back('t', token);
       return page(200, oauth.returnPage(token));
     }
     return page(404, oauth.messagePage('Not found', ''));
   } catch (e) {
     logger.error('oauth failed', e.message);
+    if (toDelete) return back('no', 'failed');
     return page(500, oauth.messagePage("Sign-in didn't work", 'Something went wrong on our side. Please try again in a moment.'));
   }
 });
@@ -638,7 +652,8 @@ exports.oauth = onRequest(async (req, res) => {
 // deleteAccountPage: the same without the app. Its address goes in the Play Console (App content > Data safety):
 //   https://us-central1-squishy-app-61445.cloudfunctions.net/deleteAccountPage
 // sweepDeletedAccounts: clears what was written back while the deleted account's last token was still good.
-const { makeDeleteAccount, deletePage } = require('./deleteAccount');
+const { makeDeleteAccount } = require('./deleteAccount');
+const { deletePage } = require('./deletePage');
 const deletion = makeDeleteAccount({ db: admin.firestore(), auth: admin.auth(), bucket: () => admin.storage().bucket(), HttpsError, logger });
 exports.deleteAccount = onCall({ timeoutSeconds: 120 }, deletion.deleteAccount);
 exports.sweepDeletedAccounts = onSchedule('every 60 minutes', async () => {
@@ -647,9 +662,12 @@ exports.sweepDeletedAccounts = onSchedule('every 60 minutes', async () => {
 });
 // (the project's web API key, as the app's: Backend/FirebaseConfig.cs. It names the project, it isn't a secret)
 const WEB_API_KEY = 'AIzaSyA2bjX5Ny3IEinzowxFs-_eD6CNFM10p4E';
+let deleteAccountPageMade = null;
 exports.deleteAccountPage = onRequest((req, res) => {
-  res.set({ 'Content-Type': 'text/html; charset=utf-8', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer' });
-  res.send(deletePage({ apiKey: WEB_API_KEY, callUrl: 'https://us-central1-squishy-app-61445.cloudfunctions.net/deleteAccount' }));
+  deleteAccountPageMade = deleteAccountPageMade || deletePage({ apiKey: WEB_API_KEY, callUrl: `${FUNCTIONS_URL}/deleteAccount`, googleUrl: `${FUNCTIONS_URL}/oauth/start?provider=google&to=delete` });
+  const { html, csp } = deleteAccountPageMade;
+  res.set({ 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': csp, 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer' });
+  res.send(html);
 });
 
 // A new player's profile, as Register makes it (the app's createUserProfile, Backend/UserData.cs) and the
