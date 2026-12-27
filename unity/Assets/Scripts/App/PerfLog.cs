@@ -291,6 +291,8 @@ namespace SquishSquad.App
         public static int GemJar;
         /// <summary>gempack=1..6: a gem pack's opening (Handful ... Mountain) the same way (2026-12-26). 0: off.</summary>
         public static int GemPack;
+        /// <summary>coinpack=1..3: a coin pack's opening (Pot, Barrel, Vault) the same way (2026-12-27). 0: off.</summary>
+        public static int CoinPack;
         public static bool SpinFly = true;
         /// <summary>levelup=N (2-50): the LEVEL UP screen (Screens/LevelUp) comes up on the menu, every start, as for going
         /// up to level N, from levelupfrom=M (default N - 1): its crest, then what was unlocked (nothing written to the
@@ -765,6 +767,7 @@ namespace SquishSquad.App
                         case "spin": Spin = Mathf.Clamp((int)x, 0, 7); break;
                         case "gemjar": GemJar = Mathf.Clamp((int)x, 0, 99999); break;
                         case "gempack": GemPack = Mathf.Clamp((int)x, 0, 6); break;
+                        case "coinpack": CoinPack = Mathf.Clamp((int)x, 0, 3); break;
                         case "spinfly": SpinFly = x != 0; break;
                         case "levelup": LevelUp = Mathf.Clamp((int)x, 0, 50); break;
                         case "levelupfrom": LevelUpFrom = Mathf.Clamp((int)x, 0, 49); break;

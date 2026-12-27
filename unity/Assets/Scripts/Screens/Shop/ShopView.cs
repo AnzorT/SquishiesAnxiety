@@ -38,7 +38,8 @@ namespace SquishSquad.Screens
         public double JarGems;
         public IDictionary<string, object> Grant;
         public bool IsJar => Group == "jar";
-        /// <summary>A gem pack bought (Group "gemhandful" ... "gemmountain", 2026-12-26): JarGems and Grant as the jar's, its name.</summary>
+        /// <summary>A gem pack bought (Group "gemhandful" ... "gemmountain", 2026-12-26): JarGems and Grant as the jar's, its name.
+        /// Or a coin pack ("coinpot", "coinbarrel", "coinvault", 2026-12-27): JarGems its coins.</summary>
         public string PackName;
         public bool IsPack => ChestSmashView.IsPack(Group);
     }
@@ -342,6 +343,7 @@ namespace SquishSquad.Screens
         {
             // (the gem jar's: its gems are in already, the counter shows them from the profile)
             if (Prof.Str(Prof.Get(r, "granted")) == "gems") { Flash($"{(Prof.Get(r, "offer") != null ? "Gem jar unlocked: " : "")}+{Prof.Fmt(Prof.Num(Prof.Get(r, "gems")))} gems!"); return; }
+            if (Prof.Str(Prof.Get(r, "granted")) == "coins") { Flash($"+{Prof.Fmt(Prof.Num(Prof.Get(r, "coins")))} coins!"); return; }
             var id = Prof.Get(r, "id");
             if (id == null) return;
             var c = ShopData.ById.TryGetValue(Prof.IsNum(id) ? Prof.JsStr(Prof.D(id)) : id.ToString(), out var cc) ? cc : null;

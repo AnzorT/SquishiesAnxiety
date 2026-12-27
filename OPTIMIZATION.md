@@ -1031,6 +1031,25 @@ picture moved). **Not measured on the phone**: open each in the Shop's lab (`gem
 - **To watch:** the Vault's worst frame redraws 5.3 screens (the burst: its shards are the largest). If that frame is long on
   the phone, fewer shards (`pieN`) before a smaller vault.
 
+### The Coins tab's packs and the treasury (2026-12-27)
+
+The gem → coin swaps as the gem packs above: a scene a card (`Screens/Shop/ShopCoins.cs`, `Resources/Shop/deals/coin-*`), then the
+thing itself smashed (`chest-coins.js`, groups `coinpot`, `coinbarrel`, `coinvault`; `ChestSmashView._coins`) in a gold vault of its
+own (`Chests/vault/coins.jpg`, `tools/chest/vault-room.mjs coins`), its card `gemcard/front-coin`, `back-coin`, `coins`. The same
+engine and pieces, coins for the gems. **Not measured on the phone, nor run in Unity**: the Coins tab in the Shop's tour, then
+`coinpack=1` … `3`, the Vault first. On the PC, the Coins tab at rest draws nothing again (`shop-test coinsflow`); first tap to the
+reveal (`shop-test packframes -`):
+
+| drawn again a frame (at most) | pieces | markup | screens |
+|---|---|---|---|
+| Pot of Gold | 2.0 (93) | 22.2 KB (520) | 0.31 (2.79) |
+| Pirate Barrel | 2.0 (90) | 27.9 KB (596) | 0.35 (2.30) |
+| Gold Vault | 2.0 (90) | 32.4 KB (634) | 0.47 (4.20) |
+
+- **Pictures:** the three scenes 1.2 Mpx (1.2 MB as ASTC 4x4), loaded and let go with the Deals scenes; the room is one more of the
+  vault rooms' size, only one of them loaded at a time; the card's let go with the gems' (`ForgetCards`).
+- **To watch:** the Gold Vault's burst redraws 4.2 screens in its worst frame (the gem Vault's 5.3).
+
 ## 9. The yard games' HUD and the markup writer (2026-12-27)
 
 Branch: develop. **Not measured on the phone** (no phone or Unity in that session): the numbers are the PC's (dotnet). Run the

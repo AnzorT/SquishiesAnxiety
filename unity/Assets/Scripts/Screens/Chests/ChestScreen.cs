@@ -68,7 +68,7 @@ namespace SquishSquad.Screens
         protected override void Back() { }
     }
 
-    /// <summary>PerfLab gempack=1..6: a gem pack's opening the same way (2026-12-26). PerfLab gemjar=N (App/PerfLog.cs): the gem jar's opening over the menu at start, N gems, nothing sent to
+    /// <summary>PerfLab gempack=1..6: a gem pack's opening the same way (2026-12-26), coinpack=1..3 a coin pack's (2026-12-27). PerfLab gemjar=N (App/PerfLog.cs): the gem jar's opening over the menu at start, N gems, nothing sent to
     /// the server: the crystal cave, the jar to smash, the reveal, COLLECT back to the menu. For measuring it on the phone
     /// without buying a jar (tools/unity/perf/lab.sh). It waits for the menu to be up with nothing over it (the intro, the
     /// daily spin and streak are done), then opens it as the menu opens its screens (MenuScreen's BeforeGame / _game /
@@ -78,7 +78,7 @@ namespace SquishSquad.Screens
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
         {
-            if (App.PerfLab.GemJar <= 0 && App.PerfLab.GemPack <= 0) return;
+            if (App.PerfLab.GemJar <= 0 && App.PerfLab.GemPack <= 0 && App.PerfLab.CoinPack <= 0) return;
             var go = new GameObject("GemJarLab");
             DontDestroyOnLoad(go);
             go.AddComponent<GemJarLab>();
@@ -105,18 +105,19 @@ namespace SquishSquad.Screens
             var p = Menu.CharactersPageLink.Get();
             double n = App.PerfLab.GemJar;
             // (gempack=1..6: that pack, cheapest first)
-            var packs = new[] { ("gemhandful", "Handful", 80.0), ("gempouch", "Pouch", 500), ("gembag", "Bag", 1300), ("gemtreasure", "Treasure", 3000), ("gemvault", "Vault", 8000), ("gemmountain", "Mountain", 18000) };
-            int k = App.PerfLab.GemPack;
+            var packs = new[] { ("gemhandful", "Handful", 80.0), ("gempouch", "Pouch", 500), ("gembag", "Bag", 1300), ("gemtreasure", "Treasure", 3000), ("gemvault", "Vault", 8000), ("gemmountain", "Mountain", 18000), ("coinpot", "Pot of Gold", 500), ("coinbarrel", "Pirate Barrel", 2250), ("coinvault", "Gold Vault", 6250) };
+            int k = App.PerfLab.CoinPack > 0 ? 6 + App.PerfLab.CoinPack : App.PerfLab.GemPack;
+            string what = k > 6 ? "coins" : "gems";
             if (k > 0) n = packs[k - 1].Item3;
-            var grant = new Dictionary<string, object> { ["granted"] = "gems", ["gems"] = n, ["offer"] = "lab" };
+            var grant = new Dictionary<string, object> { ["granted"] = what, [what] = n, ["offer"] = "lab" };
             // (MenuScreen.OpenLab: opened and closed as the menu's other screens; no reflection, IL2CPP-safe)
             menu.OpenLab(parent =>
             {
                 var s = k > 0 ? ChestScreen.CreatePack(parent, packs[k - 1].Item1, packs[k - 1].Item2, n, grant, p?.Profile ?? new Dictionary<string, object>()) : ChestScreen.CreateJar(parent, n, grant, p?.Profile ?? new Dictionary<string, object>());
-                s.OnCollected = r => Debug.Log($"[GemJarLab] collected +{n} gems (nothing sent)");
+                s.OnCollected = r => Debug.Log($"[GemJarLab] collected +{n} {what} (nothing sent)");
                 return s;
             });
-            Debug.Log($"[GemJarLab] {(k > 0 ? packs[k - 1].Item2 : "gem jar")} opened: {n} gems");
+            Debug.Log($"[GemJarLab] {(k > 0 ? packs[k - 1].Item2 : "gem jar")} opened: {n} {what}");
         }
     }
 }

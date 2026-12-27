@@ -9,7 +9,7 @@
 //            together because they are the same thing?"): one row again, as before 2026-11-16, so a one-time bundle's
 //            window (its "One time only" countdown) now starts the first time Deals shows
 //   Gems     the 2X first-buy ribbon, every pack side by side (its gem pile, 2X on its first buy, its price)
-//   Coins    the gem → coin swaps, a card each with its heap of coins (a row under the gem packs until 2026-12-25)
+//   Coins    the gem → coin swaps: ShopCoins.cs
 // Buying with real money: OnBuyProduct is the hook (the menu sets it to Backend/Billing, Google Play; without it, a note).
 // The streak's and the pass's claims are squad moves (streakClaim / passClaim); a chest prize opens in the smash.
 using System;
@@ -553,84 +553,6 @@ namespace SquishSquad.Screens
             list.Add(Piece("pass", s, x, y, 1, null, 8));
         }
 
-        // ---- Coins ---------------------------------------------------------------------------------------------------------
-        // the gem → coin swaps, a card each (2026-12-25, the user: "give them a section of their own in the shop not under
-        // them", "also give it the images"): the gem packs' card, bigger, with a heap of the game's coins and its price in
-        // gems. Nothing on the page moves: each card is drawn once.
-        const float COIN_W = 190, COIN_GAP = 16, COIN_PILE = 88;
-        static readonly (string name, string[] bg, string rim)[] COIN_LOOK =
-        {
-            ("HANDFUL", new[] { "#fff8ec", "#ffdfb4" }, "#c46a1c"), ("SACK", new[] { "#ecfff5", "#b3f0d2" }, "#16a86a"), ("TREASURE", new[] { "#f6efff", "#d9c4ff" }, "#6a3aa8"),
-        };
-        // each card's heap, back to front, as HEAP's: (centre from the card's middle, bottom raised over the pile's foot,
-        // size, turn, which coin: ShopArt.Coin, 0 Mittens … 5 the jellyfish)
-        static readonly (float dx, float up, float size, float rot, int coin)[][] COIN_HEAP =
-        {
-            new[] { (-27f, 2f, 58f, -10f, 2), (27f, 4f, 62f, 8f, 0) },
-            new[] { (-23f, 32f, 50f, -8f, 5), (23f, 32f, 50f, 8f, 4), (-48f, 0f, 52f, -10f, 3), (48f, 0f, 52f, 10f, 2), (0f, 3f, 60f, 0f, 1) },
-            new[] { (0f, 46f, 42f, 0f, 3), (-32f, 34f, 44f, -10f, 2), (32f, 34f, 44f, 10f, 5), (-61f, 0f, 42f, -14f, 4), (61f, 0f, 42f, 14f, 1), (-35f, 1f, 52f, -6f, 1), (35f, 1f, 52f, 6f, 4), (0f, 4f, 60f, 0f, 0) },
-        };
-
-        void Coins(List<ScreenPiece> list)
-        {
-            PageHead(list, "coins-head", 108 + 2, null, null, "Swap gems for coins", null, HeadTimer, false);
-            int n = ShopData.Swaps.Count;
-            float x0 = (SW - (n * COIN_W + (n - 1) * COIN_GAP)) / 2, y = 108 + 2 + 32 + 16;
-            for (int i = 0; i < Math.Min(_shown, n); i++)
-            {
-                int at = i;
-                var (svg, _, h) = _kept.Get("swap-" + i, "", () => CoinCard(at));
-                float x = x0 + i * (COIN_W + COIN_GAP);
-                list.Add(Piece("swap-" + i, svg, COIN_W, h, x, y, 1, Shrink(_pressed == "swap:" + i, COIN_W / 2, h / 2), 16));
-                _hits.Add("swap:" + i, x, y, COIN_W, h);
-            }
-        }
-
-        static UiSvg CoinCard(int i)
-        {
-            var (coins, gems) = ShopData.Swaps[i];
-            var look = COIN_LOOK[Math.Min(i, COIN_LOOK.Length - 1)];
-            var amtT = T(Kit.Display, 28, "#ffffff", 0, 33, Outline3(look.rim, 2.5f));
-            var nameT = T(Black, 11, look.rim, 1);
-            // paddingTop 16, the pile, 4, the amount, the name, 6, the price 40, paddingBottom 10
-            float faceH = 16 + COIN_PILE + 4 + LH(amtT) + LH(nameT) + 6 + 40 + 10, h = faceH + 2.5f + 7, mid = COIN_W / 2;
-            var s = new UiSvg(COIN_W, h);
-            s.Box(0, 0, COIN_W, h, new BoxStyle { Radius = 28, Background = look.rim });
-            s.Box(2.5f, 2.5f, COIN_W - 5, faceH, new BoxStyle { Radius = 25.5f, Gradient = look.bg, BorderWidth = 3, BorderColor = "#ffffff" });
-            float cy = 2.5f + 16;
-            var gid = s.NewId("cg");
-            s.Def($"<radialGradient id=\"{gid}\" cx=\"50%\" cy=\"50%\" r=\"50%\"><stop offset=\"0\" stop-color=\"#ffffff\" stop-opacity=\"0.95\"/><stop offset=\"0.55\" stop-color=\"#ffffff\" stop-opacity=\"0.4\"/><stop offset=\"1\" stop-color=\"#ffffff\" stop-opacity=\"0\"/></radialGradient>");
-            s.Raw($"<ellipse cx=\"{F(mid)}\" cy=\"{F(cy + COIN_PILE / 2)}\" rx=\"86\" ry=\"58\" fill=\"url(#{gid})\"/>");
-            foreach (var c in COIN_HEAP[Math.Min(i, COIN_HEAP.Length - 1)])
-            {
-                s.Open($"transform=\"translate({F(mid + c.dx)} {F(cy + COIN_PILE - c.up - c.size / 2)}) rotate({F(c.rot)})\"");
-                s.Image(Coin(c.coin), -c.size / 2, -c.size / 2, c.size, c.size);
-                s.Close();
-            }
-            cy += COIN_PILE + 4;
-            TxtC(s, Prof.Fmt(coins), mid, cy, amtT); cy += LH(amtT);
-            TxtC(s, look.name, mid, cy, nameT); cy += LH(nameT) + 6;
-            // the price: a gem and how many, on the packs' gold plaque
-            Plaque(s, 14, cy, COIN_W - 28, 38, "gold", 15);
-            string price = Prof.Fmt(gems);
-            var (pw, ph) = LetteringSize(price, 19);
-            float px = mid - (26 + 5 + pw) / 2;
-            Contain(s, Gem(0), px, cy + 6, 26, 26);
-            Lettering(s, price, "whiteB", 19, px + 31, cy + (38 - ph) / 2);
-            // how many more coins a gem buys than on the first card
-            var (c0, g0) = ShopData.Swaps[0];
-            int more = (int)Math.Floor((coins / gems / (c0 / g0) - 1) * 100 + 1e-6);
-            if (more > 0)
-            {
-                string tag = $"+{more}% COINS";
-                var tt = T(Black, 10.5f, "#ffffff", 0.6f);
-                float tw = W(tag, tt) + 26, th = LH(tt) + 8;
-                s.Box(mid - tw / 2, -11, tw, th, new BoxStyle { Radius = 999, Gradient = i == ShopData.Swaps.Count - 1 ? new[] { "#7be884", "#26a94e" } : new[] { "#ffb347", "#ff7a1e" }, BorderWidth = 2, BorderColor = "#ffffff" });
-                s.Text(tag, mid - tw / 2 + 13, -11 + 4, tt);
-            }
-            return s;
-        }
-
         bool TapDeals(string h)
         {
             if (h == "noads") { BuyProduct("removeAds"); return true; }
@@ -694,13 +616,6 @@ namespace SquishSquad.Screens
             }
             else if (g == "gems") OpenPack(key, r);
             else if (g == "pass") Flash("Season pass unlocked!");
-        }
-
-        async void Swap(int i)
-        {
-            var w = Wallet;
-            var r = await Run("swap", new Dictionary<string, object> { ["i"] = (double)i }, _ => ShopData.Swaps[i].gems - w.gems);
-            if (r != null) Flash($"+{Prof.Fmt(Prof.Num(Prof.Get(r, "coins")))} coins");
         }
 
         /// <summary>The streak's or a pass's claim: coins or gems (the pills count up as the profile brings them), or a chest

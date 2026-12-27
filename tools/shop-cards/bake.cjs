@@ -2,10 +2,11 @@
 // gems' card of the jar's reveal, drawn here as SVG (Chromium, Playwright) and shown by the app as they are:
 //
 //   node tools/shop-cards/bake.cjs [name ...]      (no name: all of them)
-//     → unity/Assets/Resources/Shop/deals/*.png    the cards' scenes in their gold frames (pack-*: the Gems tab's), the jar's layers, the pop-up's parts
+//     → unity/Assets/Resources/Shop/deals/*.png    the cards' scenes in their gold frames (pack-*: the Gems tab's), the jar's layers, the pop-up's parts;
+//                                                  coin-*: the Coins tab's (2026-12-27)
 //     → unity/Assets/Resources/Chests/gemcard/*.png the +1,500 gems card
 //
-// What can change is left out and drawn by the app over them (ShopScenes.cs, ShopPacks.cs, ShopJar.cs, ChestSmashView.cs): the buttons and
+// What can change is left out and drawn by the app over them (ShopScenes.cs, ShopPacks.cs, ShopCoins.cs, ShopJar.cs, ChestSmashView.cs): the buttons and
 // prices, a bundle's name, amounts, tag and timer, the streak's days and count, the jar's count and sign.
 // src/: the characters (stills of their own rigs), the game's own backdrops, coins, gems and chests, at the size used.
 // Then node tools/shop-cards/meta.mjs: the .meta of any new picture (their import: Editor/ProjectSetup.cs MenuArtImport).
@@ -257,7 +258,7 @@ return o+''+btn('$19.99','','#17652f','$59.99')};
 // is called, the gems lying in it, more of them the dearer it is. The app puts the name over the top, the amount's sign at y 128-152, the button at y 157-186
 const G={};
 // a heap lying on the ground, rows back to front: half(t) its half width at t (0 the top, 1 the foot), darker toward the foot
-const gheap=(cx,yt,yb,half,s,{step=.42,sq=1,dark=.5,jit=1.6}={})=>{let o='';const rows=Math.max(1,Math.round((yb-yt)/(s*step)));for(let r=0;r<=rows;r++){const t=r/rows,h=half(t),n=Math.max(1,Math.round(h*2/(s*.68))+1);const q=[];for(let i=0;i<n;i++)q.push(i);q.sort(()=>R()-.5);for(const i of q)o+=piece('gem',cx+(n>1?-h+2*h*i/(n-1):0)+rr(-jit,jit),yt+(yb-yt)*t+rr(-jit,jit)*.7,s*rr(.88,1.1),sq)}const i='gh'+uid++;return`<filter id="${i}" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB"><feFlood flood-color="#4a12b0" result="f"/><feComponentTransfer in="SourceAlpha" result="a"><feFuncA type="linear" slope="1"/></feComponentTransfer><feMorphology in="SourceAlpha" operator="dilate" radius=".9" result="fat"/><feFlood flood-color="#2a0b60"/><feComposite in2="fat" operator="in" result="ln"/><feMerge><feMergeNode in="ln"/><feMergeNode in="SourceGraphic"/></feMerge></filter><g filter="url(#${i})">${o}</g>`+(dark?`<ellipse cx="${cx}" cy="${yb+s*.2}" rx="${half(1)+s*.4}" ry="${s*.7}" fill="#2a0870" opacity="${dark}" filter="url(#b2)" style="mix-blend-mode:multiply"/>`:'')};
+const gheap=(cx,yt,yb,half,s,{step=.42,sq=1,dark=.5,jit=1.6,kind='gem'}={})=>{let o='';const rows=Math.max(1,Math.round((yb-yt)/(s*step)));for(let r=0;r<=rows;r++){const t=r/rows,h=half(t),n=Math.max(1,Math.round(h*2/(s*.68))+1);const q=[];for(let i=0;i<n;i++)q.push(i);q.sort(()=>R()-.5);for(const i of q)o+=piece(kind,cx+(n>1?-h+2*h*i/(n-1):0)+rr(-jit,jit),yt+(yb-yt)*t+rr(-jit,jit)*.7,s*rr(.88,1.1),sq)}const i='gh'+uid++;return`<filter id="${i}" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB"><feFlood flood-color="#4a12b0" result="f"/><feComponentTransfer in="SourceAlpha" result="a"><feFuncA type="linear" slope="1"/></feComponentTransfer><feMorphology in="SourceAlpha" operator="dilate" radius=".9" result="fat"/><feFlood flood-color="${kind=='coin'?'#5a2404':'#2a0b60'}"/><feComposite in2="fat" operator="in" result="ln"/><feMerge><feMergeNode in="ln"/><feMergeNode in="SourceGraphic"/></feMerge></filter><g filter="url(#${i})">${o}</g>`+(dark?`<ellipse cx="${cx}" cy="${yb+s*.2}" rx="${half(1)+s*.4}" ry="${s*.7}" fill="${kind=='coin'?'#7a2a04':'#2a0870'}" opacity="${dark}" filter="url(#b2)" style="mix-blend-mode:multiply"/>`:'')};
 const cover=(x,y,L,f,ar,ex='filter="url(#sat)"')=>im('src/'+f,x,y,L,L*ar,ex);
 const bub=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#d8fbff" fill-opacity=".28" stroke="#e8fdff" stroke-width="${Math.max(.6,r*.2)}"/><circle cx="${x-r*.35}" cy="${y-r*.35}" r="${r*.25}" fill="#fff"/>`;
 const paw=(x,y,k,c,a=1)=>`<g transform="translate(${x} ${y}) scale(${k})" fill="${c}" opacity="${a}"><ellipse cy="3" rx="5" ry="4"/><circle cx="-5.4" cy="-2.4" r="2"/><circle cx="-2" cy="-5" r="2.2"/><circle cx="2" cy="-5" r="2.2"/><circle cx="5.4" cy="-2.4" r="2"/></g>`;
@@ -359,6 +360,88 @@ o+=`<g transform="translate(57 50)">${im('src/gem-0.png',-17,-19,34,38)}</g>`+[[
 o+=cloud(4,138,44,.9)+cloud(112,140,46,.9);
 return o+star(40,38,5.4)+star(74,34,4)+star(84,64,5)+star(32,112,4)+star(78,96,4)+motes(12,8,106,30,120,'#ffd8ff',.9)};
 const packCard=k=>{seed=7;const c='c'+uid++,[fr,fd]=lg([[0,'#fff0b0'],[.25,'#f0b040'],[.7,'#c0761c'],[1,'#8a4a10']]);return`<rect x="2" y="7" width="120" height="203" rx="21" fill="#3a1500" opacity=".45" filter="url(#b2)"/><rect x="-1.5" y="-1.5" width="127" height="209" rx="22" fill="#5e3410"/>${fd}<rect width="124" height="202" rx="20.5" fill="url(#${fr})"/><rect x="3.4" y="3.4" width="117.2" height="195.2" rx="17.6" fill="#5e3410"/><g transform="translate(5 5)"><clipPath id="${c}"><rect width="114" height="192" rx="16"/></clipPath><g clip-path="url(#${c})" style="isolation:isolate">${G[k]()}<rect x=".8" y=".8" width="112.4" height="190.4" rx="15.4" fill="none" stroke="#fff" stroke-opacity=".4" stroke-width="1.3"/></g></g>`};
+// ---------------------------------------------------------------- the Coins tab's packs (2026-12-27): as the Gems tab's, wider (180 x 192): the
+// pot at the rainbow's end, a barrel on a pirate ship's deck, the gold vault. The name over the top, the amount's sign at y 124-150, the button at y 153-186
+const M={};
+const chp=(cx,yt,yb,half,s,o={})=>gheap(cx,yt,yb,half,s,{kind:'coin',dark:0,...o});
+const goldg=(x2=0,y2=1)=>{const[g,d]=lg([[0,'#fff6b0'],[.45,'#ffc42a'],[1,'#c06a0c']],x2,y2);return[`url(#${g})`,d]};
+const cld=(x,y,w,a=1)=>`<g fill="#fff" opacity="${a}"><ellipse cx="${x}" cy="${y}" rx="${w/2}" ry="${w*.12}"/><ellipse cx="${x-w*.18}" cy="${y-w*.1}" rx="${w*.2}" ry="${w*.16}"/><ellipse cx="${x+w*.14}" cy="${y-w*.13}" rx="${w*.24}" ry="${w*.2}"/></g>`;
+// ---- Pot of Gold: a meadow, the rainbow coming down into the pot
+M.pot=()=>{let o=rect(0,0,180,130,[[0,'#1a8af0'],[.55,'#6ad0ff'],[1,'#e0fbff']])+glow(150,14,90,'#fff6b0',.95)+rays(150,14,200,'#fffbe0',.4,16,60,230,8);
+// the rainbow
+o+=['#ff4a5a','#ff9a2a','#ffe03a','#4ad86a','#3aa8ff','#8a5aff'].map((c,k)=>{const r=100-k*6.2;return`<ellipse cx="6" cy="100" rx="${r-6}" ry="${r-14}" fill="none" stroke="${c}" stroke-width="6.6" opacity=".88"/>`}).join('');
+o+=`<ellipse cx="6" cy="100" rx="97" ry="89" fill="none" stroke="#fff" stroke-width="1.6" opacity=".55"/>`;
+o+=cld(30,46,52,.95)+cld(146,58,44,.95)+cld(100,32,26,.7);
+// the hills, the meadow
+const hill=(d,a,b)=>{const[g,dd]=lg([[0,a],[1,b]]);return`${dd}<path d="${d}" fill="url(#${g})" stroke="#1f7a2a" stroke-width="1.1"/>`};
+o+=hill('M-4 104Q30 72 74 96T140 88T186 82V140H-4Z','#a8ec6a','#4ab83a');
+o+=puff(22,88,30,'#4ac04a','#b0f07a','#1f7a34')+puff(163,84,34,'#3ab04a','#a0ea70','#1a6a30')+puff(146,90,22,'#4ac04a','#b0f07a','#1f7a34');
+o+=hill('M-4 112Q44 98 92 106T184 104V196H-4Z','#9ae84a','#1a7a2e');
+o+=glow(92,74,64,'#fff6b0',.85)+sh(92,128,52,9,.55,'#0a3a14');
+// the pot: its back rim, the heap, its front
+const ink='#06301e';{const[g,d]=[...(()=>{const i='pt'+uid++;return[i,`<radialGradient id="${i}" gradientUnits="userSpaceOnUse" cx="72" cy="84" r="72"><stop stop-color="#c8ffdc"/><stop offset=".22" stop-color="#4ae8a0"/><stop offset=".6" stop-color="#16b070"/><stop offset="1" stop-color="#07603e"/></radialGradient>`]})()],[G1,gd]=goldg(1,0);
+o+=d+gd+`<ellipse cx="92" cy="76" rx="37" ry="8" fill="#063a26" stroke="${ink}" stroke-width="2"/>`+chp(92,48,78,t=>5+28*Math.sqrt(t),19);
+o+=[-1,1].map(q=>`<path d="M${92+q*42} 88C${92+q*62} 84 ${92+q*62} 107 ${92+q*47} 104" fill="none" stroke="${ink}" stroke-width="7.6"/><path d="M${92+q*42} 88C${92+q*62} 84 ${92+q*62} 107 ${92+q*47} 104" fill="none" stroke="#ffc42a" stroke-width="4"/>`).join('');
+o+=`<path d="M63 122L62 131H76L78 122ZM121 122L122 131H108L106 122Z" fill="#0f7a4c" stroke="${ink}" stroke-width="1.8" stroke-linejoin="round"/><path d="M56 80C38 90 38 110 50 121C58 129 74 130 92 130C110 130 126 129 134 121C146 110 146 90 128 80Q92 90 56 80Z" fill="url(#${g})" stroke="${ink}" stroke-width="2.1" stroke-linejoin="round"/>`
++`<path d="M42.5 97Q92 113 141.500 97L142 107Q92 124 42 107Z" fill="${G1}" stroke="${ink}" stroke-width="1.7" stroke-linejoin="round"/><path d="M45 99.500Q92 115 139 99.500" fill="none" stroke="#fff" stroke-width="1.2" opacity=".7"/>`
++`<path d="M53 72Q92 84 131 72Q136 76 131 81Q92 94 53 81Q48 76 53 72Z" fill="#22c080" stroke="${ink}" stroke-width="2" stroke-linejoin="round"/><path d="M57 77Q80 84 104 83.500" fill="none" stroke="#d8ffe8" stroke-width="2" stroke-linecap="round" opacity=".9"/>`
++im('src/coin-0.png',81,97.5,22,22)}
+o+=roll('coin',[[46,130],[58,134],[126,134],[139,130],[32,127]],17);
+// a squishy finding it
+o+=thing('x-berri-yard.png',158,130,34,{d:1,lc:'#fffbd0',sc:'#1a5a3a',sc2:'#0a3a14'});
+o+=grass(-2,30,140,'#2f9a2a','#7ad83a',10)+grass(148,184,142,'#2f9a2a','#7ad83a',10)+grass(-2,182,196,'#14702a','#3ab83a',17);
+[[12,146,'#ff6fb0'],[168,148,'#fff'],[24,154,'#fff'],[158,158,'#ffb02a'],[8,168,'#ffb02a'],[172,172,'#ff6fb0']].forEach(a=>o+=flower(...a,2.8));
+return o+star(66,52,5)+star(118,56,4.6)+star(92,40,4)+star(136,72,3.4)+motes(10,50,140,40,120,'#fff6a0',1)};
+// ---- Pirate Barrel: on the ship's deck at sundown, the coins over its brim
+M.barrel=()=>{let o=rect(0,0,180,110,[[0,'#5a2ac0'],[.35,'#e0509a'],[.68,'#ff9a5a'],[1,'#ffe27a']])+glow(48,74,80,'#fff0a0',1)+`<circle cx="48" cy="78" r="17" fill="#fffbe0"/>`+rays(48,78,190,'#fff6c0',.45,18,180,360,8);
+o+=[[18,34,40],[136,26,46],[96,48,30]].map(([x,y,w])=>`<g opacity=".75">${cld(x,y,w).replace('#fff','#ffc8d8')}</g>`).join('');
+o+=rect(0,84,180,36,[[0,'#ff9a6a'],[.3,'#c0508a'],[1,'#3a2a90']])+[[34,88,30],[60,92,22],[28,97,38],[132,90,22],[150,98,26],[100,95,18]].map(([x,y,w])=>`<path d="M${x-w/2} ${y}q${w/4} -2 ${w/2} 0t${w/2} 0" stroke="#fff0b0" stroke-width="1.3" fill="none" opacity=".8" stroke-linecap="round"/>`).join('');
+// an island far off
+o+=`<path d="M146 86Q160 74 178 84L184 88H142Z" fill="#7a3a80" opacity=".8"/>`;
+const ink='#2a1006',W1=lg([[0,'#e8a45c'],[.45,'#b8702c'],[1,'#7a4018']]),W2=lg([[0,'#7a4018'],[.35,'#e0984c'],[1,'#8a4a1c']],1,0);
+// the mast and its rope ladder, a furled corner of sail with the paw flag
+o+=W1[1]+W2[1]+`<path d="M146 -6H162V118H144Z" fill="url(#${W2[0]})" stroke="${ink}" stroke-width="2"/><path d="M144 44H164V51H144Z" fill="#ffc42a" stroke="${ink}" stroke-width="1.5"/><path d="M164 -4L184 50M148 60L120 -6" stroke="${ink}" stroke-width="1.6"/>`;
+o+=`<path d="M145 6Q118 0 92 8Q98 24 94 40Q118 32 145 38Z" fill="#2a1a4a" stroke="${ink}" stroke-width="1.8" stroke-linejoin="round"/><path d="M143 9Q118 4 96 11" fill="none" stroke="#7a5ac0" stroke-width="1.6" opacity=".9"/>`+paw(120,21,1.5,'#fff6dc');
+// the bulwark behind, the deck
+o+=[[8],[40],[72],[104],[136],[168]].map(([x])=>`<path d="M${x-4} 90H${x+4}V118H${x-4}Z" fill="url(#${W2[0]})" stroke="${ink}" stroke-width="1.5"/>`).join('')+`<path d="M-4 84H184V93H-4Z" fill="url(#${W1[0]})" stroke="${ink}" stroke-width="1.8"/><path d="M0 86.500H180" stroke="#ffe0a8" stroke-width="1.4" opacity=".8"/>`;
+{const[g,d]=lg([[0,'#d88a48'],[.35,'#a85c2c'],[1,'#4a2010']]);o+=d+`<path d="M-4 112H184V196H-4Z" fill="url(#${g})" stroke="${ink}" stroke-width="1.8"/>`;for(let k=-6;k<=6;k++)o+=`<path d="M${90+k*20} 112L${90+k*44} 196" stroke="${ink}" stroke-width="1.5" opacity=".6"/>`;o+=[[40,124],[132,128],[24,150],[150,158],[70,168],[112,172]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="1.2" fill="${ink}" opacity=".6"/>`).join('')}
+// a coil of rope, a cannonball or two
+o+=sh(24,133,18,5,.5)+[0,1,2].map(k=>`<ellipse cx="24" cy="${131-k*5}" rx="${15-k*1.6}" ry="5.4" fill="none" stroke="${ink}" stroke-width="6.4"/><ellipse cx="24" cy="${131-k*5}" rx="${15-k*1.6}" ry="5.4" fill="none" stroke="#f0d08a" stroke-width="3.8"/>`).join('');
+// the barrel
+o+=glow(88,66,60,'#ffe8a0',.75)+sh(88,131,42,8,.6,'#1a0414');
+const top=74,bot=131,bx=y=>{const t=(y-top)/(bot-top)*2-1;return 29+7*(1-t*t)};
+const side=q=>Array.from({length:11},(_,i)=>{const y=top+(bot-top)*i/10;return`${88+q*bx(y)} ${y}`});
+const bod='M'+side(-1).join('L')+`Q88 ${bot+7} `+side(1).reverse().join('L')+`Q88 ${top+12} ${88-bx(top)} ${top}Z`;
+{const[g,d]=lg([[0,'#b8642a'],[.28,'#ffc27a'],[.62,'#d07c34'],[1,'#7a3a14']],1,0),[G1,gd]=goldg(1,0);
+o+=d+gd+`<ellipse cx="88" cy="${top}" rx="29" ry="7" fill="#4a200a" stroke="${ink}" stroke-width="2"/>`+chp(88,46,76,t=>4+23*Math.sqrt(t),19);
+o+=`<path d="${bod}" fill="url(#${g})" stroke="${ink}" stroke-width="2.1" stroke-linejoin="round"/>`+[-.62,-.22,.22,.62].map(q=>`<path d="M${88+q*29} ${top+6.5-q*q*4}Q${88+q*41} ${(top+bot)/2} ${88+q*29} ${bot+3.5-q*q*3}" fill="none" stroke="#5a240a" stroke-width="1.4" opacity=".7"/>`).join('');
+const hoop=(y,h)=>{const a=bx(y),b=bx(y+h);return`<path d="M${88-a-1} ${y}Q88 ${y+11} ${88+a+1} ${y}L${88+b+1} ${y+h}Q88 ${y+h+11} ${88-b-1} ${y+h}Z" fill="${G1}" stroke="${ink}" stroke-width="1.7" stroke-linejoin="round"/><path d="M${88-a+2} ${y+2.4}Q88 ${y+13} ${88+a-3} ${y+2.4}" fill="none" stroke="#fff" stroke-width="1.1" opacity=".7"/>`};
+o+=hoop(79,7)+hoop(118,7)+im('src/coin-2.png',74.5,89.5,27,27)+`<path d="M58 100Q57 92 60 88" stroke="#fff6dc" stroke-width="2.6" fill="none" stroke-linecap="round" opacity=".8"/>`}
+o+=roll('coin',[[52,128],[64,135],[116,133],[128,129],[104,137],[42,137]],17);
+o+=thing('x-pina-gold.png',150,134,27,{d:-1,lc:'#fff0b0',sc:'#8a2a5a',sc2:'#2a0a14'});
+o+=rect(0,140,180,52,[[0,'#2a0a2a',0],[1,'#2a0a2a',.45]]);
+return o+star(66,52,5)+star(112,56,4.6)+star(90,40,4)+star(122,84,3.4)+motes(10,50,130,40,120,'#ffe89a',1)};
+// ---- Gold Vault: its red door thrown open, a hill of coins pouring out over the floor
+M.vault=()=>{const ink='#4a1f02';let o=rect(0,0,180,192,[[0,'#8a0a2a'],[.5,'#c01a34'],[1,'#4a0418']]);
+// the wall: panels of gold round the door
+{const[g,d]=lg([[0,'#ffe27a'],[.5,'#e8a01c'],[1,'#a85c04']]);o+=d;for(let r=0;r<4;r++)for(let c=0;c<5;c++){const x=c*36,y=r*30-4;o+=`<rect x="${x+1}" y="${y+1}" width="34" height="28" rx="3" fill="url(#${g})" stroke="${ink}" stroke-width="1.3"/><path d="M${x+4} ${y+25}V${y+4.500}H${x+31}" fill="none" stroke="#fff6c0" stroke-width="1.3" opacity=".8"/>`+[[5,5],[31,5],[5,25],[31,25]].map(([a,b])=>`<circle cx="${x+a}" cy="${y+b}" r="1.5" fill="#fffbe0" stroke="${ink}" stroke-width=".7"/>`).join('')}}
+o+=rect(0,0,180,120,[[0,'#6a0420',.62],[.5,'#6a0420',.12],[1,'#6a0420',.3]],'style="mix-blend-mode:multiply"');
+const X=84,Y=74;{const[g,d]=lg([[0,'#fff6bc'],[.35,'#ffd23a'],[.75,'#d8860a'],[1,'#8a4a04']],1,1),i='vl'+uid++;
+o+=glow(X,Y,90,'#ffd84a',.8)+d+`<radialGradient id="${i}"><stop stop-color="#fffbe0"/><stop offset=".5" stop-color="#ffc62a"/><stop offset="1" stop-color="#b0480a"/></radialGradient><circle cx="${X}" cy="${Y}" r="58" fill="url(#${g})" stroke="${ink}" stroke-width="2.4"/><circle cx="${X}" cy="${Y}" r="47" fill="url(#${i})" stroke="${ink}" stroke-width="2.200"/>`+Array.from({length:16},(_,k)=>{const a=k/16*6.283+.2;return`<circle cx="${X+52.5*Math.cos(a)}" cy="${Y+52.5*Math.sin(a)}" r="2.3" fill="#fffbe0" stroke="${ink}" stroke-width=".9"/>`}).join('')+`<clipPath id="${i}c"><circle cx="${X}" cy="${Y}" r="46"/></clipPath><g clip-path="url(#${i}c)">${rays(X,Y,60,'#fffbe0',.8,16,0,360,10)}</g>`+`<path d="M${X-54} ${Y-14}Q${X-46} ${Y-46} ${X-16} ${Y-54}" fill="none" stroke="#fff" stroke-width="2.4" opacity=".85" stroke-linecap="round"/>`}
+// the door, thrown open to the right, seen from its edge: thick gold, its red face with the wheel
+{const[g,d]=lg([[0,'#ff8a7a'],[.4,'#e8243c'],[1,'#8a0a2a']],1,1),[G1,gd]=goldg(1,0);
+o+=d+gd+`<rect x="138" y="50" width="12" height="9" rx="2" fill="${G1}" stroke="${ink}" stroke-width="1.5"/><rect x="138" y="90" width="12" height="9" rx="2" fill="${G1}" stroke="${ink}" stroke-width="1.5"/><ellipse cx="156" cy="${Y}" rx="17" ry="55" fill="${G1}" stroke="${ink}" stroke-width="2.3"/><ellipse cx="162" cy="${Y}" rx="16" ry="54" fill="${G1}" stroke="${ink}" stroke-width="2"/><ellipse cx="163" cy="${Y}" rx="12.500" ry="46" fill="url(#${g})" stroke="${ink}" stroke-width="1.8"/><path d="M155 ${Y-24}Q157 ${Y-37} 162 ${Y-41}" stroke="#fff" stroke-width="1.8" fill="none" opacity=".8" stroke-linecap="round"/>`
++[0,1,2,3,4].map(k=>{const a=-1.57+k*1.2566;return`<path d="M164 ${Y}L${164+9.500*Math.cos(a)} ${Y+27*Math.sin(a)}" stroke="${ink}" stroke-width="4.600" stroke-linecap="round"/><path d="M164 ${Y}L${164+9.500*Math.cos(a)} ${Y+27*Math.sin(a)}" stroke="#ffd545" stroke-width="2.400" stroke-linecap="round"/>`}).join('')+`<ellipse cx="164" cy="${Y}" rx="6.600" ry="19" fill="none" stroke="${ink}" stroke-width="5"/><ellipse cx="164" cy="${Y}" rx="6.600" ry="19" fill="none" stroke="#ffd545" stroke-width="2.800"/><ellipse cx="164.500" cy="${Y}" rx="3.600" ry="8" fill="#fff0a0" stroke="${ink}" stroke-width="1.500"/>`}
+// the floor, the coins: in the vault, out over its sill, down to the front
+o+=rect(0,118,180,76,[[0,'#e8243c'],[.4,'#a00a2a'],[1,'#3a0414']]);
+seed=19;o+=chp(X,44,96,t=>8+34*Math.sqrt(t),20);
+o+=chp(X+2,92,146,t=>40+44*Math.pow(t,.8),21,{step:.4});
+o+=rect(0,112,180,80,[[0,'#7a2a04',0],[.6,'#7a2a04',.42],[1,'#4a1204',.8]],'style="mix-blend-mode:multiply"');
+seed=9;o+=chp(90,154,196,t=>100,23)+rect(0,150,180,42,[[0,'#7a2a04',.1],[1,'#4a1204',.6]],'style="mix-blend-mode:multiply"');
+{const l={lc:'#fff0a0',sc:'#8a3a2a',la:.5,sa:.25,shadow:0};o+=thing('x-mittens-gold.png',26,133,42,{...l,d:1,rot:-5})+[[10,133],[24,136],[40,133]].map(([x,y])=>piece('coin',x,y,20)).join('');
+o+=thing('x-peachy-gold.png',151,136,40,{...l,d:-1,rot:4})+[[136,137],[152,139],[168,136]].map(([x,y])=>piece('coin',x,y,20)).join('')}
+return o+star(60,42,5.4)+star(110,58,4.8)+star(84,34,4.4)+star(126,100,4.4)+star(52,104,4)+motes(14,40,130,34,120,'#ffe89a',1)};
+const coinCard=k=>{seed=7;const c='c'+uid++,[fr,fd]=lg([[0,'#fff0b0'],[.25,'#f0b040'],[.7,'#c0761c'],[1,'#8a4a10']]);return`<rect x="2" y="7" width="186" height="203" rx="21" fill="#3a1500" opacity=".45" filter="url(#b2)"/><rect x="-1.5" y="-1.5" width="193" height="209" rx="22" fill="#5e3410"/>${fd}<rect width="190" height="202" rx="20.5" fill="url(#${fr})"/><rect x="3.4" y="3.4" width="183.2" height="195.2" rx="17.6" fill="#5e3410"/><g transform="translate(5 5)"><clipPath id="${c}"><rect width="180" height="192" rx="16"/></clipPath><g clip-path="url(#${c})" style="isolation:isolate">${M[k]()}<rect x=".8" y=".8" width="178.4" height="190.4" rx="15.4" fill="none" stroke="#fff" stroke-opacity=".4" stroke-width="1.3"/></g></g>`};
 // ---------------------------------------------------------------- the frame, the pill, the burst
 const OV=new Proxy({},{get:()=>[]});
 const burst=t=>{let p='';for(let i=0;i<32;i++){const r=i%2?28:35,a=i*Math.PI/16;p+=`${296+r*Math.cos(a)},${20+r*Math.sin(a)} `}const[g,d]=lg([[0,'#fff36b'],[1,'#ffa800']]);return`${d}<polygon points="${p}" fill="#a3001f" transform="translate(0 3)"/><polygon points="${p}" fill="url(#${g})" stroke="#fff" stroke-width="2.5"/><g transform="rotate(8 296 20)">${tx(t,296,23,20,{f:'N',c:'#a3001f',w:0})}${tx('OFF',296,35,10.5,{f:'N',c:'#a3001f',w:0})}</g>`};
@@ -405,6 +488,18 @@ c+=`<defs>${cut}<linearGradient id="cUnder" x1="0" y1="0" x2="0" y2="1"><stop of
 c+=[[-HW+7,-HH+7,'p'],[HW-7,-HH+7,'b']].map(([x,yy,k])=>stud(x,yy,1,k)).join('');
 c+=ribbon(-HH-11,66,24,word,14.5);
 return c};
+// ---- the coin packs' card (2026-12-27): the gems' in red and gold, a great coin standing in a hill of coins
+const COIND=`<radialGradient id="kRed" cx=".5" cy=".38" r=".75"><stop stop-color="#ff7a4a"/><stop offset=".45" stop-color="#d81a34"/><stop offset="1" stop-color="#5a0420"/></radialGradient><radialGradient id="kLt"><stop stop-color="#fffbe0"/><stop offset=".4" stop-color="#ffe27a" stop-opacity=".7"/><stop offset="1" stop-color="#ffb02a" stop-opacity="0"/></radialGradient><linearGradient id="kDn" x1="0" y1="0" x2="0" y2="1"><stop offset=".6" stop-color="#4a1204" stop-opacity="0"/><stop offset="1" stop-color="#4a1204" stop-opacity=".82"/></linearGradient><linearGradient id="kRib" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ff6a5a"/><stop offset="1" stop-color="#c80a2a"/></linearGradient>`;
+const kribbon=(...a)=>ribbon(...a).replaceAll('#cRib','#kRib').replaceAll('#8a0a6a','#8a0420').replaceAll('#4a0438','#4a0410').replaceAll('#ffd0f4','#ffe0c0').replaceAll('#6a0650','#6a0618');
+const cn=(i,x,y,q,a=0)=>`<ellipse cx="${x}" cy="${y+q*.42}" rx="${q*.4}" ry="${q*.09}" fill="#4a1204" opacity=".45"/><g transform="translate(${x} ${y}) rotate(${a})">${im(`src/coin-${i}.png`,-q/2,-q/2,q,q)}</g>`;
+const coinBack=()=>`<path d="${rrect(HW,HH,20)}" fill="url(#cGold)" stroke="#5a2a04" stroke-width="3"/><path d="${rrect(HW-9,HH-9,13)}" fill="url(#kRed)" stroke="#5a2a04" stroke-width="2"/><path d="${rrect(HW-18,HH-18,9)}" fill="none" stroke="#ffd955" stroke-width="2"/><circle r="66" fill="url(#kLt)" opacity=".55"/>${cn(0,0,0,92)}${star(38,-34,11)}${star(-40,30,8)}`;
+const coinFront=()=>{const w=rrect(HW-9,HH-9,13);let c=`<clipPath id="kW"><path d="${w}"/></clipPath><path d="${rrect(HW,HH,20)}" fill="url(#cGold)" stroke="#5a2a04" stroke-width="3.2"/><path d="${rrect(HW-3,HH-3,17.5)}" fill="none" stroke="#fffbe0" stroke-width="1.6" opacity=".9"/><path d="${rrect(HW-7.5,HH-7.5,14)}" fill="none" stroke="#e8243c" stroke-width="4"/>`;
+c+=`<g clip-path="url(#kW)"><rect x="-100" y="-140" width="200" height="280" fill="url(#kRed)"/><g fill="#ffe89a" opacity=".3">${Array.from({length:16},(_,i)=>{const g=i/16*6.283+.1,q=.075;return`<path d="M0 -34L${230*Math.cos(g-q)} ${-34+230*Math.sin(g-q)}L${230*Math.cos(g+q)} ${-34+230*Math.sin(g+q)}Z"/>`}).join('')}</g><circle cy="-34" r="96" fill="url(#kLt)" opacity=".95"/>`;
+// back to front: the far coins, the great coin, the hill it stands in
+c+=MT.slice(0,BK).map(([x,y,q,a],i)=>cn(i*5%6,x,y,q*.98,a)).join('')+`<ellipse cx="0" cy="38" rx="58" ry="16" fill="#4a1204" opacity=".6" filter="url(#b2)"/>`+cn(0,0,-26,126,-5)+MT.slice(BK).map(([x,y,q,a],i)=>cn((i*7+2)%6,x,y,q*.98,a)).join('');
+c+=star(48,-74,13)+star(-52,-52,9)+star(-30,20,7)+star(60,16,8)+`<rect x="-100" y="-140" width="200" height="280" fill="url(#kDn)"/></g><path d="${rrect(HW-9.5,HH-9.5,12.5)}" fill="none" stroke="#4a1a08" stroke-width="2"/>`;
+c+=[[-HW+7,-HH+7],[HW-7,-HH+7]].map(([x,y])=>stud(x,y,1,'g')).join('');
+return c+kribbon(-HH-11,66,24,'',14.5)};
 // ---- the pictures: [name, folder, x, y, w, h (the box drawn), pixels a unit, its drawing]
 const GEMS=`<defs>${Array.from({length:8},(_,i)=>`<image id="G${i}" href="src/gem-${i}.png" x="-50" y="-50" width="100" height="100"/>`).join('')}</defs>`;
 const D='Shop/deals/',C='Chests/gemcard/',P=[];
@@ -416,6 +511,8 @@ scene('mega','mega','back');
 add('mega-front',D,[6,150,318,106],3,()=>{PART.v='front';seed=7;const h=`<clipPath id="fc"><rect width="318" height="250" rx="21"/></clipPath><g transform="translate(6 6)" clip-path="url(#fc)">${S.mega()}</g>`;PART.v='';return h});
 // the Gems tab's packs
 for(const k in G)add('pack-'+k,D,[-5,-4,134,220],3,()=>packCard(k));
+// the Coins tab's
+for(const k in M)add('coin-'+k,D,[-5,-4,200,220],3,()=>coinCard(k));
 // a bundle's chest, of any group: 100 wide, standing at (60, 100)
 for(const f of fs.readdirSync(path.join(RES,'Shop/img/gc')).filter(f=>/-(epic|legendary)-grow\.png$/.test(f)))add('chest-'+f.replace('-grow.png',''),D,[0,0,120,108],3.2,()=>{const b=fs.readFileSync(path.join(RES,'Shop/img/gc',f));Z['@'+f]=[b.readUInt32BE(16),b.readUInt32BE(20)];return thing('@'+f,60,100,100,{lc:'#fffbd0',sc:'#5a3a9a',la:.5,sa:.42,d:-1,sc2:'#2a1030',ca:.5})});
 // the gem jar: the cave with the jar's back, the gems in it (a picture every 100), the gems on their way, all that's in front
@@ -448,6 +545,7 @@ cc('front',[-112,-156,224,312],3.4,()=>shade+cardFront());
 cc('front-pack',[-112,-156,224,312],3.4,()=>shade+cardFront(''));cc('back',[-112,-156,224,312],2.4,()=>shade+cardBack());
 for(const k of'pvbg')cc('crystal-'+k,[-12,-66,24,68],3.4,()=>xtal(0,0,20,64,0,CP[k],'#1c0450',1.1));
 cc('gems',[-66,112,132,40],3.4,()=>ribbon(117,48,24,'GEMS',17));
+cc('front-coin',[-112,-156,224,312],3.4,()=>`<defs>${COIND}</defs>`+shade+coinFront());cc('back-coin',[-112,-156,224,312],2.4,()=>`<defs>${COIND}</defs>`+shade+coinBack());cc('coins',[-66,112,132,40],3.4,()=>`<defs>${COIND}</defs>`+kribbon(117,48,24,'COINS',17));
 cc('foil',[-38,0,76,8],2,()=>'<rect x="-38" width="76" height="8" fill="url(#cFoil)"/>');
 cc('ring',[-108,-148,216,296],2,()=>`<path d="${rrect(HW,HH,20)}" fill="none" stroke="#fff" stroke-width="7"/>`);
 cc('white',[-105,-147,210,294],.8,()=>`<path d="${rrect(HW*1.05,HH*1.05,21)}" fill="#fff"/>`);

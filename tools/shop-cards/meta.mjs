@@ -15,5 +15,6 @@ for (const dir of ['Shop/deals', 'Chests/gemcard']) {
   write(dir, `fileFormatVersion: 2\nguid: ${guid(dir)}\nfolderAsset: yes\nDefaultImporter:\n  externalObjects: {}\n  userData: \n  assetBundleName: \n  assetBundleVariant: \n`);
   for (const f of fs.readdirSync(path.join(RES, dir))) if (f.endsWith('.png')) write(`${dir}/${f}`, like.replace(/^guid: .*/m, 'guid: ' + guid(`${dir}/${f}`)));
 }
-write('Shop/deals/heap.json', `fileFormatVersion: 2\nguid: ${guid('Shop/deals/heap.json')}\nTextScriptImporter:\n  externalObjects: {}\n  userData: \n  assetBundleName: \n  assetBundleVariant: \n`);
+write('Chests/vault/coins.jpg', like.replace(/^guid: .*/m, 'guid: ' + guid('Chests/vault/coins.jpg')));
+for (const f of ['Shop/deals/heap.json', 'Chests/vault/coins-spots.json']) write(f, `fileFormatVersion: 2\nguid: ${guid(f)}\nTextScriptImporter:\n  externalObjects: {}\n  userData: \n  assetBundleName: \n  assetBundleVariant: \n`);
 console.log(`${n} .meta files written`);

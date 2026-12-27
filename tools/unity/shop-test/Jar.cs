@@ -56,7 +56,11 @@ static partial class Program
     {
         ("gemhandful", "Handful", 160, true), ("gempouch", "Pouch", 500, false), ("gembag", "Bag", 1300, false),
         ("gemtreasure", "Treasure", 6000, true), ("gemvault", "Vault", 8000, false), ("gemmountain", "Mountain", 36000, true),
+        // the Coins tab's (2026-12-27)
+        ("coinpot", "Pot of Gold", 500, false), ("coinbarrel", "Pirate Barrel", 2250, false), ("coinvault", "Gold Vault", 6250, false),
     };
+    // (its name on the command line and its folder: "handful" … , "coinpot" …)
+    static string PackKey(string group) => group.StartsWith("gem") ? group.Substring(3) : group;
     static int PackFrames(string dir, string only)
     {
         if (dir == "-") dir = null;
@@ -66,8 +70,8 @@ static partial class Program
         if (only == null) { Smash(null, true, 1500, out var jar, ref fail); rows.Add(("gem jar", jar)); }
         foreach (var p in PACKS6)
         {
-            if (only != null && !only.Split(',').Contains(p.group.Substring(3))) continue;
-            string d = dir == null ? null : Path.Combine(dir, p.group.Substring(3));
+            if (only != null && !only.Split(',').Contains(PackKey(p.group))) continue;
+            string d = dir == null ? null : Path.Combine(dir, PackKey(p.group));
             if (d != null) Directory.CreateDirectory(d);
             var o = Smash(d, true, p.gems, out var c, ref fail, p.group, p.name, p.twice);
             rows.Add((p.name, c));
@@ -89,7 +93,7 @@ static partial class Program
         var t = new Ticker(0);
         Ticker.Default = t;
         var grant = new Dictionary<string, object> { ["granted"] = "gems", ["gems"] = gems, ["offer"] = "jar" };
-        if (pack != null) { grant.Remove("offer"); grant["doubled"] = twice; }
+        if (pack != null) { grant.Remove("offer"); if (pack.StartsWith("coin")) grant = new Dictionary<string, object> { ["granted"] = "coins", ["coins"] = gems }; else grant["doubled"] = twice; }
         var req = pack != null ? new ChestRequest { Group = pack, Size = "common", PackName = packName, JarGems = gems, Grant = grant } : isJar
             ? new ChestRequest { Group = "jar", Size = "common", JarGems = gems, Grant = grant }
             : new ChestRequest { Group = "pet", Size = ChestSize, Rolled = new List<IDictionary<string, object>> { new Dictionary<string, object> { ["group"] = "pet", ["size"] = ChestSize, ["final"] = Environment.GetEnvironmentVariable("CHEST_FINAL") ?? ChestSize, ["id"] = "1", ["rar"] = 0.0, ["isNew"] = false, ["copies"] = 3.0, ["need"] = 5.0, ["coins"] = 0.0, ["dupeCoins"] = 0.0 } } };
@@ -203,7 +207,7 @@ static partial class Program
         Console.WriteLine($"{name}: vault done {vaultGone:0} ms, last tap {lastTap:0} ms, reveal {revealAt:0} ms ({revealAt - lastTap:0} ms after), finished {(o.Finished ? now.ToString("0") + " ms" : "no")}");
         if (vaultGone < 0 || revealAt < 0 || !o.Finished) { Console.WriteLine($"  {name}: didn't get through"); fail++; }
         if (pack != null && (!ReferenceEquals(collected, grant) || taps != TAPS)) { Console.WriteLine($"  {packName}: {taps} taps, collected {(collected == null ? "nothing" : "another answer")}"); fail++; }
-        if (isJar && (collected == null || Prof.Str(Prof.Get(collected, "granted")) != "gems")) { Console.WriteLine("  gem jar: COLLECT didn't hand on the purchase's answer"); fail++; }
+        if (isJar && (collected == null || Prof.Str(Prof.Get(collected, "granted")) != (pack != null && pack.StartsWith("coin") ? "coins" : "gems"))) { Console.WriteLine($"  {name}: COLLECT didn't hand on the purchase's answer"); fail++; }
         return o;
     }
 }
