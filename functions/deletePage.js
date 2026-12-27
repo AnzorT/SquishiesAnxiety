@@ -1,6 +1,7 @@
 // The page where a player deletes their account without the app (exports.deleteAccountPage; its address goes in the Play
 // Console's data safety form). It looks as the app's own Delete account does (Screens/Settings/LeaveView): the squad
-// crying in the rain outside the house, and a card beside it (above it on a phone held upright).
+// crying in the rain outside the house, and a card beside it, as in the game, on a phone held sideways too (under it on
+// one held upright).
 //
 //   1. "Leaving already?": signing in, with Google or with the account's email and password.
 //        Google: /oauth/start?provider=google&to=delete, the app's own way in (index.js, oauth.js). It comes back here with
@@ -101,10 +102,19 @@ input{width:100%;font:700 17px/1.2 Nunito,sans-serif;color:#6b4426;padding:10px 
 #why label{margin:0;cursor:pointer}#why input{position:absolute;opacity:0;width:1px;height:1px}
 #why span{display:flex;align-items:center;justify-content:center;min-height:42px;padding:4px 8px;text-align:center;font:700 15px/1.15 Fredoka,sans-serif;background:#fffaf0;border:2px solid #e0c498;border-radius:14px}
 #why input:checked+span{background:#ffe89a;border-color:#e08d0c}#why input:focus-visible+span{outline:3px solid #2b8fd6;outline-offset:2px}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+#g{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}#why,#type,#sure{grid-column:1/-1}#type{text-align:center}#sure{margin-bottom:16px}
 #who{overflow-wrap:anywhere;background:#dff3ff;border:2px solid #a5d3ee;border-radius:14px;padding:8px 12px}
 #msg{margin:12px 0 0;color:#b52a17}#msg:empty{display:none}
-@media(max-width:980px){#all{overflow:hidden;flex-direction:column;gap:0;justify-content:flex-start;padding:0 14px 24px}#scene{flex:none;width:100%;padding-top:86px}#squad{transform:scale(.66);transform-origin:50% 100%;margin:-78px 0 -4px}main{flex:none;width:100%;max-width:480px;padding:16px 16px 20px}h1{font-size:28px}#say{font-size:16px;margin-bottom:16px}}
+@media(max-width:599px),(max-width:980px) and (orientation:portrait){#all{overflow:hidden;flex-direction:column;gap:0;justify-content:flex-start;padding:0 14px 24px}#scene{flex:none;width:100%;padding-top:86px}#squad{transform:scale(.66);transform-origin:50% 100%;margin:-78px 0 -4px}main{flex:none;width:100%;max-width:480px;padding:16px 16px 20px}h1{font-size:28px}#say{font-size:16px;margin-bottom:16px}}
+@media(min-width:600px) and (max-width:980px) and (orientation:landscape),(min-width:981px) and (max-height:560px){
+#all{overflow:hidden;overflow:clip;align-items:flex-start;gap:10px;padding:0 16px;max-width:980px}
+#scene{position:sticky;top:0;height:100vh;height:100svh;justify-content:center;padding-top:44px}#squad{transform:scale(.58);transform-origin:50% 100%;margin:-97px 0 0}#say{font-size:15px;padding:8px 14px;margin-bottom:14px}#clouds i{width:140px;height:65px}#clouds i:nth-child(n){top:-18px}
+main{flex:0 0 60%;margin:auto 0;padding:8px 16px 11px;border-width:4px;border-radius:22px;font-size:14px;line-height:1.25}
+h1{font-size:23px;-webkit-text-stroke-width:6px;margin-bottom:3px}h1::after{-webkit-text-stroke-width:0}p{margin-bottom:6px}.small{font-size:12px}
+button,.btn{min-height:42px;padding:5px 12px;font-size:16px;border-radius:13px}input{padding:8px 11px;font-size:16px}.or{margin:8px 0 0;font-size:13px}label{margin:4px 0 2px}
+#f{display:grid;grid-template-columns:1fr 1fr;gap:0 12px;align-items:center}#forgot{margin:8px 0 2px;justify-content:flex-start;font-size:13.5px}#next{margin-top:8px}
+#who{padding:4px 10px}#why{grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:2px}#why legend{padding-bottom:3px}#why span{min-height:36px;font-size:13.5px;padding:2px 6px}
+#g{grid-template-columns:1.1fr 1.2fr 1fr;gap:0 10px}#sure{grid-column:auto;margin:0}#msg{margin-top:6px}}
 @media(prefers-reduced-motion:reduce){#rain,#clouds i,#squad i,#say.pop{animation:none!important}.bye #squad i{background-position:${((10 / 13) * 100).toFixed(4)}% 0}.stay #squad i{background-position:100% 0}}
 </style></head><body>
 <div id="sky"></div><div id="dusk"></div><div id="rain"></div>
@@ -117,8 +127,8 @@ input{width:100%;font:700 17px/1.2 Nunito,sans-serif;color:#6b4426;padding:10px 
 <a class="btn google" id="google" href="${googleUrl.replace(/&/g, '&amp;')}">${GOOGLE}Continue with Google</a>
 <div class="or">or with your email</div>
 <form id="f">
-<label for="email">Email</label><input id="email" type="email" autocomplete="username" required>
-<label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" required>
+<div><label for="email">Email</label><input id="email" type="email" autocomplete="username" required></div>
+<div><label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" required></div>
 <button type="button" id="forgot">Forgot your password?</button>
 <button class="gold" id="next">Continue</button>
 </form></section>
@@ -128,8 +138,8 @@ input{width:100%;font:700 17px/1.2 Nunito,sans-serif;color:#6b4426;padding:10px 
 <p class="small">We keep store receipts, without your name on them.</p>
 <form id="g">
 <fieldset id="why"><legend>Why are you leaving? You can skip this.</legend>${WHYS.map(([id, label]) => `<label><input type="radio" name="why" value="${id}"><span>${label}</span></label>`).join('')}</fieldset>
-<label for="sure" style="text-align:center">Type DELETE to confirm</label><input id="sure" placeholder="DELETE" autocomplete="off" autocapitalize="characters" spellcheck="false">
-<div class="two"><button type="button" class="gold" id="keep">Keep my squad</button><button class="red" id="go" disabled>Delete</button></div>
+<label for="sure" id="type">Type DELETE to confirm</label><input id="sure" placeholder="DELETE" autocomplete="off" autocapitalize="characters" spellcheck="false">
+<button type="button" class="gold" id="keep">Keep my squad</button><button class="red" id="go" disabled>Delete</button>
 </form></section>
 <section id="gone" hidden>${title('Bye!')}<p>Your account is deleted. Thank you for playing with us!</p><p class="small">You can close this page.</p></section>
 <section id="stay" hidden>${title("You're staying!")}<p>Nothing was deleted. Your squad is safe and sound.</p><p class="small">You can close this page.</p></section>
