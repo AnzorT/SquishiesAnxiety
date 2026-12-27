@@ -91,6 +91,8 @@ static partial class Program
             "heap" => Heap(args.Length > 1 ? args[1] : "pong"),
             "cntalloc" => YardCntAlloc(args),
             "partloop" => PartLoop(args.Length > 1 ? args[1] : "pong", args.Length > 2 ? args[2] : "hud"),
+            "hudcheck" => HudCheck(args.Length > 1 ? args[1] : "made", args.Length > 2 ? int.Parse(args[2]) : 1800, args.Length > 3 ? args[3] : null),
+            "domcheck" => DomCheck(args.Length > 1 ? args[1] : "hoop", args.Length > 2 ? args[2] : "600", args.Length > 3 ? args[3] : null),
             "readalloc" => ReadAlloc(args.Length > 1 ? args[1] : "pong", args.Length > 2 ? int.Parse(args[2]) : 300),
             "alloc" => AllocProf(args.Length > 1 ? args[1] : "pong", args.Length > 2 ? int.Parse(args[2]) : 300),
             "jsprof" => JsProfMode(args.Length > 1 ? args[1] : "pong", args.Length > 2 ? int.Parse(args[2]) : 300),

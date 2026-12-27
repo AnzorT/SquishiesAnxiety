@@ -455,7 +455,7 @@ namespace SquishSquad.Games.Yard.View
                 // a group walked into before: only its start tag (its children are read on their own)
                 if (known && dn.Down && _segs.Count < MaxSegs)
                 {
-                    string st = Dom.StartTag(el);
+                    string st = Dom.StartTag(el, dn.St);
                     dn.Seen = now;
                     // (its start tag split as last frame's when it's the same tag)
                     if (!string.Equals(st, dn.St, StringComparison.Ordinal)) { dn.St = st; dn.SplitOk = Split(st, st.Length - 1, out dn.T, out dn.Rest, out dn.SplitOp, Each(st, st.Length - 1)); }
