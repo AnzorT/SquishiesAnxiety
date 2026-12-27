@@ -73,6 +73,16 @@ static partial class Program
                 return TutPreview.Make(preview, W, H, t);
             case "scr-stats": case "scr-stats-new": return new StatsView(all, profile, W, H, t);
             case "scr-settings": return new SettingsView("Mia", false, W, H, t) { Version = "1.0" };
+            // (2026-12-27) Delete account's box as opened, the word typed, deleting, and after a failure
+            case "scr-settings-delete": case "scr-settings-delete-typed": case "scr-settings-delete-busy": case "scr-settings-delete-failed":
+            {
+                var sv = new SettingsView("Mia", false, W, H, t) { Version = "1.0" };
+                sv.OnDeleteAccount = () => preview.EndsWith("busy") ? new System.Threading.Tasks.TaskCompletionSource<bool>().Task : System.Threading.Tasks.Task.FromException(new Exception("offline"));
+                TapPiece(sv, "row-delete");
+                if (preview != "scr-settings-delete") sv.SetText("delete", "Delete");
+                if (!preview.EndsWith("typed")) TapPiece(sv, "del-go");
+                return sv;
+            }
             // a debug build's (the DEVELOPER section: FPS counter, Test wallet; 2026-11-28)
             case "scr-settings-tester": case "scr-settings-dev": return new SettingsView("Mia", true, W, H, t) { Version = "1.0", Wallet = new TestWalletView(t, 2450, 85, 4) };
             // (2026-12-17) Developer mode, full screen: a tester's (God mode on), and an account without the claim
@@ -97,6 +107,14 @@ static partial class Program
             }
         }
         return null;
+    }
+
+    /// <summary>A tap on the middle of a view's piece, wherever its layout puts it.</summary>
+    public static void TapPiece(IScreenView v, string id)
+    {
+        var p = v.Pieces().Find(x => x.Id == id) ?? throw new Exception("no piece " + id);
+        var c = p.Transform.Apply(new SquishSquad.Vector.Vec2(p.W / 2, p.H / 2));
+        v.Down((float)c.X, (float)c.Y); v.Up((float)c.X, (float)c.Y);
     }
 
     /// <summary>A made-up player for the daily sheet when no shot gives one (render): 12,450 coins; today's first game

@@ -4,6 +4,7 @@
 //   DevReset     RESET EVERYTHING's device half: this device's saves dropped (PlayerPrefs: the house offline, the games'
 //                levels and records, the menu's intro, the achievements' moments ...) but the sign-in, the sound, the FPS
 //                counter and Developer mode's own switches, then the app started again from its launch screen.
+//                Also the device half of deleting an account (Settings > Delete account): AccountDeleted.
 using System.Collections.Generic;
 using SquishSquad.Backend;
 using UnityEngine;
@@ -40,17 +41,27 @@ namespace SquishSquad.App
         };
 
         /// <summary>Every PlayerPrefs save dropped but the kept ones (PlayerPrefs can't list its keys: all go, the kept come
-        /// back).</summary>
-        public static void WipeDevice()
+        /// back). `keepSignIn` false: signed out too.</summary>
+        public static void WipeDevice(bool keepSignIn = true)
         {
             var strings = new Dictionary<string, string>();
             var ints = new Dictionary<string, int>();
-            foreach (var k in KeepStrings) if (PlayerPrefs.HasKey(k)) strings[k] = PlayerPrefs.GetString(k);
+            if (keepSignIn) foreach (var k in KeepStrings) if (PlayerPrefs.HasKey(k)) strings[k] = PlayerPrefs.GetString(k);
             foreach (var k in KeepInts) if (PlayerPrefs.HasKey(k)) ints[k] = PlayerPrefs.GetInt(k);
             PlayerPrefs.DeleteAll();
             foreach (var kv in strings) PlayerPrefs.SetString(kv.Key, kv.Value);
             foreach (var kv in ints) PlayerPrefs.SetInt(kv.Key, kv.Value);
             PlayerPrefs.Save();
+        }
+
+        /// <summary>The account is deleted on the server: signed out first (nothing still open can write to it), this device's
+        /// saves and the reminders' squad dropped, then the app from its launch screen, at log in.</summary>
+        public static void AccountDeleted(FirebaseClient fb)
+        {
+            fb.Auth.SignOut();
+            LocalReminders.Forget();
+            WipeDevice(false);
+            Restart();
         }
 
         /// <summary>The app from its launch screen again: on Android a new task for the launch activity and this process

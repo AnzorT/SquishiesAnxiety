@@ -257,6 +257,10 @@ namespace SquishSquad.Backend
             return fs.Add("feedback", new Dictionary<string, object> { { "uid", uid }, { "text", t }, { "createdAt", FieldValue.ServerTimestamp } });
         }
 
+        /// <summary>The signed-in player's account and everything about them deleted (functions/deleteAccount.js); throws if
+        /// it wasn't. Safe to call again. The sign-in on this device is still there after it: the caller signs out.</summary>
+        public Task DeleteAccount() => functions.Call("deleteAccount", new Dictionary<string, object> { { "confirm", "DELETE" } });
+
         // --- the Crib (users/{uid}/crib/state) -------------------------------------------------------------------
 
         public async Task<IDictionary<string, object>> LoadCrib(string uid) =>

@@ -47,6 +47,19 @@ namespace SquishSquad.App
 
         public static void Follow(string uid) => _uid = uid ?? "";
 
+        /// <summary>The account is deleted (DevReset.AccountDeleted): the squad kept here and on the phone let go.</summary>
+        public static void Forget()
+        {
+            _squad = null;
+            _squadNew = false;
+#if UNITY_ANDROID && !UNITY_EDITOR
+            var needs = Needs();
+            if (needs == null) return;
+            try { needs.CallStatic("forget", Activity()); }
+            catch (Exception e) { Debug.LogWarning("[Needs] " + e.Message); }
+#endif
+        }
+
         /// <summary>Whether this phone reminds of the squad's needs itself (Android with Push.androidlib's Needs): then
         /// push.need goes up marked `local`, and the server doesn't send it (functions/reminders.js plan).</summary>
         public static bool Available

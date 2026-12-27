@@ -482,17 +482,24 @@ namespace SquishSquad.Screens
             list.Add(Piece("field-" + k, made.svg, at.W, at.H, at.X, at.Y, 1, null, 4));
         }
 
+        /// <summary>A red candy button's face at (0, 0), w x h and a lip of 3 (Plaque's build in red); `hot`: brighter
+        /// (Settings' DELETE too).</summary>
+        internal static void RedButton(UiSvg s, float w, float h, bool hot)
+        {
+            const float ring = 1.6f, lip = 3, rim = 2.5f, r = 14;
+            s.Box(-ring, -ring + lip, w + 2 * ring, h + 2 * ring, new BoxStyle { Radius = r + ring, Background = "#5a1408" });
+            s.Box(-ring, -ring, w + 2 * ring, h + 2 * ring, new BoxStyle { Radius = r + ring, Background = "#5a1408" });
+            s.Box(0, 0, w, h, new BoxStyle { Radius = r, Gradient = new[] { "#ffd2c4", "#e2523a", "#8e1e0e" }, GradientStops = new[] { 0f, 0.55f, 1 } });
+            s.Box(rim, rim, w - 2 * rim, h - 2 * rim, new BoxStyle { Radius = r - rim, Gradient = hot ? new[] { "#ffb09a", "#ff4a2a", "#c41a08" } : new[] { "#ff9c86", "#f0563c", "#c3301c" }, GradientStops = new[] { 0f, 0.5f, 1 } });
+            s.Box(rim, rim, w - 2 * rim, (h - 2 * rim) * 0.46f, new BoxStyle { Radius = r - rim, Gradient = new[] { "rgba(255,255,255,0.45)", "rgba(255,255,255,0)" } });
+        }
+
         // RESET EVERYTHING: a red candy button (Plaque's build in red); asked: "TAP AGAIN TO RESET"
         string ResetSvg(bool armed)
         {
             float w = _reset.W, h = _reset.H;
             var s = new UiSvg(w, h + 3);
-            const float ring = 1.6f, lip = 3, rim = 2.5f, r = 14;
-            s.Box(-ring, -ring + lip, w + 2 * ring, h + 2 * ring, new BoxStyle { Radius = r + ring, Background = "#5a1408" });
-            s.Box(-ring, -ring, w + 2 * ring, h + 2 * ring, new BoxStyle { Radius = r + ring, Background = "#5a1408" });
-            s.Box(0, 0, w, h, new BoxStyle { Radius = r, Gradient = new[] { "#ffd2c4", "#e2523a", "#8e1e0e" }, GradientStops = new[] { 0f, 0.55f, 1 } });
-            s.Box(rim, rim, w - 2 * rim, h - 2 * rim, new BoxStyle { Radius = r - rim, Gradient = armed ? new[] { "#ffb09a", "#ff4a2a", "#c41a08" } : new[] { "#ff9c86", "#f0563c", "#c3301c" }, GradientStops = new[] { 0f, 0.5f, 1 } });
-            s.Box(rim, rim, w - 2 * rim, (h - 2 * rim) * 0.46f, new BoxStyle { Radius = r - rim, Gradient = new[] { "rgba(255,255,255,0.45)", "rgba(255,255,255,0)" } });
+            RedButton(s, w, h, armed);
             string label = armed ? "TAP AGAIN TO RESET" : "RESET EVERYTHING";
             float size = 15;
             var (lw, lh) = LetteringSize(label, size);

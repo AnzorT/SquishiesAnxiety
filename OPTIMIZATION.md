@@ -1030,3 +1030,17 @@ picture moved). **Not measured on the phone**: open each in the Shop's lab (`gem
 
 - **To watch:** the Vault's worst frame redraws 5.3 screens (the burst: its shards are the largest). If that frame is long on
   the phone, fewer shards (`pieN`) before a smaller vault.
+
+## 10. Settings' Delete account (2026-12-27)
+
+A fifth PROFILE row and its box (`SettingsView.DeletePieces`): six pieces and a `Solid` scrim, each one's markup kept and made
+again only when what it shows changes (the word typed, the caret, the note); the fade in and the greyed buttons are the pieces'
+opacity. **Not measured on the phone, nor run in Unity**: made without either. On the PC (`screens-test bench`, 1-3 s):
+
+| a frame | `Pieces()` | garbage | pieces | drawn again |
+|---|---|---|---|---|
+| Settings before | 0.009 ms | 4.6 KB | 22 | 0 |
+| Settings after (a row more) | 0.009 ms | 4.8 KB | 23 | 0 |
+| the box open | 0.018 ms | 5.9 KB | 29 | 0 |
+
+- **To watch on the phone:** the box opening (six pictures drawn in one frame) and the caret's blink with the keyboard up.

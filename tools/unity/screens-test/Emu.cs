@@ -5,7 +5,7 @@
 //   coins, XP, the streak, chests, bestStreak, the streak day's gems from squad dailyGift), the streak marked seen;
 //   the Daily Spin: spinWheel's prize paid, the wheel (SpinView) landing on the slice the server picked, a second spin
 //   refused, the bonus spin once; Settings: the nickname saved, feedback sent, the Test wallet refused without the
-//   tester claim and setting coins with it.
+//   tester claim and setting coins with it, the account deleted (last).
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -140,7 +140,7 @@ static class Emu
         p = await data.GetProfile(uid);
         Check(Prof.Str(Prof.Get(p, "nickname")) == "Captain Sq" && st.Toast == "Nickname updated!", $"nickname saved: {Prof.Get(p, "nickname")}, toast \"{st.Toast}\"");
         // Send feedback (its row in PROFILE, 2026-11-28 layout): the box opens, the text, SEND
-        st.Down(600, 257); st.Up(600, 257);
+        Program.TapPiece(st, "row-feedback");
         Check(st.Feedback == "", "Send feedback opens the box");
         st.SetText("feedback", "Unity port test: the wheel feels great!");
         string sendErr = null;
@@ -164,6 +164,61 @@ static class Emu
         for (int i = 0; i < 80 && wallet.Msg == "…"; i++) await Task.Delay(100);
         p = await data.GetProfile(uid);
         Check(set.Ok && wallet.Msg == "Done!" && N(p, "coins") == 12345, $"testWallet with the claim: \"{wallet.Msg}\", coins {N(p, "coins")}");
+
+        // ---- Delete account ------------------------------------------------------------------------------------------
+        Console.WriteLine("Delete account:");
+        Check(!new SettingsView("Mia", false, 832, 384, t, account: false).Pieces().Exists(x => x.Id == "row-delete"), "offline: no Delete account row");
+        await data.SaveSaves(uid, new Dictionary<string, string> { ["achSeen"] = "a" });
+        int calls = 0;
+        bool broken = true, left = false;
+        var del = new SettingsView("Mia", false, 832, 384, t);
+        del.OnDeleteAccount = async () =>
+        {
+            calls++;
+            if (broken) throw new Exception("no connection");
+            await data.DeleteAccount();
+            left = true;
+        };
+        Program.TapPiece(del, "row-delete");
+        Check(del.Confirm == "" && del.Focused == null, "its row opens the box, the keyboard not up yet");
+        Program.TapPiece(del, "del-go");
+        del.SetText("delete", "DELET");
+        Program.TapPiece(del, "del-go");
+        Check(calls == 0 && !del.Deleting, "DELETE does nothing until the word is typed");
+        Program.TapPiece(del, "del-keep");
+        Check(del.Confirm == null, "KEEP IT closes the box");
+        Program.TapPiece(del, "row-delete");
+        Check(del.Confirm == "", "opened again, the word is gone");
+        del.Back();
+        Check(del.Confirm == null, "Android's back closes the box");
+        Program.TapPiece(del, "row-delete");
+        Program.TapPiece(del, "del-input");
+        Check(del.Focused == "delete", "the field takes the keyboard");
+        del.SetText("delete", " delete ");
+        Program.TapPiece(del, "del-go");
+        Check(calls == 1 && !del.Deleting && del.Confirm != null, "a failure keeps the box, to try again");
+        Check(await data.GetProfile(uid) != null, "and the account");
+        broken = false;
+        Program.TapPiece(del, "del-go");
+        del.Back();
+        Program.TapPiece(del, "del-go");
+        Check(calls == 2 && del.Deleting && del.Confirm != null, "while it's deleting: no closing, no second call");
+        for (int i = 0; i < 150 && !left && del.Deleting; i++) await Task.Delay(100);
+        Check(left, "deleteAccount answered");
+        string how = null;
+        try { await new FirebaseClient(FirebaseConfig.Emulator("demo-squish", "127.0.0.1"), new MemoryAuthStore(), http).Auth.LoginWithEmail(email, pwd); }
+        catch (FirebaseAuthException e) { how = e.Code; }
+        Check(how != null, "the account can't log in any more: " + how);
+        // (read as the server: the player's own token reads nothing worth trusting now)
+        async Task<int> Status(string path) => (await http.Send(new HttpRequest
+        {
+            Method = "GET", Url = "http://127.0.0.1:8080/v1/projects/demo-squish/databases/(default)/documents/" + path, Headers = { ["Authorization"] = "Bearer owner" },
+        })).Status;
+        Check(await Status("users/" + uid) == 404 && await Status("users/" + uid + "/crib/saves") == 404, "the profile and its saves are gone");
+        Check(await Status("deletedAccounts/" + uid) == 200, "marked for the sweep");
+        string again2 = null;
+        try { await data.DeleteAccount(); } catch (Exception e) { again2 = e.Message; }
+        Check(again2 == null, "a second call (the first one's answer lost) is fine" + (again2 != null ? ": " + again2 : ""));
 
         Console.WriteLine($"{pass} passed, {fail} failed");
         return fail == 0 ? 0 : 1;

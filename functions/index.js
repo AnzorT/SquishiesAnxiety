@@ -632,6 +632,26 @@ exports.oauth = onRequest(async (req, res) => {
   }
 });
 
+// --- Deleting an account --------------------------------------------------------
+//
+// deleteAccount: the player's own account and everything about them (what goes, what stays and why: deleteAccount.js).
+// deleteAccountPage: the same without the app. Its address goes in the Play Console (App content > Data safety):
+//   https://us-central1-squishy-app-61445.cloudfunctions.net/deleteAccountPage
+// sweepDeletedAccounts: clears what was written back while the deleted account's last token was still good.
+const { makeDeleteAccount, deletePage } = require('./deleteAccount');
+const deletion = makeDeleteAccount({ db: admin.firestore(), auth: admin.auth(), bucket: () => admin.storage().bucket(), HttpsError, logger });
+exports.deleteAccount = onCall({ timeoutSeconds: 120 }, deletion.deleteAccount);
+exports.sweepDeletedAccounts = onSchedule('every 60 minutes', async () => {
+  const n = await deletion.sweep();
+  if (n) logger.info(`sweepDeletedAccounts: ${n}`);
+});
+// (the project's web API key, as the app's: Backend/FirebaseConfig.cs. It names the project, it isn't a secret)
+const WEB_API_KEY = 'AIzaSyA2bjX5Ny3IEinzowxFs-_eD6CNFM10p4E';
+exports.deleteAccountPage = onRequest((req, res) => {
+  res.set({ 'Content-Type': 'text/html; charset=utf-8', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer' });
+  res.send(deletePage({ apiKey: WEB_API_KEY, callUrl: 'https://us-central1-squishy-app-61445.cloudfunctions.net/deleteAccount' }));
+});
+
 // A new player's profile, as Register makes it (the app's createUserProfile, Backend/UserData.cs) and the
 // OAuth sign-up above: `who` gives email, age, nickname (and provider). Also Developer mode's "Reset
 // everything" (testWallet reset: 'all'), which keeps who the player is and what they paid for.
