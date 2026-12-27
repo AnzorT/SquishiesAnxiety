@@ -1072,7 +1072,8 @@ A fifth PROFILE row opens `Screens/Settings/LeaveView` full screen (it was a box
 crying in the rain outside the house, and a card beside it (why, what goes and the word DELETE, the goodbye); staying, the sun
 comes out. How it's kept cheap:
 
-- the house is one picture; the evening is one `Solid` over it, faded out for staying (never a second picture);
+- the house, the hill the squad stands on and their shadows are one picture; the evening is one `Solid` over it, faded out
+  for staying (never a second picture);
 - the clouds (3), the rain (16 pieces of three streaks) and the hearts (9) are drawn once and only moved;
 - every piece is kept, its markup made again only when what it shows changes (`Stale` / `Draw` / `Show`): `Pieces()` makes no
   garbage at all;

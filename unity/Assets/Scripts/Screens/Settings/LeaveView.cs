@@ -227,13 +227,18 @@ namespace SquishSquad.Screens
                 float s = (float)Math.Min(tall[i] / b.h, tall[i] * 1.02 / b.w);
                 var f = new Friend { Key = keys[i], X = SceneMid + (n == 1 ? 0 : n == 2 ? (i == 0 ? 40 : -96) : dx[i]), Feet = feet[i], S = s, Phase = i * 0.37f };
                 f.Rig = new RigSlot { Key = f.Key, Later = true };
-                var m = Affine.ScaleBy(K, K) * Affine.Translate(f.X, f.Feet) * Affine.ScaleBy(s, s) * Affine.Translate(-(b.x + b.w / 2), -(b.y + b.h));
+                var m = Affine.ScaleBy(K, K) * Affine.Translate(f.X, f.Feet) * Affine.ScaleBy(s, s) * Affine.Translate(-(b.x + b.w / 2), -FeetOf(keys[i], b));
                 f.Live = new ScreenPiece { Id = "friend-" + i, Slot = true, Rig = f.Rig, W = 100 * s * K, H = 100 * s * K, Transform = m };
                 float w = (float)b.w * s * K, h = (float)b.h * s * K;
                 f.Still = new ScreenPiece { Id = "still-" + i, Svg = CutOut(f.Key, "-sad", w, h), W = w, H = h, Margin = 0, Transform = Affine.Translate(f.X * K - w / 2, f.Feet * K - h) };
                 _squad.Add(f);
             }
         }
+
+        // where the ground is in its rig's box (its own shadow's middle): the box's bottom is that shadow's, or a tail's or a
+        // skirt's under it. Checked for all of ParkRigBoxes; these six are their own
+        static readonly Dictionary<string, double> Ground = new Dictionary<string, double> { ["breeze"] = 99.2, ["duchess"] = 94.1, ["ember"] = 93.2, ["finn"] = 112.6, ["poppy"] = 93.1, ["scoop"] = 98.1 };
+        static double FeetOf(string key, (double x, double y, double w, double h) b) => Ground.TryGetValue(key, out var g) ? g : Math.Min(b.y + b.h - 3.6, 96.1);
 
         static string CutOut(string key, string face, float w, float h) => new UiSvg(w, h).Image("Squishdoku/bodies/" + key + face, 0, 0, w, h, "xMidYMax meet").Markup;
 
@@ -316,7 +321,7 @@ namespace SquishSquad.Screens
         void Scene()
         {
             double dusk = _dusk.GetValue(), t = _t.Now - _t0;
-            if (Stale("bg")) Draw(new UiSvg(SW, SH).Image(AuthArt.HOUSE, 0, 0, SW, SH, "xMidYMid slice"), 0);
+            if (Stale("bg")) { var s = new UiSvg(SW, SH).Image(AuthArt.HOUSE, 0, 0, SW, SH, "xMidYMid slice"); Hill(s); Draw(s, 0); }
             Show(0, 0);
             if (Stale("dusk")) { _s.P.Svg = ""; _s.P.Solid = "rgba(30,26,84,0.62)"; _s.P.W = SW * K; _s.P.H = SH * K; _s.P.Margin = 0; }
             if (dusk > 0) Show(0, 0, dusk);
@@ -335,6 +340,29 @@ namespace SquishSquad.Screens
                 double u = (t / (820 + i % 4 * 90) + i * 0.27) % 1;
                 float x = (float)((i * 0.618 % 1) * (Card.X + 40) - u * 34);
                 Show(x, (float)(-60 + u * (SH + 70)), dusk * (0.5 + i % 3 * 0.18));
+            }
+        }
+
+        // the ground the squad stands on (the user, 2026-12-27: they looked "in the air" before the far, soft lawn): a hill in
+        // front of the house and a shadow under each, in the background's own picture, so the evening falls on it too
+        void Hill(UiSvg s)
+        {
+            float m = SceneMid, r = Card.X;
+            s.Def("<linearGradient id=\"hill\" gradientUnits=\"userSpaceOnUse\" x1=\"0\" y1=\"282\" x2=\"0\" y2=\"393\"><stop offset=\"0\" stop-color=\"#a5dc62\"/><stop offset=\"0.3\" stop-color=\"#74bd48\"/><stop offset=\"1\" stop-color=\"#458f35\"/></linearGradient>");
+            string crest = $"M-6 306C{F(m * 0.45f)} 281 {F(m * 1.5f)} 277 {F(r + 40)} 312C{F(r + 120)} 330 {F(r + 190)} 358 {F(r + 240)} 397";
+            s.Raw($"<path d=\"{crest}L-6 397z\" fill=\"url(#hill)\"/><path d=\"{crest}\" fill=\"none\" stroke=\"#c4ee82\" stroke-width=\"4\"/>");
+            // blades and flowers, round where they stand
+            foreach (var (x, y) in new[] { (-176f, 352f), (-150f, 312f), (-52f, 306f), (-88f, 372f), (58f, 304f), (92f, 374f), (164f, 350f), (186f, 316f), (250f, 366f) })
+                s.Raw($"<path d=\"M{F(m + x)} {F(y)}q-1-7-5-10M{F(m + x)} {F(y)}q0-8 1-12M{F(m + x)} {F(y)}q2-6 6-8\" fill=\"none\" stroke=\"#3f8a2e\" stroke-width=\"2.4\" stroke-linecap=\"round\"/>");
+            foreach (var (x, y, c) in new[] { (-190f, 376f, "#ffffff"), (-122f, 356f, "#ff9cc0"), (128f, 360f, "#ffffff"), (212f, 344f, "#ff9cc0") })
+            {
+                for (int i = 0; i < 5; i++) s.Raw($"<circle cx=\"{F(m + x + 4.4f * (float)Math.Sin(i * 1.2566f))}\" cy=\"{F(y - 4.4f * (float)Math.Cos(i * 1.2566f))}\" r=\"2.9\" fill=\"{c}\"/>");
+                s.Raw($"<circle cx=\"{F(m + x)}\" cy=\"{F(y)}\" r=\"2.4\" fill=\"#ffc83d\"/>");
+            }
+            foreach (var f in _squad)
+            {
+                float w = f.Still.W / K;
+                for (int i = 0; i < 3; i++) s.Raw($"<ellipse cx=\"{F(f.X)}\" cy=\"{F(f.Feet - 1)}\" rx=\"{F(w * (0.54f - i * 0.07f))}\" ry=\"{F(w * (0.105f - i * 0.018f))}\" fill=\"#10220c\" fill-opacity=\"0.22\"/>");
             }
         }
 
