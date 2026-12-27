@@ -244,6 +244,19 @@ namespace SquishSquad.Audio
             return s.Render();
         }
 
+        /// <summary>The coin vault's gold pouring out (ChestDoor.cs): a rush of coins for `d` seconds, thickest in the middle.</summary>
+        public static float[] Money(double d)
+        {
+            var s = Smash(); int n = (int)(d * 22);
+            for (int i = 0; i < n; i++)
+            {
+                double k = (i + s.Rr(0, 1)) / n, H = 0.35 + 0.65 * Math.Sin(Math.PI * k);
+                Bell(s, s.Rr(1900, 3600), k * d, 0.28, 0.045 * H);
+            }
+            s.Noise(0, d, f: 2600, fTo: 4200, q: 0.8, vol: 0.07, a: d * 0.4);
+            return s.Render();
+        }
+
         /// <summary>ChestSFX.charge: the upgrade's rise, `dur` seconds.</summary>
         public static float[] Charge(double dur)
         {

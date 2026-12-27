@@ -143,7 +143,7 @@ namespace SquishSquad.Screens
         // ---- a gem pack ----------------------------------------------------------------------------------------------------
         /// <summary>What each pack is to smash: its HP (one tap = 1 HP: the dearer the longer), how many gems burst out, what the
         /// hint says to do, as the last hit lands and after it, the banner.</summary>
-        sealed class PackLook { public double Hp; public int Loot; public string Tap, Ko, Banner; }
+        sealed class PackLook { public double Hp; public int Loot; public string Tap, More, Ko, Done, Banner; public bool Opens; }   // (Opens: it doesn't break, its door swings open: ChestDoor.cs)
         static readonly Dictionary<string, PackLook> PACKS = new Dictionary<string, PackLook>
         {
             ["gemhandful"] = new PackLook { Hp = 8, Loot = 12, Tap = "Tap to smash the piggy bank!", Ko = "Shattering…", Banner = "SMASHED!" },
@@ -154,7 +154,7 @@ namespace SquishSquad.Screens
             ["gemmountain"] = new PackLook { Hp = 24, Loot = 30, Tap = "Tap to wake the volcano!", Ko = "It's erupting!", Banner = "ERUPTED!" },
             ["coinpot"] = new PackLook { Hp = 8, Loot = 14, Tap = "Tap to smash the pot!", Ko = "Shattering…", Banner = "SMASHED!" },
             ["coinbarrel"] = new PackLook { Hp = 14, Loot = 24, Tap = "Tap to break the barrel!", Ko = "Bursting open…", Banner = "BURST!" },
-            ["coinvault"] = new PackLook { Hp = 20, Loot = 34, Tap = "Tap to smash the vault!", Ko = "The door's flying off!", Banner = "CRACKED!" },
+            ["coinvault"] = new PackLook { Hp = 20, Loot = 34, Tap = "Punch the door open!", More = "Keep punching!", Ko = "It's opening!", Done = "It's raining gold!", Banner = "OPENED!", Opens = true },
         };
         /// <summary>A coin pack: the Coins tab's, smashed in the treasury.</summary>
         public static bool IsCoins(string group) => IsPack(group) && group.StartsWith("coin", StringComparison.Ordinal);
@@ -171,7 +171,7 @@ namespace SquishSquad.Screens
             _jar = true; _jarGems = gems; _jarNum = _packWord = null; _pack = PACKS[group]; _packName = string.IsNullOrEmpty(name) ? "GEMS" : name.ToUpperInvariant(); _packDouble = doubled;
             _coins = group.StartsWith("coin", StringComparison.Ordinal);
             _cardFront = GemDir + (_coins ? "front-coin" : "front-pack");
-            S.SpillPart = "gems"; S.GlowC = _coins ? "#ffd84a" : group == "gemmountain" ? "#ff9aec" : "#b98cff"; S.LootN = _pack.Loot; S.Drops = true; S.Erupts = group == "gemmountain";
+            S.SpillPart = "gems"; S.GlowC = _coins ? "#ffd84a" : group == "gemmountain" ? "#ff9aec" : "#b98cff"; S.LootN = _pack.Loot; S.Drops = true; S.Opens = _pack.Opens; S.Erupts = group == "gemmountain";
             S.TierHp = Enumerable.Repeat(_pack.Hp, 5).ToArray();
             S.LootPics = Enumerable.Range(0, _coins ? 6 : ShopArt.GEMS).Select(i => _coins ? ShopArt.Coin(i) : ShopArt.Gem(i)).ToArray();
             Start(group, "common", new Dictionary<string, object> { ["final"] = "common" });
@@ -242,9 +242,10 @@ namespace SquishSquad.Screens
             else if (type == "koStart") _phase = "ko";
             else if (type == "ko")
             {
-                _phase = "open"; if (_jar) Banner(_pack?.Banner ?? "SMASHED!", _coins ? 3 : 2); else Banner("OPENED!", (int)N("tier"));
+                // (the vault's door: no word over it, its gold pouring out is what's to see, and the card waits for it)
+                _phase = "open"; if (_pack?.Opens == true) { } else if (_jar) Banner(_pack?.Banner ?? "SMASHED!", _coins ? 3 : 2); else Banner("OPENED!", (int)N("tier"));
                 int k = ++_revealKey;
-                _t.SetTimeout(() => { if (k == _revealKey) ShowReveal(); }, 1700);
+                _t.SetTimeout(() => { if (k == _revealKey) ShowReveal(); }, _pack?.Opens == true ? 2700 : 1700);
             }
             Paint();
         }
@@ -256,8 +257,8 @@ namespace SquishSquad.Screens
         double _hintAt, _bottomFrom = 1, _bottomTo = 1, _bottomAt;
         void Paint()
         {
-            string idle = _jar ? (_hp >= _max ? _pack?.Tap ?? "Tap to smash the jar!" : "Keep tapping!") : _first && _start <= 1 ? "Tap to smash. The first tap might upgrade it!" : "Keep tapping!";
-            string h = _phase == "idle" || _phase == "wait" ? idle : _phase == "up" ? "Upgrading… tap to skip" : _phase == "ko" ? (_jar ? _pack?.Ko ?? "Shattering…" : "Bursting open…") : _phase == "open" ? (_jar ? "Smashed!" : "Opened!") : "";
+            string idle = _jar ? (_hp >= _max ? _pack?.Tap ?? "Tap to smash the jar!" : _pack?.More ?? "Keep tapping!") : _first && _start <= 1 ? "Tap to smash. The first tap might upgrade it!" : "Keep tapping!";
+            string h = _phase == "idle" || _phase == "wait" ? idle : _phase == "up" ? "Upgrading… tap to skip" : _phase == "ko" ? (_jar ? _pack?.Ko ?? "Shattering…" : "Bursting open…") : _phase == "open" ? (_jar ? _pack?.Done ?? "Smashed!" : "Opened!") : "";
             if (h != _hint) { _hint = h; _hintAt = _t.Now; }
             double to = _phase == "ko" || _phase == "open" ? 0.4 : 1;
             if (to != _bottomTo) { _bottomFrom = BottomOpacity(); _bottomTo = to; _bottomAt = _t.Now; }
@@ -932,7 +933,7 @@ namespace SquishSquad.Screens
         const string GemDir = "Chests/gemcard/";
         static readonly string[] GemPics = new[] { "front", "back", "gems", "foil", "ring", "white", "light", "star", "crystal-p", "crystal-v", "crystal-b", "crystal-g" }.Select(n => GemDir + n).ToArray();
         // (a coin pack's: its own card, the same light round it; the Shop's coins pop out round it for the crystals)
-        static readonly string[] CoinPics = new[] { "front-coin", "back-coin", "coins", "foil", "ring", "white", "light", "star", "vault-coins" }.Select(n => GemDir + n).ToArray();
+        static readonly string[] CoinPics = new[] { "front-coin", "back-coin", "coins", "foil", "ring", "white", "light", "star", "vault-spill" }.Select(n => GemDir + n).ToArray();
         static readonly string[] CoinOutPics = Enumerable.Range(0, 16).Select(i => ShopArt.Coin(i * 5 + i / 6)).ToArray();
         string _jarGlow, _jarNum, _packWord;
         // the crystals (the card's middle at 0, 0, its half 100 x 140): their foot, width, length, turn, colour, when (s)

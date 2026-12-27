@@ -33,7 +33,7 @@ namespace SquishSquad.Screens
         public double Next() { _s ^= _s << 13; _s ^= _s >> 17; _s ^= _s << 5; return _s / 4294967296.0; }
     }
 
-    public sealed class ChestEngine
+    public sealed partial class ChestEngine
     {
         const double TAU = Math.PI * 2, LW = 300, LH = 290, OX = 150, OY = 255;
         static readonly double[] UPD = { 0, 1.1, 1.45, 1.85, 2.6 }, UPH = { 0, 1.0, 1.2, 1.5, 2.3 }, DK = { 0, 0.62, 0.74, 0.85, 0.94 };
@@ -194,6 +194,7 @@ namespace SquishSquad.Screens
             Ch.Lean = Random() < 0.5 ? -1 : 1;
             Ch.Seed = Random() * 100;
             Hp = m.Hp; Open = null; _charge = null; _erupted = false; _lootNo = 0;
+            if (Opens) ShutDoor();
             // (the jar: taps on the lid crack the glass under it, 18 units below the lid's foot)
             _hitTop = double.NegativeInfinity;
             if (Jar) foreach (var p in m.Parts) if (p.Launch) foreach (var s in p.Sh) if (s.Sp != null) foreach (var (pp, _) in s.Sp) for (int i = 1; i < pp.Length; i += 2) _hitTop = Math.Max(_hitTop, pp[i] + 18);
@@ -245,9 +246,9 @@ namespace SquishSquad.Screens
             Hp--; c.D = 1 - Hp / m.Hp; double d = c.D; bool final = Hp == 0;
             double ccx = (m.Bb.x0 + m.Bb.x1) / 2, ccy = -m.H * 0.5, nx = ccx - x, ny = ccy - y, nl = ChestModels.Hyp(nx, ny); if (nl == 0) nl = 1; nx /= nl; ny /= nl;
             double r = Rnd(16, 26) * Math.Sqrt(m.Sc);
-            c.Dents.Add(new Dent { X = x, Y = y, R = r, Rr = r * r, R2x = r * r * 4.6, K = M.DentK * Rnd(0.7, 1.2) * P, Nx = nx, Ny = ny, P = 0.12 });
+            if (Opens) PunchDoor(d); else c.Dents.Add(new Dent { X = x, Y = y, R = r, Rr = r * r, R2x = r * r * 4.6, K = M.DentK * Rnd(0.7, 1.2) * P, Nx = nx, Ny = ny, P = 0.12 });
             if (c.Dents.Count > 18) c.Dents.RemoveAt(0);
-            if (d > 0.1 || Jar)   // (glass cracks from the first tap)
+            if (!Opens && (d > 0.1 || Jar))   // (glass cracks from the first tap)
             {
                 double len = Rnd(16, 30) * Math.Sqrt(m.Sc) * (0.7 + d);
                 c.Cracks.Add(GenCrack(x, y, len, M.Crack));
@@ -255,7 +256,7 @@ namespace SquishSquad.Screens
                 if (c.Cracks.Count > 24) c.Cracks.RemoveRange(0, c.Cracks.Count - 24);
             }
             foreach (var p in m.Parts) if (p.Hang != null && !c.Torn.Contains(p.Id)) c.Av[p.Id] = (c.Av.TryGetValue(p.Id, out var v) ? v : 0) + (p.Spin ? Rnd(5, 8) : (x < p.Hang[0] ? 1 : -1) * Rnd(2.5, 5)) * P;
-            if (!final)
+            if (!final && !Opens)
             {
                 var fl = _flash; _flash = 0; RenderLayer(true); _flash = fl;
                 if (d >= M.HoleFrom && Random() < M.HoleP) Chunk(x, y, P);
@@ -263,13 +264,13 @@ namespace SquishSquad.Screens
             }
             double side = x > ccx ? -1 : 1, ms = M.Mass * Math.Sqrt(m.Sc);
             mo.Vx += side * 240 * P / ms; mo.Vr += side * 1.1 * P / ms; mo.Vq += 4.5 * P / ms; if (M.Mass < 1.2) mo.Vy -= 170 * P;
-            _stop = final ? 0 : 0.05; _shake = Math.Max(_shake, 3 + 2.5 * P * M.Mass); _flash = 0.9;
+            _stop = final ? 0 : 0.05; _shake = Math.Max(_shake, 3 + 2.5 * P * M.Mass); _flash = Opens ? 0.35 : 0.9;
             var (wx, wy) = Tw(x, y);
             { var p = Np("ring"); p.X = wx; p.Y = wy; p.R0 = 8; p.R1 = 34 + 16 * P; p.C = "#ffffff"; p.Life = 0.3; p.G = 0; p.Bounce = -1; Add(p); }
             for (int i = 0; i < 3; i++) { var p = Np("dust"); p.X = wx + Rnd(-8, 8); p.Y = wy + Rnd(-8, 8); p.Vx = Rnd(-60, 60) - nx * 40; p.Vy = Rnd(-60, 10); p.S = Rnd(10, 18); p.C = M.Dust; p.A = 0.7; p.Life = Rnd(0.6, 0.9); p.G = 0; p.Drag = 3; Add(p); }
-            Debris(wx, wy, (int)Math.Round(5 + 4 * P), P, Math.Atan2(-ny, -nx));
+            if (!Opens) Debris(wx, wy, (int)Math.Round(5 + 4 * P), P, Math.Atan2(-ny, -nx));
             if (M.Spark != null) for (int i = 0; i < 9; i++) Spark(wx, wy, 250, 520, 0.25, 0.45, 120, M.Spark);
-            { bool heavy = final || P > 1.2; string g = Group; int lv = Tier; var sx = M.Sfx; Sfx(() => Audio.ChestSounds.Hit("poke", heavy, g, lv, d, final, sx)); }
+            { bool heavy = final || P > 1.2; string g = Group; int lv = Tier; var sx = M.Sfx; Sfx(() => Audio.ChestSounds.Hit("poke", heavy, g, lv, Opens ? 0 : d, final, sx)); }
             On?.Invoke("hp", new Dictionary<string, object> { ["hp"] = Hp, ["max"] = m.Hp });
             if (final) Ko(x, y);
         }
@@ -628,6 +629,7 @@ namespace SquishSquad.Screens
 
         void Ko(double hx, double hy)
         {
+            if (Opens) { OpenDoor(); return; }
             if (Erupts && !_erupted) { Erupt(hx, hy); return; }
             var c = Ch; var m = c.M; var M = m.M; Busy = true; On?.Invoke("koStart", new Dictionary<string, object>());
             _stop = 0.13; _shake = 20; _sflash = 0.9; _flash = 0;
@@ -807,6 +809,7 @@ namespace SquishSquad.Screens
                     double a = ch.Ang.TryGetValue(p.Id, out var av0) ? av0 : 0, v = ch.Av.TryGetValue(p.Id, out var vv) ? vv : 0, nv = v + (-55 * (a - p.Hdir * p.Hmax * l * l) - 3.2 * v) * dt;
                     ch.Av[p.Id] = nv; ch.Ang[p.Id] = a + nv * dt;
                 }
+            if (Opens && ch != null) DoorTick(dt);
             var tr = ChestModels.TIER[Tier];
             double tk = Tier == 3 ? 0.4 : Tier == 4 ? 0.55 : 0, rays = Tier == 4 ? 0.3 : 0;
             if (_charge != null)
@@ -903,6 +906,7 @@ namespace SquishSquad.Screens
         void RenderLayer(bool force = false)
         {
             var c = Ch; if (c == null) return;
+            if (Opens && _layerKey != null && _segVer > 0) return;   // (never dented nor cracked: drawn once)
             var m = c.M; var M = m.M; double T = Time;
             // (drawn as pieces, the hit's flash, the burst's white and the charge's tint are pieces of their own over the
         // layer: not in it)
@@ -1000,7 +1004,7 @@ namespace SquishSquad.Screens
         // In its drawing order: the cavity; the parts that don't swing, a run each, and each swinging part (Hang) on its
         // own, drawn straight (its piece turns about its hinge); then the dents' shading, cracks, flashes and the holes'
         // edges. The holes' mask is on each. Drawn again only when the layer changes (a hit), not as the parts swing.
-        sealed class Seg { public string Body, Defs; public ChestPart Hang; public string Mark; }
+        sealed class Seg { public string Body, Defs; public ChestPart Hang, Part; public string Mark; }
         readonly List<Seg> _segs = new List<Seg>();
         string _segBase, _segTopDefs, _segCavDefs, _segBox, _segMask, _segCav, _segTop;
         int _segVer, _segMarked;
@@ -1014,12 +1018,12 @@ namespace SquishSquad.Screens
             foreach (var p in m.Parts)
             {
                 bool torn = c.Torn.Contains(p.Id);
-                if (!torn && p.Hang != null)
+                if (!torn && (p.Hang != null || p.Door != null || p.Own != null))
                 {
                     EndRun();
                     var d = new StringBuilder(); var h = new Canvas2D(d);
                     ChestModels.DrawPart(h, p, c.Warp, T, 0);
-                    if (h.Markup.Length > 0) _segs.Add(new Seg { Body = h.Markup, Defs = d.ToString(), Hang = p });
+                    if (h.Markup.Length > 0) _segs.Add(new Seg { Body = h.Markup, Defs = d.ToString(), Hang = p.Hang != null ? p : null, Part = p });
                     continue;
                 }
                 if (run == null) { runDefs = new StringBuilder(); run = new Canvas2D(runDefs); }
@@ -1300,8 +1304,11 @@ namespace SquishSquad.Screens
             {
                 var sg = _segs[i];
                 double a = SegAng(sg, out var px, out var py);
-                Add("jlayer" + i, sg.Mark, a == 0 ? m : at * Affine.Translate(px, py) * Affine.Rotate(a * 180 / Math.PI) * Affine.Translate(-px, -py) * Affine.Translate(_lo.x0, _lo.y0) * Affine.ScaleBy(1 / _lk, 1 / _lk));
+                if (sg.Part?.Own != null) GoldPieces(list, at);   // (the gold in the vault: behind its ring)
+                var sw = sg.Part?.Door != null ? at * DoorAt(sg.Part.Door) : at;
+                Add("jlayer" + i, sg.Mark, sw * Affine.Translate(px, py) * Affine.Rotate(a * 180 / Math.PI) * Affine.Translate(-px, -py) * Affine.Translate(_lo.x0, _lo.y0) * Affine.ScaleBy(1 / _lk, 1 / _lk));
             }
+            if (Opens) SpillPiece(list, at);
             if (_topMark != null) Add("jtop", _topMark, m);
             // the charge's tint (RenderLayer's, clipped to the hull): its colour's silhouette, and the white one over it
             if (_charge != null)

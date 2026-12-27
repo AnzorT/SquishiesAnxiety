@@ -1044,12 +1044,15 @@ reveal (`shop-test packframes -`):
 |---|---|---|---|
 | Pot of Gold | 2.0 (93) | 22.2 KB (520) | 0.31 (2.79) |
 | Pirate Barrel | 2.0 (90) | 27.9 KB (596) | 0.35 (2.30) |
-| Gold Vault | 2.0 (89) | 39.6 KB (622) | 0.42 (3.95) |
+| Gold Vault | 1.0 (7) | 11.1 KB (38) | 0.25 (3.15) |
 
 - **Pictures:** the three scenes 1.2 Mpx (1.2 MB as ASTC 4x4), loaded and let go with the Deals scenes; the room is one more of the
   vault rooms' size, only one of them loaded at a time; the card's let go with the gems' (`ForgetCards`), and
-  the Gold Vault's coins with it (`gemcard/vault-coins`, one picture of 0.6 Mpx, not sixty coins drawn).
-- **To watch:** the Gold Vault's burst redraws 4 screens in its worst frame (the gem Vault's 5.3).
+  the Gold Vault's heap with it (`gemcard/vault-spill`, 0.2 Mpx).
+- **The Gold Vault doesn't break, its door opens** (`ChestDoor.cs`): its layer is drawn once, not at every hit, and there are no
+  shards, so its worst frame draws 38 KB where a burst draws ~600. The door is its pieces narrowed about the hinge; the gold is
+  the Shop's coin pictures moved. **To watch on the phone:** how many of those are up at once (134 in all, most of them at the thickest). If those
+  frames are long, fewer rows above the hole (`ROWS_UP`) before anything else.
 
 ## 9. The yard games' HUD and the markup writer (2026-12-27)
 

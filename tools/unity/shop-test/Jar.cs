@@ -170,7 +170,7 @@ static partial class Program
                 if (taps == TAPS)
                 {
                     lastTap = now;
-                    foreach (var d in pack == "gemmountain" ? new[] { 100, 500, 900, 1250, 1400, 1700, 2200 } : new[] { 32, 100, 200, 350, 600, 1000 }) Shot(now + d, $"shatter+{d}");
+                    foreach (var d in pack == "gemmountain" ? new[] { 100, 500, 900, 1250, 1400, 1700, 2200 } : pack == "coinvault" ? new[] { 150, 350, 700, 1200, 1700, 2300, 2900 } : new[] { 32, 100, 200, 350, 600, 1000 }) Shot(now + d, $"shatter+{d}");
                 }
             }
             if (revealAt < 0 && o.Smash.Revealed)

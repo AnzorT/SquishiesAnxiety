@@ -41,7 +41,7 @@ for (const g of CM.groups) {
       hull: CM.H.P_(m.hull), rolls: peekRolls,
       parts: m.parts.map((p) => {
         const o = { id: p.id, sh: p.sh.map(shape) };
-        for (const k of ['launch', 'launchV', 'tear', 'hang', 'loose', 'hmax', 'hdir', 'spin']) if (p[k] !== undefined) o[k] = p[k];
+        for (const k of ['launch', 'launchV', 'tear', 'hang', 'loose', 'hmax', 'hdir', 'spin', 'door', 'own']) if (p[k] !== undefined) o[k] = p[k];
         if (p.scar) o.scar = p.scar.map(shape);
         return o;
       }),
