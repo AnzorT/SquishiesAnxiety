@@ -169,42 +169,64 @@ static class Emu
         Console.WriteLine("Delete account:");
         Check(!new SettingsView("Mia", false, 832, 384, t, account: false).Pieces().Exists(x => x.Id == "row-delete"), "offline: no Delete account row");
         await data.SaveSaves(uid, new Dictionary<string, string> { ["achSeen"] = "a" });
-        int calls = 0;
+        int opened = 0;
+        var settings = new SettingsView("Mia", false, 832, 384, t) { OnDeleteAccount = () => opened++ };
+        Program.TapPiece(settings, "row-delete");
+        Check(opened == 1, "Settings' row opens it");
+        int calls = 0, back = 0, out_ = 0, note = 0, gone = 0;
         bool broken = true, left = false;
-        var del = new SettingsView("Mia", false, 832, 384, t);
-        del.OnDeleteAccount = async () =>
+        string why = "?";
+        LeaveView Leave() => new LeaveView("Mia", new LeaveView.Has { Squishies = 12, Level = 8, Coins = 12450, Gems = 85 }, new[] { "mittens", "mallow", "frybo" }, 832, 384, t)
         {
-            calls++;
-            if (broken) throw new Exception("no connection");
-            await data.DeleteAccount();
-            left = true;
+            OnBack = () => back++, OnLogout = () => out_++, OnFeedback = () => note++, OnGone = () => gone++,
+            OnDelete = async r =>
+            {
+                calls++; why = r;
+                if (broken) throw new Exception("no connection");
+                await data.DeleteAccount(r);
+                left = true;
+            },
         };
-        Program.TapPiece(del, "row-delete");
-        Check(del.Confirm == "" && del.Focused == null, "its row opens the box, the keyboard not up yet");
-        Program.TapPiece(del, "del-go");
-        del.SetText("delete", "DELET");
-        Program.TapPiece(del, "del-go");
-        Check(calls == 0 && !del.Deleting, "DELETE does nothing until the word is typed");
-        Program.TapPiece(del, "del-keep");
-        Check(del.Confirm == null, "KEEP IT closes the box");
-        Program.TapPiece(del, "row-delete");
-        Check(del.Confirm == "", "opened again, the word is gone");
+        void Wait(LeaveView v, double ms) { for (double to = t.Now + ms; t.Now < to;) { t.Tick(t.Now + 16); v.Pieces(); } }
+        var stay = Leave();
+        Program.TapPiece(stay, "btn-stay");
+        Check(stay.Now == LeaveView.Step.Stay && back == 0, "I'LL STAY: the squad is happy first");
+        Wait(stay, 2600);
+        Check(back == 1, "then back to Settings, once");
+        var del = Leave();
+        Program.TapPiece(del, "btn-go");
+        Check(del.Now == LeaveView.Step.Sure && del.Reason == null, "SKIP: no reason needed");
+        Program.TapPiece(del, "tip-btn");
+        Check(out_ == 1 && note == 0, "without one, or for a break: LOG OUT instead");
         del.Back();
-        Check(del.Confirm == null, "Android's back closes the box");
-        Program.TapPiece(del, "row-delete");
+        Check(del.Now == LeaveView.Step.Why && back == 1, "Android's back goes a step back");
+        Program.TapPiece(del, "why-hard"); Program.TapPiece(del, "why-hard");
+        Check(del.Reason == null, "a reason tapped again is let go");
+        Program.TapPiece(del, "why-ads");
+        Program.TapPiece(del, "btn-go");
+        Program.TapPiece(del, "tip-btn");
+        Check(note == 1, "the other reasons: TELL US instead");
+        Program.TapPiece(del, "btn-go");
+        del.SetText("delete", "DELET");
+        Program.TapPiece(del, "btn-go");
+        Check(calls == 0 && !del.Deleting, "DELETE does nothing until the word is typed");
         Program.TapPiece(del, "del-input");
         Check(del.Focused == "delete", "the field takes the keyboard");
         del.SetText("delete", " delete ");
-        Program.TapPiece(del, "del-go");
-        Check(calls == 1 && !del.Deleting && del.Confirm != null, "a failure keeps the box, to try again");
+        Program.TapPiece(del, "btn-go");
+        Check(calls == 1 && !del.Deleting && del.Now == LeaveView.Step.Sure, "a failure keeps the card, to try again");
         Check(await data.GetProfile(uid) != null, "and the account");
         broken = false;
-        Program.TapPiece(del, "del-go");
+        Program.TapPiece(del, "btn-go");
         del.Back();
-        Program.TapPiece(del, "del-go");
-        Check(calls == 2 && del.Deleting && del.Confirm != null, "while it's deleting: no closing, no second call");
+        Program.TapPiece(del, "btn-go");
+        Check(calls == 2 && del.Deleting && del.Now == LeaveView.Step.Sure, "while it's deleting: no way back, no second call");
         for (int i = 0; i < 150 && !left && del.Deleting; i++) await Task.Delay(100);
-        Check(left, "deleteAccount answered");
+        Check(left && why == "ads", "deleteAccount answered");
+        await Task.Delay(50);
+        Check(del.Now == LeaveView.Step.Bye && gone == 0, "the goodbye");
+        Wait(del, 4400);
+        Check(gone == 1 && back == 1, "then the app starts again, once");
         string how = null;
         try { await new FirebaseClient(FirebaseConfig.Emulator("demo-squish", "127.0.0.1"), new MemoryAuthStore(), http).Auth.LoginWithEmail(email, pwd); }
         catch (FirebaseAuthException e) { how = e.Code; }

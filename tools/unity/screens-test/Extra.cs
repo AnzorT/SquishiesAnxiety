@@ -73,15 +73,25 @@ static partial class Program
                 return TutPreview.Make(preview, W, H, t);
             case "scr-stats": case "scr-stats-new": return new StatsView(all, profile, W, H, t);
             case "scr-settings": return new SettingsView("Mia", false, W, H, t) { Version = "1.0" };
-            // (2026-12-27) Delete account's box as opened, the word typed, deleting, and after a failure
-            case "scr-settings-delete": case "scr-settings-delete-typed": case "scr-settings-delete-busy": case "scr-settings-delete-failed":
+            // (2026-12-27) Delete account: why, a reason picked, what goes, the word typed, deleting, after a failure, the
+            // goodbye, staying; one squishy and two (their sad cut-outs: the rigs are the app's)
+            case "scr-leave": case "scr-leave-picked": case "scr-leave-sure": case "scr-leave-typed": case "scr-leave-busy": case "scr-leave-failed": case "scr-leave-bye": case "scr-leave-stay": case "scr-leave-one": case "scr-leave-two":
             {
-                var sv = new SettingsView("Mia", false, W, H, t) { Version = "1.0" };
-                sv.OnDeleteAccount = () => preview.EndsWith("busy") ? new System.Threading.Tasks.TaskCompletionSource<bool>().Task : System.Threading.Tasks.Task.FromException(new Exception("offline"));
-                TapPiece(sv, "row-delete");
-                if (preview != "scr-settings-delete") sv.SetText("delete", "Delete");
-                if (!preview.EndsWith("typed")) TapPiece(sv, "del-go");
-                return sv;
+                string at = preview.Length > 10 ? preview.Substring(10) : "";
+                var squad = at == "one" ? new[] { "bao" } : at == "two" ? new[] { "mittens", "bunbun" } : new[] { "mittens", "mallow", "frybo" };
+                var lv = new LeaveView("Mia", new LeaveView.Has { Squishies = at == "one" ? 1 : 12, Level = 8, Coins = 12450, Gems = 85 }, squad, W, H, t);
+                lv.OnDelete = r => at == "busy" ? new System.Threading.Tasks.TaskCompletionSource<bool>().Task : at == "bye" ? System.Threading.Tasks.Task.CompletedTask : System.Threading.Tasks.Task.FromException(new Exception("offline"));
+                if (at == "" || at == "one" || at == "two") return lv;
+                t.SetTimeout(() =>
+                {
+                    TapPiece(lv, "why-ads");
+                    if (at == "picked") return;
+                    TapPiece(lv, at == "stay" ? "btn-stay" : "btn-go");
+                    if (at == "sure" || at == "stay") return;
+                    lv.SetText("delete", "DELETE");
+                    if (at != "typed") TapPiece(lv, "btn-go");
+                }, 100);
+                return lv;
             }
             // a debug build's (the DEVELOPER section: FPS counter, Test wallet; 2026-11-28)
             case "scr-settings-tester": case "scr-settings-dev": return new SettingsView("Mia", true, W, H, t) { Version = "1.0", Wallet = new TestWalletView(t, 2450, 85, 4) };

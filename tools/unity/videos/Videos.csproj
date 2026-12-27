@@ -26,6 +26,7 @@
     <Compile Include="../../../unity/Assets/Scripts/Menu/LevelLooks.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Ui/Screens/**/*.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Screens/**/*.cs" Exclude="../../../unity/Assets/Scripts/Screens/**/*Screen.cs;../../../unity/Assets/Scripts/Screens/**/*Host.cs;../../../unity/Assets/Scripts/Screens/Unlock/**" />
+    <Compile Include="../../../unity/Assets/Scripts/Games/Park/ParkRigBoxes.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Ui/Cards/CardArt.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Ui/Cards/RoyalLettering.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Games/Sort/PlayerXp.cs" />

@@ -15,6 +15,7 @@
   <ItemGroup>
     <!-- (not Screens/Unlock: "NEW GAME UNLOCKED!" draws the yard's posters, Games/Yard; tools/unity/unlock-test has it) -->
     <Compile Include="../../../unity/Assets/Scripts/Screens/**/*.cs" Exclude="../../../unity/Assets/Scripts/Screens/**/*Screen.cs;../../../unity/Assets/Scripts/Screens/**/*Host.cs;../../../unity/Assets/Scripts/Screens/Unlock/**" />
+    <Compile Include="../../../unity/Assets/Scripts/Games/Park/ParkRigBoxes.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Ui/UiFont.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Ui/UiSvg.cs" />
     <!-- (the Daily Spin's counter is the menu's coin / gem pill) -->

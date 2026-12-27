@@ -258,8 +258,8 @@ namespace SquishSquad.Backend
         }
 
         /// <summary>The signed-in player's account and everything about them deleted (functions/deleteAccount.js); throws if
-        /// it wasn't. Safe to call again. The sign-in on this device is still there after it: the caller signs out.</summary>
-        public Task DeleteAccount() => functions.Call("deleteAccount", new Dictionary<string, object> { { "confirm", "DELETE" } });
+        /// it wasn't. `reason`: why (LeaveView.Reasons; null: not said), counted without the player. Safe to call again. The sign-in on this device is still there after it: the caller signs out.</summary>
+        public Task DeleteAccount(string reason = null) => functions.Call("deleteAccount", new Dictionary<string, object> { { "confirm", "DELETE" }, { "reason", reason } });
 
         // --- the Crib (users/{uid}/crib/state) -------------------------------------------------------------------
 

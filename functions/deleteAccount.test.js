@@ -86,12 +86,22 @@ async function gone(uid) {
   await whole(A, 'storage down');
 
   // --- deleted, and only A
-  assert.deepStrictEqual(await call(d, A), { ok: true });
+  const reasons = async () => (await db.collection('leaveReasons').get()).docs.map((x) => x.data());
+  const before = (await reasons()).length;
+  assert.deepStrictEqual(await call(d, A, { confirm: 'DELETE', reason: 'ads' }), { ok: true });
   await gone(A);
   const receipt = (await db.doc(`purchases/${A}-r`).get()).data();
   assert.deepStrictEqual(receipt, { uid: 'deleted', productId: 'gems_80', orderId: 'GPA.1', result: { gems: 80 } }, 'the receipt is kept without the player');
   await whole(B, 'another player');
-  assert.deepStrictEqual(await call(d, A), { ok: true }, 'a second call is fine');
+  assert.deepStrictEqual(await call(d, A, { confirm: 'DELETE', reason: 'ads' }), { ok: true }, 'a second call is fine');
+  // --- why: counted once, with nothing about the player; only the known ones
+  const said = await reasons();
+  assert.strictEqual(said.length, before + 1, 'the reason is kept once');
+  assert(said.every((r) => Object.keys(r).sort().join() === 'day,reason' && /^\d{4}-\d\d-\d\d$/.test(r.day)), 'only the reason and the day');
+  const E = `e${run}`;
+  await player(E);
+  assert.deepStrictEqual(await call(d, E, { confirm: 'DELETE', reason: 'my name is Mia' }), { ok: true });
+  assert.strictEqual((await reasons()).length, before + 1, 'anything else is not kept');
 
   // --- the sweep: not before its time, then what came back goes, another player untouched
   await db.doc(`users/${A}/crib/house6`).set({ data: 'written by another phone' });
@@ -109,7 +119,7 @@ async function gone(uid) {
   await gone(A);
   await whole(G, 'made again');
   await whole(B, 'another player, after the sweep');
-  for (const u of [A, C, G]) assert(!(await exists(`deletedAccounts/${u}`)), 'the marks are gone');
+  for (const u of [A, C, E, G]) assert(!(await exists(`deletedAccounts/${u}`)), 'the marks are gone');
 
   console.log('deleteAccount: all checks passed');
   process.exit(0);

@@ -1,8 +1,7 @@
 // Settings in Unity (SettingsView on screen): the menu's gear opens it. Nickname → UserData.UpdateNickname, Send
 // feedback → UserData.SubmitFeedback, Replay tutorial → the tutorial step 'start', Stats → StatsScreen over it (its
 // back returns here, as App.js openFromSettings). LOG OUT calls OnLogout (the app's sign-out: the host's). Delete account
-// (2026-12-27; Google Play and the App Store ask for it) → UserData.DeleteAccount, then DevReset.AccountDeleted: this
-// device's saves dropped and the app started again, at log in; not shown offline (no account to delete). Music /
+// (2026-12-27; Google Play and the App Store ask for it) → LeaveScreen over it; not shown offline (no account). Music /
 // Sound effects are Sfx's switches (soundSettings.json, as the app). The DEVELOPER section shows in debug builds (the
 // Editor and Development Builds: Dev), for an account with the tester claim (REDESIGN_V6 ruling 5: every build), and
 // once developer mode is on (the version tapped 7 times; kept in PlayerPrefs: DevMode): the FPS counter (App/FpsCounter,
@@ -27,6 +26,7 @@ namespace SquishSquad.Screens
         readonly TextEntry _entry = new TextEntry();
         StatsScreen _stats;
         DevDashboardScreen _devPage;
+        LeaveScreen _leave;
 
         /// <summary>A debug build (the Editor, or a Development Build): Settings' DEVELOPER section shows.</summary>
         public static bool Dev => Application.isEditor || Debug.isDebugBuild;
@@ -64,7 +64,7 @@ namespace SquishSquad.Screens
                 OnSound = (m, e) => { SquishSquad.Audio.Sfx.SetMusicOn(m); SquishSquad.Audio.Sfx.SetEffectsOn(e); },
                 OnSaveNickname = n => { if (_fb != null && _uid != null) _ = _fb.Data.UpdateNickname(_uid, n); },
                 OnSubmitFeedback = t => _fb != null && _uid != null ? _fb.Data.SubmitFeedback(_uid, t) : System.Threading.Tasks.Task.CompletedTask,
-                OnDeleteAccount = DeleteAccount,
+                OnDeleteAccount = OpenLeave,
                 OnReplayTutorial = () => { if (_fb != null && _uid != null) _ = _fb.Data.SetTutorialStep(_uid, "start"); },
                 OnOpenStats = OpenStats,
                 OnOpenDev = OpenDev,
@@ -73,11 +73,14 @@ namespace SquishSquad.Screens
             return v;
         }
 
-        async System.Threading.Tasks.Task DeleteAccount()
+        void OpenLeave()
         {
-            await _fb.Data.DeleteAccount();
-            Debug.Log("[Settings] the account is deleted: wiping this device's saves and starting again");
-            DevReset.AccountDeleted(_fb);
+            if (_leave != null) return;
+            _leave = LeaveScreen.Create(transform.parent, _profile, _fb, ScreenW, ScreenH);
+            _leave.OnExit = () => { Destroy(_leave.gameObject); _leave = null; gameObject.SetActive(true); };
+            _leave.OnLogout = () => { _leave.OnExit(); OnLogout?.Invoke(); };
+            _leave.OnFeedback = () => { _leave.OnExit(); V.OpenFeedback(); };
+            gameObject.SetActive(false);
         }
 
         // (2026-12-17) Developer mode, full screen (before, the small Test wallet popup over Settings): Settings comes back
@@ -105,7 +108,7 @@ namespace SquishSquad.Screens
             if (v.Focused != null)
             {
                 bool number = v.Focused.StartsWith("w");
-                if (_entry.Field != v.Focused) _entry.Focus(v.Focused, v.TextOf(v.Focused), number ? TextEntry.Kind.Number : TextEntry.Kind.Text, v.Focused == "nick" || v.Focused == "delete" ? 10 : 0, v.Focused == "nick" ? "Your name" : v.Focused == "delete" ? "Type DELETE" : "");
+                if (_entry.Field != v.Focused) _entry.Focus(v.Focused, v.TextOf(v.Focused), number ? TextEntry.Kind.Number : TextEntry.Kind.Text, v.Focused == "nick" ? 10 : 0, v.Focused == "nick" ? "Your name" : "");
                 var was = v.TextOf(v.Focused);
                 var t = _entry.Poll(was);
                 if (t != was) v.SetText(v.Focused, t);

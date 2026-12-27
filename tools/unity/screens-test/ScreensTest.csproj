@@ -27,6 +27,8 @@
     <Compile Include="../../../unity/Assets/Scripts/Ui/Cards/RoyalLettering.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Games/Sort/PlayerXp.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Games/Sort/JsMath.cs" />
+    <!-- (Delete account's squad, Screens/Settings/LeaveView, stands by it) -->
+    <Compile Include="../../../unity/Assets/Scripts/Games/Park/ParkRigBoxes.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Vector/*.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Anim/*.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Audio/Snd.cs" />

@@ -1033,14 +1033,27 @@ picture moved). **Not measured on the phone**: open each in the Shop's lab (`gem
 
 ## 10. Settings' Delete account (2026-12-27)
 
-A fifth PROFILE row and its box (`SettingsView.DeletePieces`): six pieces and a `Solid` scrim, each one's markup kept and made
-again only when what it shows changes (the word typed, the caret, the note); the fade in and the greyed buttons are the pieces'
-opacity. **Not measured on the phone, nor run in Unity**: made without either. On the PC (`screens-test bench`, 1-3 s):
+A fifth PROFILE row opens `Screens/Settings/LeaveView` full screen (it was a box over Settings for a day): the player's squad
+crying in the rain outside the house, and a card beside it (why, what goes and the word DELETE, the goodbye); staying, the sun
+comes out. How it's kept cheap:
+
+- the house is one picture; the evening is one `Solid` over it, faded out for staying (never a second picture);
+- the clouds (3), the rain (16 pieces of three streaks) and the hearts (9) are drawn once and only moved;
+- every piece is kept, its markup made again only when what it shows changes (`Stale` / `Draw` / `Show`): `Pieces()` makes no
+  garbage at all;
+- the squad: at most three live rigs, `Later` (MY HOUSE runs four), their sad cut-outs till they're up;
+- `DrawBudgetMs` 8: the opening's 39 pictures come over a few frames, the house first.
+
+**Not measured on the phone, nor run in Unity**: made without either. On the PC (`screens-test bench`; its rigs aren't in it):
 
 | a frame | `Pieces()` | garbage | pieces | drawn again |
 |---|---|---|---|---|
 | Settings before | 0.009 ms | 4.6 KB | 22 | 0 |
-| Settings after (a row more) | 0.009 ms | 4.8 KB | 23 | 0 |
-| the box open | 0.018 ms | 5.9 KB | 29 | 0 |
+| Settings after (a row more) | 0.010 ms | 4.8 KB | 23 | 0 |
+| why, raining (`scr-leave`, 1-3 s) | 0.005 ms | 0 | 39 | 0 |
+| what goes (`scr-leave-sure`, 1-3 s) | 0.005 ms | 0 | 37 | 0 |
+| staying (`scr-leave-stay`, 0.2-2 s) | 0.003 ms | 0 | 35 | 1 at most (each heart once) |
+| the opening frame | 1.8 ms | 1.6 MB, once | 39 | 39 |
 
-- **To watch on the phone:** the box opening (six pictures drawn in one frame) and the caret's blink with the keyboard up.
+- **To watch on the phone:** the opening and the step to "Say goodbye?" (their pictures, and three rigs mounting), the rain with
+  three `resSob` rigs going (tears are drawn by the rig), and the caret's blink with the keyboard up.

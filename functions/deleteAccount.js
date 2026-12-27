@@ -1,7 +1,9 @@
 // deleteAccount — a player deletes their account and everything kept about them (Google Play and the App Store both
 // ask for it, in the app; Google Play also for a way without the app: the page below).
 //
-//   The app (Settings > Delete account) and the page call it: { confirm: 'DELETE' }, signed in. It answers { ok: true }.
+//   The app (Settings > Delete account) and the page call it: { confirm: 'DELETE', reason? }, signed in. It answers
+//   { ok: true }. `reason` (REASONS; anything else is ignored): why, kept as leaveReasons/{auto} = { reason, day }, with
+//   nothing about whose it was.
 //
 // Deleted, in this order (the sign-in last, so a call that fails half-way can be made again):
 //   · Storage customUploads/{uid}/ and customModels/{uid}/ (the photos and models of the player's own creatures)
@@ -20,6 +22,8 @@
 // Everything is passed in (makeDeleteAccount), so it can be tested with the emulators: deleteAccount.test.js.
 
 const CONFIRM = 'DELETE';
+// (the app's: Screens/Settings/LeaveView.cs)
+const REASONS = ['break', 'bored', 'ads', 'hard', 'bug', 'other'];
 // the ID token's hour, and some
 const SWEEP_MS = 70 * 60 * 1000;
 
@@ -54,11 +58,13 @@ function makeDeleteAccount({ db, auth, bucket, HttpsError, logger, now = Date.no
     const uid = request.auth && request.auth.uid;
     if (!uid) throw new HttpsError('unauthenticated', 'Sign in first.');
     if (!request.data || request.data.confirm !== CONFIRM) throw new HttpsError('invalid-argument', 'Not confirmed.');
+    let first = true;
     try {
       await erase(uid);
       await auth.deleteUser(uid).catch((e) => {
         // (a second call after one that got this far)
         if (e.code !== 'auth/user-not-found') throw e;
+        first = false;
       });
     } catch (e) {
       logger.error(`[${uid}] account deletion failed`, e);
@@ -69,6 +75,13 @@ function makeDeleteAccount({ db, auth, bucket, HttpsError, logger, now = Date.no
       .doc(uid)
       .set({ at: now() })
       .catch((e) => logger.error(`[${uid}] deleted, but not marked for the sweep`, e));
+    const { reason } = request.data;
+    if (first && REASONS.includes(reason)) {
+      await db
+        .collection('leaveReasons')
+        .add({ reason, day: new Date(now()).toISOString().slice(0, 10) })
+        .catch((e) => logger.error('a leaving reason was not kept', e));
+    }
     logger.info(`[${uid}] account deleted`);
     return { ok: true };
   }
@@ -153,4 +166,4 @@ $('f').onsubmit=async(ev)=>{
 </script></body></html>`;
 }
 
-module.exports = { CONFIRM, SWEEP_MS, makeDeleteAccount, deletePage };
+module.exports = { CONFIRM, REASONS, SWEEP_MS, makeDeleteAccount, deletePage };

@@ -5,7 +5,7 @@
 // of 2026-11-28; since 2026-12-08 also a tester account, or developer mode switched on by tapping the version 7 times),
 // DEVELOPER under it (FPS counter: App/FpsCounter; Developer mode: TestWalletView, the user's ask of 2026-12-08 "set my
 // gems, coins and my level", through the testWallet function, which still checks the account's tester claim); PROFILE (Nickname: its field and SAVE; Stats; Send
-// feedback; Log out; Delete account, 2026-12-27: a box that asks for the word DELETE first). A row: a round candy badge with its icon, the name, then its switch or a chevron; thin lines
+// feedback; Log out; Delete account, 2026-12-27: LeaveScreen). A row: a round candy badge with its icon, the name, then its switch or a chevron; thin lines
 // between rows. A whole row is the button: held, it shrinks to 92 % about its middle over a soft highlight (the menu's
 // Level crest); a switch row's knob squashes instead. The toast; the feedback box (a modal: CANCEL / SEND); the Test
 // wallet (TestWalletView) over it all. In the design's 393-tall units (royal Stage).
@@ -34,16 +34,13 @@ namespace SquishSquad.Screens
         public readonly bool Dev;
         /// <summary>The version tapped 7 times (Android's build number): the host switches developer mode on.</summary>
         public Action OnDevMode;
-        public Action OnBack, OnLogout, OnReplayTutorial, OnOpenStats, OnToggleFps;
+        public Action OnBack, OnLogout, OnReplayTutorial, OnOpenStats, OnToggleFps, OnDeleteAccount;
         /// <summary>(2026-12-17) "Developer mode" opens the full-screen page (DevDashboardScreen); unset, the old Test wallet
         /// popup over Settings (Wallet).</summary>
         public Action OnOpenDev;
         public Action<string> OnSaveNickname;
         /// <summary>Sends the feedback; a failed task shows "Could not send. Try again!".</summary>
         public Func<string, System.Threading.Tasks.Task> OnSubmitFeedback;
-        /// <summary>Deletes the account for good (the box confirmed). The host leaves Settings once it's done; a failed task
-        /// shows in the box.</summary>
-        public Func<System.Threading.Tasks.Task> OnDeleteAccount;
         /// <summary>Music / effects switched (the setting to keep).</summary>
         public Action<bool, bool> OnSound;
         public TestWalletView Wallet;   // the Test wallet (null: none; the host makes one in debug builds)
@@ -58,10 +55,7 @@ namespace SquishSquad.Screens
         public string Toast { get; private set; }
         public string Feedback { get; private set; }   // the text while the feedback box is open (null: closed)
         public bool WallOpen { get; private set; }
-        /// <summary>The text typed while Delete account's box is open (null: closed); the account being deleted.</summary>
-        public string Confirm { get; private set; }
-        public bool Deleting { get; private set; }
-        /// <summary>The field being typed in: "nick", "feedback", "delete", or a Test wallet field (the host opens the keyboard).</summary>
+        /// <summary>The field being typed in: "nick", "feedback", or a Test wallet field (the host opens the keyboard).</summary>
         public string Focused { get; private set; }
         public bool CaretOn = true;
 
@@ -142,11 +136,10 @@ namespace SquishSquad.Screens
         {
             if (field == "nick") Nick = Cut(text);
             else if (field == "feedback" && Feedback != null) Feedback = text ?? "";
-            else if (field == "delete") { if (Confirm != null && !Deleting) Confirm = text ?? ""; }
             else Wallet?.SetText(field, text);
         }
         public void Blur() => Focused = null;
-        public string TextOf(string field) => field == "nick" ? Nick : field == "feedback" ? Feedback : field == "delete" ? Confirm : Wallet?.TextOf(field);
+        public string TextOf(string field) => field == "nick" ? Nick : field == "feedback" ? Feedback : Wallet?.TextOf(field);
 
         // ---- what the buttons do --------------------------------------------------------------------------------------
         /// <summary>A toast (the host's: "Developer mode is on!").</summary>
@@ -193,25 +186,9 @@ namespace SquishSquad.Screens
             catch (Exception) { Flash("Could not send. Try again!"); }
         }
 
-        void OpenFeedback() { Feedback = ""; _modal.SetValue(0); Motion.Timing(_modal, 1, 300, Easing.Ease).Start(); Focused = "feedback"; }
+        /// <summary>The feedback box, opened (LeaveScreen's TELL US too).</summary>
+        public void OpenFeedback() { Feedback = ""; _modal.SetValue(0); Motion.Timing(_modal, 1, 300, Easing.Ease).Start(); Focused = "feedback"; }
         void CloseFeedback() { Feedback = null; if (Focused == "feedback") Focused = null; }
-
-        // ---- Delete account's box: the word typed, then DELETE ----
-        void OpenDelete() { Confirm = ""; _delFailed = false; _modal.SetValue(0); Motion.Timing(_modal, 1, 300, Easing.Ease).Start(); }
-        void CloseDelete() { if (Deleting) return; Confirm = null; if (Focused == "delete") Focused = null; }
-        bool _delFailed;
-        bool Confirmed => string.Equals(Confirm?.Trim(), "DELETE", StringComparison.OrdinalIgnoreCase);
-
-        async void Delete()
-        {
-            if (!Confirmed || Deleting) return;
-            Focused = null;
-            _delFailed = false;
-            Deleting = true;
-            // (done: the box stays as it is, the host is leaving)
-            try { if (OnDeleteAccount != null) await OnDeleteAccount(); }
-            catch (Exception) { Deleting = false; _delFailed = true; }
-        }
 
         void Switch(string k)
         {
@@ -230,11 +207,10 @@ namespace SquishSquad.Screens
             Spring("fps");
         }
 
-        /// <summary>Android's back: the delete box (not while it's deleting), the feedback box, then the wallet, then the screen.</summary>
+        /// <summary>Android's back: the feedback box, then the wallet, then the screen.</summary>
         public void Back()
         {
-            if (Confirm != null) CloseDelete();
-            else if (Feedback != null) CloseFeedback();
+            if (Feedback != null) CloseFeedback();
             else if (WallOpen) WallOpen = false;
             else OnBack?.Invoke();
         }
@@ -380,10 +356,7 @@ namespace SquishSquad.Screens
                 case "link-wallet": if (OnOpenDev != null) OnOpenDev(); else WallOpen = true; break;
                 case "version": VersionTap(); break;
                 case "logout": OnLogout?.Invoke(); break;
-                case "delete": OpenDelete(); break;
-                case "del-keep": CloseDelete(); break;
-                case "del-go": Delete(); break;
-                case "del-input": Focused = "delete"; break;
+                case "delete": OnDeleteAccount?.Invoke(); break;
                 case "fb-cancel": CloseFeedback(); break;
                 case "fb-send": Send(); break;
                 case "fb-input": Focused = "feedback"; break;
@@ -399,15 +372,6 @@ namespace SquishSquad.Screens
         string Hit(float x, float y)
         {
             bool In(Frame r, float slop = 0) => x >= r.X - slop && x < r.Right + slop && y >= r.Y - slop && y < r.Bottom + slop;
-            if (Confirm != null)
-            {
-                var (_, input, keep, go) = DelParts();
-                if (Deleting) return "del";
-                if (In(keep, 4)) return "del-keep";
-                if (In(go, 4)) return "del-go";
-                if (In(input, 4)) return "del-input";
-                return "del";
-            }
             if (Feedback != null)
             {
                 var b = FbBox;
@@ -501,7 +465,6 @@ namespace SquishSquad.Screens
                 }
                 list.Add(Piece("toast", _toast, tb.W, tb.H, tb.X, tb.Y));
             }
-            if (Confirm != null) DeletePieces(list);
             Staged(list, K, _staged);
             if (Feedback != null) FeedbackPieces(list);
             return list;
@@ -759,87 +722,6 @@ namespace SquishSquad.Screens
             Btn(list, "fb-cancel", "CANCEL", "vel", 15, cancel, 12);
             Btn(list, "fb-send", "SEND", "gold", 15, send, 12);
             for (int i = n; i < list.Count; i++) list[i].Opacity *= op;
-        }
-
-        // Delete account's box (the Stage's units): what it costs, the word to type, KEEP IT / DELETE. Each piece's markup is
-        // kept and made again only when what it shows changes; the fade is their opacity (OPTIMIZATION.md)
-        const string DEL_TITLE = "Delete account?";
-        const string DEL_TEXT = "Your squad, house, coins, gems, levels and everything you bought will be gone for good. You can't get them back.";
-        const float DEL_W = 460, DEL_PAD = 24, DEL_FIELD_W = 220;
-        static readonly TextStyle DelT = T(Body, 15, "#ffffff"), DelNoteT = T(Heavy, 14, "#ffe9b8"), DelInputT = T(Heavy, 17, "#ffffff"), DelHintT = T(Heavy, 17, "rgba(255,236,200,0.4)");
-        string _delBox, _delNote, _delNoteFor, _delField, _delKeep, _delGo;
-        (string text, bool focus, bool caret) _delFieldFor;
-        Ui.Screens.TextFlow _delFlow;
-        float _delTextH;
-
-        // the box, the field, the two buttons (and the note's top is the field's less its line)
-        (Frame box, Frame input, Frame keep, Frame go) DelParts()
-        {
-            if (_delFlow == null)
-            {
-                _delFlow = new Ui.Screens.TextFlow(DEL_TEXT, DelT, 0.5f);
-                _delTextH = _delFlow.Measure(DEL_W - 2 * DEL_PAD).h;
-            }
-            var (_, th) = LetteringSize(DEL_TITLE, 22);
-            float h = 14 + th + 10 + _delTextH + 12 + LH(DelNoteT) + 6 + 38 + 16 + 40 + 20;
-            var b = new Frame((SW - DEL_W) / 2, (SH - h) / 2, DEL_W, h);
-            float by = b.Bottom - 20 - 40;
-            return (b, new Frame(b.X + (DEL_W - DEL_FIELD_W) / 2, by - 16 - 38, DEL_FIELD_W, 38), new Frame(SW / 2 - 8 - 150, by, 150, 40), new Frame(SW / 2 + 8, by, 150, 40));
-        }
-
-        void DeletePieces(List<ScreenPiece> list)
-        {
-            float op = (float)_modal.GetValue();
-            var (b, input, keep, go) = DelParts();
-            list.Add(new ScreenPiece { Id = "del-scrim", Solid = "rgba(40,20,8,0.6)", W = SW, H = SH, Margin = 0, Opacity = op });
-            if (_delBox == null)
-            {
-                var s = new UiSvg(b.W, b.H);
-                Plaque(s, 0, 0, b.W, b.H, "vel", 22, 3.5f, 2, 4);
-                var (tw, th) = LetteringSize(DEL_TITLE, 22);
-                Lettering(s, DEL_TITLE, "gold", 22, (b.W - tw) / 2, 14);
-                _delFlow.Draw(s, DEL_PAD, 14 + th + 10, b.W - 2 * DEL_PAD);
-                _delBox = s.Markup;
-            }
-            list.Add(Piece("del", _delBox, b.W, b.H, b.X, b.Y, op, null, 8));
-            string note = Deleting ? "Deleting your account..." : _delFailed ? "That didn't work. Check your internet and try again." : "Type DELETE to confirm";
-            float nh = LH(DelNoteT);
-            if (_delNoteFor != note)
-            {
-                _delNoteFor = note;
-                var s = new UiSvg(b.W, nh);
-                s.Text(note, 0, 0, DelNoteT, b.W, 0.5f);
-                _delNote = s.Markup;
-            }
-            list.Add(Piece("del-note", _delNote, b.W, nh, b.X, input.Y - 6 - nh, op, null, 2));
-            bool focus = Focused == "delete", caret = focus && CaretOn;
-            if (_delField == null || _delFieldFor != (Confirm, focus, caret))
-            {
-                _delFieldFor = (Confirm, focus, caret);
-                var s = new UiSvg(input.W, input.H);
-                s.Box(0, 0, input.W, input.H, new BoxStyle { Radius = 12, Background = "rgba(60,30,10,0.4)", BorderWidth = Bw(focus ? 2.5f : 1.5f), BorderColor = focus ? "#ffd24a" : "rgba(255,236,170,0.55)" });
-                float lh = LH(DelInputT), ty = (input.H - lh) / 2;
-                if (Confirm.Length > 0) s.Text(Confirm, 0, ty, DelInputT, input.W, 0.5f);
-                else if (!focus) s.Text("DELETE", 0, ty, DelHintT, input.W, 0.5f);
-                if (caret) s.Box((input.W + W(Confirm, DelInputT)) / 2 + 1, ty, 1.5f, lh, new BoxStyle { Background = "#ffffff" });
-                _delField = s.Markup;
-            }
-            list.Add(Piece("del-input", _delField, input.W, input.H, input.X, input.Y, Deleting ? op * 0.5f : op, null, 4));
-            _delKeep ??= DelBtn("KEEP IT", keep, false);
-            _delGo ??= DelBtn("DELETE", go, true);
-            list.Add(Piece("del-keep", _delKeep, keep.W, keep.H + 3, keep.X, keep.Y, Deleting ? op * 0.5f : op, Shrink(_pressed == "del-keep", keep.W / 2, keep.H / 2), 8));
-            list.Add(Piece("del-go", _delGo, go.W, go.H + 3, go.X, go.Y, Confirmed && !Deleting ? op : op * 0.5f, Shrink(_pressed == "del-go" && Confirmed, go.W / 2, go.H / 2), 8));
-        }
-
-        // (red: RESET EVERYTHING's button, DevDashboardView)
-        static string DelBtn(string label, Frame at, bool red)
-        {
-            var s = new UiSvg(at.W, at.H + 3);
-            if (red) DevDashboardView.RedButton(s, at.W, at.H, false);
-            else Plaque(s, 0, 0, at.W, at.H, "gold", 14);
-            var (lw, lh) = LetteringSize(label, 16);
-            Lettering(s, label, red ? "white" : "whiteB", 16, (at.W - lw) / 2, (at.H - lh) / 2);
-            return s.Markup;
         }
 
         void WallPieces(List<ScreenPiece> list)

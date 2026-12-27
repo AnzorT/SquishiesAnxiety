@@ -4,7 +4,7 @@
 //   DevReset     RESET EVERYTHING's device half: this device's saves dropped (PlayerPrefs: the house offline, the games'
 //                levels and records, the menu's intro, the achievements' moments ...) but the sign-in, the sound, the FPS
 //                counter and Developer mode's own switches, then the app started again from its launch screen.
-//                Also the device half of deleting an account (Settings > Delete account): AccountDeleted.
+//                Also the device half of deleting an account (Settings > Delete account): ForgetPlayer, then AccountDeleted.
 using System.Collections.Generic;
 using SquishSquad.Backend;
 using UnityEngine;
@@ -54,13 +54,20 @@ namespace SquishSquad.App
             PlayerPrefs.Save();
         }
 
-        /// <summary>The account is deleted on the server: signed out first (nothing still open can write to it), this device's
-        /// saves and the reminders' squad dropped, then the app from its launch screen, at log in.</summary>
+        /// <summary>The account is deleted on the server: this device's saves, its sign-in and the reminders' squad dropped. The
+        /// app goes on for the goodbye (Screens/Settings/LeaveScreen); closed there, it opens at log in.</summary>
+        public static void ForgetPlayer()
+        {
+            LocalReminders.Forget();
+            WipeDevice(false);
+        }
+
+        /// <summary>The goodbye is over: signed out, forgotten again (what was still open may have saved meanwhile), then the app
+        /// from its launch screen, at log in.</summary>
         public static void AccountDeleted(FirebaseClient fb)
         {
             fb.Auth.SignOut();
-            LocalReminders.Forget();
-            WipeDevice(false);
+            ForgetPlayer();
             Restart();
         }
 
