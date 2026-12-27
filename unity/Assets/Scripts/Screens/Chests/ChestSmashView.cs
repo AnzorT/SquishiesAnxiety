@@ -120,7 +120,7 @@ namespace SquishSquad.Screens
             if (Audio.Snd.SynthFn != null) System.Threading.Tasks.Task.Run(Audio.ChestSounds.Warm);
             if (random != null) S.Random = random;
             // (sized for the HUD as it stands once painted: the page's stage measures it again after the first paint)
-            S.Resize(w, h, HudBottom());
+            Stage(w, h);
             S.On = Ev;
         }
 
@@ -174,6 +174,7 @@ namespace SquishSquad.Screens
             S.SpillPart = "gems"; S.GlowC = _coins ? "#ffd84a" : group == "gemmountain" ? "#ff9aec" : "#b98cff"; S.LootN = _pack.Loot; S.Drops = true; S.Opens = _pack.Opens; S.Erupts = group == "gemmountain";
             S.TierHp = Enumerable.Repeat(_pack.Hp, 5).ToArray();
             S.LootPics = Enumerable.Range(0, _coins ? 6 : ShopArt.GEMS).Select(i => _coins ? ShopArt.Coin(i) : ShopArt.Gem(i)).ToArray();
+            if (S.Opens) Stage(W, H);
             Start(group, "common", new Dictionary<string, object> { ["final"] = "common" });
             Preload?.Invoke(_coins ? CoinPics : GemPics.Select(p => p == GemDir + "front" ? _cardFront : p).ToArray());
         }
@@ -381,8 +382,21 @@ namespace SquishSquad.Screens
 
         // ---- the vault room and its twinkles -----------------------------------------------------------------------------
         // #vault: the picture's own box (2340 x 1080), covering the screen from the bottom middle
+        // the stage: the chest on the room's floor; the Gold Vault, where the room has it (ChestDoor.cs InRoom)
+        void Stage(float w, float h)
+        {
+            S.Resize(w, h, HudBottom());
+            if (!S.Opens) return;
+            var (vx, vy, vw, vh) = Vault();
+            S.InRoom(vx, vy + vh, vw / 1000);
+        }
         (float x, float y, float w, float h) Vault()
         {
+            if (S.Opens)
+            {
+                const float m = ChestEngine.ROOM_M; float rw = Math.Max(W + 2 * m, (H + 2 * m) * 2.1667f), rh = rw / 2.1667f;
+                return ((W - rw) / 2, H + m - rh, rw, rh);
+            }
             float vw = Math.Max(W, H * 2.1667f), vh = Math.Max(H, W * 0.4615f);
             return ((W - vw) / 2, H - vh, vw, vh);
         }
@@ -474,12 +488,14 @@ namespace SquishSquad.Screens
             var (vx, vy, vw, vh) = Vault();
             if (_room == null)
             {
-                var b = new UiSvg(W, H);
-                b.Box(0, 0, W, H, new BoxStyle { Background = "#c88a50" });
-                b.Image("Chests/vault/" + (_coins ? "coins" : _jar ? "jar" : _gk), vx, vy, vw, vh);
+                float m = S.Opens ? ChestEngine.ROOM_M : 0;
+                var b = new UiSvg(W + 2 * m, H + 2 * m);
+                b.Box(0, 0, W + 2 * m, H + 2 * m, new BoxStyle { Background = "#c88a50" });
+                b.Image("Chests/vault/" + (S.Opens ? "coins-vault" : _coins ? "coins" : _jar ? "jar" : _gk), vx + m, vy + m, vw, vh);
                 _room = b.Markup;
             }
-            list.Add(Piece("room", _room, W, H, 0, 0, 1, null, 0));
+            if (S.Opens) { const float m = ChestEngine.ROOM_M; list.Add(Piece("room", _room, W + 2 * m, H + 2 * m, 0, 0, 1, S.RoomShake() * Affine.Translate(-m, -m), 0)); }
+            else list.Add(Piece("room", _room, W, H, 0, 0, 1, null, 0));
             for (int i = 0; i < _tw.Count; i++)
             {
                 var w = _tw[i];

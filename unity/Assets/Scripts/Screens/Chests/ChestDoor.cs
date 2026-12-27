@@ -1,6 +1,8 @@
 // The coin vault's door (2026-12-27, the user: "you punch the door and then the door doesn't crack, it punches open to the side and
 // then the entire gold drops down (slides) like it's raining money"). Opens: the thing on the stage never breaks (no dents,
-// cracks, holes or shards: its layer is drawn once). A punch knocks the door in and off its latch for a moment, more as its HP
+// cracks, holes or shards: its layer is drawn once). It's the vault in the treasury's own wall (the user: "I want the already
+// vault inside the gold room to be the one to open"): it stands where the room's picture has it (InRoom), never drops in, sways nor
+// casts a shadow, and a punch shakes the room with it (RoomShake). A punch knocks the door in and off its latch for a moment, more as its HP
 // goes, and spins its wheel; the last one swings it open about its hinge, past square, to the side. Behind it the vault is
 // full of coins: they slide down and out over the ring, some thrown up to rain down all round, and heap up in front.
 //   Pieces only (DrawSplit): the door, its thickness and its wheel are their own (chest-coins.js `door`), narrowed about the
@@ -18,10 +20,10 @@ namespace SquishSquad.Screens
         public bool Opens;
         /// <summary>The coins heaped in front of it once they're out (Resources/Chests/gemcard/vault-spill, bake.cjs).</summary>
         const string SPILL = "Chests/gemcard/vault-spill";
-        const double SPILL_W = 236, SPILL_H = SPILL_W * 57 / 140;
+        const double SPILL_W = 262, SPILL_H = SPILL_W * 57 / 140;
 
         const double OPEN_AT = 1.9;      // the door, open: radians (past square, to the side)
-        const double COIN = 31, STEP_X = 19, STEP_Y = 13;   // a coin in the vault, how they're packed (chest units)
+        const double COIN = 40, STEP_X = 25, STEP_Y = 17;   // a coin in the vault, how they're packed (chest units)
         const int ROWS_UP = 9;           // rows more than the hole shows, above it: they slide in as the rest go
         const double GOLD_FROM = 0.2;    // s after the last hit: the gold starts to slide
 
@@ -31,6 +33,25 @@ namespace SquishSquad.Screens
         bool _open;
         int _goldAll;
         double[] _hole;                  // the ring's hole: its middle and radius
+
+        /// <summary>Where the room's picture has the vault (tools/chest/vault-room.mjs VAULT, chest-coins.js vault()): the engine's
+        /// ground (0, 0) in the picture's units (1000 x 460), and how many of them one chest unit is.</summary>
+        const double ROOM_X = 500, ROOM_Y = 400, ROOM_K = 1.4;
+        /// <summary>The stage put where the picture's vault is: `x`, `bottom` its left and its foot (dp), `k` its units' size.</summary>
+        public void InRoom(double x, double bottom, double k)
+        {
+            Gx = x + ROOM_X * k; Gy = bottom - (460 - ROOM_Y) * k; S = ROOM_K * k; _layerKey = null;
+        }
+        /// <summary>How far the room can be shaken (dp): its picture's that much larger than the screen all round.</summary>
+        public const float ROOM_M = 8;
+        (double x, double y) _roomShake;
+        /// <summary>This frame's shake, the room's and the vault's alike (before DrawSplit).</summary>
+        public Affine RoomShake()
+        {
+            double a = Math.Min(ROOM_M, _shake);
+            _roomShake = a > 0.3 ? (Rnd(-a, a), Rnd(-a, a) * 0.6) : (0, 0);
+            return Affine.Translate(_roomShake.x, _roomShake.y);
+        }
 
         void ShutDoor()
         {
@@ -103,10 +124,10 @@ namespace SquishSquad.Screens
             var (wx, wy) = Tw(x, y);
             var p = Np("loot"); p.N = _lootNo++; p.K = "coin"; p.X = wx; p.Y = wy; p.S = COIN * Rnd(0.9, 1.1);
             if (rain) { p.Vx = side * 160 + Rnd(-260, 260); p.Vy = -Rnd(430, 640); p.Life = Rnd(3, 4); }
-            else { p.Vx = side * 150 + Rnd(-70, 70); p.Vy = -Rnd(60, 210); p.Life = Rnd(1.5, 2.3); }
+            else { p.Vx = side * 150 + Rnd(-110, 110); p.Vy = -Rnd(60, 210); p.Life = Rnd(1.5, 2.3); }
             p.R = Rnd(-0.5, 0.5); p.Vr = Rnd(-7, 7); p.G = 1150; p.Bounce = 0.4; p.C = "#ffd84a";
-            Add(p);
-            if (_shake < 2.5) _shake = 2.5;
+            Add(p); p.Gz = Rnd(-10, 24);   // (deep on the stage in front)
+            if (_shake < 1.5) _shake = 1.5;
         }
 
         /// <summary>The door's place now (chest units): narrowed about its hinge as it turns, a little taller as it comes nearer;
@@ -127,7 +148,7 @@ namespace SquishSquad.Screens
             double r = _hole[2];
             foreach (var g in _gold)
             {
-                double x = g.X - _hole[0], y = g.Y - _hole[1], d = Math.Sqrt(x * x + y * y), z = Math.Min(COIN, (r + 13 - d) * 2);
+                double x = g.X - _hole[0], y = g.Y - _hole[1], d = Math.Sqrt(x * x + y * y), z = Math.Min(COIN, (r + 14 - d) * 2);
                 if (z < 3) continue;
                 float w = (float)z;
                 list.Add(new ScreenPiece { Id = g.Id, Picture = LootPics[g.N % LootPics.Length], W = w, H = w, Margin = 0, Transform = at * Affine.Translate(g.X, g.Y) * Affine.Rotate(g.R * 180 / Math.PI) * Affine.Translate(-w / 2, -w / 2) });

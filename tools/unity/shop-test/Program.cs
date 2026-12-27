@@ -72,7 +72,9 @@ static partial class Program
         return Shots(args.Length > 1 ? args[1] : "shop-shots", args.Skip(2).ToArray());
     }
 
-    const float W = 832, H = 384;
+    // (SHOP_W, SHOP_H: another screen, dp)
+    static readonly float W = Dp("SHOP_W", 832), H = Dp("SHOP_H", 384);
+    static float Dp(string k, float d) => float.TryParse(Environment.GetEnvironmentVariable(k), out var v) ? v : d;
     /// <summary>The virtual clock's start (tools/unity/rig/virtual-clock.js T0: 2026-11-13 12:00 UTC), the page's time zone UTC.</summary>
     static readonly DateTime T0 = new DateTime(2026, 11, 13, 12, 0, 0, DateTimeKind.Unspecified);
 

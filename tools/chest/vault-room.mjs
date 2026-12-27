@@ -32,6 +32,9 @@
 //                                                   jar-spots.json (its twinkles; spots.js is left as it is)
 // The royal treasury (`coins`, 2026-12-27): the same for the coin packs -> coins.webp, coins-spots.json (Unity: Resources/Chests/
 // vault/coins.jpg, the webp as a JPEG at quality 86, and coins-spots.json).
+// `coins-vault`: the same room for the Gold Vault pack, whose vault in the wall is the one opened (the user, 2026-12-27: "I want the
+// already vault inside the gold room to be the one to open"): lower, clear of the HP bar, its hole lit and empty; its ring, door and
+// gold are the engine's, in the same place (chest-coins.js vault(): VAULT below).
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
@@ -505,20 +508,29 @@ function coinHill(cx, y0, w, h, size) {
 const tower = (x, y, r, n) => { let g = `<ellipse cx="${x}" cy="${y + 3}" rx="${r * 1.25}" ry="${r * 0.42}" fill="#3a0a04" opacity=".5"/>`; for (let i = 0; i < n; i++) { const X = r1(x + Math.sin(i * 1.7) * r * 0.07), Y = r1(y - i * r * 0.34); g += `<path d="M${X - r} ${Y}V${r1(Y - r * 0.3)}H${X + r}V${Y}A${r} ${r1(r * 0.34)} 0 0 1 ${X - r} ${Y}Z" fill="url(#cEdge)" stroke="${COL}" stroke-width="1.5"/><ellipse cx="${X}" cy="${r1(Y - r * 0.3)}" rx="${r}" ry="${r1(r * 0.34)}" fill="url(#cTop)" stroke="${COL}" stroke-width="1.5"/>`; } const T = y - (n - 1) * r * 0.34 - r * 0.3; if (REC) SPOTS.gold.push([r1(x), r1(T), r1(r * 1.3)]); return g + `<ellipse cx="${x}" cy="${r1(T)}" rx="${r1(r * 0.68)}" ry="${r1(r * 0.21)}" fill="none" stroke="#b06a08" stroke-width="1.4"/><path d="M${r1(x - r * 0.7)} ${r1(T - r * 0.06)}Q${r1(x - r * 0.4)} ${r1(T - r * 0.26)} ${x} ${r1(T - r * 0.26)}" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" opacity=".9"/>`; };
 // a pile of gold bars: rows of n, n - 1 …
 const bars = (x, y, w, n) => { const h = w * 0.36, d = w * 0.16; let g = ''; for (let r = 0; r < n; r++) for (let i = 0; i < n - r; i++) { const X = x + (i - (n - r - 1) / 2) * w * 1.04, Y = y - r * h * 1.02, P = (...a) => a.map(([p, q]) => r1(X + p) + ' ' + r1(Y + q)).join('L'); g += `<path d="M${P([-w / 2, 0], [w / 2, 0], [w * 0.4, -h], [-w * 0.4, -h])}Z" fill="url(#cBar)" stroke="${COL}" stroke-width="2" stroke-linejoin="round"/><path d="M${P([-w * 0.4, -h], [w * 0.4, -h], [w * 0.34, -h - d], [-w * 0.34, -h - d])}Z" fill="#fff3a8" stroke="${COL}" stroke-width="2" stroke-linejoin="round"/><path d="M${P([-w * 0.24, -h * 0.28], [w * 0.24, -h * 0.28], [w * 0.2, -h * 0.72], [-w * 0.2, -h * 0.72])}Z" fill="none" stroke="#b06a08" stroke-width="1.6" stroke-linejoin="round"/>`; if (REC && r === n - 1 - Math.min(i, 1)) SPOTS.gold.push([r1(X - w * 0.3), r1(Y - h), r1(w * 0.5)]); } return g; };
-const coinSvg = () => {
+const VAULT = { y: 214, k: 0.861, fy: 344, dais: 5 }; // (chest-coins.js vault() and ChestDoor.cs ROOM_*: the same numbers)
+const coinSvg = (open = false) => {
   seed = 61225; REC = false; SPOTS.gems = []; SPOTS.gold = []; let o = '';
-  const CX = 500, CY = 176, G = lin([[0, '#fff3a8'], [0.4, '#ffcb2e'], [0.75, '#d8860a'], [1, '#8a4a04']]), Gx = lin([[0, '#a85c04'], [0.25, '#ffe27a'], [0.5, '#ffc42a'], [1, '#8a4a04']], 0), fy = 322;
+  const CX = 500, CY = open ? VAULT.y : 176, dy = open ? VAULT.dais : 0, G = lin([[0, '#fff3a8'], [0.4, '#ffcb2e'], [0.75, '#d8860a'], [1, '#8a4a04']]), Gx = lin([[0, '#a85c04'], [0.25, '#ffe27a'], [0.5, '#ffc42a'], [1, '#8a4a04']], 0), fy = open ? VAULT.fy : 322;
   o += `<rect x="-260" y="-160" width="1520" height="800" fill="${lin([[0, '#5a0420'], [0.5, '#a01232'], [1, '#6a0624']])}"/>`;
   // the back wall: wine red damask, paws in rows, lit from the middle
   for (let r = 0; r < 9; r++) for (let c = 0; c < 17; c++) { const x = 180 + c * 40 + (r % 2) * 20, y = -10 + r * 40; o += `<g transform="translate(${x} ${y}) scale(.95)" fill="#ff7a6a" opacity=".2"><ellipse cy="3" rx="5" ry="4"/><circle cx="-5.4" cy="-2.400" r="2"/><circle cx="-2" cy="-5" r="2.200"/><circle cx="2" cy="-5" r="2.200"/><circle cx="5.400" cy="-2.400" r="2"/></g>`; }
   o += rad(CX, CY, 330, '#ffb04a', 0.75);
   // the vault's door, shut: a gold ring with its bolts home, a deep red face, the gears of its lock
   const ring = (q, f, w) => `<circle cx="${CX}" cy="${CY}" r="${q}" fill="${f}" stroke="${COL}" stroke-width="${w}"/>`, P = (a, q) => `${r1(CX + q * Math.cos(a))} ${r1(CY + q * Math.sin(a))}`;
+  if (open) o += `<g transform="translate(${CX} ${CY}) scale(${VAULT.k}) translate(${-CX} ${-CY})">`;
   for (let i = 0; i < 12; i++) { const a = (i / 12) * 360; o += `<g transform="rotate(${a} ${CX} ${CY})"><rect x="${CX - 13}" y="${CY - 204}" width="26" height="42" rx="5" fill="${Gx}" stroke="${COL}" stroke-width="2.4"/><path d="M${CX - 6} ${CY - 197}V${CY - 180}" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".8"/></g>`; }
+  if (open) {
+    // (the light left in it once the gold is out)
+    o += ring(152, '#ffc62a', 3) + rad(CX, CY, 152, '#fffbe0', 1) + rad(CX, CY, 110, '#ffffff', 0.9);
+    for (let i = 0; i < 16; i++) { const a = (i / 16) * 6.2832; o += `<path d="M${CX} ${CY}L${P(a - 0.09, 150)}L${P(a + 0.09, 150)}Z" fill="#fffbe0" opacity=".55"/>`; }
+    o += '</g>';
+  } else {
   o += ring(180, G, 3.4) + `<path d="M${P(3.3, 172)}A172 172 0 0 1 ${P(4.6, 172)}" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".85"/>` + ring(156, lin([[0, '#8a4a04'], [1, '#ffd23a']]), 2.6) + ring(149, lin([[0, '#c81c3c'], [1, '#6a0422']]), 2.6);
   for (let i = 0; i < 24; i++) { const a = (i / 24) * 6.2832 + 0.13; o += `<circle cx="${r1(CX + 168 * Math.cos(a))}" cy="${r1(CY + 168 * Math.sin(a))}" r="4.600" fill="#fffbe0" stroke="${COL}" stroke-width="1.8"/>`; }
   for (let i = 0; i < 6; i++) { const a = (i / 6) * 6.2832 + 0.5236; o += `<path d="M${P(a, 40)}L${P(a, 146)}" stroke="${COL}" stroke-width="19"/><path d="M${P(a, 40)}L${P(a, 146)}" stroke="#e0a02a" stroke-width="13"/><path d="M${P(a - 0.03, 60)}L${P(a - 0.03, 144)}" stroke="#ffe89a" stroke-width="3"/>`; }
   o += ring(66, G, 3) + ring(50, lin([[0, '#c81c3c'], [1, '#6a0422']]), 2.4) + rad(CX, CY + 20, 190, '#ffcf6a', 0.55);
+  }
   // the cornice, a lamp's light down from it
   o += `<rect x="-260" y="-160" width="1520" height="176" fill="${G}" stroke="${COL}" stroke-width="3"/><path d="M-260 6H1260" stroke="#fff6c0" stroke-width="3" opacity=".7"/>`;
   // the side walls: safe boxes in gold, running back to the door (perspective: each column nearer is bigger)
@@ -540,8 +552,10 @@ const coinSvg = () => {
   o += rad(500, 356, 270, '#ffe09a', 0.55);
   o += `<path d="M430 ${fy}H570L690 480H310Z" fill="${lin([[0, '#ff4a50'], [1, '#a00a2c']])}" stroke="${COL}" stroke-width="2.400"/><path d="M440 ${fy}L330 480M560 ${fy}L670 480" stroke="#ffd23a" stroke-width="5"/>`;
   // the dais: two round steps of gold, a red cushion of carpet on top
+  o += `<g transform="translate(0 ${dy})">`;
   const step = (y, rx, ry, h, f) => `<path d="M${500 - rx} ${y}V${y + h}A${rx} ${ry} 0 0 0 ${500 + rx} ${y + h}V${y}Z" fill="${Gx}" stroke="${COL}" stroke-width="2.800"/><ellipse cx="500" cy="${y}" rx="${rx}" ry="${ry}" fill="${f}" stroke="${COL}" stroke-width="2.800"/>`;
-  o += `<ellipse cx="500" cy="432" rx="316" ry="40" fill="#2a0604" opacity=".55"/>` + step(410, 288, 36, 13, G) + step(394, 256, 32, 13, G) + `<ellipse cx="500" cy="393" rx="236" ry="27" fill="${lin([[0, '#ff6a5a'], [1, '#b80c30']])}" stroke="${COL}" stroke-width="2.200"/><ellipse cx="500" cy="393" rx="222" ry="23.500" fill="none" stroke="#ffd23a" stroke-width="2.600"/><ellipse cx="500" cy="390" rx="160" ry="14" fill="#fff0c0" opacity=".3"/>`;
+  o += `<ellipse cx="500" cy="432" rx="316" ry="40" fill="#2a0604" opacity=".55"/>` + step(410, 288, 36, 13, G) + step(394, 256, 32, 13, G) + `<ellipse cx="500" cy="393" rx="236" ry="27" fill="${lin([[0, '#ff6a5a'], [1, '#b80c30']])}" stroke="${COL}" stroke-width="2.200"/><ellipse cx="500" cy="393" rx="222" ry="23.500" fill="none" stroke="#ffd23a" stroke-width="2.600"/><ellipse cx="500" cy="390" rx="160" ry="14" fill="#fff0c0" opacity=".3"/></g>`;
+  if (open) o += `<ellipse cx="500" cy="${VAULT.y + 180 * VAULT.k + 2}" rx="104" ry="9" fill="#4a0410" opacity=".5"/>`; // (the ring's shadow on it)
   // the treasure, back to front, both sides
   REC = true;
   for (const m of [0, 1]) { const X = (x) => (m ? 1000 - x : x);
@@ -558,7 +572,7 @@ const coinSvg = () => {
   <radialGradient id="vig" cx=".5" cy=".5" r=".72"><stop offset=".55" stop-color="#2a0410" stop-opacity="0"/><stop offset="1" stop-color="#2a0410" stop-opacity=".55"/></radialGradient>${DEFS}</defs>${o}
   <rect x="-260" y="-160" width="1520" height="800" fill="url(#vig)"/></svg>`;
 };
-async function gemVault(name = 'jar', svg = gemSvg) {
+async function gemVault(name = 'jar', svg = gemSvg, spots = true) {
   fs.mkdirSync(OUT, { recursive: true });
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 832, height: 384 }, deviceScaleFactor: 2340 / 832 });
@@ -579,11 +593,13 @@ async function gemVault(name = 'jar', svg = gemSvg) {
   fs.writeFileSync(f, Buffer.from(webp, 'base64'));
   console.log(path.relative(process.cwd(), f), Math.round(fs.statSync(f).size / 1024) + ' KB');
   // (gems in the opening: only those inside it; the twinkles' file as Unity reads it, Resources/Chests/vault/jar-spots.json)
+  if (!spots) return; // (`coins-vault`: its treasure is where `coins` has it, so are its twinkles)
   fs.writeFileSync(path.join(OUT, `${name}-spots.json`), JSON.stringify(SPOTS));
   console.log(`${name} spots:`, SPOTS.gold.length, 'gold,', SPOTS.gems.length, 'gems');
 }
 if (ONLY === 'jar') { await gemVault(); process.exit(0); }
-if (ONLY === 'coins') { await gemVault('coins', coinSvg); process.exit(0); }
+if (ONLY === 'coins') { await gemVault('coins', () => coinSvg()); process.exit(0); }
+if (ONLY === 'coins-vault') { await gemVault('coins-vault', () => coinSvg(true), false); process.exit(0); }
 
 fs.mkdirSync(OUT, { recursive: true });
 const browser = await chromium.launch();

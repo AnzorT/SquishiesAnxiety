@@ -199,7 +199,7 @@ namespace SquishSquad.Screens
             _hitTop = double.NegativeInfinity;
             if (Jar) foreach (var p in m.Parts) if (p.Launch) foreach (var s in p.Sh) if (s.Sp != null) foreach (var (pp, _) in s.Sp) for (int i = 1; i < pp.Length; i += 2) _hitTop = Math.Max(_hitTop, pp[i] + 18);
             _mo.X = _mo.Vx = _mo.Y = _mo.Vy = _mo.R = _mo.Vr = _mo.Q = _mo.Vq = 0;
-            if (pop) { _mo.Ps = 0.5; _mo.Vps = 4; } else { _mo.Ps = 1; _mo.Vps = 0; }
+            if (pop && !Opens) { _mo.Ps = 0.5; _mo.Vps = 4; } else { _mo.Ps = 1; _mo.Vps = 0; }
             _layerKey = null;
             On?.Invoke("loaded", new Dictionary<string, object> { ["tier"] = tier, ["hp"] = Hp, ["max"] = m.Hp, ["name"] = m.Name });
         }
@@ -208,6 +208,7 @@ namespace SquishSquad.Screens
         {
             _q.Clear(); Sprs.Clear(); Pt.Clear(); Busy = false; _upTo = null; _glow.k = 0; _glow.rays = 0; _burst = 0; _pillar = 0;
             Load(group ?? Group, tier, true);
+            if (Opens) return;   // (it's in the wall: it doesn't drop in)
             var m = Ch.M;
             for (int i = 0; i < 10; i++)
             {
@@ -263,7 +264,7 @@ namespace SquishSquad.Screens
                 foreach (var p in m.Parts) if (p.Tear != null && !c.Torn.Contains(p.Id) && d >= p.Tear - 1e-6) TearPart(p, x, y, P, false);
             }
             double side = x > ccx ? -1 : 1, ms = M.Mass * Math.Sqrt(m.Sc);
-            mo.Vx += side * 240 * P / ms; mo.Vr += side * 1.1 * P / ms; mo.Vq += 4.5 * P / ms; if (M.Mass < 1.2) mo.Vy -= 170 * P;
+            if (!Opens) { mo.Vx += side * 240 * P / ms; mo.Vr += side * 1.1 * P / ms; mo.Vq += 4.5 * P / ms; if (M.Mass < 1.2) mo.Vy -= 170 * P; }
             _stop = final ? 0 : 0.05; _shake = Math.Max(_shake, 3 + 2.5 * P * M.Mass); _flash = Opens ? 0.35 : 0.9;
             var (wx, wy) = Tw(x, y);
             { var p = Np("ring"); p.X = wx; p.Y = wy; p.R0 = 8; p.R1 = 34 + 16 * P; p.C = "#ffffff"; p.Life = 0.3; p.G = 0; p.Bounce = -1; Add(p); }
@@ -1191,12 +1192,13 @@ namespace SquishSquad.Screens
         public void DrawSplit(List<ScreenPiece> list)
         {
             double sh = _shake, ox = sh > 0.3 ? Rnd(-sh, sh) : 0, oy = sh > 0.3 ? Rnd(-sh, sh) * 0.6 : 0;
+            if (Opens) (ox, oy) = _roomShake;   // (the room's: it's part of it)
             var W0 = Affine.Translate(Gx + ox, Gy + oy) * Affine.ScaleBy(S, S);   // chest units -> screen dp
             var ch = Ch; var m = ch?.M; var mo = _mo; double T = Time;
             // the upgrade's darkening and light pillar (DrawStageFx: screen dp), only while they show
             if (m != null && _dark >= 0.01) Vignette(list, m);
             if (m != null && _pillar >= 0.01) FxScreen(list, "jstage", c => DrawStageFx(c, false));
-            SplitGlow(list, W0);
+            if (!Opens) SplitGlow(list, W0);
             bool upFx = m != null && (_charge != null || _burst >= 0.01);
             if (upFx) FxScreen(list, "jupb", c => { c.Translate(Gx + ox, Gy + oy); c.Scale(S, S); DrawUpFx(c, false); });
             if (ch != null && !ch.Gone)
@@ -1204,10 +1206,10 @@ namespace SquishSquad.Screens
                 // the shadow: a soft ellipse rx wide and 0.14 rx tall about (mo.X, 2), fainter as the chest hops
                 double hop = Clamp(1 + (mo.Y + _lift) / 260, 0.3, 1), rx = m.W * 0.55 * mo.Ps * (1 + Clamp(mo.Q, -0.3, 0.4) * 0.4);
                 _shadowMark ??= "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"100\" viewBox=\"0 0 100 100\"><defs><radialGradient id=\"s\" cx=\"0.5\" cy=\"0.5\" r=\"0.5\"><stop offset=\"0\" stop-color=\"rgba(42,10,40,0.34)\"/><stop offset=\"1\" stop-color=\"rgba(42,10,40,0)\"/></radialGradient></defs><circle cx=\"50\" cy=\"50\" r=\"50\" fill=\"url(#s)\"/></svg>";
-                list.Add(new ScreenPiece { Id = "jshadow", Svg = _shadowMark, W = 100, H = 100, Margin = 0, Opacity = (float)hop, Transform = W0 * Affine.Translate(mo.X, 2) * Affine.ScaleBy(rx / 50, rx * 0.14 / 50) * Affine.Translate(-50, -50) });
+                if (!Opens) list.Add(new ScreenPiece { Id = "jshadow", Svg = _shadowMark, W = 100, H = 100, Margin = 0, Opacity = (float)hop, Transform = W0 * Affine.Translate(mo.X, 2) * Affine.ScaleBy(rx / 50, rx * 0.14 / 50) * Affine.Translate(-50, -50) });
                 RenderLayer();
                 // (Draw's: the charge's rumble and pulse)
-                var C = _charge; double rum = C != null ? C.K : 0, ra = C != null ? 2 + 2 * C.I : 0, q = Clamp(mo.Q, -0.3, 0.4) + Math.Sin(T * 2.4) * 0.008;
+                var C = _charge; double rum = C != null ? C.K : 0, ra = C != null ? 2 + 2 * C.I : 0, q = Clamp(mo.Q, -0.3, 0.4) + (Opens ? 0 : Math.Sin(T * 2.4) * 0.008);
                 double pul = C != null ? 1 + C.K * (0.03 + 0.008 * C.I) * Math.Max(0, Math.Sin(T * (7 + 16 * C.K))) : 1;
                 double tx = mo.X + (rum != 0 ? Rnd(-1, 1) * rum * ra : 0), rr = mo.R + (rum != 0 ? Rnd(-1, 1) * rum * 0.012 * ra : 0);
                 var at = W0 * Affine.Translate(tx, mo.Y + _lift) * Affine.Rotate(rr * 180 / Math.PI) * Affine.ScaleBy(mo.Ps * (1 + q * 0.5) * pul, mo.Ps * (1 - q) * pul);
