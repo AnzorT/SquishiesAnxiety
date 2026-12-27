@@ -1044,7 +1044,7 @@ reveal (`shop-test packframes -`):
 |---|---|---|---|
 | Pot of Gold | 2.0 (93) | 22.2 KB (520) | 0.31 (2.79) |
 | Pirate Barrel | 2.0 (90) | 27.9 KB (596) | 0.35 (2.30) |
-| Gold Vault | 1.0 (7) | 11.0 KB (38) | 0.24 (1.52) |
+| Gold Vault | 0.0 (7) | 6.4 KB (37) | 0.15 (1.52) |
 
 - **Pictures:** the three scenes 1.2 Mpx (1.2 MB as ASTC 4x4), loaded and let go with the Deals scenes; the room is one more of the
   vault rooms' size, only one of them loaded at a time; the card's let go with the gems' (`ForgetCards`), and
@@ -1053,8 +1053,10 @@ reveal (`shop-test packframes -`):
   room picture held at a time as ever): its layer is drawn once, not at every hit, and there are no shards, shadow or rays, so its
   worst frame draws 38 KB where a burst draws ~600. The door is its pieces narrowed about the hinge; the gold is the Shop's coin
   pictures moved; a punch shakes the room by moving its picture (8 dp larger than the screen all round), not drawing it.
-  **To watch on the phone:** how many coins are up at once (141 in all, most of them at the thickest). If those frames are long, fewer
-  rows above the hole (`ROWS_UP`) before anything else.
+  509 coins come out in ~6 s (the user: "much more coins"), but what lands goes into five heaps (one picture, `gemcard/vault-spill`,
+  grown), and a coin's piece is used again for the next: 220 pieces on the screen at most, the HUD's and the room's among them.
+  **To watch on the phone:** the frames while it pours. If they're long, shorter lives (`Pour`) or a slower slide before fewer rows
+  (`ROWS_UP`): those two are what's up at once, the rows only how long it lasts.
 
 ## 9. The yard games' HUD and the markup writer (2026-12-27)
 

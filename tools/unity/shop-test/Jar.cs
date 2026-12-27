@@ -78,14 +78,14 @@ static partial class Program
         }
         Console.WriteLine("drawn again a frame, first tap to the reveal (16 ms frames):");
         foreach (var (name, c) in rows)
-            Console.WriteLine($"  {name,-9} {c.Frames,4} frames, {c.Pieces / Math.Max(1, c.Frames),4:0.0} pieces ({c.MaxPieces,2} at most), {c.Kb / Math.Max(1, c.Frames),5:0.0} KB ({c.MaxKb,5:0.0}), {c.Area / Math.Max(1, c.Frames),5:0.00} screens ({c.MaxArea:0.00})");
+            Console.WriteLine($"  {name,-9} {c.Frames,4} frames, {c.Pieces / Math.Max(1, c.Frames),4:0.0} pieces ({c.MaxPieces,2} at most), {c.Kb / Math.Max(1, c.Frames),5:0.0} KB ({c.MaxKb,5:0.0}), {c.Area / Math.Max(1, c.Frames),5:0.00} screens ({c.MaxArea:0.00}), {c.Up,3} pieces up at most");
         Console.WriteLine(fail == 0 ? "packframes: all right" : $"packframes: {fail} failed");
         return fail == 0 ? 0 : 1;
     }
 
     static string ChestSize => Environment.GetEnvironmentVariable("CHEST_SIZE") ?? "common";
 
-    sealed class Cost { public int Frames, Busy, Pieces, MaxPieces; public double Kb, MaxKb, Area, MaxArea; public readonly Dictionary<string, double> ByPiece = new Dictionary<string, double>(), Particles = new Dictionary<string, double>(); }
+    sealed class Cost { public int Frames, Busy, Pieces, MaxPieces, Up; public double Kb, MaxKb, Area, MaxArea; public readonly Dictionary<string, double> ByPiece = new Dictionary<string, double>(), Particles = new Dictionary<string, double>(); }
 
     // One opening, tapped through. `dir` null: no pictures (the chest, for the costs only).
     static ChestOpening Smash(string dir, bool isJar, double gems, out Cost cost, ref int fail, string pack = null, string packName = null, bool twice = false)
@@ -145,7 +145,7 @@ static partial class Program
                 }
                 foreach (var q in o.Smash.S.Pt) c.Particles[q.Type] = (c.Particles.TryGetValue(q.Type, out var q0) ? q0 : 0) + 1;
                 c.Frames++; if (n > 0) c.Busy++;
-                c.Pieces += n; c.MaxPieces = Math.Max(c.MaxPieces, n);
+                c.Pieces += n; c.MaxPieces = Math.Max(c.MaxPieces, n); c.Up = Math.Max(c.Up, pieces.Count);
                 c.Kb += kb; c.MaxKb = Math.Max(c.MaxKb, kb);
                 c.Area += area; c.MaxArea = Math.Max(c.MaxArea, area);
             }
@@ -170,7 +170,7 @@ static partial class Program
                 if (taps == TAPS)
                 {
                     lastTap = now;
-                    foreach (var d in pack == "gemmountain" ? new[] { 100, 500, 900, 1250, 1400, 1700, 2200 } : pack == "coinvault" ? new[] { 150, 350, 700, 1200, 1700, 2300, 2900 } : new[] { 32, 100, 200, 350, 600, 1000 }) Shot(now + d, $"shatter+{d}");
+                    foreach (var d in pack == "gemmountain" ? new[] { 100, 500, 900, 1250, 1400, 1700, 2200 } : pack == "coinvault" ? new[] { 350, 1200, 2200, 3200, 4200, 5200, 6200, 7000 } : new[] { 32, 100, 200, 350, 600, 1000 }) Shot(now + d, $"shatter+{d}");
                 }
             }
             if (revealAt < 0 && o.Smash.Revealed)

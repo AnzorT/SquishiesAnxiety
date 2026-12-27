@@ -244,10 +244,12 @@ namespace SquishSquad.Screens
             else if (type == "ko")
             {
                 // (the vault's door: no word over it, its gold pouring out is what's to see, and the card waits for it)
-                _phase = "open"; if (_pack?.Opens == true) { } else if (_jar) Banner(_pack?.Banner ?? "SMASHED!", _coins ? 3 : 2); else Banner("OPENED!", (int)N("tier"));
+                _phase = "open"; if (_pack?.Opens == true) { Paint(); return; }
+                if (_jar) Banner(_pack?.Banner ?? "SMASHED!", _coins ? 3 : 2); else Banner("OPENED!", (int)N("tier"));
                 int k = ++_revealKey;
-                _t.SetTimeout(() => { if (k == _revealKey) ShowReveal(); }, _pack?.Opens == true ? 2700 : 1700);
+                _t.SetTimeout(() => { if (k == _revealKey) ShowReveal(); }, 1700);
             }
+            else if (type == "poured") { int k = ++_revealKey; _t.SetTimeout(() => { if (k == _revealKey) ShowReveal(); }, 900); }
             Paint();
         }
 
