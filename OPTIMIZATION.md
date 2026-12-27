@@ -2,7 +2,7 @@
 
 **Follow this for every new feature, screen, animation or effect in `unity/`, before calling it done.** Section 0 is
 how to work; Claude Code reads it first, every time. Section 1 holds the rules, section 2 the measuring, section 3 what
-to look at when a number is off, section 4 the report, and sections 5 to 8 the latest rounds' results.
+to look at when a number is off, section 4 the report, and sections 5 to 9 the latest rounds' results.
 
 On 2026-11-27 the APK ran at 4 fps and Android closed it for running out of memory; the React Native app ran at ~60.
 Every rule below is a cause found and measured on the phone since then (rounds 1–5). The phones: the Galaxy A15 (Mali-G57
@@ -314,8 +314,8 @@ came from that.
 - [ ] **A screen view's `Pieces()` runs every frame** (`ScreenViewHost` → `ScreenHost.Show`): keep each piece's
   markup in a field and remake it only when what it shows changes, and stage with `Kit.Staged(list, k, cache)` (the
   plain `Staged` copies every piece's markup again each frame). The old Settings built all its SVG every frame:
-  ~15 MB of garbage a second, 5 collections in 2 s on the A15; `SettingsView` now: 0. Most `Screens/` views still do
-  it (Stats, Achievements, the streak...). The daily sheet no longer does (2026-12-15, `DailySheetView`, offline
+  ~15 MB of garbage a second, 5 collections in 2 s on the A15; `SettingsView` now: 0. (2026-12-27: Stats, Achievements,
+  the streak, the spin and the tutorial keep theirs too: `screens-test bench`.) The daily sheet no longer does (2026-12-15, `DailySheetView`, offline
   `screens-test bench`: 0.004 ms and 2.4 KB a frame, it was 0.55 ms and 340 KB). Kit's `CandyButton` FaceW / FaceH / H
   measure the caption again at every read (a new text style): read them once, not each frame.
 - [ ] **The FPS counter** (`App/FpsCounter`; its switch is in Settings → DEVELOPER, debug builds only, and on Squish
@@ -1030,6 +1030,41 @@ picture moved). **Not measured on the phone**: open each in the Shop's lab (`gem
 
 - **To watch:** the Vault's worst frame redraws 5.3 screens (the burst: its shards are the largest). If that frame is long on
   the phone, fewer shards (`pieN`) before a smaller vault.
+
+## 9. The yard games' HUD and the markup writer (2026-12-27)
+
+Branch: develop. **Not measured on the phone** (no phone or Unity in that session): the numbers are the PC's (dotnet). Run the
+yard tours before and after, and put the phone's numbers here.
+
+| HUD, a frame in play (`yard-test hudcheck`, the phone's ~7x slower) | garbage KB, before -> after | ms, before -> after |
+|---|---|---|
+| Hoop Shot | 5.8 -> 3.0 | 0.086 -> 0.011 |
+| Bounce Dunk | 5.0 -> 3.1 | 0.043 -> 0.016 |
+| Hoop Climb | 2.5 -> 1.1 | 0.026 -> 0.011 |
+| Penalty Kick | 5.0 -> 1.9 | 0.125 -> 0.009 |
+| Hopscotch | 11.4 -> 6.8 | 0.048 -> 0.024 |
+| Bounce Up | 10.7 -> 7.2 | 0.143 -> 0.041 |
+| Slide & Splash | 14.7 -> 12.2 | 0.094 -> 0.033 |
+| Cornhole | 8.2 -> 2.0 | 0.117 -> 0.006 |
+| Ping-Pong | 6.9 -> 2.2 | 0.062 -> 0.011 |
+
+(One run each, four at a time: the garbage is exact, the ms vary by run.) It's a small part of these games' garbage: the rig's
+step still makes 67-305 KB a frame on the PC.
+
+**What changed:**
+- `YardGameModel`: a piece's markup is found by its key and size with no text made; the keys, words' widths, hint's lines and
+  pills' styles are worked out again only when they change.
+- A pill's key has its marks' colours: two pills of the same text in other colours were one picture.
+- `Dom.Serialize` / `StartTag`: kept builders, a style's names read from its shape, an unchanged start tag given back as it was.
+  Writing every element of Ping-Pong 1,375 -> 581 KB, Slide & Splash 1,635 -> 1,052, the time the same. In Slide's real walk
+  (`sprites 85 900`) that's 4-7 KB a frame.
+
+**Checked:** `hudcheck` (nine games, and 12,000 made-up states), `domcheck` (nine games, 119 creatures of which only 19 are drawn
+without webgame's build) and `sprites` with `YARD_FINGER`: the same files before and after, but for the pill's key.
+
+**Looked at, not worth it:** the menu screens (`screens-test bench`: under 0.1 ms and 18 KB a frame at rest; the tutorial's
+~140 KB is the preview's own wallet, not the game); keeping the rig's path texts for reuse (they almost never repeat).
+`readalloc` counts the HUD's first drawing in its average (23-48 KB): use `hudcheck` for the HUD.
 
 ## 10. Settings' Delete account (2026-12-27)
 

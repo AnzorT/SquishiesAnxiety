@@ -121,9 +121,24 @@ namespace SquishSquad.Games.Yard.View
         // HUD built every piece's markup again each frame (boxes, shadows, text laid out into glyphs), ~11 ms of the A15's
         // main thread a frame, for UiPiece to find it unchanged
         readonly Dictionary<string, string> _svgs = new Dictionary<string, string>();
+        // (2026-12-27) the same size as this key's last time: its markup with no text made (the key with its sizes written out,
+        // six strings a piece a frame)
+        readonly Dictionary<string, (double w, double h, string svg)> _last = new Dictionary<string, (double, double, string)>();
         YardDraw Svg(string key, double x, double y, double w, double h, Func<UiSvg, UiSvg> draw, double margin = 8, double opacity = 1, Affine? around = null)
         {
             double K = G.K;
+            string svg;
+            if (_last.TryGetValue(key, out var at) && at.w == w && at.h == h) svg = at.svg;
+            else
+            {
+                svg = Made(key, w, h, K, draw);
+                if (_last.Count >= 256) _last.Clear();
+                _last[key] = (w, h, svg);
+            }
+            return new YardDraw { Key = key, Svg = svg, W = w, H = h, Margin = margin, Opacity = opacity, M = G.Page * (around ?? Affine.Identity) * Affine.Translate(x, y) * Affine.ScaleBy(1 / K, 1 / K) };
+        }
+        string Made(string key, double w, double h, double K, Func<UiSvg, UiSvg> draw)
+        {
             string ck = key + "|" + F(w) + "|" + F(h) + "|" + F(K);
             if (!_svgs.TryGetValue(ck, out var svg))
             {
@@ -132,8 +147,14 @@ namespace SquishSquad.Games.Yard.View
                 if (_svgs.Count >= 256) _svgs.Clear();
                 _svgs[ck] = svg;
             }
-            return new YardDraw { Key = key, Svg = svg, W = w, H = h, Margin = margin, Opacity = opacity, M = G.Page * (around ?? Affine.Identity) * Affine.Translate(x, y) * Affine.ScaleBy(1 / K, 1 / K) };
+            return svg;
         }
+
+        // (2026-12-27) what the HUD works out from its texts, kept while they're the same (the game's state is read anew each
+        // frame: new strings of the same letters): the pieces' keys and the widths of their words
+        string _timeS, _timeIc, _timeKey, _scoreS, _scoreKey, _ttlS, _ttlKey, _chipT, _chipS, _chipCol, _chipKey; bool _timeH; double _timeW, _scoreW, _ttlW, _chipW;
+        static readonly string[] HeartKeys = { "hearts|0", "hearts|1", "hearts|2", "hearts|3" };
+        static readonly TextStyle TitleText = new TextStyle { Font = "Fredoka_700Bold", Size = 26, LetterSpacing = 0.5f }, ChipText = new TextStyle { Font = "Fredoka_700Bold", Size = 9.5f, LetterSpacing = 0.6f, Color = "#ffffff" };
         static string Inner(string svg) { int a = svg.IndexOf('>') + 1, b = svg.LastIndexOf("</svg>", StringComparison.Ordinal); return svg.Substring(a, b - a); }
         static Affine About(double cx, double cy, double s) => Affine.Translate(cx, cy) * Affine.ScaleBy(s, s) * Affine.Translate(-cx, -cy);
         Affine Press(string id, double cx, double cy) => Held == id ? About(cx, cy, 0.92) : Affine.Identity;
@@ -381,8 +402,10 @@ namespace SquishSquad.Games.Yard.View
             {
                 var parts = new[] { (u.Time, u.Hurry ? HURRY_INK : WOOD_INK) };
                 string ic = string.IsNullOrEmpty(u.TimeIcon) || !CounterIcons.ContainsKey(u.TimeIcon) ? null : u.TimeIcon;
-                double lead = ic != null ? 32 : 0, w = WoodPillW(parts, ph, 0, ic != null ? 20 : 34, lead);
-                o.Add(Svg("time|" + u.Time + u.Hurry + "|" + ic, pr - w, cy - ph * 20 / 43, w, ph, s => { WoodPill(s, w, ph, parts, 0, lead, ic); return s; }));
+                double lead = ic != null ? 32 : 0;
+                if (_timeKey == null || _timeS != u.Time || _timeH != u.Hurry || _timeIc != ic) { _timeS = u.Time; _timeH = u.Hurry; _timeIc = ic; _timeKey = "time|" + u.Time + u.Hurry + "|" + ic; _timeW = WoodPillW(parts, ph, 0, ic != null ? 20 : 34, lead); }
+                double w = _timeW;
+                o.Add(Svg(_timeKey, pr - w, cy - ph * 20 / 43, w, ph, s => { WoodPill(s, w, ph, parts, 0, lead, ic); return s; }));
                 pr -= w + 1.6 * Cq;
             }
             if (u.ComboN >= 0) pr = Combo(o, u, now, pr, cy - ph * 20 / 43, ph);
@@ -393,10 +416,11 @@ namespace SquishSquad.Games.Yard.View
                 // the coins the game will pay, a coin on the left (the user, 2026-12-15): the coin zooms in and out as coins come in
                 // (ygBump's .35 s ease-out, 1 -> 1.35 (40 %) -> 1), the plaque stays still
                 const double CL = 32;
-                double w = WoodPillW(parts, ph, 0, 20, CL), x = pr - w, kd = ph / 43, cs = 30 * kd;
+                if (_scoreKey == null || _scoreS != sc) { _scoreS = sc; _scoreKey = "score|" + sc; _scoreW = WoodPillW(parts, ph, 0, 20, CL); }
+                double w = _scoreW, x = pr - w, kd = ph / 43, cs = 30 * kd;
                 double bu = (now - _bumpAt) / 350, kk = 1;
                 if (bu >= 0 && bu < 1) { double e = EaseOut(bu); kk = e < 0.4 ? 1 + 0.35 * (e / 0.4) : 1.35 - 0.35 * ((e - 0.4) / 0.6); }
-                o.Add(Svg("score|" + sc, x, cy - ph * 20 / 43, w, ph, s => { WoodPill(s, w, ph, parts, 0, CL); return s; }));
+                o.Add(Svg(_scoreKey, x, cy - ph * 20 / 43, w, ph, s => { WoodPill(s, w, ph, parts, 0, CL); return s; }));
                 double ccx = x + (11 + 15) * kd, ccy = cy - ph * 20 / 43 + 20 * kd;
                 o.Add(Svg("score-coin", ccx - cs / 2, ccy - cs / 2, cs, cs, s => { s.Raw(CoinSvg(0, 0, cs)); return s; }, 8, 1, About(ccx, ccy, kk)));
                 pr = x - gap;
@@ -410,22 +434,24 @@ namespace SquishSquad.Games.Yard.View
                 double hk = CribK, hw = PillDWFor(false) * hk, hh = PillDH * hk, hx = G.FX + (G.FW - hw) / 2, hy = PillY;
                 double ht = now - _heartAt, sh = ht < 500 ? Math.Sin(ht / 28) * 1.2 * Cq * (1 - ht / 500) : 0;
                 int n = Math.Max(0, Math.Min(3, u.Hearts));
-                o.Add(Svg("hearts|" + n, hx, hy, hw, hh, s => { TopPill(s, hk, n, 0, false); return s; }, 8, 1, Affine.Translate(sh, 0)));
+                o.Add(Svg(HeartKeys[n], hx, hy, hw, hh, s => { TopPill(s, hk, n, 0, false); return s; }, 8, 1, Affine.Translate(sh, 0)));
             }
             else _hearts = -1;
             // the name: the crib's RoomTitle (26 design dp, its box 40.9 tall), after the button, centred on its face; a
             // long name shrinks to end before the plaques
             const float TH = 40.890625f;
             string title = u.Title ?? "";
-            double tx = bx + d + gap * 0.6, dwT = UiSvg.BoxWidth(title, new TextStyle { Font = "Fredoka_700Bold", Size = 26, LetterSpacing = 0.5f }) + 12;
+            if (_ttlKey == null || _ttlS != title) { _ttlS = title; _ttlKey = "ttl|" + title; _ttlW = UiSvg.BoxWidth(title, TitleText) + 12; }
+            double tx = bx + d + gap * 0.6, dwT = _ttlW;
             double kt = Math.Min(k, Math.Max(1, pr - tx) / dwT), tw = dwT * kt, th = TH * kt;
             if (!string.IsNullOrEmpty(u.Chip))
             {
                 // the crib games' title box (Stack's / Sort's / Squishdoku's): the title, the chip's row (15 tall) 2 up into it
-                var ct = new TextStyle { Font = "Fredoka_700Bold", Size = 9.5f, LetterSpacing = 0.6f, Color = "#ffffff" };
-                double uw = UiSvg.BoxWidth(u.Chip, ct) + 2 * 6 + 2 * 2, bw = Math.Max(dwT, uw) + 4, bh = TH - 2 + 15;
+                var ct = ChipText;
+                if (_chipKey == null || _chipT != title || _chipS != u.Chip || _chipCol != u.ChipColor) { _chipT = title; _chipS = u.Chip; _chipCol = u.ChipColor; _chipKey = "ttl|" + title + "|" + u.Chip + u.ChipColor; _chipW = UiSvg.BoxWidth(u.Chip, ct) + 2 * 6 + 2 * 2; }
+                double uw = _chipW, bw = Math.Max(dwT, uw) + 4, bh = TH - 2 + 15;
                 kt = Math.Min(k, Math.Max(1, pr - tx) / bw); tw = bw * kt; th = bh * kt;
-                o.Add(Svg("ttl|" + title + "|" + u.Chip + u.ChipColor, tx, by + 26 * k - th / 2, tw, th, s =>
+                o.Add(Svg(_chipKey, tx, by + 26 * k - th / 2, tw, th, s =>
                 {
                     var t = new UiSvg((float)bw, (float)bh);
                     RoomTitle(t, title, 0, 0);
@@ -436,7 +462,7 @@ namespace SquishSquad.Games.Yard.View
                 }, 6));
                 return;
             }
-            o.Add(Svg("ttl|" + title, tx, cy - th / 2, tw, th, s =>
+            o.Add(Svg(_ttlKey, tx, cy - th / 2, tw, th, s =>
             {
                 var t = new UiSvg((float)dwT, TH);
                 RoomTitle(t, title, 0, 0);
@@ -525,13 +551,20 @@ namespace SquishSquad.Games.Yard.View
         void Hint(List<YardDraw> o, YardUi u)
         {
             if (string.IsNullOrEmpty(u.Hint)) return;
+            // (2026-12-27: its lines and their widths worked out once a hint)
+            if (_hintKey == null || _hintS != u.Hint) HintLines(u.Hint);
+            var t = _hintT; var lines = _hintL; double w = _hintW, lh = Lh(t), h = lines.Count * lh, x = G.FX + G.FW - 3 * Cq - w, y = G.FY + G.FH - 2.6 * Cq - h;
+            o.Add(Svg(_hintKey, x, y, w, h, s => { for (int i = 0; i < lines.Count; i++) s.Text(lines[i], 0, (float)(i * lh), t, (float)w, 1); return s; }, 10));
+        }
+        string _hintS, _hintKey; TextStyle _hintT; List<string> _hintL; double _hintW;
+        void HintLines(string hint)
+        {
             var t = T(Nun8, 3.6, "#ffffff", 1.25);
             t.Shadows = new[] { new Shadow("rgba(40,60,20,0.6)", 0, 1, 0), new Shadow("rgba(40,60,20,0.45)", 0, 0, 6) };
             double maxW = G.FW * 0.44;
-            var lines = Wrap(u.Hint, t, maxW);
+            var lines = Wrap(hint, t, maxW);
             double w = 0; foreach (var l in lines) w = Math.Max(w, UiSvg.BoxWidth(l, t));
-            double lh = Lh(t), h = lines.Count * lh, x = G.FX + G.FW - 3 * Cq - w, y = G.FY + G.FH - 2.6 * Cq - h;
-            o.Add(Svg("hint|" + u.Hint, x, y, w, h, s => { for (int i = 0; i < lines.Count; i++) s.Text(lines[i], 0, (float)(i * lh), t, (float)w, 1); return s; }, 10));
+            _hintS = hint; _hintKey = "hint|" + hint; _hintT = t; _hintL = lines; _hintW = w;
         }
 
         // (2026-11-28) the lines kept by text, font, size, spacing and width: the intro's sheet wrapped its rules again every
@@ -571,11 +604,35 @@ namespace SquishSquad.Games.Yard.View
         }
         static double Num(string v, double d = 0) { if (v == null) return d; var s = v.Replace("px", "").Replace("%", "").Trim(); return double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out var n) ? n : d; }
 
+        // (2026-12-27) a pill's place, size and words, worked out again only when it changes (its style was taken apart and its
+        // words measured every frame). Its key has its marks' colours too: two pills of the same text with other colours were
+        // one picture.
+        sealed class PillAt
+        {
+            public string Css, Text, Key; public List<(string text, string color)> Spans; public Func<UiSvg, UiSvg> Draw; public double X, Y, W, H;
+            public bool Is(YardUi.Pill p)
+            {
+                if (Css != p.Css || Text != p.Text || Spans.Count != p.Spans.Count) return false;
+                for (int i = 0; i < Spans.Count; i++) if (Spans[i].text != p.Spans[i].text || Spans[i].color != p.Spans[i].color) return false;
+                return true;
+            }
+        }
+        readonly List<PillAt> _pills = new List<PillAt>();
         void Extras(List<YardDraw> o, YardUi u)
         {
             for (int i = 0; i < u.Pills.Count; i++)
             {
-                var p = u.Pills[i]; var c = Css(p.Css);
+                if (i == _pills.Count) _pills.Add(null);
+                var at = _pills[i];
+                if (at == null || !at.Is(u.Pills[i])) _pills[i] = at = PlacePill(i, u.Pills[i]);
+                o.Add(Svg(at.Key, at.X, at.Y, at.W, at.H, at.Draw));
+            }
+            Bar(o, u);
+        }
+        PillAt PlacePill(int i, YardUi.Pill p)
+        {
+            {
+                var c = Css(p.Css);
                 double size = Num(c.TryGetValue("font-size", out var fs) ? fs : null, 4.4 * Cq);
                 var pad = (c.TryGetValue("padding", out var pd) ? pd : "").Split(' ');
                 double py = pad.Length > 0 ? Num(pad[0], 1.4 * Cq) : 1.4 * Cq, px = pad.Length > 1 ? Num(pad[1], 2.8 * Cq) : py;
@@ -590,14 +647,22 @@ namespace SquishSquad.Games.Yard.View
                 double x = c.TryGetValue("right", out var rt) && rt != "auto" ? G.FX + G.FW - G.FW * Num(rt) / 100 - w : G.FX + G.FW * Num(c.TryGetValue("left", out var lf) ? lf : "50") / 100 - (c.ContainsKey("transform") ? w / 2 : 0);
                 double y = G.FY + G.FH * Num(c.TryGetValue("top", out var tp) ? tp : "12.5") / 100;
                 var key = "pill" + i + "|" + p.Css + "|" + p.Text;
-                o.Add(Svg(key, x, y, w, h, s =>
+                foreach (var sp in p.Spans) key += "|" + sp.text + sp.color;
+                return new PillAt
                 {
-                    // (2026-12-14: the hub's wooden plaque, as the top bar's)
-                    var wp = new List<(string text, string col)>(); foreach (var pp in parts) wp.Add((pp.text, Ink(pp.col)));
-                    WoodPill(s, w, h, wp, gap * 43 / h);
-                    return s;
-                }));
+                    Css = p.Css, Text = p.Text, Spans = new List<(string, string)>(p.Spans), Key = key, X = x, Y = y, W = w, H = h,
+                    Draw = s =>
+                    {
+                        // (2026-12-14: the hub's wooden plaque, as the top bar's)
+                        var wp = new List<(string text, string col)>(); foreach (var pp in parts) wp.Add((pp.text, Ink(pp.col)));
+                        WoodPill(s, w, h, wp, gap * 43 / h);
+                        return s;
+                    },
+                };
             }
+        }
+        void Bar(List<YardDraw> o, YardUi u)
+        {
             if (u.Bar != null && u.Bar.List.Count > 0)
             {
                 // Hopscotch's bar: right 2.5 %, 40 % wide, bottom 4 %, gap 3 %; each button flex 1 (at most 30 %), 1.65 : 1,
@@ -664,6 +729,7 @@ namespace SquishSquad.Games.Yard.View
         // ---- the toasts (ygToast: 1 s, 1.4 s when big, ease-out between keys) -------------------------------------------
         void Toasts(List<YardDraw> o, YardUi u, double now)
         {
+            if (u.Toasts.Count == 0 && _toastAt.Count == 0) return;
             var seen = new HashSet<int>();
             foreach (var t in u.Toasts)
             {
