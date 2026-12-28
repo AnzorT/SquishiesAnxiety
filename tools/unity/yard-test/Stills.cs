@@ -24,7 +24,9 @@ static partial class Program
         void Step() { RigHost.Frame(1000.0 / 60); now += 1000.0 / 60; }
         for (int i = 0; i < 60; i++) Step();
         YardJs.Click("play");
+        V Inst() => Rt.Get(Rt.Get(Rt.G("YardGames"), "_cur"), "inst");
         var rnd = new Random(7);
+        double boosts = 0, stillMs = double.TryParse(Environment.GetEnvironmentVariable("STILLMS"), out var sm) ? sm : 100;   // (STILLMS: a still every ms)
         double next = 0, act = 400, againAt = -1, playAt = -1; int k = 0; string lastPh = null;
         // a drag over `ms`, from (x0, y0) to (x1, y1), its moves each frame
         var drag = new Queue<Action>();
@@ -51,6 +53,8 @@ static partial class Program
                         { double x = 200 + rnd.Next(0, 380); drag.Enqueue(() => YardJs.Pointer("pointerdown", 390, 300)); for (int i = 1; i <= 25; i++) { double t = i / 25.0; drag.Enqueue(() => YardJs.Pointer("pointermove", 390 + (x - 390) * t, 300)); } drag.Enqueue(() => YardJs.Pointer("pointerup", x, 300)); act = now + 900; }
                         break;
                     case "hop": YardJs.Press(rnd.Next(0, 3)); act = now + 500 + rnd.Next(0, 400); break;
+                    // (SLIDEBOT=1: the game's own bot rides, which goes for the boosters; each booster hit is said)
+                    case "slide" when Environment.GetEnvironmentVariable("SLIDEBOT") == "1": Rt.Invoke(Inst(), "_bot", 1.0); act = 1e9; break;
                     case "slide": YardJs.Press(rnd.Next(0, 2)); act = now + 900 + rnd.Next(0, 900); break;
                     case "dunk": YardJs.Pointer("pointerdown", 390, 200); YardJs.Pointer("pointerup", 390, 200); act = now + 380 + rnd.Next(0, 500); break;
                     case "tramp": YardJs.Pointer("pointerdown", 390, 200); YardJs.Pointer("pointerup", 390, 200); act = now + 300 + rnd.Next(0, 700); break;
@@ -64,7 +68,12 @@ static partial class Program
             if (u.Phase == "result" && againAt < 0) { againAt = now + 300; if (k < 3) Console.WriteLine("result buttons: " + string.Join(" | ", u.Res.Buttons)); }
             if (againAt >= 0 && now >= againAt) { int ai = u.Res != null ? Math.Max(0, u.Res.Buttons.FindIndex(b => b.ToLowerInvariant().Contains("again"))) : 0; try { YardJs.Click("res", ai); } catch (Exception) { } againAt = -1; playAt = now + 300; }
             if (playAt >= 0 && now >= playAt) { if (YardJs.Ui().Phase == "intro") YardJs.Click("play"); if (YardJs.Ui().Phase != "intro") playAt = -1; else playAt = now + 200; }
-            if (now >= next) { File.WriteAllText(Path.Combine(dir, $"s{n++:0000}.svg"), StageSvg()); next += 100; }
+            if (game == "slide" && act == 1e9 && n > 0)
+            {
+                var st = Rt.Invoke(Inst(), "_state"); double at = Rt.ToNum(Rt.Get(st, "s")), b = Rt.ToNum(Rt.Get(st, "boosts"));
+                if (b != boosts) { Console.WriteLine($"booster {b:0} at still {n}, s {at:0}, {Rt.ToStr(Rt.Get(st, "v"))} km/h"); boosts = b; }
+            }
+            if (now >= next) { File.WriteAllText(Path.Combine(dir, $"s{n++:0000}.svg"), StageSvg()); next += stillMs; }
         }
         Console.WriteLine($"{game}: {n} stills");
         return 0;
