@@ -949,6 +949,13 @@ The before landing showed fewer frames (491) because it ran so slowly, so compar
 - **The landing's worst single frame** was 167 / 67 and 117 / 300 ms, against 250 before: far fewer bad frames, but one can be as long.
 - **Big creatures have jagged edges** when shown large: not looked into.
 
+**The four-arrow turbo (2026-12-28), not measured on the phone** (no phone or Unity in that session; `yard-test turbo`, `stills`):
+the gold plate is four arrows (`GOLDAT`), 3 s of rushing (up to 62 km/h over the speed shown, 172 at most: ~1.9x the way) in which
+nothing slows you. Built to the stamps' rules: the four arrows are one look, each its own element, only faded (in steps of 0.05);
+the glow round you is drawn once and moved; the streaks (9 white, 7 gold in the turbo) are moved; what you run into is thrown off by its
+transform. No zoom. **What to watch on the phone:** the world goes by faster than before (136 at most till now), so its chunks and
+tiles are made up to 1.3x as often; ride `ride.sh` with the bot and look at the turbo's 3 s. Too dear: lower the 172 in `update`.
+
 ## 8. The creatures' moves packed (2026-12-21)
 
 Branch: develop. **Not measured on the phone yet** (no phone or Unity in that session): the numbers below are the PC's

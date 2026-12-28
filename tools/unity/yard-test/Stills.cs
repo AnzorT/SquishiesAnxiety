@@ -25,6 +25,8 @@ static partial class Program
         for (int i = 0; i < 60; i++) Step();
         YardJs.Click("play");
         V Inst() => Rt.Get(Rt.Get(Rt.G("YardGames"), "_cur"), "inst");
+        // (SLIDELOOK=orange|rainbow|gold|wood: Slide & Splash's slide)
+        if (game == "slide" && Environment.GetEnvironmentVariable("SLIDELOOK") is string look) Rt.Invoke(Inst(), "option", look);
         var rnd = new Random(7);
         double boosts = 0, stillMs = double.TryParse(Environment.GetEnvironmentVariable("STILLMS"), out var sm) ? sm : 100;   // (STILLMS: a still every ms)
         double next = 0, act = 400, againAt = -1, playAt = -1; int k = 0; string lastPh = null;
