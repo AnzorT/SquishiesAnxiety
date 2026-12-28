@@ -163,7 +163,7 @@ namespace SquishSquad.Games.Park
             _ui.Phase = "play"; _ui.IntroSheet = null; _ui.Res = null; _ui.Toasts.Clear(); _toastLife.Clear();
             _news.Hide(); _newBest = false; _quit = false;
             Phase = "play";
-            Snd.Play("sd_go");
+            Snd.Play("park/pk_go");
             Toast("GO!", ParkCanvas.W / 2, 330, "#2f8ff0", true);
         }
 
@@ -259,9 +259,10 @@ namespace SquishSquad.Games.Park
                 Run.LevelUps.Clear();
             }
             else Run.LevelUps.Clear();
-            if (Run.HeartHit) { Run.HeartHit = false; _heartHitAt = now; }
-            foreach (var s in Run.Sounds) Snd.Play(s.name, 0, s.rate != 1 ? s.rate : (double?)null);
+            if (Run.HeartHit) { Run.HeartHit = false; _heartHitAt = now; Snd.Play("park/pk_hurt", 0, null, 0.7); }
+            foreach (var s in Run.Sounds) Snd.Play(s.name, 0, s.rate != 1 ? s.rate : (double?)null, s.vol);
             Run.Sounds.Clear();
+            Hum(Phase == "play" && Run.Playing && !CardUp ? Run.Hum : null);
             foreach (var f in Run.Floats) Toast(f.Text, f.X, f.Y, f.Color, f.Big);
             Run.Floats.Clear();
             foreach (var b in Run.Bursts) AddBurst(b, now);
@@ -269,6 +270,16 @@ namespace SquishSquad.Games.Park
             for (int i = _toastLife.Count - 1; i >= 0; i--)
                 if (now > _toastLife[i].until) { int id = _toastLife[i].id; _ui.Toasts.RemoveAll(t => t.Id == id); _toastLife.RemoveAt(i); }
         }
+
+        // the game's running sound (ParkRun.Hum), one at a time
+        ISndLoop _hum; string _humName;
+        void Hum(string name)
+        {
+            if (name == _humName) return;
+            _hum?.Stop(); _humName = name; _hum = name == null ? null : Snd.Loop(name);
+        }
+        /// <summary>The screen goes: nothing left sounding.</summary>
+        public void Quiet() => Hum(null);
 
         void Toast(string text, double x, double y, string color, bool big)
         {
@@ -292,7 +303,7 @@ namespace SquishSquad.Games.Park
             _coins = coins; _doubled = false;
             if (Run.Score > _shownBest) _shownBest = Run.Score;
             if (lv > _shownBestLv) _shownBestLv = lv;
-            Snd.Play(_newBest && Run.Score > 0 ? "sd_confetti" : "sd_timeUp");
+            Snd.Play(_newBest && Run.Score > 0 ? "park/pk_newBest" : "park/pk_over");
             _ui.Phase = "result";
             _ui.Toasts.Clear(); _toastLife.Clear();
             string sub = $"Level {lv}" + (Game is IParkCounted ? "" : " · " + Game.Stats) + (_newBest && Run.Score > 0 ? " · New best!" : "");

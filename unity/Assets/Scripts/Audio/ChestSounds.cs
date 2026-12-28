@@ -207,9 +207,52 @@ namespace SquishSquad.Audio
             if (dmg > 0.5) s.Tone(s.Rr(160, 240) * p, t + 0.05, 0.25, type: "sawtooth", to: s.Rr(70, 110), vol: 0.08 * H, lp: 1200);
         }
 
+        // ---- the files (SoundAsk, 2026-12-28): eight families of recordings, played higher or lower for each chest's own pitch
+        /// <summary>A material's family of files (chest/&lt;family&gt;_hit, _hitHeavy, _debris, _burst).</summary>
+        public static string Family(string m)
+        {
+            switch (m)
+            {
+                case "paper": case "card": return "paper";
+                case "plastic": case "candy": case "shell": return "plastic";
+                case "tin": case "iron": case "steel": case "gold": return "metal";
+                case "glass": case "crystal": case "jar": case "sugar": return "glass";
+                case "wicker": return "wicker";
+                case "stone": case "pebble": case "rock": return "stone";
+                case "velvet": case "puff": case "cake": case "frosting": return "soft";
+                default: return "wood";
+            }
+        }
+        // (a family's lighter and heavier materials: tin over iron over steel)
+        static double PitchOf(Spec sp)
+        {
+            double p = sp.P > 0 ? sp.P : 1;
+            switch (sp.M)
+            {
+                case "tin": case "candy": case "pebble": case "pine": case "sugar": return p * 1.12;
+                case "steel": case "hardwood": case "rock": case "moss": return p * 0.88;
+                case "gold": case "jar": return p * 1.05;
+                default: return p;
+            }
+        }
+        static bool AskHit(bool heavy, string group, int lv, bool ko, Spec mat)
+        {
+            var sp = SpecOf(mat, group, lv); double p = PitchOf(sp); string f = "chest/" + Family(sp.M);
+            if (!SoundAsk.File(f + (heavy || ko ? "_hitHeavy" : "_hit"), 1, p)) return false;
+            if (ko) { SoundAsk.File(f + "_debris", 0.8, p * 0.9, 60); SoundAsk.File(f + "_debris", 0.6, p, 160); }
+            return true;
+        }
+        static bool AskBurst(int lv, string group, Spec mat)
+        {
+            var sp = SpecOf(mat, group, lv);
+            if (!SoundAsk.File("chest/" + Family(sp.M) + "_burst", 1, PitchOf(sp))) return false;
+            SoundAsk.File("chest/shine" + (lv + 1), delay: 320);
+            return true;
+        }
+
         /// <summary>ChestSFX.hit: a tap on the chest (`dmg` its damage so far, 0-1; `ko` the last).</summary>
         public static float[] Hit(string kind, bool heavy, string group, int lv, double dmg, bool ko, Spec mat)
-        {
+        { if (AskHit(heavy, group, lv, ko, mat)) return null;
             var s = Smash(); var sp = SpecOf(mat, group, lv); var m = M[sp.M];
             const double t = 0.005;
             double H = ko ? 1 : heavy ? 0.95 : 0.65;
@@ -227,7 +270,7 @@ namespace SquishSquad.Audio
 
         /// <summary>ChestSFX.fall: the chest dropping in.</summary>
         public static float[] Fall(bool heavy)
-        {
+        { if (SoundAsk.File(heavy ? "chest/fallHeavy" : "chest/fall")) return null;
             var s = Smash(); double d = heavy ? 0.68 : 0.48;
             s.Tone(1500, 0, d, to: 380, slide: d, vol: 0.07, type: "triangle", a: 0.05);
             s.Noise(0, d, f: 400, fTo: 2000, q: 1, vol: 0.1, a: d * 0.85);
@@ -239,6 +282,7 @@ namespace SquishSquad.Audio
         {
             double H = Math.Min(0.9, v / 1300);
             if (H < 0.2) return null;
+            { var ask = SpecOf(mat, group, lv); if (SoundAsk.File("chest/" + Family(ask.M) + "_debris", Math.Min(1, 0.25 + H * 0.8), PitchOf(ask))) return null; }
             var s = Smash(); var sp = SpecOf(mat, group, lv);
             SmashAt(s, 0, new Spec { M = sp.M, P = sp.P }, H * 0.75, 0.7, 4 + H * 8, 0.85);
             return s.Render();
@@ -259,7 +303,7 @@ namespace SquishSquad.Audio
 
         /// <summary>ChestSFX.charge: the upgrade's rise, `dur` seconds.</summary>
         public static float[] Charge(double dur)
-        {
+        { if (SoundAsk.File("chest/charge", rate: 1.0 / Math.Max(0.4, dur))) return null;
             var s = Smash();
             s.Noise(0, dur, f: 300, fTo: 4200, q: 2, vol: 0.13, a: dur * 0.9);
             s.Tone(196, 0, dur, type: "sawtooth", to: 784, slide: dur, vol: 0.035, lp: 1800, a: dur * 0.8);
@@ -268,7 +312,7 @@ namespace SquishSquad.Audio
 
         /// <summary>ChestSFX.poof: the chest changing up to rarity `lv`.</summary>
         public static float[] Poof(int lv)
-        {
+        { if (SoundAsk.File("chest/poof")) { SoundAsk.File("chest/shine" + Math.Max(1, Math.Min(5, lv + 1)), 0.7, delay: 50); return null; }
             var s = Smash();
             s.Noise(0, 0.7, ft: "lowpass", f: 2400, fTo: 180, vol: 0.4, verb: 0.4);
             s.Tone(72, 0, 0.5, to: 34, vol: 0.55, dist: true);
@@ -279,8 +323,7 @@ namespace SquishSquad.Audio
 
         /// <summary>ChestSFX.burst: the chest bursting open (rarity `lv`).</summary>
         public static float[] Burst(int lv, string group, Spec mat)
-        {
-            lv = Math.Max(0, Math.Min(4, lv));
+        { lv = Math.Max(0, Math.Min(4, lv)); if (AskBurst(lv, group, mat)) return null;
             var s = Smash(); var sp = SpecOf(mat, group, lv);
             const double t = 0.01;
             SmashAt(s, t, sp, 1, 1.8, 50, 0.7);
@@ -320,7 +363,7 @@ namespace SquishSquad.Audio
 
         /// <summary>SND.card(i): the i-th copy landing (a bell a step up the pentatonic scale each).</summary>
         public static float[] Card(int i)
-        {
+        { if (SoundAsk.File("chest/card", rate: Math.Min(3, Math.Pow(2, (12 * (i / 5) + PENT[((i % 5) + 5) % 5]) / 12.0)))) return null;
             var s = Unlock(); const double t = 0.005;
             UBell(s, Mtof(67 + 12 * (i / 5) + PENT[((i % 5) + 5) % 5]), t, 0.5, 0.07);
             UNoise(s, t, 0.05, ft: "highpass", f: 4000, vol: 0.04);
@@ -329,7 +372,7 @@ namespace SquishSquad.Audio
 
         /// <summary>SND.fly(): the new copy's whoosh.</summary>
         public static float[] Fly()
-        {
+        { if (SoundAsk.File("chest/fly")) return null;
             var s = Unlock();
             UNoise(s, 0, 0.6, f: 500, fTo: 3500, q: 1.2, a: 0.45, vol: 0.12);
             return s.Render();
@@ -337,7 +380,7 @@ namespace SquishSquad.Audio
 
         /// <summary>SND.full(): the chord when the last copy is in.</summary>
         public static float[] Full()
-        {
+        { if (SoundAsk.File("chest/full")) return null;
             var s = Unlock(); const double t = 0.01;
             var ms = new double[] { 79, 83, 86, 91 };
             for (int i = 0; i < ms.Length; i++) UBell(s, Mtof(ms[i]), t + i * 0.06, 0.9, 0.08);
@@ -346,7 +389,7 @@ namespace SquishSquad.Audio
 
         /// <summary>SND.gather(d): the rising rush as the copies gather (`d` seconds; stopped at the BAM).</summary>
         public static float[] Gather(double d)
-        {
+        { if (SoundAsk.File("chest/gather", rate: 1.17 / Math.Max(0.4, d))) return null;
             var s = Unlock();
             UNoise(s, 0, d, f: 250, fTo: 4200, q: 1.4, a: d * 0.95, vol: 0.22);
             UTone(s, 140, 0, d, type: "triangle", to: 880, a: d * 0.9, vol: 0.09);
@@ -355,7 +398,7 @@ namespace SquishSquad.Audio
 
         /// <summary>SND.bam(): the BAM (a deep thump, a blast and a fan of bells and sparkles).</summary>
         public static float[] Bam()
-        {
+        { if (SoundAsk.File("chest/bam")) return null;
             var s = Unlock(); const double t = 0.005;
             UTone(s, 90, t, 0.9, to: 30, slide: 0.5, vol: 0.9);
             UTone(s, 180, t, 0.3, type: "triangle", to: 60, vol: 0.35);
@@ -368,7 +411,7 @@ namespace SquishSquad.Audio
 
         /// <summary>SND.land(): the soft thump as the creature lands.</summary>
         public static float[] Land()
-        {
+        { if (SoundAsk.File("chest/land")) return null;
             var s = Unlock();
             UTone(s, 120, 0, 0.22, to: 55, vol: 0.4);
             UNoise(s, 0, 0.18, ft: "lowpass", f: 900, fTo: 200, vol: 0.2);

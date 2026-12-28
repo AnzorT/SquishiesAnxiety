@@ -125,6 +125,7 @@ namespace SquishSquad.Games.Shared
         void Exit()
         {
             Snd.Budget(0);
+            if (Def.Id == "hop") Snd.Shut("hop/");
             OnExit?.Invoke();
         }
 
@@ -132,6 +133,7 @@ namespace SquishSquad.Games.Shared
         {
             _tk = Ticker.Default;
             Snd.Budget(Budget);
+            if (Def.Id == "hop") Snd.Open("hop/");
             if (Def.HasHub) { _hubReveal = new Reveal(true); MountHub(); }
             else { _mapReveal = new Reveal(true); MountMap(); _mapKept = true; }
             // first visit: how to play

@@ -216,8 +216,8 @@ namespace SquishSquad.House.View
         void Toggle(string key)
         {
             if (_picked.Remove(key)) { _pick.Remove(key); Snd(SleepSounds.Tap); return; }
-            if (_pick.Count >= Max) { Toast(Max + " friends fit in the house"); Snd(SleepSounds.Safe); return; }
-            _picked.Add(key); _pick.Add(key); Snd(SleepSounds.Tap); Haptic?.Invoke("selection");
+            if (_pick.Count >= Max) { Toast(Max + " friends fit in the house"); Snd(FriendFull); return; }
+            _picked.Add(key); _pick.Add(key); Snd(FriendPick); Haptic?.Invoke("selection");
         }
         /// <summary>ALL: everyone living here, then the others while the house has room.</summary>
         public void PickAll()
@@ -228,6 +228,11 @@ namespace SquishSquad.House.View
         }
         void Clear() { _pick.Clear(); _picked.Clear(); }
         void Snd(Func<float[]> s) => Sound?.Invoke(s);
+        // (its files, 2026-12-28: tools/sound-gen/game.mjs; after each, what stands in for it)
+        static float[] FriendPick() => SquishSquad.Audio.SoundAsk.File("house/friendPick") ? null : SleepSounds.Tap();
+        static float[] FriendFull() => SquishSquad.Audio.SoundAsk.File("house/friendFull") ? null : SleepSounds.Safe();
+        static float[] RoomLocked() => SquishSquad.Audio.SoundAsk.File("house/roomLocked") ? null : SleepSounds.Safe();
+        static float[] GatherGo() => SquishSquad.Audio.SoundAsk.File("house/gatherGo") ? null : SleepSounds.Coins();
 
         // ---- the finger ----
         string _press; float _dx, _dy; bool _moved;
@@ -263,7 +268,7 @@ namespace SquishSquad.House.View
             if (pr.StartsWith("place:", StringComparison.Ordinal))
             {
                 var pl = _places[int.Parse(pr.Substring(6), CultureInfo.InvariantCulture)];
-                if (!pl.Open) { Toast("The " + pl.Name + " opens at level " + pl.Level); Snd(SleepSounds.Safe); return; }
+                if (!pl.Open) { Toast("The " + pl.Name + " opens at level " + pl.Level); Snd(RoomLocked); return; }
                 To = pl.Id; Snd(SleepSounds.Tap); return;
             }
             switch (pr)
@@ -271,9 +276,9 @@ namespace SquishSquad.House.View
                 case "back": Snd(SleepSounds.Tap); OnBack?.Invoke(); break;
                 case "all": Snd(SleepSounds.Tap); if (_pick.Count > 0) Clear(); else PickAll(); break;
                 case "send": case "out":
-                    if (_pick.Count == 0) { Toast("Pick at least one friend"); Snd(SleepSounds.Safe); break; }
+                    if (_pick.Count == 0) { Toast("Pick at least one friend"); Snd(FriendFull); break; }
                     var bad = pr == "send" ? Send?.Invoke(_pick, To) : MoveOut?.Invoke(_pick, To);
-                    if (bad != null) { Toast(bad); Snd(SleepSounds.Safe); } else { Snd(SleepSounds.Coins); if (pr == "out") Clear(); }
+                    if (bad != null) { Toast(bad); Snd(FriendFull); } else { Snd(GatherGo); if (pr == "out") Clear(); }
                     break;
             }
         }

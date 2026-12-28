@@ -30,7 +30,6 @@ namespace SquishSquad.Games.Feed
         /// <summary>The kitchen's food stock (House/HouseFood), handed to the game's plates (FeedView's).</summary>
         public Func<string, int> CountOf; public Func<string, bool> OpenOf; public Action<string> Used;
         public Func<string, string> LockText, FoodName; public Func<int> StockVersion;
-        AudioSource _au; readonly Dictionary<string, AudioClip> _clips = new Dictionary<string, AudioClip>();
 
         /// <summary>A meal moved a creature's meter by this much (2026-12-01: the house feeds its hunger with it).</summary>
         public Action<string, double> MeterChanged;
@@ -53,7 +52,6 @@ namespace SquishSquad.Games.Feed
             cam.enabled = !staged;
             var s = Make<FeedScreen>(holder.transform, "feed screen", w, h);
             s._holder = holder; s._cam = cam; s.Up = !staged; s._squad = squad; s._first = first; s._nameOf = nameOf;
-            s._au = holder.AddComponent<AudioSource>(); s._au.playOnAwake = false;
             // (2026-12-08) KITCHEN GAMES' wood and WHO'S HUNGRY?'s stills decoded off the main thread while it's made behind
             // the kitchen (LoadImage: the wood ~60 ms, each still 8-45 ms of the A15's main thread: the pages' first frames
             // were 150 and 133 ms); the poster card too (2026-12-11: 1508 x 946, PNG bytes)
@@ -65,6 +63,7 @@ namespace SquishSquad.Games.Feed
 
         protected override IScreenView Build(float wDp, float hDp)
         {
+            SquishSquad.Audio.Snd.Open("feed/");   // (its own sounds, loaded ahead; let go in OnDisable)
             if (!Up) _stage = new PieceStage(_holder.transform);
             Host.LaterCreature = true;
             _view = new FeedView(wDp, hDp, _squad, _first, _nameOf, Roster.ReadText, () => Clock.Now)
@@ -163,18 +162,20 @@ namespace SquishSquad.Games.Feed
         // ---- sounds ----
         static readonly Dictionary<string, string> SfxPath = new Dictionary<string, string>
         {
-            ["pick"] = "Audio/sfx/popOpen", ["give"] = "Audio/pop", ["love"] = "Audio/sfx/sparkle", ["no"] = "Audio/sfx/bonk",
-            ["back"] = "Audio/sfx/swoosh", ["tap"] = "Audio/sfx/blip", ["tick"] = "Audio/sfx/tick",   // (tick: a plate going by as the platter turns)
+            ["pick"] = "feed/pick", ["give"] = "feed/give", ["love"] = "feed/love", ["no"] = "feed/no", ["eat"] = "feed/eat", ["gulp"] = "feed/gulp",
+            ["back"] = "feed/back", ["tap"] = "tap", ["tick"] = "feed/platter",   // (tick: a plate going by as the platter turns)
         };
         void Sfx(string n)
         {
-            if (!SquishSquad.Audio.Sfx.EffectsOn || _au == null || !SfxPath.TryGetValue(n, out var path)) return;
-            if (!_clips.TryGetValue(n, out var c)) { c = Resources.Load<AudioClip>(path); _clips[n] = c; }
-            if (c != null) _au.PlayOneShot(c, n == "tick" ? 0.35f : 0.8f);
+            if (!SfxPath.TryGetValue(n, out var name)) return;
+            SquishSquad.Audio.Snd.Play(name);
+            // (a food given: bitten a moment later, then swallowed)
+            if (n == "give" || n == "love") { SquishSquad.Audio.Snd.Play("feed/eat", 520); SquishSquad.Audio.Snd.Play("feed/eat", 1050); SquishSquad.Audio.Snd.Play("feed/gulp", 1650); }
         }
 
         void OnDisable()
         {
+            SquishSquad.Audio.Snd.Shut("feed/");
             // its kitchen picture freed with it (OPTIMIZATION.md: big pictures go when their part is over)
             _stage?.Drop(); _stage = null;
             ScreenHost.ForgetPictures("Feed/");

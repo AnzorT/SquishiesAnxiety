@@ -27,7 +27,29 @@ namespace SquishSquad.Audio
         // the intro's sounds, rendered on a worker as the app starts (MenuSynth.cs Prebuild): its first squish of Mittens
         // used to wait 0.4 s for its triangle wave. (Its made-up tones, the peeks' and the logo's, go when it starts.)
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
-        static void PrebuildIntro() => Prebuild(Named("intro-"));
+        static void PrebuildIntro() { if (!MadeFiles.All.ContainsKey("intro/land")) Prebuild(Named("intro-")); }
+
+        // ---- the intro's files (2026-12-28: Resources/Audio/intro/*): the tones above are what plays without them
+        static readonly Dictionary<string, AudioClip> Files = new Dictionary<string, AudioClip>();
+        static (string file, float pitch) FileOf(string name)
+        {
+            switch (name)
+            {
+                case "intro-land": return ("land", 1); case "intro-open": return ("open", 1); case "intro-press": return ("press", 1); case "intro-dawn": return ("dawn", 1);
+                case "intro-squish0": return ("squish", 1); case "intro-squish1": return ("squish", 1.12f); case "intro-squish2": return ("squish", 1.24f);
+                case "intro-chime0": case "intro-rest0": return ("chime1", 1); case "intro-chime1": case "intro-rest1": return ("chime2", 1);
+                case "intro-chime2": case "intro-rest2": case "intro-start": return ("chime3", 1);
+                default: return (null, 1);
+            }
+        }
+        static AudioClip File(string f)
+        {
+            if (!Files.TryGetValue(f, out var c)) Files[f] = c = Resources.Load<AudioClip>("Audio/intro/" + f);
+            if (c != null && c.loadState == AudioDataLoadState.Unloaded) c.LoadAudioData();
+            return c;
+        }
+        /// <summary>The intro starts: its files read ahead, in the background.</summary>
+        public static void LoadIntro() { foreach (var n in MadeFiles.In("intro/")) File(n.Substring(6)); }
 
         /// <summary>menu.js sfx(n): plays YardGames.SFX[n] (unknown names: nothing, as the page's try / if).</summary>
         public static void Play(string name)
@@ -36,7 +58,11 @@ namespace SquishSquad.Audio
             if (FollowEffectsSwitch && !Sfx.EffectsOn) return;
             var host = UnityAudio.Instance;
             if (host == null) return;
-            if (!Clips.TryGetValue(name, out var clips))
+            var (made, pitch) = FileOf(name);
+            var clip = made != null ? File(made) : null;
+            if (clip == null) pitch = 1;
+            AudioClip[] clips = null;
+            if (clip == null && !Clips.TryGetValue(name, out clips))
             {
                 // built ahead if it was asked for (Prebuild), else rendered now
                 var all = TakeBuilt(name) ?? RenderAll(name);
@@ -62,9 +88,9 @@ namespace SquishSquad.Audio
                 src.spatialBlend = 0;
                 Sources.Add(src);
             }
-            src.clip = clips[turn % clips.Length];
+            src.clip = clip != null ? clip : clips[turn % clips.Length];
             src.volume = 1;
-            src.pitch = 1;
+            src.pitch = pitch;
             src.Play();
         }
     }

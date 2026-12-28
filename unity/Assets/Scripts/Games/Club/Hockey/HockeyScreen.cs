@@ -50,6 +50,7 @@ namespace SquishSquad.Games.Club.Hockey
 
         protected override IScreenView Build(float wDp, float hDp)
         {
+            SquishSquad.Audio.Snd.Open("club/hockey/");   // (its own sounds, loaded ahead; let go in OnDisable)
             _view = new HockeyFlowView(wDp, hDp, _squad, () => Clock.Now)
             {
                 OnBack = Exit, NameOf = _nameOf ?? (k => k),
@@ -194,6 +195,7 @@ namespace SquishSquad.Games.Club.Hockey
 
         void OnDisable()
         {
+            SquishSquad.Audio.Snd.Shut("club/hockey/");
             { var rig = _view?.Play.Rig; if (rig != null) NativeRig.AfterStep(rig.Release); }
             // its pictures freed with it (OPTIMIZATION.md: big pictures go when their part is over)
             ScreenHost.ForgetPictures(HockeyArt.Dir);

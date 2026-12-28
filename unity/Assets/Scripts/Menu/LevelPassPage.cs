@@ -142,10 +142,10 @@ namespace SquishSquad.Menu
             if (hit != _downHit || level != _downLevel) return;
             switch (hit)
             {
-                case LevelPassModel.HitKind.Back: Close(); break;
-                case LevelPassModel.HitKind.ClaimAll: _m.ClaimAll(nowMs); break;
-                case LevelPassModel.HitKind.Level: _m.TapLevel(level, nowMs); break;
-                case LevelPassModel.HitKind.Claim: _m.Claim(level, nowMs); break;
+                case LevelPassModel.HitKind.Back: SquishSquad.Audio.Snd.Play("sfx/back"); Close(); break;
+                case LevelPassModel.HitKind.ClaimAll: SquishSquad.Audio.Snd.Play("meta/passTier"); _m.ClaimAll(nowMs); break;
+                case LevelPassModel.HitKind.Level: SquishSquad.Audio.Snd.Play("meta/roadStep"); _m.TapLevel(level, nowMs); break;
+                case LevelPassModel.HitKind.Claim: SquishSquad.Audio.Snd.Play("meta/passTier"); _m.Claim(level, nowMs); break;
             }
         }
 

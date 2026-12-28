@@ -86,7 +86,7 @@ namespace SquishSquad.Games.Squish
                 if (who != _key) try { pic = Roster.Picture(new Creature { Key = who }); frame = Roster.PictureFrame(who); } catch (Exception) { pic = null; }
                 _panel = Make("pick angry", Order + 1, SquishPlayArt.AngryPanel(NameOf(who), pic, frame), SquishPlayArt.PickW, SquishPlayArt.PickH, 8);
                 _clock = UiPiece.Create(transform, "pick clock", Order + 2);
-                SquishSquad.Audio.Snd.Play("bonk");
+                SquishSquad.Audio.Snd.Play("squish/angry");
             }
             else
             {

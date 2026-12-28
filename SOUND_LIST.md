@@ -3,11 +3,14 @@
 Status column:
 - **have** = a recorded file already exists under this exact name. Replace it with a better one under the same name and
   the game picks it up with no code change (put it in `assets/audio/` and `unity/Assets/Resources/Audio/`, same path).
-- **beep** = the game makes this sound from tones and noise in code today. A file is needed, then a small code change
-  to play it.
-- **new** = nothing plays today (or a sound from another game is borrowed). A file is needed, then code to play it.
+- **made** = a new file, made 2026-12-28 from free recordings (CC0: no payment, no credit owed) by
+  `tools/sound-gen/game.mjs`; where each comes from is in `tools/sound-gen/game-sounds.json`. To swap one for a better one,
+  put it under the same name in `unity/Assets/Resources/Audio/` and take its recipe out of `game.mjs` (its next run would
+  write over it). Some have several versions (`splash_1`, `splash_2`...), and the game picks another each time.
+- **shares** = the game plays that other sound there, on purpose.
+- **new** = nothing plays today.
 
-File names for **beep** and **new** rows are suggested names. Folders are under `Resources/Audio/`.
+File names for **new** rows are suggested names. Folders are under `Resources/Audio/`.
 
 Format: short one-shots as mono WAV (44.1 or 48 kHz), longer stingers and music as OGG. Rows marked *(loop)* must loop
 without a click.
@@ -17,9 +20,12 @@ without a click.
 | Status | Files |
 |---|---|
 | have (replace the ones you don't like) | 144 |
-| beep (generated in code, needs a real file) | 132 |
-| new (nothing of its own today) | 116 |
+| made (230 sounds, 345 files with their versions) or shares | 239 |
+| new (creature voices 6, music 3) | 9 |
 | **All** | **392** |
+
+The nine left out: the creatures' voices are already inside the sounds they'd be heard in (giggles, yawns, grumps, cheers),
+and the menu's music stays in the menus only, so the house and the games have quiet background sound (`amb/`) and no music.
 
 ## 1. Shared UI and rewards (`sfx/`)
 
@@ -51,13 +57,13 @@ without a click.
 | `sfx/boxBell.wav` | a bell ding (reward box, lift arriving) | have |
 | `sfx/boxOpen.wav` | reward box opens | have |
 | `sfx/boxThump.wav` | a box lands | have |
-| `sfx/back.wav` | back button | new |
-| `sfx/tab.wav` | tab switched | new |
-| `sfx/toggleOn.wav` | a switch turned on | new |
-| `sfx/toggleOff.wav` | a switch turned off | new |
-| `sfx/gem.wav` | one gem lands | new |
-| `sfx/purchase.wav` | a purchase goes through | new |
-| `sfx/claim.wav` | a reward is claimed | new |
+| `sfx/back.wav` | back button | made |
+| `sfx/tab.wav` | tab switched | made |
+| `sfx/toggleOn.wav` | a switch turned on | made |
+| `sfx/toggleOff.wav` | a switch turned off | made |
+| `sfx/gem.wav` | one gem lands | made |
+| `sfx/purchase.wav` | a purchase goes through | made |
+| `sfx/claim.wav` | a reward is claimed | made |
 
 ## 2. Spin wheel (`sfx/`)
 
@@ -77,8 +83,8 @@ without a click.
 | `slime.wav` *(loop)* | squish sound for any other creature | have |
 | `pop.mp3` | finger lets go | have |
 | `coin.mp3` | coin earned from a squish | have |
-| `squish/angry.wav` | the creature gets annoyed | new |
-| `squish/happy.wav` | the creature is delighted | new |
+| `squish/angry.wav` | the creature gets annoyed | made |
+| `squish/happy.wav` | the creature is delighted | made |
 
 ## 4. Squishdoku (`squishdoku/`)
 
@@ -158,64 +164,64 @@ Borrows Stack and Squishdoku sounds today.
 
 | File | Plays when | Status |
 |---|---|---|
-| `hop/hp_lift.wav` | a creature is picked | new |
-| `hop/hp_jump.wav` | it jumps over another | new |
-| `hop/hp_land.wav` | it lands | new |
-| `hop/hp_remove.wav` | the jumped creature pops away | new |
-| `hop/hp_blocked.wav` | a move that isn't allowed | new |
+| `hop/hp_lift.wav` | a creature is picked | made |
+| `hop/hp_jump.wav` | it jumps over another | made |
+| `hop/hp_land.wav` | it lands | made |
+| `hop/hp_remove.wav` | the jumped creature pops away | made |
+| `hop/hp_blocked.wav` | a move that isn't allowed | made |
 
 ## 8. Bath: Bubble Scrub (`bath/`)
 
 | File | Plays when | Status |
 |---|---|---|
-| `bath/pick.wav` | a creature is picked for a bath | beep |
-| `bath/splash.wav` | it jumps into the water | beep |
-| `bath/plop.wav` | something drops into the water | beep |
-| `bath/squeak.wav` | sponge squeak | beep |
-| `bath/scrub.wav` | scrubbing | beep |
-| `bath/squirt.wav` | shampoo squirt | beep |
-| `bath/fizz.wav` | suds fizzing | beep |
-| `bath/clean.wav` | a spot comes clean | beep |
-| `bath/rinse.wav` | shower rinse | beep |
-| `bath/warm.wav` | hot water running | beep |
-| `bath/shiver.wav` | cold shiver | beep |
-| `bath/grump.wav` | grumpy at the wrong tool | beep |
-| `bath/giggle.wav` | ticklish giggle | beep |
-| `bath/boop.wav` | nose boop | beep |
-| `bath/hum.wav` | happy hum under the shampoo | beep |
-| `bath/boing.wav` | a jump | beep |
-| `bath/whoosh.wav` | the sponge on its way | beep |
-| `bath/tap.wav` | button tap | beep |
-| `bath/star1.wav`, `star2.wav`, `star3.wav` | result stars | beep |
+| `bath/pick.wav` | a creature is picked for a bath | made |
+| `bath/splash.wav` | it jumps into the water | made |
+| `bath/plop.wav` | something drops into the water | made |
+| `bath/squeak.wav` | sponge squeak | made |
+| `bath/scrub.wav` | scrubbing | made |
+| `bath/squirt.wav` | shampoo squirt | made |
+| `bath/fizz.wav` | suds fizzing | made |
+| `bath/clean.wav` | a spot comes clean | made |
+| `bath/rinse.wav` | shower rinse | made |
+| `bath/warm.wav` | hot water running | made |
+| `bath/shiver.wav` | cold shiver | made |
+| `bath/grump.wav` | grumpy at the wrong tool | made |
+| `bath/giggle.wav` | ticklish giggle | made |
+| `bath/boop.wav` | nose boop | made |
+| `bath/hum.wav` | happy hum under the shampoo | made |
+| `bath/boing.wav` | a jump | made |
+| `bath/whoosh.wav` | the sponge on its way | made |
+| `bath/tap.wav` | button tap | shares `bubble_tap` |
+| `bath/star1.wav`, `star2.wav`, `star3.wav` | result stars | shares `sd_star1`-`sd_star3` |
 
 ## 9. Sleep: Shh! Sleepover (`sleep/`)
 
 | File | Plays when | Status |
 |---|---|---|
-| `sleep/step.wav` | a footstep in the hall (the game changes its loudness) | beep |
-| `sleep/stepSoft.wav` | a slipper footstep | beep |
-| `sleep/creak.wav` | a floorboard creaks | beep |
-| `sleep/paw.wav` | the cat's paws | beep |
-| `sleep/meow.wav` | the cat meows | beep |
-| `sleep/handle.wav` | the door handle turns | beep |
-| `sleep/doorOpen.wav` | the door opens | beep |
-| `sleep/doorShut.wav` | the door shuts | beep |
-| `sleep/chime.wav` | the hall clock chimes | beep |
-| `sleep/alarm.wav` *(loop)* | the alarm clock rings | beep |
-| `sleep/click.wav` | a click (alarm off) | beep |
-| `sleep/lightsOn.wav`, `lightsOff.wav` | light switch | beep |
-| `sleep/thump.wav` | a pillow thump | beep |
-| `sleep/whoosh.wav` | a pillow thrown | beep |
-| `sleep/rustle.wav` | blanket rustle | beep |
-| `sleep/giggle.wav` | a giggle | beep |
-| `sleep/heart.wav` | heartbeat when she's close | beep |
-| `sleep/tick.wav` | score tick | beep |
-| `sleep/good.wav` | perfect: everyone asleep in time | beep |
-| `sleep/safe.wav` | a close one | beep |
-| `sleep/bad.wav` | caught | beep |
-| `sleep/tap.wav` | button tap | beep |
-| `sleep/star1.wav`, `star2.wav`, `star3.wav` | result stars | beep |
-| `sleep/coins.wav` | coins on the result | beep |
+| `sleep/step.wav` | a footstep in the hall (the game changes its loudness) | made |
+| `sleep/stepSoft.wav` | a slipper footstep | made |
+| `sleep/creak.wav` | a floorboard creaks | made |
+| `sleep/paw.wav` | the cat's paws | made |
+| `sleep/meow.wav` | the cat meows | made |
+| `sleep/handle.wav` | the door handle turns | made |
+| `sleep/doorOpen.wav` | the door opens | made |
+| `sleep/doorShut.wav` | the door shuts | made |
+| `sleep/chime.wav` | the hall clock chimes | made |
+| `sleep/alarm.wav` *(loop)* | the alarm clock rings | made |
+| `sleep/click.wav` | a click (alarm off) | made |
+| `sleep/lightsOn.wav`, `lightsOff.wav` | light switch | made |
+| `sleep/thump.wav` | a pillow thump | made |
+| `sleep/whoosh.wav` | a pillow thrown | made |
+| `sleep/rustle.wav` | blanket rustle | made |
+| `sleep/giggle.wav` | a giggle | made |
+| `sleep/heart.wav` | heartbeat when she's close | made |
+| `sleep/tick.wav` | score tick | made |
+| `sleep/good.wav` | perfect: everyone asleep in time | made |
+| `sleep/safe.wav` | a close one | made |
+| `sleep/bad.wav` | caught | made |
+| `sleep/tap.wav` | button tap | shares `bubble_tap` |
+| `sleep/star1.wav`, `star2.wav`, `star3.wav` | result stars | shares `sd_star1`-`sd_star3` |
+| `sleep/coins.wav` | coins on the result | shares `coinShower` |
 
 ## 10. Feed (`feed/`)
 
@@ -223,14 +229,14 @@ Borrows UI sounds today; has no eating sound.
 
 | File | Plays when | Status |
 |---|---|---|
-| `feed/pick.wav` | a food is picked up | new |
-| `feed/give.wav` | the food is given | new |
-| `feed/eat.wav` | chewing | new |
-| `feed/gulp.wav` | swallowed | new |
-| `feed/love.wav` | it loves the food | new |
-| `feed/no.wav` | it refuses the food | new |
-| `feed/back.wav` | the food goes back on the plate | new |
-| `feed/platter.wav` | a plate goes by as the platter turns | new |
+| `feed/pick.wav` | a food is picked up | made |
+| `feed/give.wav` | the food is given | made |
+| `feed/eat.wav` | chewing | made |
+| `feed/gulp.wav` | swallowed | made |
+| `feed/love.wav` | it loves the food | made |
+| `feed/no.wav` | it refuses the food | made |
+| `feed/back.wav` | the food goes back on the plate | made |
+| `feed/platter.wav` | a plate goes by as the platter turns | made |
 
 ## 11. Club games (`club/`)
 
@@ -239,37 +245,37 @@ Borrows UI sounds today; has no eating sound.
 | File | Plays when | Status |
 |---|---|---|
 | `1A.wav` … `5B.wav` (10 files), `boom.wav`, `rough.wav`, `end.wav` | the song clips, the drop, a rough transition, the ending | have |
-| `club/beat/tap.wav` | tap | beep |
-| `club/beat/place.wav` | a song dropped in a slot | beep |
-| `club/beat/link.wav` | two songs join well | beep |
-| `club/beat/clash.wav` | two songs clash | beep |
-| `club/beat/cheer.wav` | the crowd cheers | beep |
-| `club/beat/star.wav` | result star | beep |
-| `club/beat/coins.wav` | coins on the result | beep |
+| `club/beat/tap.wav` | tap | shares `bubble_tap` |
+| `club/beat/place.wav` | a song dropped in a slot | made |
+| `club/beat/link.wav` | two songs join well | made |
+| `club/beat/clash.wav` | two songs clash | made |
+| `club/beat/cheer.wav` | the crowd cheers | made |
+| `club/beat/star.wav` | result star | shares `sd_star1`-`sd_star3` |
+| `club/beat/coins.wav` | coins on the result | shares `coinShower` |
 
 **Dance Machine** (`club/machine/`)
 
 | File | Plays when | Status |
 |---|---|---|
 | `song.wav` | the song | have |
-| `club/machine/hit0.wav` … `hit3.wav` (4 files) | a note hit, one per lane | beep |
-| `club/machine/miss.wav` | a note missed | beep |
-| `club/machine/fever.wav` | fever starts | beep |
-| `club/machine/star.wav` | result star | beep |
+| `club/machine/hit0.wav` … `hit3.wav` (4 files) | a note hit, one per lane | made |
+| `club/machine/miss.wav` | a note missed | made |
+| `club/machine/fever.wav` | fever starts | made |
+| `club/machine/star.wav` | result star | shares `sd_star1`-`sd_star3` |
 
 **Hockey** (`club/hockey/`)
 
 | File | Plays when | Status |
 |---|---|---|
-| `club/hockey/clack.wav` | paddle hits the puck | beep |
-| `club/hockey/thud.wav` | puck hits a wall | beep |
-| `club/hockey/horn.wav` | goal horn | beep |
-| `club/hockey/cheer.wav` | the crowd cheers | beep |
-| `club/hockey/beepLow.wav`, `beepHigh.wav` | countdown beeps | beep |
-| `club/hockey/win.wav` | match won | beep |
-| `club/hockey/lose.wav` | match lost | beep |
-| `club/hockey/excited.wav`, `yay.wav`, `sad.wav` | the creature's reactions | beep |
-| `club/hockey/tap.wav` | button tap | beep |
+| `club/hockey/clack.wav` | paddle hits the puck | made |
+| `club/hockey/thud.wav` | puck hits a wall | made |
+| `club/hockey/horn.wav` | goal horn | made |
+| `club/hockey/cheer.wav` | the crowd cheers | made |
+| `club/hockey/beepLow.wav`, `beepHigh.wav` | countdown beeps | made |
+| `club/hockey/win.wav` | match won | made |
+| `club/hockey/lose.wav` | match lost | made |
+| `club/hockey/excited.wav`, `yay.wav`, `sad.wav` | the creature's reactions | made |
+| `club/hockey/tap.wav` | button tap | shares `bubble_tap` |
 
 ## 12. Park games (`park/`)
 
@@ -277,56 +283,56 @@ All five borrow Squishdoku, Sort and Stack sounds today.
 
 | File | Plays when | Status |
 |---|---|---|
-| `park/pk_go.wav` | a round starts | new |
-| `park/pk_hurt.wav` | a life is lost | new |
-| `park/pk_combo.wav` | combo bonus | new |
-| `park/pk_newBest.wav` | new best score | new |
-| `park/pk_over.wav` | game over | new |
+| `park/pk_go.wav` | a round starts | made |
+| `park/pk_hurt.wav` | a life is lost | made |
+| `park/pk_combo.wav` | combo bonus | made |
+| `park/pk_newBest.wav` | new best score | made |
+| `park/pk_over.wav` | game over | made |
 | **Hug** | | |
-| `park/hg_lift.wav` | a creature is picked up | new |
-| `park/hg_drop.wav` | put down on the grass | new |
-| `park/hg_hug.wav` | two creatures hug | new |
-| `park/hg_heart.wav` | a happy heart | new |
-| `park/hg_wrong.wav` | the wrong pair | new |
-| `park/hg_bump.wav` | they bump apart | new |
-| `park/hg_worry.wav` | a creature starts to worry | new |
-| `park/hg_calm.wav` | a creature is calmed | new |
-| `park/hg_ouch.wav` | a creature is upset | new |
+| `park/hg_lift.wav` | a creature is picked up | made |
+| `park/hg_drop.wav` | put down on the grass | made |
+| `park/hg_hug.wav` | two creatures hug | made |
+| `park/hg_heart.wav` | a happy heart | made |
+| `park/hg_wrong.wav` | the wrong pair | made |
+| `park/hg_bump.wav` | they bump apart | made |
+| `park/hg_worry.wav` | a creature starts to worry | made |
+| `park/hg_calm.wav` | a creature is calmed | made |
+| `park/hg_ouch.wav` | a creature is upset | made |
 | **Squeeze** | | |
-| `park/sq_tall.wav`, `sq_flat.wav`, `sq_round.wav` | the creature changes shape | new |
-| `park/sq_pass.wav` | it fits through a wall | new |
-| `park/sq_gold.wav` | a golden wall passed | new |
-| `park/sq_crash.wav` | it hits a wall | new |
-| `park/sq_peel.wav` | it peels off the wall | new |
-| `park/sq_warn.wav` | a trick wall is coming | new |
-| `park/sq_rush.wav` | a wall speeds up | new |
+| `park/sq_tall.wav`, `sq_flat.wav`, `sq_round.wav` | the creature changes shape | made |
+| `park/sq_pass.wav` | it fits through a wall | made |
+| `park/sq_gold.wav` | a golden wall passed | made |
+| `park/sq_crash.wav` | it hits a wall | made |
+| `park/sq_peel.wav` | it peels off the wall | made |
+| `park/sq_warn.wav` | a trick wall is coming | made |
+| `park/sq_rush.wav` | a wall speeds up | made |
 | **Seesaw** | | |
-| `park/ss_send.wav` | a sleeper is sent to the plank | new |
-| `park/ss_land.wav` | it lands on the plank | new |
-| `park/ss_hop.wav` | it hops to another seat | new |
-| `park/ss_roll.wav` | it rolls along the plank | new |
-| `park/ss_creak.wav` | the plank creaks when tilted | new |
-| `park/ss_noRoom.wav` | no free seat | new |
-| `park/ss_wake.wav` | a sleeper wakes and yawns | new |
-| `park/ss_grr.wav` | a sleeper grumbles | new |
-| `park/ss_tumble.wav` | it tumbles off | new |
-| `park/ss_balanced.wav` | the seesaw is balanced | new |
+| `park/ss_send.wav` | a sleeper is sent to the plank | made |
+| `park/ss_land.wav` | it lands on the plank | made |
+| `park/ss_hop.wav` | it hops to another seat | made |
+| `park/ss_roll.wav` | it rolls along the plank | made |
+| `park/ss_creak.wav` | the plank creaks when tilted | made |
+| `park/ss_noRoom.wav` | no free seat | made |
+| `park/ss_wake.wav` | a sleeper wakes and yawns | made |
+| `park/ss_grr.wav` | a sleeper grumbles | made |
+| `park/ss_tumble.wav` | it tumbles off | made |
+| `park/ss_balanced.wav` | the seesaw is balanced | made |
 | **Lift** | | |
-| `park/lf_button.wav` | a floor button | new |
-| `park/lf_doorOpen.wav`, `lf_doorClose.wav` | lift doors | new |
-| `park/lf_move.wav` *(loop)* | the lift moving | new |
-| `park/lf_bell.wav` | arrival bell | new |
-| `park/lf_in.wav` | a passenger steps in | new |
-| `park/lf_delivered.wav` | a passenger is delivered | new |
-| `park/lf_closed.wav` | a floor is closed | new |
-| `park/lf_upset.wav` | a passenger gives up waiting | new |
+| `park/lf_button.wav` | a floor button | made |
+| `park/lf_doorOpen.wav`, `lf_doorClose.wav` | lift doors | made |
+| `park/lf_move.wav` *(loop)* | the lift moving | made |
+| `park/lf_bell.wav` | arrival bell | made |
+| `park/lf_in.wav` | a passenger steps in | made |
+| `park/lf_delivered.wav` | a passenger is delivered | made |
+| `park/lf_closed.wav` | a floor is closed | made |
+| `park/lf_upset.wav` | a passenger gives up waiting | made |
 | **Guess** | | |
-| `park/gs_thump.wav` | the mystery box lands | new |
-| `park/gs_reveal.wav` | the answer is shown | new |
-| `park/gs_right.wav` | right guess | new |
-| `park/gs_wrong.wav` | wrong guess | new |
-| `park/gs_slow.wav` | too slow | new |
-| `park/gs_shuffle.wav` | the choices shuffle | new |
+| `park/gs_thump.wav` | the mystery box lands | made |
+| `park/gs_reveal.wav` | the answer is shown | made |
+| `park/gs_right.wav` | right guess | made |
+| `park/gs_wrong.wav` | wrong guess | made |
+| `park/gs_slow.wav` | too slow | made |
+| `park/gs_shuffle.wav` | the choices shuffle | made |
 
 ## 13. Yard games (`Resources/Yard/sfx/`)
 
@@ -354,51 +360,51 @@ family: a light hit, a heavy hit, pieces bouncing on the floor, and the chest bu
 
 | File | Plays when | Status |
 |---|---|---|
-| `chest/paper_hit.wav`, `paper_hitHeavy.wav`, `paper_debris.wav`, `paper_burst.wav` | paper and card chests | beep |
-| `chest/plastic_*.wav` (4) | plastic, candy, shell | beep |
-| `chest/metal_*.wav` (4) | tin, iron, steel, gold | beep |
-| `chest/glass_*.wav` (4) | glass, crystal, sugar, and the gem jar | beep |
-| `chest/wood_*.wav` (4) | wood, pine, hardwood, moss | beep |
-| `chest/wicker_*.wav` (4) | wicker | beep |
-| `chest/stone_*.wav` (4) | stone, pebble, rock | beep |
-| `chest/soft_*.wav` (4) | velvet, puff, cake, frosting | beep |
-| `chest/fall.wav` | the chest drops in | beep |
-| `chest/fallHeavy.wav` | a heavy chest drops in | beep |
-| `chest/charge.wav` | the upgrade charging up | beep |
-| `chest/poof.wav` | the chest changes to a higher rarity | beep |
-| `chest/card.wav` | a card copy lands (the game raises its pitch each time) | beep |
-| `chest/fly.wav` | the new card flies out | beep |
-| `chest/full.wav` | the last copy is in | beep |
-| `chest/gather.wav` | the copies rush together | beep |
-| `chest/bam.wav` | the big reveal | beep |
-| `chest/land.wav` | the new creature lands | beep |
+| `chest/paper_hit.wav`, `paper_hitHeavy.wav`, `paper_debris.wav`, `paper_burst.wav` | paper and card chests | made |
+| `chest/plastic_*.wav` (4) | plastic, candy, shell | made |
+| `chest/metal_*.wav` (4) | tin, iron, steel, gold | made |
+| `chest/glass_*.wav` (4) | glass, crystal, sugar, and the gem jar | made |
+| `chest/wood_*.wav` (4) | wood, pine, hardwood, moss | made |
+| `chest/wicker_*.wav` (4) | wicker | made |
+| `chest/stone_*.wav` (4) | stone, pebble, rock | made |
+| `chest/soft_*.wav` (4) | velvet, puff, cake, frosting | made |
+| `chest/fall.wav` | the chest drops in | made |
+| `chest/fallHeavy.wav` | a heavy chest drops in | made |
+| `chest/charge.wav` | the upgrade charging up | made |
+| `chest/poof.wav` | the chest changes to a higher rarity | made |
+| `chest/card.wav` | a card copy lands (the game raises its pitch each time) | made |
+| `chest/fly.wav` | the new card flies out | made |
+| `chest/full.wav` | the last copy is in | made |
+| `chest/gather.wav` | the copies rush together | made |
+| `chest/bam.wav` | the big reveal | made |
+| `chest/land.wav` | the new creature lands | made |
 
 ## 15. Intro (`intro/`)
 
 | File | Plays when | Status |
 |---|---|---|
-| `intro/land.wav` | the box lands | beep |
-| `intro/open.wav` | the box opens | beep |
-| `intro/press.wav` | the creature is pressed | beep |
-| `intro/squish.wav` | the creature is let go (the game raises its pitch each time) | beep |
-| `intro/chime1.wav`, `chime2.wav`, `chime3.wav` | the three rising chimes | beep |
-| `intro/dawn.wav` | the sunrise chord | beep |
-| `intro/start.wav` | tap to start | beep |
+| `intro/land.wav` | the box lands | made |
+| `intro/open.wav` | the box opens | made |
+| `intro/press.wav` | the creature is pressed | made |
+| `intro/squish.wav` | the creature is let go (the game raises its pitch each time) | made |
+| `intro/chime1.wav`, `chime2.wav`, `chime3.wav` | the three rising chimes | made |
+| `intro/dawn.wav` | the sunrise chord | made |
+| `intro/start.wav` | tap to start | shares `intro/chime3` |
 
 ## 16. Other screens (`meta/`)
 
 | File | Plays when | Status |
 |---|---|---|
-| `meta/streak.wav` | the daily streak goes up | new |
-| `meta/dailyClaim.wav` | a daily reward is claimed | new |
-| `meta/passTier.wav` | a Level Pass tier is reached | new |
-| `meta/badge.wav` | an achievement badge is stamped | new |
-| `meta/roadStep.wav` | a step on the Road is reached | new |
-| `meta/jarTap.wav` | the gem jar is tapped | new |
-| `meta/gemPour.wav` | gems pour into the jar | new |
-| `meta/charSelect.wav` | a character is selected | new |
-| `meta/charEquip.wav` | a character is set as yours | new |
-| `meta/charMove.wav` | a move is previewed on the Characters page | new |
+| `meta/streak.wav` | the daily streak goes up | made |
+| `meta/dailyClaim.wav` | a daily reward is claimed | made |
+| `meta/passTier.wav` | a Level Pass tier is reached | made |
+| `meta/badge.wav` | an achievement badge is stamped | made |
+| `meta/roadStep.wav` | a step on the Road is reached | made |
+| `meta/jarTap.wav` | the gem jar is tapped | made |
+| `meta/gemPour.wav` | gems pour into the jar | made |
+| `meta/charSelect.wav` | a character is selected | made |
+| `meta/charEquip.wav` | a character is set as yours | made |
+| `meta/charMove.wav` | a move is previewed on the Characters page | made |
 
 ## 17. The house (`house/`)
 
@@ -406,31 +412,31 @@ Silent today apart from movie night and the squad gathering.
 
 | File | Plays when | Status |
 |---|---|---|
-| `house/roomEnter.wav` | a room is entered | new |
-| `house/roomLocked.wav` | a locked room is tapped | new |
-| `house/step.wav` | a creature's footstep | new |
-| `house/eat.wav` | a creature eats in the kitchen | new |
-| `house/shower.wav` *(loop)* | a creature showers | new |
-| `house/brush.wav` *(loop)* | teeth brushing | new |
-| `house/yawn.wav` | a yawn | new |
-| `house/snore.wav` *(loop)* | a nap | new |
-| `house/pickUp.wav` | furniture picked up | new |
-| `house/place.wav` | furniture placed | new |
-| `house/rotate.wav` | furniture turned | new |
-| `house/remove.wav` | furniture put away | new |
-| `house/paint.wav` | wall or floor changed | new |
-| `house/buy.wav` | furniture bought | new |
-| `house/vacOut.wav` | the robot vacuum leaves its dock | new |
-| `house/vacLoop.wav` *(loop)* | the vacuum running | new |
-| `house/vacDock.wav` | the vacuum docks | new |
-| `house/needAlert.wav` | a creature is hungry, sleepy or dirty | new |
-| `house/needFilled.wav` | a need is filled | new |
-| `house/projector.wav` | movie night: the projector whirrs up | beep |
-| `house/projClick.wav` | the picture comes on | beep |
-| `house/screenIn.wav`, `screenOut.wav` | the movie goes full screen and back | beep |
-| `house/friendPick.wav` | a friend is picked for the gathering | beep |
-| `house/friendFull.wav` | the house is full | beep |
-| `house/gatherGo.wav` | the squad is sent out | beep |
+| `house/roomEnter.wav` | a room is entered | made |
+| `house/roomLocked.wav` | a locked room is tapped | made |
+| `house/step.wav` | a creature's footstep | made |
+| `house/eat.wav` | a creature eats in the kitchen | made |
+| `house/shower.wav` *(loop)* | a creature showers | made |
+| `house/brush.wav` *(loop)* | teeth brushing | made |
+| `house/yawn.wav` | a yawn | made |
+| `house/snore.wav` *(loop)* | a nap | made |
+| `house/pickUp.wav` | furniture picked up | made |
+| `house/place.wav` | furniture placed | made |
+| `house/rotate.wav` | furniture turned | made |
+| `house/remove.wav` | furniture put away | made |
+| `house/paint.wav` | wall or floor changed | made |
+| `house/buy.wav` | furniture bought | shares `sfx/purchase` |
+| `house/vacOut.wav` | the robot vacuum leaves its dock | made |
+| `house/vacLoop.wav` *(loop)* | the vacuum running | made |
+| `house/vacDock.wav` | the vacuum docks | made |
+| `house/needAlert.wav` | a creature is hungry, sleepy or dirty | made |
+| `house/needFilled.wav` | a need is filled | made |
+| `house/projector.wav` | movie night: the projector whirrs up | made |
+| `house/projClick.wav` | the picture comes on | made |
+| `house/screenIn.wav`, `screenOut.wav` | the movie goes full screen and back | made |
+| `house/friendPick.wav` | a friend is picked for the gathering | made |
+| `house/friendFull.wav` | the house is full | made |
+| `house/gatherGo.wav` | the squad is sent out | made |
 
 ## 18. Ambience (`amb/`), all loops
 
@@ -438,14 +444,14 @@ None exist today.
 
 | File | Where | Status |
 |---|---|---|
-| `amb/park.ogg` | Game Park and the Park games (birds, breeze) | new |
-| `amb/yard.ogg` | the Yard (garden, far-off play) | new |
-| `amb/kitchen.ogg` | kitchen and Feed | new |
-| `amb/bathroom.ogg` | bathroom and Bath (dripping, water) | new |
-| `amb/bedroom.ogg` | bedroom and Sleep (night, clock) | new |
-| `amb/beach.ogg` | the beach (waves, gulls) | new |
-| `amb/club.ogg` | the club lobby (crowd murmur) | new |
-| `amb/house.ogg` | the house map and living room | new |
+| `amb/park.ogg` | Game Park and the Park games (birds, breeze) | made |
+| `amb/yard.ogg` | the Yard (garden, far-off play) | made |
+| `amb/kitchen.ogg` | kitchen and Feed | made |
+| `amb/bathroom.ogg` | bathroom and Bath (dripping, water) | made |
+| `amb/bedroom.ogg` | bedroom and Sleep (night, clock) | made |
+| `amb/beach.ogg` | the beach (waves, gulls) | made |
+| `amb/club.ogg` | the club lobby (crowd murmur) | made |
+| `amb/house.ogg` | the house map and living room | made |
 
 ## 19. Creature voices (`voice/`)
 

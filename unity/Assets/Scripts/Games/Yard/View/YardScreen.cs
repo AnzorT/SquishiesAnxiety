@@ -38,6 +38,7 @@ namespace SquishSquad.Games.Yard.View
         float _w, _h;
         YardSave _save = new YardSave();
         bool _muted;
+        SquishSquad.Audio.ISndLoop _amb;   // (the yard's quiet ambience)
 
         // pieces
         readonly Dictionary<string, UiPiece> _p = new Dictionary<string, UiPiece>();
@@ -94,6 +95,7 @@ namespace SquishSquad.Games.Yard.View
 
         void OnDestroy()
         {
+            _amb?.Stop(); _amb = null;
             if (_opening != null) { _opening = null; try { YardJs.Close(); } catch (Exception) { } }   // (a game half open: left)
             EndGame(); ClosePage(); DropCharacters();
             ClearCover();   // (the rig's clock is everyone's: never left held)
@@ -268,6 +270,7 @@ namespace SquishSquad.Games.Yard.View
             if (!ok) { Debug.LogWarning("[YardScreen] the yard games can't run"); ClearCover(); OpenPage(); return; }
             _opening = id; _opened = 0;
             StartCoroutine(LoadSfx());
+            _amb?.Stop(); _amb = _muted ? null : SquishSquad.Audio.Snd.Loop("amb/yard");
             // the styles the player doesn't own: read here, on the main thread (PerfLab yardall=1: every style open too, the
             // best picked, so a tour measures the same game: Slide & Splash's Rainbow, the longest)
             var key = PlayerKey; var locks = _styles?.Invoke(id);

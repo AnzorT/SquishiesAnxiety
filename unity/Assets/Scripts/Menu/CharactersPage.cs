@@ -314,16 +314,16 @@ namespace SquishSquad.Menu
             if (hit != _downHit || key != _downKey) return;
             switch (hit)
             {
-                case CharactersModel.HitKind.Back: Closed = true; break;
-                case CharactersModel.HitKind.Prev: _m.Jump(-1, nowMs); break;
-                case CharactersModel.HitKind.Next: _m.Jump(1, nowMs); break;
-                case CharactersModel.HitKind.Act: _m.Act(nowMs); break;
-                case CharactersModel.HitKind.Card: _m.Choose(key, nowMs); break;
-                case CharactersModel.HitKind.Moves: if (_m.Moves != null) CloseMoves(); else OpenMoves(nowMs); break;
+                case CharactersModel.HitKind.Back: SquishSquad.Audio.Snd.Play("sfx/back"); Closed = true; break;
+                case CharactersModel.HitKind.Prev: SquishSquad.Audio.Snd.Play("swoosh"); _m.Jump(-1, nowMs); break;
+                case CharactersModel.HitKind.Next: SquishSquad.Audio.Snd.Play("swoosh"); _m.Jump(1, nowMs); break;
+                case CharactersModel.HitKind.Act: { var was = _m.InUse; _m.Act(nowMs); SquishSquad.Audio.Snd.Play(_m.InUse != was ? "meta/charEquip" : "tap"); break; }
+                case CharactersModel.HitKind.Card: SquishSquad.Audio.Snd.Play("meta/charSelect"); _m.Choose(key, nowMs); break;
+                case CharactersModel.HitKind.Moves: SquishSquad.Audio.Snd.Play("tap"); if (_m.Moves != null) CloseMoves(); else OpenMoves(nowMs); break;
                 case CharactersModel.HitKind.Move:
                     if (_m.Moves == null || _liveRig == null) break;
                     _touch.Drop();
-                    _liveRig.PlayMove(key);
+                    _liveRig.PlayMove(key); SquishSquad.Audio.Snd.Play("meta/charMove");
                     _m.Moves.Tapped = key; _m.Moves.Now = key; _nowAskedAt = nowMs;   // (lit at once; the rig is asked again in 200 ms)
                     break;
             }

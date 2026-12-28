@@ -60,6 +60,7 @@ namespace SquishSquad.Games.Club.Beat
 
         protected override IScreenView Build(float wDp, float hDp)
         {
+            SquishSquad.Audio.Snd.Open("club/beat/");   // (its own sounds, loaded ahead; let go in OnDisable)
             _music = new BeatMusic(this);
             _photos = new BeatPhotos(this);
             _view = new BeatFlowView(wDp, hDp, _squad, () => Clock.Now)
@@ -134,6 +135,7 @@ namespace SquishSquad.Games.Club.Beat
 
         void OnDisable()
         {
+            SquishSquad.Audio.Snd.Shut("club/beat/");
             // its pictures, photos and sounds freed with it (OPTIMIZATION.md: big pictures go when their part is over)
             _music?.Dispose();
             _photos?.Dispose();

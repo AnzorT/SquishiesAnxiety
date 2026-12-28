@@ -376,6 +376,7 @@ namespace SquishSquad.Games.Squish
                 _live = CreatureView.Create(transform, rig, new Rect(b.X * k, b.Y * k, b.W * k, b.H * k), -45, 0.3f, 0.45f);
                 _live.Failed = _ => { _live = null; _rig = null; };
                 _live.Play("happy");
+                Snd.Play("squish/happy");
             });
         }
 
@@ -1022,7 +1023,7 @@ namespace SquishSquad.Games.Squish
             StopEarning();   // (what this press banked is paid first: the share is of all of it)
             for (int i = 0; i < FlyN; i++) if (_flyOn[i]) Land(i, now);   // (and the coins still flying land now)
             _snd?.Squish.Stop();
-            Snd.Play("bonk");
+            Snd.Play("squish/angry");
             if (VibrationOn) _hap?.Release(5);
             _redAt = now;
             if (SquishSquad.App.Tutorial.NoPunish) { Banner(now, "GRRR!", "Keep your finger moving!"); return; }   // (the first-run tutorial: nothing taken)

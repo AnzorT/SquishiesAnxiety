@@ -1084,7 +1084,7 @@ namespace SquishSquad.Menu
             if (hit != _parkHit || (hit == ParkModel.Hit.Dot && dot != _parkDot)) return;   // (a click: down and up on it)
             switch (hit)
             {
-                case ParkModel.Hit.Back: Snd.Play("tap"); _view.LeavePark(NowMs); break;
+                case ParkModel.Hit.Back: Snd.Play("sfx/back"); _view.LeavePark(NowMs); break;
                 case ParkModel.Hit.Prev: Snd.Play("swoosh"); m.Go(m.Cur - 1, NowMs); break;
                 case ParkModel.Hit.Next: Snd.Play("swoosh"); m.Go(m.Cur + 1, NowMs); break;
                 case ParkModel.Hit.Dot: Snd.Play("swoosh"); m.Go(dot, NowMs); break;

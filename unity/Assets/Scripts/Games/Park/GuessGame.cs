@@ -158,7 +158,7 @@ namespace SquishSquad.Games.Park
             for (int i = 0; i < 6; i++) { _pos[i] = i; _from[i] = i; }
             _swapAt = -9; _swaps = 0;
             _phase = "slam"; _t = 0; _ang = 0; _picked = -1; _shown = -1; _sliverOff = R.Rand(-40, 40); _ansAt = R.Clock;
-            R.Sfx("boxThump"); R.Sfx("st_cushion", 0.9);
+            R.Sfx("park/gs_thump");
             if (_cur.Variant != "flat" || alike) R.Sfx("st_news");
         }
         List<string> Without(string k) { var l = new List<string>(_only ?? ParkRoster.Keys); l.Remove(k); return l; }
@@ -186,7 +186,7 @@ namespace SquishSquad.Games.Park
                 if (_cur.Has("sliver")) _curtains++;
                 int got = _cur.Has("sliver") ? 4 : 2;   // the coins: 2, 4 behind the curtains
                 R.AddRaw(got);
-                R.Sfx("sd_nodePop"); R.Sfx("sd_star1"); R.Sfx("coin");
+                R.Sfx("park/gs_right"); R.Sfx("coin", 1, 0.6);
                 R.Burst("star", 640, 300, 12, 180);
                 R.Float($"+{got} coins", 640, 230, "#c27a00");
                 if (p < 0.3) R.Float("SUPER QUICK!", 640, 330, "#c02bd9", true);
@@ -201,7 +201,7 @@ namespace SquishSquad.Games.Park
         {
             _wasRight = false; R.Combo.Miss();
             R.Hurt();
-            if (i >= 0) R.Sfx("sd_wrong"); else { R.Float("TOO SLOW!", 640, 330, "#8e1550", true); R.Sfx("sd_timeUp"); }
+            if (i >= 0) R.Sfx("park/gs_wrong"); else { R.Float("TOO SLOW!", 640, 330, "#8e1550", true); R.Sfx("park/gs_slow"); }
             _late = true; _shown = -1;
             _waitT = 1.5;
         }
@@ -220,7 +220,7 @@ namespace SquishSquad.Games.Park
             if (_phase == "guess" && _picked < 0 && _t >= _cur.Dur && _cur.Opts.Length > 0) { _picked = -2; _liftFrom = Lift(); _phase = "reveal"; _t = 0; Miss(-1); }
             if (_phase == "reveal")
             {
-                if (!_wasRight && _shown < 0 && _t > 0.35) { _shown = Array.IndexOf(_cur.Opts, _cur.Key); R.Sfx("sd_nodePop", 0.8); R.Float("It's " + ParkRoster.Name(_cur.Key) + "!", 640, 210, "#45189a"); }
+                if (!_wasRight && _shown < 0 && _t > 0.35) { _shown = Array.IndexOf(_cur.Opts, _cur.Key); R.Sfx("park/gs_reveal"); R.Float("It's " + ParkRoster.Name(_cur.Key) + "!", 640, 210, "#45189a"); }
                 if (_t >= _waitT && !R.Over) Next();
             }
             double spinLift = Lift();
@@ -240,7 +240,7 @@ namespace SquishSquad.Games.Park
             for (int i = 0; i < n; i++) _from[i] = _pos[i];
             int ia = Array.IndexOf(_pos, a, 0, n), ib = Array.IndexOf(_pos, b, 0, n);
             _pos[ia] = b; _pos[ib] = a;
-            R.Sfx("sd_hop", 1.1); R.Float("SHUFFLE!", 1010, 430, "#c02bd9", true);
+            R.Sfx("park/gs_shuffle"); R.Float("SHUFFLE!", 1010, 430, "#c02bd9", true);
         }
         int OptAt(int place) { for (int i = 0; i < _cur.Opts.Length; i++) if (_pos[i] == place) return i; return -1; }
 

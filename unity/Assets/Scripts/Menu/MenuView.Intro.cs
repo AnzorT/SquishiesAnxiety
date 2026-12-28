@@ -250,6 +250,7 @@ namespace SquishSquad.Menu
             for (int i = 0; i < IPEEK.Length; i++) tones.Add(PeekTone(i));
             for (int j = 0; j < it.Letters.Count; j++) tones.Add(ThudTone(j));
             MenuSynth.Prebuild(tones);
+            MenuSynth.LoadIntro();
             _intro = it;
             Fade(0, nowMs);   // the menu's HUD goes (x.fade(false))
             if (Creature != null) { Creature.gameObject.SetActive(false); Creature.SetTint(NightTint(0).c, NightTint(0).sat); }

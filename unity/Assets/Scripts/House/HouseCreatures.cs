@@ -84,6 +84,8 @@ namespace SquishSquad.House
         /// "act.&lt;mode&gt;", "buy.&lt;room&gt;.&lt;tier&gt;", "reno", "vac", "tv", "movie", "kick", "shell", "fish", "surf",
         /// "water", "dj", "game". The screen wires it; nothing here depends on it.</summary>
         public Action<string> Did;
+        /// <summary>A sound of something done (House/View/HouseSfx.cs plays it; nothing here depends on it).</summary>
+        public Action<string> Sound = n => { };
         static readonly Random Shared = new Random();
         public double Last;
 

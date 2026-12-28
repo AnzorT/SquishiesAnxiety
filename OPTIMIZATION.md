@@ -279,6 +279,11 @@ came from that.
 - [ ] **Sounds a screen loads when it opens: `loadInBackground`, set in `Audio/Editor/AudioImport.cs`**, not in the clip's
   `.meta`: that postprocessor sets every clip's settings at import, so a `.meta` edit did nothing (Squish Time's `slime.wav`,
   ~135 ms of its opening frame decoding, found 2026-11-30; bump its `Version` when a setting changes).
+  (2026-12-28: a game's own sounds, `Audio/MadeFiles.g.cs`, are Vorbis in the build, 345 files that would be 25 MB as PCM, and
+  are kept loaded only while it's open: `Snd.Open("bath/")` when it's built makes their players one every 40 ms, `Snd.Shut` lets
+  them go; `SfxCore.MaxMade` caps them at 44, apart from the app's budget of 8. A new sound: a recipe in
+  `tools/sound-gen/game.mjs`, then `node tools/sound-gen/check.mjs`. A sound made in code names its file with `SoundAsk.File`:
+  played then with nothing rendered. Not measured on the phone yet.)
 - [ ] **PNGs and JPEGs a screen needs are decoded off the main thread** (`Ui/PngAhead`, `Ui/Jpeg`; `LoadImage` is 8–110 ms a picture
   where it's called): start them before the screen, make one texture a frame (`Make`). Their pixels are outside the garbage
   collector's heap: as managed arrays ten big ones were ~120 MB of garbage. `Drop` what isn't taken. Decode for the state that's

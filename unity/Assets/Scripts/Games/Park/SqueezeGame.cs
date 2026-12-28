@@ -176,7 +176,7 @@ namespace SquishSquad.Games.Park
             // a little anticipation: a squash the other way before it springs into shape
             var (tx, ty) = Shape(s); _vx += (tx - _sx) * -4; _vy += (ty - _sy) * -4;
             if (s != "normal") R.Burst("dot", Rx, GY - 60, 7, 80, 16, Col(s), 20);   // (a puff in the hole's colour)
-            R.Sfx(s == "tall" ? "swipe" : s == "flat" ? "sd_squeak" : "fs_pop", s == "tall" ? 1.2 : s == "flat" ? 0.8 : 1.3, 0.6);
+            R.Sfx(s == "tall" ? "park/sq_tall" : s == "flat" ? "park/sq_flat" : "park/sq_round");
         }
 
         Wall Spawn(string shape = null, string style = null, bool? gold = null, bool? fake = null)
@@ -196,7 +196,7 @@ namespace SquishSquad.Games.Park
             if (fk) { w.Fake = 0; var o = new List<string>(SHAPES); o.Remove(shape); w.FakeTo = R.Pick(o); w.Twice = R.Level >= TwiceLevel && R.Chance(0.4); }
             else if (R.Level >= CurtainLevel && R.Chance(Pace(0.25, 0.45, 6))) w.Curtain = true;
             else if (R.Level >= SneakLevel && R.Chance(0.2)) w.Sneak = 1;
-            else if (R.Level >= RushLevel && _trainLeft == 0 && R.Chance(0.35)) { w.Speed = 1.6; R.Sfx("swipe", 0.6, 0.6); }
+            else if (R.Level >= RushLevel && _trainLeft == 0 && R.Chance(0.35)) { w.Speed = 1.6; R.Sfx("park/sq_rush"); }
             _walls.Add(w);
             return w;
         }
@@ -212,14 +212,14 @@ namespace SquishSquad.Games.Park
                 bool late = _t - _shapeT < 0.4;
                 int got = w.Gold ? 2 * WallCoins : WallCoins; if (w.Gold) _gold++;
                 _coins += got; R.AddRaw(1);   // (the score is the walls)
-                R.Sfx("st_cushion", R.Rand(0.95, 1.15));
+                R.Sfx("park/sq_pass", R.Rand(0.96, 1.1));
                 // (2026-12-14, the user: "it doesn't go through the doors") it steps into the hole now, framed by it, and stays
                 // behind that wall until the wall has gone by: seen through the hole, then hidden by the fence, then out the
                 // other side (it was behind it only a moment at the wall's middle, in front of the fence before and after)
                 _behind = true; _vx -= 2.2; _vy -= 2.2;
                 _popWall = w;
                 R.Float(w.Gold ? GotGold : Got, RX, headY - 20, w.Gold ? "#b86200" : Ink(w.Shape));
-                if (w.Gold) { R.Float("GOLDEN!", 640, 250, "#b86200", true); R.Sfx("coin"); R.Burst("star", RX, GY - 120, 10, 120); }
+                if (w.Gold) { R.Float("GOLDEN!", 640, 250, "#b86200", true); R.Sfx("park/sq_gold"); R.Burst("star", RX, GY - 120, 10, 120); }
                 else if (late) R.Float("Close one!", RX + 60, headY - 92, "#45107a");
                 R.ComboHit(RX, headY, _coins);
                 R.Success();
@@ -227,7 +227,7 @@ namespace SquishSquad.Games.Park
             else
             {
                 R.Combo.Miss();
-                R.Sfx("bonk"); R.Sfx("st_ouch", 1, 0.6);
+                R.Sfx("park/sq_crash");
                 _freeze = 0.8; _vx += 9; _vy -= 7; _shape = "normal"; _shapeT = _t; _bonkSquash = 0.55;
                 R.Burst("star", RX + 40, GY - 90, 6, 90);
                 R.Float("BONK!", RX + 20, GY - 220, "#c0392b", true);
@@ -288,19 +288,19 @@ namespace SquishSquad.Games.Park
             {
                 // its own speed: a rusher's 1.6; a sneaky wall stops short (shivering), then dashes in
                 double k = w.Speed;
-                if (w.Hold > 0 && move > 0) { w.Hold -= dt; k = 0; if (w.Hold <= 0) { w.Speed = 1.5; R.Sfx("swipe", 0.7, 0.6); } }
+                if (w.Hold > 0 && move > 0) { w.Hold -= dt; k = 0; if (w.Hold <= 0) { w.Speed = 1.5; R.Sfx("park/sq_rush", 1.1); } }
                 w.X -= move * k;
                 // (never closer than a gap to the wall in front: one held back keeps the next back too)
                 if (ahead != null && w.X < ahead.X + PW + 50) w.X = ahead.X + PW + 50;
                 ahead = w;
                 double tta = (w.X - RX) / (_speed * Math.Max(1, w.Speed));
-                if (w.Sneak == 1 && !w.Done && w.X <= SEEN && tta < 1.7) { w.Sneak = 2; w.Hold = 0.65; w.ShakeAt = R.Clock; R.Sfx("sd_count", 0.9, 0.5); R.Float("Wait for it...", w.X, TOPY + 60, "#45107a"); }
+                if (w.Sneak == 1 && !w.Done && w.X <= SEEN && tta < 1.7) { w.Sneak = 2; w.Hold = 0.65; w.ShakeAt = R.Clock; R.Sfx("park/sq_warn", 0.9); R.Float("Wait for it...", w.X, TOPY + 60, "#45107a"); }
                 if (w.Curtain && !w.Done && w.OpenAt < 0 && tta < 1.2) { w.OpenAt = R.Clock; R.Sfx("swipe", 0.8, 0.5); }
                 if (w.Fake >= 0 && !w.Done && w.X <= SEEN)
                 {
                     // (a double switch: its first at 1.6 s, then a fake-out again, its last as any)
                     double sw = w.Twice ? 1.6 : R.Level >= LateLevel ? 0.9 : 1.15;
-                    if (w.Fake == 0 && tta < sw + 0.3) { w.Fake = 1; R.Sfx("sd_count", 1.4, 0.5); }
+                    if (w.Fake == 0 && tta < sw + 0.3) { w.Fake = 1; R.Sfx("park/sq_warn", 1.2); }
                     else if (w.Fake == 1 && tta < sw)
                     {
                         w.Fake = 2; w.Shape = w.FakeTo; w.SwitchAt = R.Clock;
@@ -343,7 +343,7 @@ namespace SquishSquad.Games.Park
                 double cu = _t - _crashAt;
                 // flat against the wall, then peeling off (a pop), back to itself
                 if (cu < SplatS) { tx = 1.85; ty = 0.62; }   // (smeared flat on the wall, face and body pressed into it: seen from behind)
-                else if (_peeled == false) { _peeled = true; _vx += 4; _vy -= 6; R.Sfx("fs_pop", 0.7, 0.7); R.Burst("dot", RX + 20, GY - 90, 8, 70, 14, "#ffffff", 10); }
+                else if (_peeled == false) { _peeled = true; _vx += 4; _vy -= 6; R.Sfx("park/sq_peel"); R.Burst("dot", RX + 20, GY - 90, 8, 70, 14, "#ffffff", 10); }
                 // it lands on the grass in front of the wall: a thump, a squash, a puff of dust (the user: "he does not land on
                 // the ground after he stops being stuck in the wall")
                 if (cu >= SplatS + PeelS && !_landed) { _landed = true; _vx += 5; _vy -= 7; R.Sfx("sd_hop", 0.6, 0.8); R.Burst("dot", RX + LandX, GY - 6, 10, 90, 16, "#efe3c4", 18); }

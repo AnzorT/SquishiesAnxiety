@@ -136,14 +136,14 @@ namespace SquishSquad.Screens
             _pressed = null;
             if (hit != null && hit == HitButton(_dx0, _dy0))
             {
-                Audio.Snd.Play(hit == "back" ? "tap" : "swoosh");
+                Audio.Snd.Play(hit == "back" ? "sfx/back" : "swoosh");
                 if (hit == "back") OnBack?.Invoke();
                 else if (hit == "left") Go(Index - 1);
                 else if (hit == "right") Go(Index + 1);
                 return;
             }
             int b = HitBadge(x, y);
-            if (b >= 0 && b == HitBadge(_dx0, _dy0) && _t.Now - _swipedAt >= 250) { Audio.Snd.Play("swoosh"); Go(b); }
+            if (b >= 0 && b == HitBadge(_dx0, _dy0) && _t.Now - _swipedAt >= 250) { Audio.Snd.Play("meta/badge"); Go(b); }
         }
 
         /// <summary>A tap at (x, y) screen dp.</summary>

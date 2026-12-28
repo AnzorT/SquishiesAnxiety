@@ -614,8 +614,8 @@ namespace SquishSquad.Screens
                 var chests = (Prof.List(Prof.Get(r, "chests")) ?? new List<object>()).Select(Prof.Map).Where(c => c != null).ToList();
                 if (chests.Count > 0) OnOpenChest?.Invoke(new ChestRequest { Group = Prof.Str(chests[0]["group"]), Size = Prof.Str(chests[0]["size"]), Rolled = chests });
             }
-            else if (g == "gems") OpenPack(key, r);
-            else if (g == "pass") Flash("Season pass unlocked!");
+            else if (g == "gems") { Audio.Snd.Play("sfx/gem"); OpenPack(key, r); }
+            else if (g == "pass") { Audio.Snd.Play("meta/passTier"); Flash("Season pass unlocked!"); }
         }
 
         /// <summary>The streak's or a pass's claim: coins or gems (the pills count up as the profile brings them), or a chest
@@ -624,7 +624,7 @@ namespace SquishSquad.Screens
         {
             var r = await Run(move, args);
             if (r == null) return;
-            if (Prof.Str(Prof.Get(r, "kind")) != "chest") Audio.Snd.Play("coinShower");
+            if (Prof.Str(Prof.Get(r, "kind")) != "chest") { Audio.Snd.Play(move == "streakClaim" ? "meta/streak" : "meta/passTier"); Audio.Snd.Play("coinShower", 180); }
             if (Prof.Str(Prof.Get(r, "kind")) == "chest")
             {
                 var c = Prof.Map(Prof.Get(r, "chest"));

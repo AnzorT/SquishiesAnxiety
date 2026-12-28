@@ -317,7 +317,7 @@ namespace SquishSquad.Screens
             PourWords(p, "+" + Prof.Fmt(to - from), "GEMS!");
             _pourT.StopAnimation();
             _pourT.SetValue(0);
-            Audio.Snd.Play("popOpen");
+            Audio.Snd.Play("meta/jarTap"); Audio.Snd.Play("meta/gemPour", 250);
             Motion.Timing(_pourT, p.Ms, p.Ms, Motion.Linear).Start(r => { if (_pour == p && r.Finished) ClosePour(); });
         }
 

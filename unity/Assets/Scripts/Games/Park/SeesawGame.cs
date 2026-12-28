@@ -164,7 +164,7 @@ namespace SquishSquad.Games.Park
             else if (lv >= GrumpyLevel && R.Chance(0.18)) z.Trait = "grumpy";
             z.Slot = slot; z.Fall = 0; z.FallDur = R.At(1.7, 1.0);
             _sl.Add(z);
-            R.Sfx("swoosh", 1.3, 0.25);
+            R.Sfx("park/ss_send");
         }
         void Land(Sl z, bool quiet = false)
         {
@@ -174,7 +174,7 @@ namespace SquishSquad.Games.Park
             z.LandAt = R.Clock;
             _vel += z.W * Math.Sign(z.Slot) * 9;
             var p = OnPlank(z.X, -10); R.Burst("dot", p.X, p.Y, 8, 70, 18, "#ffffff", 10);
-            R.Sfx("st_cushion", 1.25 - z.W * 0.12, 0.6);
+            R.Sfx("park/ss_land", 1.25 - z.W * 0.12);
         }
 
         // ---- tapping: hop over to the same spot on the other side
@@ -185,18 +185,18 @@ namespace SquishSquad.Games.Park
             {
                 // a light sleeper hopped a second time: wide awake and in tears, off it goes (a heart)
                 var q = OnPlank(z.X, -z.H - 30); R.Float("Too much!", q.X, q.Y, "#8e1580", true);
-                Leave(z, true); R.Hurt(); R.Sfx("st_ouch"); return;
+                Leave(z, true); R.Hurt(); R.Sfx("park/ss_tumble"); return;
             }
             int side = -Math.Sign(z.Slot), want = Math.Abs(z.Slot), to = 0;
             for (int d = 0; d < SLOTS && to == 0; d++)
                 foreach (int s in new[] { want - d, want + d }) if (s >= 1 && s <= SLOTS && !Taken(side * s)) { to = side * s; break; }
-            if (to == 0) { R.Sfx("sd_wrong", 1, 0.5); z.ShakeAt = R.Clock; var q = OnPlank(z.X, -z.H - 20); R.Float("No room!", q.X, q.Y, "#8e1580"); return; }
+            if (to == 0) { R.Sfx("park/ss_noRoom"); z.ShakeAt = R.Clock; var q = OnPlank(z.X, -z.H - 20); R.Float("No room!", q.X, q.Y, "#8e1580"); return; }
             z.Hops++;
             z.State = "hop"; z.From = z.X; z.ToSlot = to; z.Slot = to; z.Hop = 0; z.Roll = -1; z.Rot = 0; _hops++;
-            R.Sfx("sd_hop", 1.3 - z.W * 0.12);
+            R.Sfx("park/ss_hop", 1.25 - z.W * 0.1);
         }
 
-        void Wake(Sl z) { z.State = "wake"; z.WakeT = 0; z.YawnAt = R.Clock; R.Sfx("sd_squeak", 0.8, 0.5); }
+        void Wake(Sl z) { z.State = "wake"; z.WakeT = 0; z.YawnAt = R.Clock; R.Sfx("park/ss_wake"); }
         void Leave(Sl z, bool sad)
         {
             var p = OnPlank(z.X, BASEY + z.Y);
@@ -207,7 +207,7 @@ namespace SquishSquad.Games.Park
                 R.Float("+2 coins", p.X, p.Y - z.H - 30, "#c27a00");
                 _bubs.Add(new Bub { Key = z.Key, Mood = "happy", X = p.X, Y = p.Y - z.H - 60, At = R.Clock });
                 R.Burst("heart", p.X, p.Y - z.H / 2, 6, 80);
-                R.Sfx("fs_heart"); R.Sfx("coin", 1, 0.5);
+                R.Sfx("park/ss_balanced"); R.Sfx("coin", 1, 0.5);
                 R.Success();
             }
             else { z.Rot0 = _ang; z.Down = false; }
@@ -216,7 +216,7 @@ namespace SquishSquad.Games.Park
         {
             foreach (var z in _sl) if ((z.State == "sleep" || z.State == "wake") && Math.Sign(z.Slot) == side) Leave(z, true);
             R.Hurt();
-            R.Sfx("fs_tumble"); R.Sfx("st_ouch");
+            R.Sfx("park/ss_tumble");
             R.Float("Whoops!", 640, 250, "#8e1580", true);
             _danger = 0;
         }
@@ -232,7 +232,7 @@ namespace SquishSquad.Games.Park
             if (danger)
             {
                 _danger += dt; _creak -= dt;
-                if (_creak <= 0) { R.Sfx("fs_rattle", 0.55, 0.35); _creak = 0.55; }
+                if (_creak <= 0) { R.Sfx("park/ss_creak"); _creak = 0.55; }
             }
             else { _danger = Math.Max(0, _danger - dt * 2); _creak = 0; }
             if (_danger > 1.4 && R.Hearts > 0) SlideOff(Math.Sign(_ang));
@@ -248,7 +248,7 @@ namespace SquishSquad.Games.Park
                         break;
                     case "hop":
                         z.Hop += dt; { double u = Math.Min(1, z.Hop / 0.5); z.X = ParkRun.Lerp(z.From, z.ToSlot * GAP, u); z.Y = -Math.Sin(Math.PI * u) * (150 + z.W * 10); }
-                        if (z.Hop >= 0.5) { z.State = "sleep"; z.Y = 0; z.LandAt = R.Clock; _vel += z.W * Math.Sign(z.Slot) * 7; R.Sfx("st_cushion", 1.2, 0.5); }
+                        if (z.Hop >= 0.5) { z.State = "sleep"; z.Y = 0; z.LandAt = R.Clock; _vel += z.W * Math.Sign(z.Slot) * 7; R.Sfx("park/ss_land", 1.2, 0.8); }
                         break;
                     case "sleep":
                         z.Nap -= dt;
@@ -265,7 +265,7 @@ namespace SquishSquad.Games.Park
                             if (z.RollIn <= 0)
                             {
                                 z.RollIn = R.Rand(7, 13) * R.At(1.25, 0.5);
-                                if (Math.Abs(o) <= SLOTS && !Taken(o)) { z.RollFrom = z.X; z.Slot = o; z.Roll = 0; R.Sfx("st_bounce", 1.4, 0.35); var p = OnPlank(z.X, -z.H - 10); R.Float("roll…", p.X, p.Y, "#45189a"); }
+                                if (Math.Abs(o) <= SLOTS && !Taken(o)) { z.RollFrom = z.X; z.Slot = o; z.Roll = 0; R.Sfx("park/ss_roll"); var p = OnPlank(z.X, -z.H - 10); R.Float("roll…", p.X, p.Y, "#45189a"); }
                             }
                         }
                         if (z.Trait == "grumpy")
@@ -273,9 +273,9 @@ namespace SquishSquad.Games.Park
                             // grumpy: someone right next to it on the plank and it gets crosser; three seconds of it and off it stomps
                             bool near = false;
                             foreach (var o in _sl) if (o != z && (o.State == "sleep" || o.State == "wake") && Math.Sign(o.Slot) == Math.Sign(z.Slot) && Math.Abs(o.Slot - z.Slot) == 1) near = true;
-                            if (near && z.Grr == 0) { z.GrrAt = R.Clock; R.Sfx("sd_wrong", 0.6, 0.35); }
+                            if (near && z.Grr == 0) { z.GrrAt = R.Clock; R.Sfx("park/ss_grr"); }
                             z.Grr = near ? Math.Min(1, z.Grr + dt / 3) : Math.Max(0, z.Grr - dt / 1.2);
-                            if (z.Grr >= 1) { var q = OnPlank(z.X, -z.H - 30); R.Float("Hmph!", q.X, q.Y, "#c0392b", true); Leave(z, true); R.Hurt(); R.Sfx("fs_tumble"); break; }
+                            if (z.Grr >= 1) { var q = OnPlank(z.X, -z.H - 30); R.Float("Hmph!", q.X, q.Y, "#c0392b", true); Leave(z, true); R.Hurt(); R.Sfx("park/ss_tumble"); break; }
                         }
                         if (z.Nap <= 0 && z.Roll < 0) Wake(z);
                         break;
@@ -292,7 +292,7 @@ namespace SquishSquad.Games.Park
                             var q = SlidePos(z);
                             if (q.y >= 712)
                             {
-                                z.Down = true; R.Sfx("boxThump", 1, 0.6);
+                                z.Down = true; R.Sfx("park/ss_land", 0.8);
                                 _bubs.Add(new Bub { Key = z.Key, Mood = "sad", X = q.x, Y = q.y - z.H - 70, At = R.Clock });
                                 for (int i = 0; i < 6; i++) _tears.Add(new Tear { X = q.x + R.Rand(-20, 20), Y = q.y - z.H * 0.55, Tx = R.Rand(-40, 40), At = R.Clock + i * 0.14 });
                             }

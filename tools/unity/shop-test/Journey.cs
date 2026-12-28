@@ -26,7 +26,7 @@ static partial class Program
         var log = new List<string>();
         var sounds = new List<string>();
         int frame = 0;
-        SquishSquad.Audio.Snd.PlayFn = (name, delay, rate) => sounds.Add($"{frame * Dt + delay:0} {name} {(rate ?? 1):0.000}");
+        SquishSquad.Audio.Snd.PlayFn = (name, delay, rate, vol) => sounds.Add($"{frame * Dt + delay:0} {name} {(rate ?? 1):0.000}");
         void Cover(List<SquishSquad.Ui.Screens.ScreenPiece> pieces) => Png.Write(Path.Combine(dir, $"cover-{frame:0000}.png"), PW, PH, Draw(Pieces.Compose(pieces, W, H), PW, PH));
         void Shop(IScreenView v) => Png.Write(Path.Combine(dir, $"shop-{frame:0000}.png"), PW, PH, Draw(Pieces.Compose(v.Pieces(), W, H), PW, PH));
         void Log(string phase, double alpha, string under, double done, int chests) { log.Add($"{frame} {phase} {alpha:0.000} {under} {done:0.000} {chests}"); frame++; }

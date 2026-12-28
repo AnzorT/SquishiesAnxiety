@@ -97,6 +97,15 @@ namespace SquishSquad.Games.Club.Machine
             return c;
         }
 
+        readonly List<AudioClip> _files = new List<AudioClip>();
+        AudioClip FileOr(string n, Func<float[]> make)
+        {
+            var c = Resources.Load<AudioClip>("Audio/club/machine/" + n);
+            if (c == null) { c = Clip("dm " + n, make()); _made.Add(c); return c; }
+            if (c.loadState == AudioDataLoadState.Unloaded) c.LoadAudioData();
+            _files.Add(c); return c;
+        }
+
         void PlaySfx(int kind, int lane)
         {
             if (!Sfx.EffectsOn || _fxSrc == null) return;
@@ -110,11 +119,12 @@ namespace SquishSquad.Games.Club.Machine
             _fxSrc = gameObject.AddComponent<AudioSource>(); _fxSrc.playOnAwake = false;
             _song = Resources.Load<AudioClip>("Audio/club/machine/song");
             if (_song != null && _song.loadState == AudioDataLoadState.Unloaded) _song.LoadAudioData();
+            // the files (2026-12-28: club/machine/*), read in the background; one that isn't there is made as before
             // the effects made once (a few ms): a hit plays the frame its button goes down, not a worker's frame later
             _hit = new AudioClip[4];
-            for (int l = 0; l < 4; l++) _made.Add(_hit[l] = Clip("dm hit " + l, MachineSounds.Hit(l)));
-            _made.Add(_miss = Clip("dm miss", MachineSounds.Miss()));
-            _made.Add(_fever = Clip("dm fever", MachineSounds.Fever()));
+            for (int l = 0; l < 4; l++) _hit[l] = FileOr("hit" + l, () => MachineSounds.Hit(l));
+            _miss = FileOr("miss", MachineSounds.Miss);
+            _fever = FileOr("fever", MachineSounds.Fever);
             _view = new MachineFlowView(wDp, hDp, _squad, () => Clock.Now)
             {
                 OnBack = Exit, NameOf = _nameOf ?? (k => k),
@@ -251,6 +261,8 @@ namespace SquishSquad.Games.Club.Machine
             _held.Clear(); _ready.Clear();
             foreach (var c in _made) if (c != null) Destroy(c);
             _made.Clear();
+            foreach (var c in _files) if (c != null) { c.UnloadAudioData(); Resources.UnloadAsset(c); }
+            _files.Clear();
             if (_song != null) { _song.UnloadAudioData(); Resources.UnloadAsset(_song); _song = null; }
         }
 

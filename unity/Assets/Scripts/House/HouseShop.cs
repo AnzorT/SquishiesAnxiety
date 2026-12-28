@@ -188,6 +188,7 @@ namespace SquishSquad.House
             double cost = HouseFood.Cost(food);
             if (!FreeShop && cost > 0) { bool ok = false; try { ok = Spend(cost); } catch (Exception) { } if (!ok) { Toast("Not enough coins"); return false; } }
             HouseFood.Add(S, food, HouseFood.Pack);
+            Sound("sfx/purchase");
             SaveNow(); CoinsChanged?.Invoke(); Bump();
             Toast("+" + HouseFood.Pack + " " + HouseFood.NameOf(food));
             return true;
@@ -287,6 +288,7 @@ namespace SquishSquad.House
             else { if (S.RnReg(id) == null) { Toast("That piece is not ready yet"); return false; } var o = H.Ensure("owned"); o["R:" + id] = o.Num("R:" + id) + 1; }
             if (gates) HouseNeeds.Gate(S);   // (its need opens: on the card, dropping, reminded of)
             SaveNow(); CoinsChanged?.Invoke(); Bump();
+            Sound("sfx/purchase");
             Did?.Invoke("buy." + r.Str("room") + "." + (int)r.Num("tier"));
             // (2026-12-08) a game opened: "NEW GAME UNLOCKED!" over the Catalog (GameUnlocked: the screen's reveal), else
             // the toast says so

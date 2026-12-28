@@ -20,7 +20,7 @@ namespace SquishSquad.Audio
         const double DIM = 1.2;
 
         public static float[] ShowStart()
-        {
+        { if (SoundAsk.File("house/projector")) { SoundAsk.File("house/projClick", delay: 1000 * (DIM - 0.18)); return null; }
             var s = Movie();
             Noise(s, 0, 1.1, ft: "lowpass", f: 1400, fTo: 160, vol: 0.06, at: 0.3);
             Noise(s, DIM - 0.18, 0.03, ft: "bandpass", f: 3200, q: 2, vol: 0.25);
@@ -28,7 +28,7 @@ namespace SquishSquad.Audio
         }
 
         public static float[] Whoosh(bool on)
-        {
+        { if (SoundAsk.File(on ? "house/screenIn" : "house/screenOut")) return null;
             var s = Movie();
             Noise(s, 0, 0.5, ft: "bandpass", f: on ? 500 : 2600, fTo: on ? 3000 : 420, q: 1.1, vol: 0.05, at: 0.22);
             return s.Render();

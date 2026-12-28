@@ -191,7 +191,7 @@ namespace SquishSquad.Games.Park
                 var f = _sqs.FindAll(o => o != w && o.Mode != "enter" && !o.Wanted && o.Needs == null);
                 if (f.Count > 0) { var fr = R.Pick(f); w.Needs = fr.Key; fr.Wanted = true; }
             }
-            R.Sfx("blip", 0.7);
+            R.Sfx("park/hg_worry");
         }
 
         void BurstTears(Sq s)
@@ -202,7 +202,7 @@ namespace SquishSquad.Games.Park
             for (int i = 0; i < 10; i++) { int sd = i % 2 == 0 ? -1 : 1; Spawn(FxTear, s.X + sd * s.W * hk * 0.25, ey, sd * R.Rand(60, 200), -R.Rand(120, 300), 900, R.Rand(0.6, 0.9), R.Rand(0.8, 1.2), sd * 90); }
             Bubble(s, "sad");
             R.Hurt();
-            R.Sfx("st_ouch"); R.Sfx("fail");
+            R.Sfx("park/hg_ouch");
             R.Combo?.Miss();
             if (R.Level >= PanicLevel)
                 foreach (var o in _sqs)
@@ -225,7 +225,7 @@ namespace SquishSquad.Games.Park
             a.Mode = b.Mode = "hug"; a.HugT = b.HugT = HugDur; a.Worry = b.Worry = 0; a.CatchT = b.CatchT = 0; a.Needs = b.Needs = null;
             double mx = (a.X + b.X) / 2, my = Math.Min(HeadY(a), HeadY(b));
             R.Burst("heart", mx, my + 30, 6, 110, 28);
-            R.Sfx("sd_squeak"); R.Sfx("fs_heart");
+            R.Sfx("park/hg_hug"); R.Sfx("park/hg_heart", 1, 0.8);
             _hugs++;
             bool late = w > 0.75;
             R.AddRaw(1);   // the score is the hugs
@@ -274,7 +274,7 @@ namespace SquishSquad.Games.Park
             var s = HitSq(x, y); if (s == null) return;
             _drag = s; _ddx = s.X - x; _ddy = s.Y - y; _target = null;
             s.Mode = "drag"; Bump(s, -0.16);
-            R.Sfx("st_lift");
+            R.Sfx("park/hg_lift");
         }
         public void Move(double x, double y)
         {
@@ -287,11 +287,11 @@ namespace SquishSquad.Games.Park
             var s = _drag; if (s == null) return;
             var o = _target; _drag = null; _target = null;
             s.Mode = "idle"; s.Wait = R.Rand(0.6, 1.4); s.DropAt = R.Clock; s.BumpAt = R.Clock + Drop; s.BumpAmp = 0.24;   // falls, then splats
-            if (o == null) { R.Sfx("st_land"); return; }
+            if (o == null) { R.Sfx("park/hg_drop"); return; }
             if (Worried(s) && Worried(o))
             {
                 R.Float("They need a calm friend!", (s.X + o.X) / 2, HeadY(o) - 20, "#5a6f9a");
-                R.Sfx("sd_wrong");
+                R.Sfx("park/hg_wrong");
                 s.X += s.X < o.X ? -60 : 60;
             }
             else if (Worried(s) || Worried(o))
@@ -301,12 +301,12 @@ namespace SquishSquad.Games.Park
                 {
                     // picky: not this friend
                     R.Float("Only " + ParkRoster.Name(wr.Needs) + "!", wr.X, HeadY(wr) - 20, "#5a6f9a");
-                    R.Sfx("sd_wrong"); Bump(wr, 0.12); wr.StartleAt = R.Clock;
+                    R.Sfx("park/hg_wrong"); Bump(wr, 0.12); wr.StartleAt = R.Clock;
                     s.X += s.X < o.X ? -60 : 60;
                 }
                 else Hug(s, o);
             }
-            else { R.Sfx("st_bounce"); s.X += s.X < o.X ? -50 : 50; s.BumpAt = R.Clock + Drop; s.BumpAmp = 0.3; Bump(o, 0.12); }
+            else { R.Sfx("park/hg_bump"); s.X += s.X < o.X ? -50 : 50; s.BumpAt = R.Clock + Drop; s.BumpAmp = 0.3; Bump(o, 0.12); }
         }
         public void Key(string k) { }
 
@@ -396,7 +396,7 @@ namespace SquishSquad.Games.Park
                         if (g.Glow > 0 && g != c && Dist(g, c) < 120 && (c.Needs == null || g.Key == c.Needs))
                         {
                             c.Worry -= 0.22 * dt;
-                            if (c.Worry <= 0.02) { c.Worry = 0; c.Needs = null; Bubble(c, "happy"); HopUp(c); R.Sfx("fs_heart"); R.Float("Calm!", c.X, HeadY(c), "#c02bd9"); }
+                            if (c.Worry <= 0.02) { c.Worry = 0; c.Needs = null; Bubble(c, "happy"); HopUp(c); R.Sfx("park/hg_calm"); R.Float("Calm!", c.X, HeadY(c), "#c02bd9"); }
                             break;
                         }
                     continue;
@@ -405,7 +405,7 @@ namespace SquishSquad.Games.Park
                 bool near = false;
                 foreach (var o in _sqs) if (o != c && Worried(o) && o.Worry > 0.5 && Dist(o, c) < 100) { near = true; break; }
                 c.CatchT = near ? c.CatchT + dt : 0;
-                if (c.CatchT > 0.6) { c.CatchT = 0; c.Worry = 0.12; Bump(c, -0.14); R.Sfx("blip", 0.6); }
+                if (c.CatchT > 0.6) { c.CatchT = 0; c.Worry = 0.12; Bump(c, -0.14); R.Sfx("park/hg_worry", 0.9, 0.7); }
             }
         }
 

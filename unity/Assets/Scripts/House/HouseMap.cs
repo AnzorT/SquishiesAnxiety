@@ -40,7 +40,7 @@ namespace SquishSquad.House
 
         void PickRoom(string r)
         {
-            if (!S.IsOpen(r)) { Toast("The " + (HouseFrame.RLAB.TryGetValue(r, out var n) ? n : r) + " opens at level " + HouseJson.JsString(S.D.Room(r)?["unlock"])); return; }
+            if (!S.IsOpen(r)) { Sound("house/roomLocked"); Toast("The " + (HouseFrame.RLAB.TryGetValue(r, out var n) ? n : r) + " opens at level " + HouseJson.JsString(S.D.Room(r)?["unlock"])); return; }
             var c = Carry; Carry = null;
             // (the tutorial's squishy comes along when none is picked: it walks in with the player, not picked)
             bool quiet = false;

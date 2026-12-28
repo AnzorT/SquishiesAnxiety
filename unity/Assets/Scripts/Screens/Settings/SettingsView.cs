@@ -201,7 +201,10 @@ namespace SquishSquad.Screens
         void Switch(string k)
         {
             if (k == "music") Music = !Music; else if (k == "effects") Effects = !Effects; else { Fps = !Fps; OnToggleFps?.Invoke(); }
+            bool on = On(k);
+            if (!on) Audio.Snd.Play("sfx/toggleOff");   // (before the switch: "Sound effects" going off is heard going off)
             if (k != "fps") OnSound?.Invoke(Music, Effects);
+            if (on) Audio.Snd.Play("sfx/toggleOn");
             Spring(k);
         }
 
@@ -354,7 +357,7 @@ namespace SquishSquad.Screens
             if (_toggleDown != null) Motion.Timing(_toggles[_toggleDown.Substring(7)].Press, 0, 90, Motion.OutQuad).Start();
             _toggleDown = null;
             if (h == null || h != p) { if (h == null && Focused == "nick") Focused = null; return; }
-            Audio.Snd.Play("tap");
+            if (!h.StartsWith("toggle-")) Audio.Snd.Play(h == "back" || h == "wall-close" || h == "fb-cancel" ? "sfx/back" : "tap");
             switch (h)
             {
                 case "back": OnBack?.Invoke(); break;

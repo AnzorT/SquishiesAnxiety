@@ -1,0 +1,1614 @@
+{
+ "sfx/back": {
+  "what": "back button",
+  "from": [
+   "kit/pop-small-out: SFX Kit by Wyzowl"
+  ]
+ },
+ "sfx/tab": {
+  "what": "tab switched",
+  "from": [
+   "kit/click-tap-soft: SFX Kit by Wyzowl"
+  ]
+ },
+ "sfx/toggleOn": {
+  "what": "a switch turned on",
+  "from": [
+   "kit/click-toggle-on-soft: SFX Kit by Wyzowl"
+  ]
+ },
+ "sfx/toggleOff": {
+  "what": "a switch turned off",
+  "from": [
+   "kit/click-toggle-off-soft: SFX Kit by Wyzowl"
+  ]
+ },
+ "sfx/gem": {
+  "what": "one gem lands",
+  "from": [
+   "imp/impactGlass_light_000: Kenney, Impact Sounds",
+   "imp/impactGlass_light_001: Kenney, Impact Sounds",
+   "imp/impactGlass_light_002: Kenney, Impact Sounds"
+  ]
+ },
+ "sfx/purchase": {
+  "what": "a purchase goes through",
+  "from": [
+   "kit/money-register: SFX Kit by Wyzowl"
+  ]
+ },
+ "sfx/claim": {
+  "what": "a reward is claimed",
+  "from": [
+   "rpg/handleCoins2: Kenney, RPG Audio"
+  ]
+ },
+ "squish/angry": {
+  "what": "the creature gets annoyed",
+  "from": [
+   "oga/breath-1: an OpenGameArt author (game-sound-effects)"
+  ]
+ },
+ "squish/happy": {
+  "what": "the creature is delighted",
+  "from": []
+ },
+ "hop/hp_lift": {
+  "what": "a creature is picked",
+  "from": [
+   "oga/squish-5: an OpenGameArt author (game-sound-effects)"
+  ]
+ },
+ "hop/hp_jump": {
+  "what": "it jumps",
+  "from": [
+   "oga/squish-4: an OpenGameArt author (game-sound-effects)"
+  ]
+ },
+ "hop/hp_land": {
+  "what": "it lands",
+  "from": [
+   "imp/impactSoft_medium_000: Kenney, Impact Sounds",
+   "oga/squish-3: an OpenGameArt author (game-sound-effects)",
+   "imp/impactSoft_medium_001: Kenney, Impact Sounds",
+   "imp/impactSoft_medium_002: Kenney, Impact Sounds"
+  ]
+ },
+ "hop/hp_remove": {
+  "what": "the bubble it lands on pops away",
+  "from": [
+   "kit/pop-large-bubble: SFX Kit by Wyzowl",
+   "oga/pop-3: an OpenGameArt author (game-sound-effects)"
+  ]
+ },
+ "hop/hp_blocked": {
+  "what": "a move that isn't allowed",
+  "from": [
+   "imp/impactSoft_medium_003: Kenney, Impact Sounds"
+  ]
+ },
+ "bath/pick": {
+  "what": "a creature is picked for a bath",
+  "from": [
+   "oga/bubbles-3: an OpenGameArt author (game-sound-effects)"
+  ]
+ },
+ "bath/splash": {
+  "what": "it jumps into the water",
+  "from": [
+   "oga/splash-2: an OpenGameArt author (game-sound-effects)",
+   "oga/bubbles-2: an OpenGameArt author (game-sound-effects)",
+   "oga/splash-5: an OpenGameArt author (game-sound-effects)",
+   "kit/props-splash: SFX Kit by Wyzowl"
+  ]
+ },
+ "bath/plop": {
+  "what": "something drops into the water",
+  "from": [
+   "oga/bubbles-3: an OpenGameArt author (game-sound-effects)",
+   "oga/splash-4: an OpenGameArt author (game-sound-effects)"
+  ]
+ },
+ "bath/squeak": {
+  "what": "sponge squeak",
+  "from": [
+   "oga/squish-1: an OpenGameArt author (game-sound-effects)",
+   "oga/squish-4: an OpenGameArt author (game-sound-effects)",
+   "oga/squish-3: an OpenGameArt author (game-sound-effects)"
+  ]
+ },
+ "bath/scrub": {
+  "what": "scrubbing",
+  "from": [
+   "rpg/cloth1: Kenney, RPG Audio",
+   "oga/squish-2: an OpenGameArt author (game-sound-effects)",
+   "rpg/cloth2: Kenney, RPG Audio",
+   "oga/squish-1: an OpenGameArt author (game-sound-effects)",
+   "rpg/cloth3: Kenney, RPG Audio",
+   "oga/squish-5: an OpenGameArt author (game-sound-effects)"
+  ]
+ },
+ "bath/squirt": {
+  "what": "shampoo squirt",
+  "from": [
+   "oga/squish-2: an OpenGameArt author (game-sound-effects)",
+   "oga/bubbles-3: an OpenGameArt author (game-sound-effects)",
+   "oga/squish-1: an OpenGameArt author (game-sound-effects)"
+  ]
+ },
+ "bath/fizz": {
+  "what": "suds fizzing",
+  "from": []
+ },
+ "bath/clean": {
+  "what": "a spot comes clean",
+  "from": []
+ },
+ "bath/rinse": {
+  "what": "shower rinse",
+  "from": [
+   "oga/water_flow-3: an OpenGameArt author (game-sound-effects)"
+  ]
+ },
+ "bath/warm": {
+  "what": "hot water running",
+  "from": [
+   "oga/water_flow-1: an OpenGameArt author (game-sound-effects)"
+  ]
+ },
+ "bath/shiver": {
+  "what": "cold shiver",
+  "from": [
+   "oga/breath-2: an OpenGameArt author (game-sound-effects)"
+  ]
+ },
+ "bath/grump": {
+  "what": "grumpy at the wrong tool",
+  "from": []
+ },
+ "bath/giggle": {
+  "what": "ticklish giggle",
+  "from": [
+   "oga/laugh-1: an OpenGameArt author (game-sound-effects)"
+  ]
+ },
+ "bath/boop": {
+  "what": "nose boop",
+  "from": []
+ },
+ "bath/hum": {
+  "what": "happy hum under the shampoo",
+  "from": []
+ },
+ "bath/boing": {
+  "what": "a jump",
+  "from": [
+   "oga/spring-3: an OpenGameArt author (game-sound-effects)"
+  ]
+ },
+ "bath/whoosh": {
+  "what": "the sponge on its way",
+  "from": [
+   "mc/001: media-cut-workbench-sounds-sfx (its sounds.json names each author)"
+  ]
+ },
+ "sleep/step": {
+  "what": "a footstep in the hall (its loudness says how near she is)",
+  "from": [
+   "imp/footstep_wood_000: Kenney, Impact Sounds",
+   "imp/footstep_wood_001: Kenney, Impact Sounds",
+   "imp/footstep_wood_002: Kenney, Impact Sounds",
+   "imp/footstep_wood_003: Kenney, Impact Sounds"
+  ]
+ },
+ "sleep/stepSoft": {
+  "what": "a slipper footstep",
+  "from": [
+   "imp/footstep_carpet_000: Kenney, Impact Sounds",
+   "imp/footstep_carpet_001: Kenney, Impact Sounds",
+   "imp/footstep_carpet_002: Kenney, Impact Sounds",
+   "imp/footstep_carpet_003: Kenney, Impact Sounds"
+  ]
+ },
+ "sleep/creak": {
+  "what": "a floorboard creaks",
+  "from": [
+   "rpg/creak3: Kenney, RPG Audio",
+   "rpg/creak1: Kenney, RPG Audio"
+  ]
+ },
+ "sleep/paw": {
+  "what": "the cat's paws",
+  "from": [
+   "imp/footstep_carpet_000: Kenney, Impact Sounds",
+   "imp/footstep_carpet_001: Kenney, Impact Sounds",
+   "imp/footstep_carpet_002: Kenney, Impact Sounds"
+  ]
+ },
+ "sleep/meow": {
+  "what": "the cat meows",
+  "from": [
+   "mc/177: media-cut-workbench-sounds-sfx (its sounds.json names each author)",
+   "oga/cat-1: an OpenGameArt author (game-sound-effects)"
+  ]
+ },
+ "sleep/handle": {
+  "what": "the door handle turns",
+  "from": [
+   "oga/unlock-4: an OpenGameArt author (game-sound-effects)",
+   "oga/lever-1: an OpenGameArt author (game-sound-effects)",
+   "rpg/creak3: Kenney, RPG Audio"
+  ]
+ },
+ "sleep/doorOpen": {
+  "what": "the door opens",
+  "from": [
+   "rpg/doorOpen_1: Kenney, RPG Audio"
+  ]
+ },
+ "sleep/doorShut": {
+  "what": "the door shuts",
+  "from": [
+   "rpg/doorClose_4: Kenney, RPG Audio"
+  ]
+ },
+ "sleep/chime": {
+  "what": "the hall clock chimes",
+  "from": []
+ },
+ "sleep/alarm": {
+  "what": "a burst of the alarm clock (played every 260 ms while it rings)",
+  "from": [
+   "kit/time-alarm: SFX Kit by Wyzowl"
+  ]
+ },
+ "sleep/click": {
+  "what": "the lamp, the alarm off",
+  "from": [
+   "kit/click-rocker-medium: SFX Kit by Wyzowl"
+  ]
+ },
+ "sleep/lightsOn": {
+  "what": "the lights go on",
+  "from": [
+   "kit/mechanical-switch-light: SFX Kit by Wyzowl"
+  ]
+ },
+ "sleep/lightsOff": {
+  "what": "the lights go off",
+  "from": [
+   "kit/mechanical-switch-light: SFX Kit by Wyzowl"
+  ]
+ },
+ "sleep/thump": {
+  "what": "a pillow thump",
+  "from": [
+   "imp/impactSoft_heavy_000: Kenney, Impact Sounds",
+   "rpg/cloth2: Kenney, RPG Audio",
+   "imp/impactSoft_heavy_001: Kenney, Impact Sounds",
+   "rpg/cloth4: Kenney, RPG Audio",
+   "imp/impactSoft_heavy_002: Kenney, Impact Sounds",
+   "rpg/cloth1: Kenney, RPG Audio",
+   "imp/impactSoft_heavy_003: Kenney, Impact Sounds",
+   "rpg/cloth3: Kenney, RPG Audio"
+  ]
+ },
+ "sleep/whoosh": {
+  "what": "a pillow thrown",
+  "from": [
+   "mc/001: media-cut-workbench-sounds-sfx (its sounds.json names each author)",
+   "mc/002: media-cut-workbench-sounds-sfx (its sounds.json names each author)",
+   "mc/003: media-cut-workbench-sounds-sfx (its sounds.json names each author)"
+  ]
+ },
+ "sleep/rustle": {
+  "what": "blanket rustle",
+  "from": [
+   "rpg/cloth1: Kenney, RPG Audio",
+   "rpg/cloth3: Kenney, RPG Audio",
+   "rpg/clothBelt: Kenney, RPG Audio"
+  ]
+ },
+ "sleep/giggle": {
+  "what": "a giggle",
+  "from": [
+   "oga/laugh-1: an OpenGameArt author (game-sound-effects)"
+  ]
+ },
+ "sleep/heart": {
+  "what": "heartbeat when she's close",
+  "from": [
+   "oga/heartbeat-1: an OpenGameArt author (game-sound-effects)"
+  ]
+ },
+ "sleep/tick": {
+  "what": "the count goes up (the game raises its pitch)",
+  "from": []
+ },
+ "sleep/good": {
+  "what": "perfect: everyone asleep in time",
+  "from": []
+ },
+ "sleep/close": {
+  "what": "a close one",
+  "from": []
+ },
+ "sleep/safe": {
+  "what": "safe, but early",
+  "from": []
+ },
+ "sleep/bad": {
+  "what": "caught",
+  "from": [
+   "kit/notification-failure-wobble: SFX Kit by Wyzowl"
+  ]
+ },
+ "sleep/note": {
+  "what": "the lone sleeper's little tune (the game plays its notes)",
+  "from": []
+ },
+ "feed/pick": {
+  "what": "a food is picked up",
+  "from": [
+   "kit/pop-small-in: SFX Kit by Wyzowl"
+  ]
+ },
+ "feed/give": {
+  "what": "the food is given",
+  "from": [
+   "kit/pop-medium-in: SFX Kit by Wyzowl",
+   "oga/squish-4: an OpenGameArt author (game-sound-effects)"
+  ]
+ },
+ "feed/eat": {
+  "what": "chewing",
+  "from": [
+   "oga/eat-1: an OpenGameArt author (game-sound-effects)",
+   "oga/squish-3: an OpenGameArt author (game-sound-effects)",
+   "oga/eat-5: an OpenGameArt author (game-sound-effects)",
+   "oga/eat-2: an OpenGameArt author (game-sound-effects)"
+  ]
+ },
+ "feed/gulp": {
+  "what": "swallowed",
+  "from": [
+   "oga/drink-4: an OpenGameArt author (game-sound-effects)"
+  ]
+ },
+ "feed/love": {
+  "what": "it loves the food",
+  "from": []
+ },
+ "feed/no": {
+  "what": "it refuses the food",
+  "from": []
+ },
+ "feed/back": {
+  "what": "the food goes back on the plate",
+  "from": [
+   "fs/porcelain-1: a Freesound author, through FSD50K (game-sound-effects)"
+  ]
+ },
+ "feed/platter": {
+  "what": "a plate goes by as the platter turns",
+  "from": [
+   "fs/porcelain-1: a Freesound author, through FSD50K (game-sound-effects)"
+  ]
+ },
+ "club/beat/place": {
+  "what": "a song dropped in a slot",
+  "from": [
+   "kit/click-latch-firm: SFX Kit by Wyzowl"
+  ]
+ },
+ "club/beat/link": {
+  "what": "two songs join well",
+  "from": []
+ },
+ "club/beat/clash": {
+  "what": "two songs clash",
+  "from": [
+   "kit/digital-denied: SFX Kit by Wyzowl"
+  ]
+ },
+ "club/beat/cheer": {
+  "what": "the crowd cheers",
+  "from": [
+   "oga/applause-1: an OpenGameArt author (game-sound-effects)"
+  ]
+ },
+ "club/machine/hit0": {
+  "what": "a note hit, lane 1",
+  "from": []
+ },
+ "club/machine/hit1": {
+  "what": "a note hit, lane 2",
+  "from": []
+ },
+ "club/machine/hit2": {
+  "what": "a note hit, lane 3",
+  "from": []
+ },
+ "club/machine/hit3": {
+  "what": "a note hit, lane 4",
+  "from": []
+ },
+ "club/machine/miss": {
+  "what": "a note missed",
+  "from": []
+ },
+ "club/machine/fever": {
+  "what": "fever starts",
+  "from": []
+ },
+ "club/hockey/clack": {
+  "what": "the puck off a mallet (louder the faster)",
+  "from": [
+   "cas/chips-collide-1: Kenney, Casino Audio",
+   "cas/chips-collide-2: Kenney, Casino Audio",
+   "cas/chips-collide-3: Kenney, Casino Audio",
+   "cas/chips-collide-4: Kenney, Casino Audio"
+  ]
+ },
+ "club/hockey/thud": {
+  "what": "the puck off a rail",
+  "from": [
+   "imp/impactPlank_medium_000: Kenney, Impact Sounds",
+   "imp/impactPlank_medium_001: Kenney, Impact Sounds",
+   "imp/impactPlank_medium_002: Kenney, Impact Sounds"
+  ]
+ },
+ "club/hockey/horn": {
+  "what": "goal horn",
+  "from": []
+ },
+ "club/hockey/cheer": {
+  "what": "the crowd cheers",
+  "from": [
+   "oga/applause-1: an OpenGameArt author (game-sound-effects)"
+  ]
+ },
+ "club/hockey/beepLow": {
+  "what": "countdown beep",
+  "from": []
+ },
+ "club/hockey/beepHigh": {
+  "what": "the last countdown beep",
+  "from": []
+ },
+ "club/hockey/win": {
+  "what": "match won",
+  "from": [
+   "jin/jingles_STEEL10: Kenney, Music Jingles"
+  ]
+ },
+ "club/hockey/lose": {
+  "what": "match lost",
+  "from": []
+ },
+ "club/hockey/excited": {
+  "what": "the fans get excited",
+  "from": []
+ },
+ "club/hockey/yay": {
+  "what": "the fans: yay",
+  "from": [
+   "oga/clap-2: an OpenGameArt author (game-sound-effects)",
+   "oga/clap-3: an OpenGameArt author (game-sound-effects)",
+   "oga/clap-1: an OpenGameArt author (game-sound-effects)"
+  ]
+ },
+ "club/hockey/sad": {
+  "what": "the fans: aww",
+  "from": []
+ },
+ "park/pk_go": {
+  "what": "a round starts",
+  "from": []
+ },
+ "park/pk_hurt": {
+  "what": "a life is lost",
+  "from": [
+   "imp/impactSoft_heavy_001: Kenney, Impact Sounds"
+  ]
+ },
+ "park/pk_combo": {
+  "what": "combo bonus",
+  "from": []
+ },
+ "park/pk_newBest": {
+  "what": "new best score",
+  "from": [
+   "kit/celebration-popper: SFX Kit by Wyzowl"
+  ]
+ },
+ "park/pk_over": {
+  "what": "the time is up",
+  "from": [
+   "imp/impactBell_heavy_000: Kenney, Impact Sounds"
+  ]
+ },
+ "park/hg_lift": {
+  "what": "a creature is picked up",
+  "from": [
+   "oga/squish-5: an OpenGameArt author (game-sound-effects)"
+  ]
+ },
+ "park/hg_drop": {
+  "what": "put down on the grass",
+  "from": [
+   "imp/footstep_grass_000: Kenney, Impact Sounds",
+   "imp/footstep_grass_001: Kenney, Impact Sounds",
+   "imp/footstep_grass_002: Kenney, Impact Sounds"
+  ]
+ },
+ "park/hg_hug": {
+  "what": "two creatures hug",
+  "from": [
+   "oga/squish-2: an OpenGameArt author (game-sound-effects)"
+  ]
+ },
+ "park/hg_heart": {
+  "what": "a happy heart",
+  "from": []
+ },
+ "park/hg_wrong": {
+  "what": "the wrong pair",
+  "from": []
+ },
+ "park/hg_bump": {
+  "what": "they bump apart",
+  "from": [
+   "oga/spring-2: an OpenGameArt author (game-sound-effects)",
+   "imp/impactSoft_medium_000: Kenney, Impact Sounds"
+  ]
+ },
+ "park/hg_worry": {
+  "what": "a creature starts to worry",
+  "from": []
+ },
+ "park/hg_calm": {
+  "what": "a creature is calmed",
+  "from": []
+ },
+ "park/hg_ouch": {
+  "what": "a creature is upset",
+  "from": []
+ },
+ "park/sq_tall": {
+  "what": "it stretches tall",
+  "from": [
+   "kit/transform-stretch: SFX Kit by Wyzowl"
+  ]
+ },
+ "park/sq_flat": {
+  "what": "it squashes flat",
+  "from": [
+   "oga/squish-3: an OpenGameArt author (game-sound-effects)"
+  ]
+ },
+ "park/sq_round": {
+  "what": "it goes round again",
+  "from": [
+   "kit/pop-large-in: SFX Kit by Wyzowl"
+  ]
+ },
+ "park/sq_pass": {
+  "what": "it fits through a wall",
+  "from": [
+   "mc/001: media-cut-workbench-sounds-sfx (its sounds.json names each author)",
+   "mc/002: media-cut-workbench-sounds-sfx (its sounds.json names each author)"
+  ]
+ },
+ "park/sq_gold": {
+  "what": "a golden wall passed",
+  "from": [
+   "rpg/handleCoins2: Kenney, RPG Audio"
+  ]
+ },
+ "park/sq_crash": {
+  "what": "it hits a wall",
+  "from": [
+   "oga/squish-2: an OpenGameArt author (game-sound-effects)",
+   "imp/impactPunch_medium_000: Kenney, Impact Sounds",
+   "oga/splash-4: an OpenGameArt author (game-sound-effects)"
+  ]
+ },
+ "park/sq_peel": {
+  "what": "it peels off the wall",
+  "from": [
+   "oga/squish-1: an OpenGameArt author (game-sound-effects)",
+   "kit/pop-large-out: SFX Kit by Wyzowl"
+  ]
+ },
+ "park/sq_warn": {
+  "what": "a trick wall is coming",
+  "from": []
+ },
+ "park/sq_rush": {
+  "what": "a wall speeds up",
+  "from": [
+   "kit/whoosh-medium-medium: SFX Kit by Wyzowl"
+  ]
+ },
+ "park/ss_send": {
+  "what": "a sleeper is sent to the plank",
+  "from": [
+   "kit/whoosh-fast-soft: SFX Kit by Wyzowl"
+  ]
+ },
+ "park/ss_land": {
+  "what": "it lands on the plank",
+  "from": [
+   "imp/impactPlank_medium_000: Kenney, Impact Sounds",
+   "imp/impactSoft_medium_000: Kenney, Impact Sounds",
+   "imp/impactPlank_medium_001: Kenney, Impact Sounds",
+   "imp/impactSoft_medium_001: Kenney, Impact Sounds",
+   "imp/impactPlank_medium_002: Kenney, Impact Sounds",
+   "imp/impactSoft_medium_002: Kenney, Impact Sounds"
+  ]
+ },
+ "park/ss_hop": {
+  "what": "it hops to another seat",
+  "from": []
+ },
+ "park/ss_roll": {
+  "what": "it rolls along the plank",
+  "from": [
+   "kit/foley-wood-slide: SFX Kit by Wyzowl"
+  ]
+ },
+ "park/ss_creak": {
+  "what": "the plank creaks when tilted",
+  "from": [
+   "rpg/creak1: Kenney, RPG Audio",
+   "rpg/creak2: Kenney, RPG Audio",
+   "rpg/creak3: Kenney, RPG Audio"
+  ]
+ },
+ "park/ss_noRoom": {
+  "what": "no free seat",
+  "from": []
+ },
+ "park/ss_wake": {
+  "what": "a sleeper wakes and yawns",
+  "from": []
+ },
+ "park/ss_grr": {
+  "what": "a sleeper grumbles",
+  "from": []
+ },
+ "park/ss_tumble": {
+  "what": "it tumbles off",
+  "from": [
+   "mc/092: media-cut-workbench-sounds-sfx (its sounds.json names each author)",
+   "imp/impactSoft_heavy_002: Kenney, Impact Sounds",
+   "imp/impactSoft_medium_001: Kenney, Impact Sounds"
+  ]
+ },
+ "park/ss_balanced": {
+  "what": "the seesaw is balanced",
+  "from": []
+ },
+ "park/lf_button": {
+  "what": "a floor button",
+  "from": [
+   "kit/click-latch-medium: SFX Kit by Wyzowl"
+  ]
+ },
+ "park/lf_doorOpen": {
+  "what": "the lift doors open",
+  "from": [
+   "sci/doorOpen_000: Kenney, Sci-fi Sounds",
+   "kit/mechanical-slider-light: SFX Kit by Wyzowl"
+  ]
+ },
+ "park/lf_doorClose": {
+  "what": "the lift doors close",
+  "from": [
+   "sci/doorClose_000: Kenney, Sci-fi Sounds",
+   "imp/impactMetal_light_000: Kenney, Impact Sounds"
+  ]
+ },
+ "park/lf_move": {
+  "what": "the lift moving",
+  "from": []
+ },
+ "park/lf_bell": {
+  "what": "arrival bell",
+  "from": []
+ },
+ "park/lf_in": {
+  "what": "a passenger steps in",
+  "from": [
+   "imp/footstep_carpet_000: Kenney, Impact Sounds",
+   "imp/footstep_carpet_001: Kenney, Impact Sounds",
+   "imp/footstep_carpet_002: Kenney, Impact Sounds"
+  ]
+ },
+ "park/lf_delivered": {
+  "what": "a passenger is delivered",
+  "from": []
+ },
+ "park/lf_closed": {
+  "what": "a floor is closed",
+  "from": [
+   "kit/mechanical-latch-heavy: SFX Kit by Wyzowl"
+  ]
+ },
+ "park/lf_upset": {
+  "what": "a passenger gives up waiting",
+  "from": []
+ },
+ "park/gs_thump": {
+  "what": "the mystery box lands",
+  "from": [
+   "imp/impactWood_medium_000: Kenney, Impact Sounds",
+   "kit/props-box-open: SFX Kit by Wyzowl"
+  ]
+ },
+ "park/gs_reveal": {
+  "what": "the answer is shown",
+  "from": [
+   "kit/pop-large-in: SFX Kit by Wyzowl"
+  ]
+ },
+ "park/gs_right": {
+  "what": "right guess",
+  "from": []
+ },
+ "park/gs_wrong": {
+  "what": "wrong guess",
+  "from": []
+ },
+ "park/gs_slow": {
+  "what": "too slow",
+  "from": [
+   "kit/notification-failure-wobble: SFX Kit by Wyzowl"
+  ]
+ },
+ "park/gs_shuffle": {
+  "what": "the choices shuffle",
+  "from": [
+   "cas/card-shuffle: Kenney, Casino Audio"
+  ]
+ },
+ "chest/paper_hit": {
+  "what": "a tap (paper and card chests)",
+  "from": [
+   "imp/impactSoft_medium_000: Kenney, Impact Sounds",
+   "oga/paper-1: an OpenGameArt author (game-sound-effects)",
+   "kit/foley-paper-touch: SFX Kit by Wyzowl",
+   "imp/impactSoft_medium_001: Kenney, Impact Sounds",
+   "oga/paper-2: an OpenGameArt author (game-sound-effects)",
+   "imp/impactSoft_medium_002: Kenney, Impact Sounds",
+   "oga/paper-3: an OpenGameArt author (game-sound-effects)"
+  ]
+ },
+ "chest/paper_hitHeavy": {
+  "what": "a hard hit (paper and card chests)",
+  "from": [
+   "imp/impactSoft_medium_000: Kenney, Impact Sounds",
+   "oga/paper-1: an OpenGameArt author (game-sound-effects)",
+   "imp/impactSoft_medium_001: Kenney, Impact Sounds",
+   "oga/paper-2: an OpenGameArt author (game-sound-effects)",
+   "mc/164: media-cut-workbench-sounds-sfx (its sounds.json names each author)",
+   "kit/foley-paper-touch: SFX Kit by Wyzowl",
+   "imp/impactSoft_medium_002: Kenney, Impact Sounds",
+   "oga/paper-3: an OpenGameArt author (game-sound-effects)",
+   "imp/impactSoft_medium_003: Kenney, Impact Sounds",
+   "oga/paper-4: an OpenGameArt author (game-sound-effects)"
+  ]
+ },
+ "chest/paper_debris": {
+  "what": "a piece hits the floor (paper and card chests)",
+  "from": [
+   "imp/impactSoft_medium_002: Kenney, Impact Sounds",
+   "oga/paper-3: an OpenGameArt author (game-sound-effects)",
+   "kit/foley-paper-touch: SFX Kit by Wyzowl",
+   "imp/impactSoft_medium_003: Kenney, Impact Sounds",
+   "oga/paper-4: an OpenGameArt author (game-sound-effects)",
+   "imp/impactSoft_medium_004: Kenney, Impact Sounds",
+   "oga/paper-5: an OpenGameArt author (game-sound-effects)"
+  ]
+ },
+ "chest/paper_burst": {
+  "what": "bursts open (paper and card chests)",
+  "from": [
+   "imp/impactSoft_medium_000: Kenney, Impact Sounds",
+   "oga/paper-1: an OpenGameArt author (game-sound-effects)",
+   "imp/impactSoft_medium_003: Kenney, Impact Sounds",
+   "oga/paper-4: an OpenGameArt author (game-sound-effects)",
+   "mc/164: media-cut-workbench-sounds-sfx (its sounds.json names each author)",
+   "kit/boom-hit-soft: SFX Kit by Wyzowl",
+   "kit/foley-paper-touch: SFX Kit by Wyzowl"
+  ]
+ },
+ "chest/plastic_hit": {
+  "what": "a tap (plastic, candy, shell)",
+  "from": [
+   "imp/impactGeneric_light_000: Kenney, Impact Sounds",
+   "imp/impactPlate_light_000: Kenney, Impact Sounds",
+   "kit/foley-plastic-touch: SFX Kit by Wyzowl",
+   "imp/impactGeneric_light_001: Kenney, Impact Sounds",
+   "imp/impactPlate_light_001: Kenney, Impact Sounds",
+   "imp/impactGeneric_light_002: Kenney, Impact Sounds",
+   "imp/impactPlate_light_002: Kenney, Impact Sounds"
+  ]
+ },
+ "chest/plastic_hitHeavy": {
+  "what": "a hard hit (plastic, candy, shell)",
+  "from": [
+   "imp/impactGeneric_light_000: Kenney, Impact Sounds",
+   "imp/impactPlate_light_000: Kenney, Impact Sounds",
+   "imp/impactGeneric_light_001: Kenney, Impact Sounds",
+   "imp/impactPlate_light_001: Kenney, Impact Sounds",
+   "oga/plastic-2: an OpenGameArt author (game-sound-effects)",
+   "kit/foley-plastic-touch: SFX Kit by Wyzowl",
+   "imp/impactGeneric_light_002: Kenney, Impact Sounds",
+   "imp/impactPlate_light_002: Kenney, Impact Sounds",
+   "imp/impactGeneric_light_003: Kenney, Impact Sounds",
+   "imp/impactPlate_light_003: Kenney, Impact Sounds"
+  ]
+ },
+ "chest/plastic_debris": {
+  "what": "a piece hits the floor (plastic, candy, shell)",
+  "from": [
+   "imp/impactGeneric_light_002: Kenney, Impact Sounds",
+   "imp/impactPlate_light_002: Kenney, Impact Sounds",
+   "kit/foley-plastic-touch: SFX Kit by Wyzowl",
+   "imp/impactGeneric_light_003: Kenney, Impact Sounds",
+   "imp/impactPlate_light_003: Kenney, Impact Sounds",
+   "imp/impactGeneric_light_004: Kenney, Impact Sounds",
+   "imp/impactPlate_light_004: Kenney, Impact Sounds"
+  ]
+ },
+ "chest/plastic_burst": {
+  "what": "bursts open (plastic, candy, shell)",
+  "from": [
+   "imp/impactGeneric_light_000: Kenney, Impact Sounds",
+   "imp/impactPlate_light_000: Kenney, Impact Sounds",
+   "imp/impactGeneric_light_003: Kenney, Impact Sounds",
+   "imp/impactPlate_light_003: Kenney, Impact Sounds",
+   "oga/plastic-2: an OpenGameArt author (game-sound-effects)",
+   "kit/boom-hit-soft: SFX Kit by Wyzowl",
+   "kit/foley-plastic-touch: SFX Kit by Wyzowl"
+  ]
+ },
+ "chest/metal_hit": {
+  "what": "a tap (tin, iron, steel, gold)",
+  "from": [
+   "imp/impactMetal_medium_000: Kenney, Impact Sounds",
+   "imp/impactPlate_medium_000: Kenney, Impact Sounds",
+   "imp/impactMetal_light_000: Kenney, Impact Sounds",
+   "imp/impactMetal_light_001: Kenney, Impact Sounds",
+   "imp/impactMetal_light_003: Kenney, Impact Sounds",
+   "imp/impactMetal_medium_001: Kenney, Impact Sounds",
+   "imp/impactPlate_medium_001: Kenney, Impact Sounds",
+   "imp/impactMetal_light_002: Kenney, Impact Sounds",
+   "imp/impactMetal_medium_002: Kenney, Impact Sounds",
+   "imp/impactPlate_medium_002: Kenney, Impact Sounds"
+  ]
+ },
+ "chest/metal_hitHeavy": {
+  "what": "a hard hit (tin, iron, steel, gold)",
+  "from": [
+   "imp/impactMetal_medium_000: Kenney, Impact Sounds",
+   "imp/impactPlate_medium_000: Kenney, Impact Sounds",
+   "imp/impactMetal_medium_001: Kenney, Impact Sounds",
+   "imp/impactPlate_medium_001: Kenney, Impact Sounds",
+   "oga/clang-4: an OpenGameArt author (game-sound-effects)",
+   "imp/impactMetal_light_000: Kenney, Impact Sounds",
+   "imp/impactMetal_light_004: Kenney, Impact Sounds",
+   "imp/impactMetal_light_001: Kenney, Impact Sounds",
+   "imp/impactMetal_light_002: Kenney, Impact Sounds",
+   "imp/impactMetal_medium_002: Kenney, Impact Sounds",
+   "imp/impactPlate_medium_002: Kenney, Impact Sounds",
+   "imp/impactMetal_light_003: Kenney, Impact Sounds",
+   "imp/impactMetal_medium_003: Kenney, Impact Sounds",
+   "imp/impactPlate_medium_003: Kenney, Impact Sounds"
+  ]
+ },
+ "chest/metal_debris": {
+  "what": "a piece hits the floor (tin, iron, steel, gold)",
+  "from": [
+   "imp/impactMetal_medium_002: Kenney, Impact Sounds",
+   "imp/impactPlate_medium_002: Kenney, Impact Sounds",
+   "imp/impactMetal_light_000: Kenney, Impact Sounds",
+   "imp/impactMetal_medium_003: Kenney, Impact Sounds",
+   "imp/impactPlate_medium_003: Kenney, Impact Sounds",
+   "imp/impactMetal_light_004: Kenney, Impact Sounds",
+   "imp/impactMetal_light_003: Kenney, Impact Sounds",
+   "imp/impactMetal_light_002: Kenney, Impact Sounds",
+   "imp/impactMetal_medium_004: Kenney, Impact Sounds",
+   "imp/impactPlate_medium_004: Kenney, Impact Sounds",
+   "imp/impactMetal_light_001: Kenney, Impact Sounds"
+  ]
+ },
+ "chest/metal_burst": {
+  "what": "bursts open (tin, iron, steel, gold)",
+  "from": [
+   "imp/impactMetal_medium_000: Kenney, Impact Sounds",
+   "imp/impactPlate_medium_000: Kenney, Impact Sounds",
+   "imp/impactMetal_medium_003: Kenney, Impact Sounds",
+   "imp/impactPlate_medium_003: Kenney, Impact Sounds",
+   "oga/clang-4: an OpenGameArt author (game-sound-effects)",
+   "kit/boom-hit-soft: SFX Kit by Wyzowl",
+   "imp/impactMetal_light_000: Kenney, Impact Sounds",
+   "imp/impactMetal_light_001: Kenney, Impact Sounds",
+   "imp/impactMetal_light_002: Kenney, Impact Sounds",
+   "imp/impactMetal_light_004: Kenney, Impact Sounds",
+   "imp/impactMetal_light_003: Kenney, Impact Sounds"
+  ]
+ },
+ "chest/glass_hit": {
+  "what": "a tap (glass, crystal, sugar and the gem jar)",
+  "from": [
+   "imp/impactGlass_medium_000: Kenney, Impact Sounds",
+   "imp/impactGlass_light_003: Kenney, Impact Sounds",
+   "imp/impactGlass_light_002: Kenney, Impact Sounds",
+   "imp/impactGlass_light_000: Kenney, Impact Sounds",
+   "imp/impactGlass_medium_001: Kenney, Impact Sounds",
+   "imp/impactGlass_light_004: Kenney, Impact Sounds",
+   "imp/impactGlass_medium_002: Kenney, Impact Sounds",
+   "imp/impactGlass_light_001: Kenney, Impact Sounds"
+  ]
+ },
+ "chest/glass_hitHeavy": {
+  "what": "a hard hit (glass, crystal, sugar and the gem jar)",
+  "from": [
+   "imp/impactGlass_medium_000: Kenney, Impact Sounds",
+   "imp/impactGlass_medium_001: Kenney, Impact Sounds",
+   "mav/Effects/Impacts/Glass-Break-Bottle: com.mavrodiev.asset-library (its Third Party Notices.md names each author)",
+   "imp/impactGlass_light_002: Kenney, Impact Sounds",
+   "imp/impactGlass_light_001: Kenney, Impact Sounds",
+   "imp/impactGlass_light_000: Kenney, Impact Sounds",
+   "imp/impactGlass_light_003: Kenney, Impact Sounds",
+   "imp/impactGlass_medium_002: Kenney, Impact Sounds",
+   "imp/impactGlass_light_004: Kenney, Impact Sounds",
+   "imp/impactGlass_medium_003: Kenney, Impact Sounds"
+  ]
+ },
+ "chest/glass_debris": {
+  "what": "a piece hits the floor (glass, crystal, sugar and the gem jar)",
+  "from": [
+   "imp/impactGlass_medium_002: Kenney, Impact Sounds",
+   "imp/impactGlass_light_003: Kenney, Impact Sounds",
+   "imp/impactGlass_light_000: Kenney, Impact Sounds",
+   "imp/impactGlass_light_004: Kenney, Impact Sounds",
+   "imp/impactGlass_medium_003: Kenney, Impact Sounds",
+   "imp/impactGlass_light_001: Kenney, Impact Sounds",
+   "imp/impactGlass_medium_004: Kenney, Impact Sounds"
+  ]
+ },
+ "chest/glass_burst": {
+  "what": "bursts open (glass, crystal, sugar and the gem jar)",
+  "from": [
+   "imp/impactGlass_medium_000: Kenney, Impact Sounds",
+   "imp/impactGlass_medium_003: Kenney, Impact Sounds",
+   "mav/Effects/Impacts/Glass-Break-Bottle: com.mavrodiev.asset-library (its Third Party Notices.md names each author)",
+   "kit/boom-hit-soft: SFX Kit by Wyzowl",
+   "imp/impactGlass_light_004: Kenney, Impact Sounds",
+   "imp/impactGlass_light_002: Kenney, Impact Sounds",
+   "imp/impactGlass_light_003: Kenney, Impact Sounds",
+   "imp/impactGlass_light_001: Kenney, Impact Sounds",
+   "imp/impactGlass_light_000: Kenney, Impact Sounds"
+  ]
+ },
+ "chest/wood_hit": {
+  "what": "a tap (wood, pine, hardwood, moss)",
+  "from": [
+   "imp/impactWood_medium_000: Kenney, Impact Sounds",
+   "imp/impactPlank_medium_000: Kenney, Impact Sounds",
+   "imp/impactWood_light_003: Kenney, Impact Sounds",
+   "imp/impactWood_light_004: Kenney, Impact Sounds",
+   "imp/impactWood_medium_001: Kenney, Impact Sounds",
+   "imp/impactPlank_medium_001: Kenney, Impact Sounds",
+   "imp/impactWood_light_002: Kenney, Impact Sounds",
+   "imp/impactWood_light_001: Kenney, Impact Sounds",
+   "imp/impactWood_medium_002: Kenney, Impact Sounds",
+   "imp/impactPlank_medium_002: Kenney, Impact Sounds"
+  ]
+ },
+ "chest/wood_hitHeavy": {
+  "what": "a hard hit (wood, pine, hardwood, moss)",
+  "from": [
+   "imp/impactWood_medium_000: Kenney, Impact Sounds",
+   "imp/impactPlank_medium_000: Kenney, Impact Sounds",
+   "imp/impactWood_medium_001: Kenney, Impact Sounds",
+   "imp/impactPlank_medium_001: Kenney, Impact Sounds",
+   "mav/Effects/Impacts/Wood-Crack: com.mavrodiev.asset-library (its Third Party Notices.md names each author)",
+   "imp/impactWood_light_003: Kenney, Impact Sounds",
+   "imp/impactWood_light_002: Kenney, Impact Sounds",
+   "imp/impactWood_light_001: Kenney, Impact Sounds",
+   "imp/impactWood_medium_002: Kenney, Impact Sounds",
+   "imp/impactPlank_medium_002: Kenney, Impact Sounds",
+   "imp/impactWood_light_000: Kenney, Impact Sounds",
+   "imp/impactWood_light_004: Kenney, Impact Sounds",
+   "imp/impactWood_medium_003: Kenney, Impact Sounds",
+   "imp/impactPlank_medium_003: Kenney, Impact Sounds"
+  ]
+ },
+ "chest/wood_debris": {
+  "what": "a piece hits the floor (wood, pine, hardwood, moss)",
+  "from": [
+   "imp/impactWood_medium_002: Kenney, Impact Sounds",
+   "imp/impactPlank_medium_002: Kenney, Impact Sounds",
+   "imp/impactWood_light_004: Kenney, Impact Sounds",
+   "imp/impactWood_light_003: Kenney, Impact Sounds",
+   "imp/impactWood_medium_003: Kenney, Impact Sounds",
+   "imp/impactPlank_medium_003: Kenney, Impact Sounds",
+   "imp/impactWood_light_001: Kenney, Impact Sounds",
+   "imp/impactWood_light_002: Kenney, Impact Sounds",
+   "imp/impactWood_medium_004: Kenney, Impact Sounds",
+   "imp/impactPlank_medium_004: Kenney, Impact Sounds"
+  ]
+ },
+ "chest/wood_burst": {
+  "what": "bursts open (wood, pine, hardwood, moss)",
+  "from": [
+   "imp/impactWood_medium_000: Kenney, Impact Sounds",
+   "imp/impactPlank_medium_000: Kenney, Impact Sounds",
+   "imp/impactWood_medium_003: Kenney, Impact Sounds",
+   "imp/impactPlank_medium_003: Kenney, Impact Sounds",
+   "mav/Effects/Impacts/Wood-Crack: com.mavrodiev.asset-library (its Third Party Notices.md names each author)",
+   "kit/boom-hit-soft: SFX Kit by Wyzowl",
+   "imp/impactWood_light_001: Kenney, Impact Sounds",
+   "imp/impactWood_light_003: Kenney, Impact Sounds",
+   "imp/impactWood_light_002: Kenney, Impact Sounds",
+   "imp/impactWood_light_000: Kenney, Impact Sounds",
+   "imp/impactWood_light_004: Kenney, Impact Sounds"
+  ]
+ },
+ "chest/wicker_hit": {
+  "what": "a tap (wicker)",
+  "from": [
+   "imp/impactWood_light_000: Kenney, Impact Sounds",
+   "imp/impactSoft_medium_000: Kenney, Impact Sounds",
+   "rpg/creak3: Kenney, RPG Audio",
+   "oga/twig_snap-1: an OpenGameArt author (game-sound-effects)",
+   "imp/impactWood_light_001: Kenney, Impact Sounds",
+   "imp/impactSoft_medium_001: Kenney, Impact Sounds",
+   "imp/impactWood_light_002: Kenney, Impact Sounds",
+   "imp/impactSoft_medium_002: Kenney, Impact Sounds"
+  ]
+ },
+ "chest/wicker_hitHeavy": {
+  "what": "a hard hit (wicker)",
+  "from": [
+   "imp/impactWood_light_000: Kenney, Impact Sounds",
+   "imp/impactSoft_medium_000: Kenney, Impact Sounds",
+   "rpg/creak3: Kenney, RPG Audio",
+   "imp/impactWood_light_001: Kenney, Impact Sounds",
+   "imp/impactSoft_medium_001: Kenney, Impact Sounds",
+   "oga/twig_snap-2: an OpenGameArt author (game-sound-effects)",
+   "oga/twig_snap-1: an OpenGameArt author (game-sound-effects)",
+   "imp/impactWood_light_002: Kenney, Impact Sounds",
+   "imp/impactSoft_medium_002: Kenney, Impact Sounds",
+   "imp/impactWood_light_003: Kenney, Impact Sounds",
+   "imp/impactSoft_medium_003: Kenney, Impact Sounds"
+  ]
+ },
+ "chest/wicker_debris": {
+  "what": "a piece hits the floor (wicker)",
+  "from": [
+   "imp/impactWood_light_002: Kenney, Impact Sounds",
+   "imp/impactSoft_medium_002: Kenney, Impact Sounds",
+   "rpg/creak3: Kenney, RPG Audio",
+   "oga/twig_snap-1: an OpenGameArt author (game-sound-effects)",
+   "imp/impactWood_light_003: Kenney, Impact Sounds",
+   "imp/impactSoft_medium_003: Kenney, Impact Sounds",
+   "imp/impactWood_light_004: Kenney, Impact Sounds",
+   "imp/impactSoft_medium_004: Kenney, Impact Sounds"
+  ]
+ },
+ "chest/wicker_burst": {
+  "what": "bursts open (wicker)",
+  "from": [
+   "imp/impactWood_light_000: Kenney, Impact Sounds",
+   "imp/impactSoft_medium_000: Kenney, Impact Sounds",
+   "rpg/creak3: Kenney, RPG Audio",
+   "imp/impactWood_light_003: Kenney, Impact Sounds",
+   "imp/impactSoft_medium_003: Kenney, Impact Sounds",
+   "oga/twig_snap-2: an OpenGameArt author (game-sound-effects)",
+   "kit/boom-hit-soft: SFX Kit by Wyzowl",
+   "oga/twig_snap-1: an OpenGameArt author (game-sound-effects)"
+  ]
+ },
+ "chest/stone_hit": {
+  "what": "a tap (stone, pebble, rock)",
+  "from": [
+   "imp/impactMining_000: Kenney, Impact Sounds",
+   "imp/impactPunch_medium_000: Kenney, Impact Sounds",
+   "imp/impactMining_002: Kenney, Impact Sounds",
+   "imp/impactMining_001: Kenney, Impact Sounds",
+   "imp/impactMining_004: Kenney, Impact Sounds",
+   "imp/impactPunch_medium_001: Kenney, Impact Sounds",
+   "imp/impactMining_003: Kenney, Impact Sounds",
+   "imp/impactPunch_medium_002: Kenney, Impact Sounds"
+  ]
+ },
+ "chest/stone_hitHeavy": {
+  "what": "a hard hit (stone, pebble, rock)",
+  "from": [
+   "imp/impactMining_000: Kenney, Impact Sounds",
+   "imp/impactPunch_medium_000: Kenney, Impact Sounds",
+   "imp/impactMining_001: Kenney, Impact Sounds",
+   "imp/impactPunch_medium_001: Kenney, Impact Sounds",
+   "mav/Effects/Impacts/Rubble-Debris-Crash: com.mavrodiev.asset-library (its Third Party Notices.md names each author)",
+   "imp/impactMining_002: Kenney, Impact Sounds",
+   "imp/impactMining_004: Kenney, Impact Sounds",
+   "imp/impactPunch_medium_002: Kenney, Impact Sounds",
+   "imp/impactMining_003: Kenney, Impact Sounds",
+   "imp/impactPunch_medium_003: Kenney, Impact Sounds"
+  ]
+ },
+ "chest/stone_debris": {
+  "what": "a piece hits the floor (stone, pebble, rock)",
+  "from": [
+   "imp/impactMining_002: Kenney, Impact Sounds",
+   "imp/impactPunch_medium_002: Kenney, Impact Sounds",
+   "imp/impactMining_004: Kenney, Impact Sounds",
+   "imp/impactMining_000: Kenney, Impact Sounds",
+   "imp/impactMining_003: Kenney, Impact Sounds",
+   "imp/impactPunch_medium_003: Kenney, Impact Sounds",
+   "imp/impactPunch_medium_004: Kenney, Impact Sounds",
+   "imp/impactMining_001: Kenney, Impact Sounds"
+  ]
+ },
+ "chest/stone_burst": {
+  "what": "bursts open (stone, pebble, rock)",
+  "from": [
+   "imp/impactMining_000: Kenney, Impact Sounds",
+   "imp/impactPunch_medium_000: Kenney, Impact Sounds",
+   "imp/impactMining_003: Kenney, Impact Sounds",
+   "imp/impactPunch_medium_003: Kenney, Impact Sounds",
+   "mav/Effects/Impacts/Rubble-Debris-Crash: com.mavrodiev.asset-library (its Third Party Notices.md names each author)",
+   "kit/boom-hit-soft: SFX Kit by Wyzowl",
+   "imp/impactMining_004: Kenney, Impact Sounds",
+   "imp/impactMining_001: Kenney, Impact Sounds",
+   "imp/impactMining_002: Kenney, Impact Sounds"
+  ]
+ },
+ "chest/soft_hit": {
+  "what": "a tap (velvet, puff, cake, frosting)",
+  "from": [
+   "imp/impactSoft_heavy_000: Kenney, Impact Sounds",
+   "oga/squish-1: an OpenGameArt author (game-sound-effects)",
+   "oga/squish-5: an OpenGameArt author (game-sound-effects)",
+   "oga/squish-4: an OpenGameArt author (game-sound-effects)",
+   "oga/squish-3: an OpenGameArt author (game-sound-effects)",
+   "imp/impactSoft_heavy_001: Kenney, Impact Sounds",
+   "oga/squish-2: an OpenGameArt author (game-sound-effects)",
+   "imp/impactSoft_heavy_002: Kenney, Impact Sounds"
+  ]
+ },
+ "chest/soft_hitHeavy": {
+  "what": "a hard hit (velvet, puff, cake, frosting)",
+  "from": [
+   "imp/impactSoft_heavy_000: Kenney, Impact Sounds",
+   "oga/squish-1: an OpenGameArt author (game-sound-effects)",
+   "imp/impactSoft_heavy_001: Kenney, Impact Sounds",
+   "oga/squish-2: an OpenGameArt author (game-sound-effects)",
+   "oga/squish-3: an OpenGameArt author (game-sound-effects)",
+   "oga/squish-4: an OpenGameArt author (game-sound-effects)",
+   "oga/squish-5: an OpenGameArt author (game-sound-effects)",
+   "imp/impactSoft_heavy_002: Kenney, Impact Sounds",
+   "imp/impactSoft_heavy_003: Kenney, Impact Sounds"
+  ]
+ },
+ "chest/soft_debris": {
+  "what": "a piece hits the floor (velvet, puff, cake, frosting)",
+  "from": [
+   "imp/impactSoft_heavy_002: Kenney, Impact Sounds",
+   "oga/squish-3: an OpenGameArt author (game-sound-effects)",
+   "oga/squish-4: an OpenGameArt author (game-sound-effects)",
+   "oga/squish-5: an OpenGameArt author (game-sound-effects)",
+   "imp/impactSoft_heavy_003: Kenney, Impact Sounds",
+   "imp/impactSoft_heavy_004: Kenney, Impact Sounds"
+  ]
+ },
+ "chest/soft_burst": {
+  "what": "bursts open (velvet, puff, cake, frosting)",
+  "from": [
+   "imp/impactSoft_heavy_000: Kenney, Impact Sounds",
+   "oga/squish-1: an OpenGameArt author (game-sound-effects)",
+   "imp/impactSoft_heavy_003: Kenney, Impact Sounds",
+   "oga/squish-4: an OpenGameArt author (game-sound-effects)",
+   "oga/squish-2: an OpenGameArt author (game-sound-effects)",
+   "kit/boom-hit-soft: SFX Kit by Wyzowl",
+   "oga/squish-3: an OpenGameArt author (game-sound-effects)",
+   "oga/squish-5: an OpenGameArt author (game-sound-effects)"
+  ]
+ },
+ "chest/shine1": {
+  "what": "the light out of an open chest, common",
+  "from": []
+ },
+ "chest/shine2": {
+  "what": "rare",
+  "from": []
+ },
+ "chest/shine3": {
+  "what": "epic",
+  "from": []
+ },
+ "chest/shine4": {
+  "what": "legendary",
+  "from": []
+ },
+ "chest/shine5": {
+  "what": "the rarest",
+  "from": []
+ },
+ "chest/fall": {
+  "what": "the chest drops in",
+  "from": [
+   "kit/whoosh-medium-soft: SFX Kit by Wyzowl"
+  ]
+ },
+ "chest/fallHeavy": {
+  "what": "a heavy chest drops in",
+  "from": [
+   "kit/whoosh-medium-medium: SFX Kit by Wyzowl"
+  ]
+ },
+ "chest/charge": {
+  "what": "the upgrade charging up",
+  "from": [
+   "kit/riser-1s-soft: SFX Kit by Wyzowl"
+  ]
+ },
+ "chest/poof": {
+  "what": "the chest changes to a higher rarity",
+  "from": [
+   "kit/appear-poof: SFX Kit by Wyzowl",
+   "kit/boom-hit-soft: SFX Kit by Wyzowl"
+  ]
+ },
+ "chest/card": {
+  "what": "a copy lands (the game raises its pitch each time)",
+  "from": [
+   "kit/foley-card-touch: SFX Kit by Wyzowl"
+  ]
+ },
+ "chest/fly": {
+  "what": "the new one flies in",
+  "from": [
+   "kit/reverse-whoosh-medium-soft: SFX Kit by Wyzowl"
+  ]
+ },
+ "chest/full": {
+  "what": "the last copy is in",
+  "from": []
+ },
+ "chest/gather": {
+  "what": "the copies rush together",
+  "from": [
+   "kit/riser-2s-soft: SFX Kit by Wyzowl"
+  ]
+ },
+ "chest/bam": {
+  "what": "the big reveal",
+  "from": [
+   "kit/impact-deep-firm: SFX Kit by Wyzowl",
+   "kit/appear-burst: SFX Kit by Wyzowl"
+  ]
+ },
+ "chest/land": {
+  "what": "the new creature lands",
+  "from": [
+   "imp/impactSoft_heavy_003: Kenney, Impact Sounds"
+  ]
+ },
+ "intro/land": {
+  "what": "the box lands",
+  "from": [
+   "imp/impactSoft_heavy_000: Kenney, Impact Sounds",
+   "imp/impactPlank_medium_002: Kenney, Impact Sounds"
+  ]
+ },
+ "intro/open": {
+  "what": "the box opens",
+  "from": [
+   "kit/props-box-open: SFX Kit by Wyzowl"
+  ]
+ },
+ "intro/press": {
+  "what": "the creature is pressed",
+  "from": [
+   "oga/squish-3: an OpenGameArt author (game-sound-effects)"
+  ]
+ },
+ "intro/squish": {
+  "what": "the creature is let go (the game raises its pitch each time)",
+  "from": [
+   "oga/squish-5: an OpenGameArt author (game-sound-effects)",
+   "kit/pop-medium-in: SFX Kit by Wyzowl"
+  ]
+ },
+ "intro/chime1": {
+  "what": "the first chime",
+  "from": []
+ },
+ "intro/chime2": {
+  "what": "the second",
+  "from": []
+ },
+ "intro/chime3": {
+  "what": "the third",
+  "from": []
+ },
+ "intro/dawn": {
+  "what": "the sunrise chord",
+  "from": []
+ },
+ "meta/streak": {
+  "what": "the daily streak goes up",
+  "from": [
+   "fs/matchstick-5: a Freesound author, through FSD50K (game-sound-effects)"
+  ]
+ },
+ "meta/dailyClaim": {
+  "what": "a daily reward is claimed",
+  "from": [
+   "kit/pop-large-in: SFX Kit by Wyzowl"
+  ]
+ },
+ "meta/passTier": {
+  "what": "a Level Pass tier is reached",
+  "from": []
+ },
+ "meta/badge": {
+  "what": "an achievement badge is stamped",
+  "from": [
+   "mc/029: media-cut-workbench-sounds-sfx (its sounds.json names each author)"
+  ]
+ },
+ "meta/roadStep": {
+  "what": "a step on the Road is reached",
+  "from": []
+ },
+ "meta/jarTap": {
+  "what": "the gem jar is tapped",
+  "from": [
+   "imp/impactGlass_medium_000: Kenney, Impact Sounds",
+   "imp/impactGlass_medium_001: Kenney, Impact Sounds",
+   "imp/impactGlass_medium_002: Kenney, Impact Sounds"
+  ]
+ },
+ "meta/gemPour": {
+  "what": "gems pour into the jar",
+  "from": [
+   "imp/impactGlass_light_000: Kenney, Impact Sounds",
+   "imp/impactGlass_light_003: Kenney, Impact Sounds",
+   "imp/impactGlass_light_004: Kenney, Impact Sounds",
+   "imp/impactGlass_light_002: Kenney, Impact Sounds",
+   "imp/impactGlass_light_001: Kenney, Impact Sounds"
+  ]
+ },
+ "meta/charSelect": {
+  "what": "a character is selected",
+  "from": []
+ },
+ "meta/charEquip": {
+  "what": "a character is set as yours",
+  "from": []
+ },
+ "meta/charMove": {
+  "what": "a move is previewed",
+  "from": [
+   "kit/swish-soft: SFX Kit by Wyzowl"
+  ]
+ },
+ "house/roomEnter": {
+  "what": "a room is entered",
+  "from": [
+   "rpg/doorOpen_2: Kenney, RPG Audio"
+  ]
+ },
+ "house/roomLocked": {
+  "what": "a locked room is tapped",
+  "from": [
+   "oga/lever-1: an OpenGameArt author (game-sound-effects)",
+   "oga/lever-2: an OpenGameArt author (game-sound-effects)"
+  ]
+ },
+ "house/step": {
+  "what": "a creature's footstep",
+  "from": [
+   "imp/footstep_carpet_000: Kenney, Impact Sounds",
+   "imp/footstep_carpet_001: Kenney, Impact Sounds",
+   "imp/footstep_carpet_002: Kenney, Impact Sounds",
+   "imp/footstep_carpet_003: Kenney, Impact Sounds"
+  ]
+ },
+ "house/eat": {
+  "what": "a creature eats in the kitchen",
+  "from": [
+   "oga/eat-1: an OpenGameArt author (game-sound-effects)",
+   "oga/eat-5: an OpenGameArt author (game-sound-effects)",
+   "oga/eat-4: an OpenGameArt author (game-sound-effects)"
+  ]
+ },
+ "house/shower": {
+  "what": "a creature showers",
+  "from": [
+   "oga/water_flow-3: an OpenGameArt author (game-sound-effects)"
+  ]
+ },
+ "house/brush": {
+  "what": "teeth brushing",
+  "from": [
+   "rpg/cloth1: Kenney, RPG Audio",
+   "rpg/cloth3: Kenney, RPG Audio"
+  ]
+ },
+ "house/yawn": {
+  "what": "a yawn",
+  "from": []
+ },
+ "house/snore": {
+  "what": "a nap",
+  "from": [
+   "fs/snore-2: a Freesound author, through FSD50K (game-sound-effects)",
+   "oga/breath-3: an OpenGameArt author (game-sound-effects)"
+  ]
+ },
+ "house/pickUp": {
+  "what": "furniture picked up",
+  "from": [
+   "imp/impactWood_light_000: Kenney, Impact Sounds"
+  ]
+ },
+ "house/place": {
+  "what": "furniture placed",
+  "from": [
+   "imp/impactWood_medium_002: Kenney, Impact Sounds"
+  ]
+ },
+ "house/rotate": {
+  "what": "furniture turned",
+  "from": [
+   "kit/foley-wood-slide: SFX Kit by Wyzowl",
+   "kit/click-rocker-soft: SFX Kit by Wyzowl"
+  ]
+ },
+ "house/remove": {
+  "what": "furniture put away",
+  "from": [
+   "kit/appear-poof: SFX Kit by Wyzowl"
+  ]
+ },
+ "house/paint": {
+  "what": "wall or floor changed",
+  "from": [
+   "kit/writing-highlighter: SFX Kit by Wyzowl",
+   "oga/squish-3: an OpenGameArt author (game-sound-effects)"
+  ]
+ },
+ "house/vacOut": {
+  "what": "the robot vacuum leaves its dock",
+  "from": [
+   "kit/digital-power-up: SFX Kit by Wyzowl"
+  ]
+ },
+ "house/vacLoop": {
+  "what": "the vacuum running",
+  "from": []
+ },
+ "house/vacDock": {
+  "what": "the vacuum docks",
+  "from": [
+   "kit/digital-power-down: SFX Kit by Wyzowl",
+   "kit/click-latch-medium: SFX Kit by Wyzowl"
+  ]
+ },
+ "house/needAlert": {
+  "what": "a creature is hungry, sleepy or dirty",
+  "from": [
+   "kit/pop-medium-bubble: SFX Kit by Wyzowl"
+  ]
+ },
+ "house/needFilled": {
+  "what": "a need is filled",
+  "from": []
+ },
+ "house/projector": {
+  "what": "movie night: the projector whirrs up",
+  "from": []
+ },
+ "house/projClick": {
+  "what": "the picture comes on",
+  "from": [
+   "kit/click-rocker-firm: SFX Kit by Wyzowl"
+  ]
+ },
+ "house/screenIn": {
+  "what": "the movie goes full screen",
+  "from": [
+   "kit/whoosh-medium-soft: SFX Kit by Wyzowl"
+  ]
+ },
+ "house/screenOut": {
+  "what": "and back",
+  "from": [
+   "kit/whoosh-medium-soft: SFX Kit by Wyzowl"
+  ]
+ },
+ "house/friendPick": {
+  "what": "a friend is picked for the gathering",
+  "from": []
+ },
+ "house/friendFull": {
+  "what": "the house is full",
+  "from": []
+ },
+ "house/gatherGo": {
+  "what": "the squad is sent out",
+  "from": [
+   "kit/whoosh-medium-soft: SFX Kit by Wyzowl"
+  ]
+ },
+ "amb/park": {
+  "what": "the Park games (birds, a breeze)",
+  "from": [
+   "mav/Soundscape/Bed/Bed-Forest-Birds-Wind: com.mavrodiev.asset-library (its Third Party Notices.md names each author)"
+  ]
+ },
+ "amb/yard": {
+  "what": "the Yard (a garden)",
+  "from": [
+   "oga/wind-4: an OpenGameArt author (game-sound-effects)",
+   "oga/bird-5: an OpenGameArt author (game-sound-effects)",
+   "oga/bird-3: an OpenGameArt author (game-sound-effects)",
+   "oga/bird-2: an OpenGameArt author (game-sound-effects)"
+  ]
+ },
+ "amb/kitchen": {
+  "what": "the kitchen (a fridge humming, a clock)",
+  "from": [
+   "fs/fridge-2: a Freesound author, through FSD50K (game-sound-effects)",
+   "oga/clock_tick-2: an OpenGameArt author (game-sound-effects)"
+  ]
+ },
+ "amb/bathroom": {
+  "what": "the bathroom (drips)",
+  "from": [
+   "mav/Soundscape/Bed/Bed-Room-Tone: com.mavrodiev.asset-library (its Third Party Notices.md names each author)",
+   "mav/Soundscape/Details/Detail-Drip: com.mavrodiev.asset-library (its Third Party Notices.md names each author)"
+  ]
+ },
+ "amb/bedroom": {
+  "what": "the bedroom at night (crickets far off, a clock)",
+  "from": [
+   "mav/Soundscape/Bed/Bed-Crickets-Night: com.mavrodiev.asset-library (its Third Party Notices.md names each author)",
+   "oga/clock_tick-1: an OpenGameArt author (game-sound-effects)"
+  ]
+ },
+ "amb/beach": {
+  "what": "the beach (waves, gulls)",
+  "from": [
+   "oga/ocean_wave-1: an OpenGameArt author (game-sound-effects)",
+   "oga/ocean_wave-4: an OpenGameArt author (game-sound-effects)",
+   "oga/ocean_wave-3: an OpenGameArt author (game-sound-effects)",
+   "oga/ocean_wave-2: an OpenGameArt author (game-sound-effects)",
+   "oga/seagull-1: an OpenGameArt author (game-sound-effects)",
+   "oga/seagull-3: an OpenGameArt author (game-sound-effects)"
+  ]
+ },
+ "amb/club": {
+  "what": "the club's lobby (people talking)",
+  "from": [
+   "oga/crowd-1: an OpenGameArt author (game-sound-effects)"
+  ]
+ },
+ "amb/house": {
+  "what": "the house (a quiet room, birds outside)",
+  "from": [
+   "mav/Soundscape/Bed/Bed-Room-Tone: com.mavrodiev.asset-library (its Third Party Notices.md names each author)",
+   "oga/bird-5: an OpenGameArt author (game-sound-effects)",
+   "oga/bird-3: an OpenGameArt author (game-sound-effects)"
+  ]
+ }
+}
