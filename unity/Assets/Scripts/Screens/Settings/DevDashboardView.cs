@@ -4,7 +4,7 @@
 // wood, the back orb and the gold title, one cream sheet, here in three columns:
 //   WALLET          Coins and Gems (a box to type a number in, quick buttons), Level (− box +, quick levels)
 //   TESTING         All levels open, God mode, Full needs, Free purchases (DevTools: they count only on a tester account; the last
-//                   one 2026-12-28), FPS counter
+//                   one 2026-12-28), Ads as in Europe (2026-12-28: the ad permission popup, App/Ads.cs), FPS counter
 //   REPLAY & RESET  the Deals streak's next day / start over, the level road's prizes again, the tutorial again, the gem
 //                   jar filled up (2026-12-27, the user: "and then ... i will see the animation": OnJarFilled), what's
 //                   bought once forgotten so it can be bought again (2026-12-28), and RESET EVERYTHING (a second tap within 3 s does it)
@@ -39,7 +39,7 @@ namespace SquishSquad.Screens
         public Func<IDictionary<string, object>, Task<object>> OnCall;
         /// <summary>The gem jar was filled, from this many gems to this many: the host shows it filling up in the Shop.</summary>
         public Action<double, double> OnJarFilled;
-        /// <summary>A switch flipped: "all" (All levels open), "god" (God mode), "needs" (Full needs), "buys" (Free purchases), "fps" (FPS counter), and its new state.</summary>
+        /// <summary>A switch flipped: "all" (All levels open), "god" (God mode), "needs" (Full needs), "buys" (Free purchases), "europe" (Ads as in Europe), "fps" (FPS counter), and its new state.</summary>
         public Action<string, bool> OnSwitch;
         /// <summary>RESET EVERYTHING confirmed: the host resets the account and the device and starts the app again.</summary>
         public Func<Task> OnReset;
@@ -54,12 +54,12 @@ namespace SquishSquad.Screens
         readonly Dictionary<string, bool> _on = new Dictionary<string, bool>();
         readonly Dictionary<string, string> _draft = new Dictionary<string, string>();
 
-        public DevDashboardView(float screenW, float screenH, Ticker ticker, bool tester, double coins, double gems, int level, bool allLevels, bool god, bool fullNeeds, bool freeBuys, bool fps)
+        public DevDashboardView(float screenW, float screenH, Ticker ticker, bool tester, double coins, double gems, int level, bool allLevels, bool god, bool fullNeeds, bool freeBuys, bool fps, bool europe = false)
         {
             _t = ticker; Tester = tester; Coins = coins; Gems = gems; Level = level;
             ScreenW = screenW; ScreenH = screenH; K = StageK(screenW, screenH); SW = Math.Max(screenW, screenH) / K;
             Audio.Snd.Play("popOpen");
-            _on["all"] = allLevels; _on["god"] = god; _on["needs"] = fullNeeds; _on["buys"] = freeBuys; _on["fps"] = fps;
+            _on["all"] = allLevels; _on["god"] = god; _on["needs"] = fullNeeds; _on["buys"] = freeBuys; _on["europe"] = europe; _on["fps"] = fps;
             foreach (var k in _on.Keys) _tg[k] = (new AnimatedValue(_on[k] ? 1 : 0), new AnimatedValue(0));
             Layout();
         }
@@ -171,7 +171,7 @@ namespace SquishSquad.Screens
         // ---- layout (the design's units) ------------------------------------------------------------------------------
         static readonly string[] GOLD = { "#fff3b0", "#ffd24a", "#f2a01e" }, VIOLET = { "#e8dcff", "#a982ff", "#6a3fe0" },
             ORANGE = { "#ffe0a8", "#ffaa44", "#e57812" }, GREEN = { "#d6f8b0", "#80d850", "#44a422" },
-            PINK = { "#ffc4dc", "#ff7aac", "#e2477f" }, PURPLE = { "#e2d0ff", "#a982ff", "#7650e0" };
+            PINK = { "#ffc4dc", "#ff7aac", "#e2477f" }, TEAL = { "#c4fff2", "#40dac2", "#12a690" }, PURPLE = { "#e2d0ff", "#a982ff", "#7650e0" };
         const string COIN_D = "M12 3.5a8.5 8.5 0 1 0 0 17a8.5 8.5 0 1 0 0-17Z M12 7.5v9 M9.5 9.5h3.8a1.7 1.7 0 0 1 0 3.4h-2.6a1.7 1.7 0 0 0 0 3.4h3.8";
         const string GEM_D = "M7 4.5h10l3.5 4.5L12 20L3.5 9Z M3.5 9h17 M9.5 4.5L12 20 M14.5 4.5L12 20";
         const string STAR_D = "M12 3.5l2.5 5.3 5.8.7-4.3 4 1.1 5.8L12 16.5l-5.1 2.8 1.1-5.8-4.3-4 5.8-.7Z";
@@ -179,6 +179,7 @@ namespace SquishSquad.Screens
         const string SHIELD_D = "M12 3l7.5 3v5.2c0 4.6-3.2 8.2-7.5 9.8c-4.3-1.6-7.5-5.2-7.5-9.8V6Z M8.8 12.2l2.2 2.2 4.4-4.4";
         const string HEART_D = "M12 20l-7.3-7.2a4.7 4.7 0 0 1 6.6-6.6l.7.7.7-.7a4.7 4.7 0 0 1 6.6 6.6Z";
         const string TAG_D = "M12.2 3.5h7a1.3 1.3 0 0 1 1.3 1.3v7L12 20.3a1.6 1.6 0 0 1-2.3 0L3.7 14.3a1.6 1.6 0 0 1 0-2.3Z M16 8h.01";
+        const string MEGAPHONE_D = "M4 9.5v5h3.5l9 4.5V5l-9 4.5Z M19.5 9.5a4 4 0 0 1 0 5 M8 14.5l1.2 5h2.6";
         const string GAUGE_D = "M3.6 17.5a9 9 0 1 1 16.8 0 M12 16l4-5.5 M12 16h.01";
 
         static readonly TextStyle LabelT = T(Display, 16, INK);
@@ -188,7 +189,6 @@ namespace SquishSquad.Screens
         static readonly TextStyle NoteT = T(Heavy, 13, CREAM, 0, 0, Outline3(INK, 1.6f));
         static readonly TextStyle InputT = T(Heavy, 15, INK);
         static readonly TextStyle ToastT = T(Kit.Display, 14, INK);
-        static readonly TextStyle InfoT = T(Body, 11.5f, "#8a5a30");
 
         const float PAD = 20, GAP = 30, TOP = 66, HEAD_Y = 14, ROW_Y = 38, SWITCH_H = 46, BADGE = SettingsView.BADGE, LABEL_X = 46, CHIP_H = 26, FIELD_H = 30;
         float _sx, _sw, _sh, _colW;
@@ -228,10 +228,10 @@ namespace SquishSquad.Screens
             _chips.Add(new Chip { Id = "lvplus", Label = "+", Tone = "step", Do = () => SetLevel(Math.Min(999, Level + 1)), At = new Frame(x + cw - 28, ry + (BADGE - 28) / 2, 28, 28) });
             Chips(ry + 42, ("lv1", "1", "fire", () => SetLevel(1)), ("lv5", "5", "fire", () => SetLevel(5)), ("lv10", "10", "fire", () => SetLevel(10)), ("lv20", "20", "fire", () => SetLevel(20)));
 
-            // TESTING: five switches
+            // TESTING: six switches
             x = ColX(1);
             ry = y0 + ROW_Y;
-            foreach (var k in new[] { "all", "god", "needs", "buys", "fps" })
+            foreach (var k in new[] { "all", "god", "needs", "buys", "europe", "fps" })
             {
                 _switches[k] = new Frame(x + cw - SettingsView.TW, ry + (BADGE - SettingsView.TH - 3) / 2, SettingsView.TW, SettingsView.TH + 3);
                 ry += SWITCH_H;
@@ -273,6 +273,7 @@ namespace SquishSquad.Screens
             else if (k == "all") Flash(_on[k] ? "Every level is open" : "Levels as you reached them");
             else if (k == "god") Flash(_on[k] ? "God mode: no hearts lost" : "God mode off");
             else if (k == "buys") Flash(_on[k] ? "Shop prices are free: tap one to get it" : "Shop prices cost real money again");
+            else if (k == "europe") Flash(_on[k] ? "The ad popup comes on the menu, each time you start" : "Ads as where you are");
             else if (k == "needs") Flash(_on[k] ? "Every squishy is fed, clean and rested" : "Needs drop again from full");
         }
 
@@ -384,7 +385,7 @@ namespace SquishSquad.Screens
                 var s = new UiSvg(_titleW, _titleH);
                 Lettering(s, "Developer mode", "gold", 30, 0, 0);
                 _title = s.Markup;
-                var tb = TextBox(Tester ? "Tester account" : "Not a tester account: the server refuses changes", NoteT);
+                var tb = TextBox(Tester ? "Tester account" : "Not a tester account (tools/admin/tester.mjs): only the FPS counter works", NoteT);
                 _note = tb.Markup; _noteW = tb.W; _noteH = tb.H;
             }
             list.Add(Piece("title", _title, _titleW, _titleH, 16 + 40 + 12, 12 + (46 - _titleH) / 2));
@@ -424,7 +425,7 @@ namespace SquishSquad.Screens
             }
             // TESTING's switches' rows
             ry = ROW_Y;
-            foreach (var (label, caption, fill, icon) in new[] { ("All levels open", "Every level on the maps", GREEN, UNLOCK_D), ("God mode", "No hearts lost in games", PINK, SHIELD_D), ("Full needs", "Food, bath, sleep full", ORANGE, HEART_D), ("Free purchases", "Shop buys cost nothing", GOLD, TAG_D), ("FPS counter", "Top right corner", PURPLE, GAUGE_D) })
+            foreach (var (label, caption, fill, icon) in new[] { ("All levels open", "Every level on the maps", GREEN, UNLOCK_D), ("God mode", "No hearts lost in games", PINK, SHIELD_D), ("Full needs", "Food, bath, sleep full", ORANGE, HEART_D), ("Free purchases", "Shop buys cost nothing", GOLD, TAG_D), ("Ads as in Europe", "Shows the ad popup", TEAL, MEGAPHONE_D), ("FPS counter", "Top right corner", PURPLE, GAUGE_D) })
             {
                 SettingsView.Badge(s, L(1), ry, fill, icon);
                 float lh = LH(LabelT), ch = LH(CaptionT), top = ry + (BADGE - lh - ch + 3) / 2 - 1;
@@ -433,10 +434,6 @@ namespace SquishSquad.Screens
                 if (label != "FPS counter") Line(1, ry + 41);
                 ry += SWITCH_H;
             }
-            string info = Tester
-                ? "This account has the tester claim: everything here works."
-                : "Not a tester: only the FPS counter works. The claim: tools/admin/tester.mjs.";
-            new TextFlow(info, InfoT).Draw(s, L(1) + 2, ROW_Y + 5 * SWITCH_H + 2, _colW - 4);
             // REPLAY & RESET's names
             ry = ROW_Y;
             foreach (var (label, second) in new[] { ("Daily streak (Shop)", null), ("Level road", "Tutorial"), ("Gem jar (Shop)", "Purchases") })

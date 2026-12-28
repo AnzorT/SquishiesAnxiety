@@ -1156,6 +1156,11 @@ flicking its row fast (a crest a frame, ~275 x 250 px each, up to ~40 kept: ~11 
 - **Shh! Sleepover's Blitz goes on from night to night** (2026-12-28). It stopped under a veil with three big pictures at each
   night, three more decoded while it stood. Nothing big is loaded in a run now; the pictures are HOW TO PLAY's, one set
   ahead, the set two back let go.
+- **The ad permission popup and Settings' PRIVACY rows** (2026-12-28; `App/Ads.cs`, `AdConsent.java`, `SettingsView`). Google is
+  asked once a launch, the first time the menu stands alone or a screen wants an ad; the popup (Europe, the UK...) opens on
+  the menu only. A frame's check on the menu allocates nothing; the profile's age is read again only when the profile is
+  another object. Its web view exists only while the popup is up. `ads: permission asked` in the [Perf] log is the call.
+  **Not measured on the phone, nor run in Unity**; Developer mode > Ads as in Europe shows the popup from anywhere.
 - **Penalty Kick: the keeper's footwork** (`webgame/app/yg-soccer.js`, `gk`, 2026-12-28). Side-steps, a hop as the ball's struck,
   up off his side and back to the middle: the same one rig drawn as often as before, only other numbers in its pose. `stL` / `stR`
   (`patches.mjs`) are a foot's own way out to the side in any creature's pose; not given, a foot is where it was. He lies on the grass on his own

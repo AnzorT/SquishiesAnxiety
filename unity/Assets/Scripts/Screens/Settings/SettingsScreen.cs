@@ -1,7 +1,8 @@
 // Settings in Unity (SettingsView on screen): the menu's gear opens it. Nickname → UserData.UpdateNickname, Send
 // feedback → UserData.SubmitFeedback, Replay tutorial → the tutorial step 'start', Stats → StatsScreen over it (its
 // back returns here, as App.js openFromSettings). LOG OUT calls OnLogout (the app's sign-out: the host's). Delete account
-// (2026-12-27; Google Play and the App Store ask for it) → LeaveScreen over it; not shown offline (no account). Music /
+// (2026-12-27; Google Play and the App Store ask for it) → LeaveScreen over it; not shown offline (no account). Privacy
+// policy (2026-12-28) → its page (functions/privacyPage.js) in the browser; Ad choices → Google's own (Ui/AdHook). Music /
 // Sound effects are Sfx's switches (soundSettings.json, as the app). The DEVELOPER section shows in debug builds (the
 // Editor and Development Builds: Dev), for an account with the tester claim (REDESIGN_V6 ruling 5: every build), and
 // once developer mode is on (the version tapped 7 times; kept in PlayerPrefs: DevMode): the FPS counter (App/FpsCounter,
@@ -54,7 +55,7 @@ namespace SquishSquad.Screens
             string nick = Prof.Str(Prof.Get(_profile, "nickname")) ?? "Squisher";
             SettingsView v = null;
             bool dev = Dev || DevMode || (_fb?.Auth.CurrentUser?.Tester ?? false);
-            v = new SettingsView(nick, dev, w, h, Clock, SquishSquad.Audio.Sfx.MusicOn, SquishSquad.Audio.Sfx.EffectsOn, FpsCounter.On, _fb != null && !string.IsNullOrEmpty(_uid))
+            v = new SettingsView(nick, dev, w, h, Clock, SquishSquad.Audio.Sfx.MusicOn, SquishSquad.Audio.Sfx.EffectsOn, FpsCounter.On, _fb != null && !string.IsNullOrEmpty(_uid), SquishSquad.Ui.AdHook.HasChoices())
             {
                 Version = Application.version,
                 OnBack = Exit,
@@ -65,6 +66,8 @@ namespace SquishSquad.Screens
                 OnSaveNickname = n => { if (_fb != null && _uid != null) _ = _fb.Data.UpdateNickname(_uid, n); },
                 OnSubmitFeedback = t => _fb != null && _uid != null ? _fb.Data.SubmitFeedback(_uid, t) : System.Threading.Tasks.Task.CompletedTask,
                 OnDeleteAccount = OpenLeave,
+                OnPrivacy = () => Application.OpenURL(FirebaseConfig.PrivacyUrl),
+                OnAdChoices = () => SquishSquad.Ui.AdHook.OpenChoices?.Invoke(),
                 OnReplayTutorial = () => { if (_fb != null && _uid != null) _ = _fb.Data.SetTutorialStep(_uid, "start"); },
                 OnOpenStats = OpenStats,
                 OnOpenDev = OpenDev,

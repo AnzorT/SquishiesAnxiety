@@ -73,6 +73,7 @@ static partial class Program
                 return TutPreview.Make(preview, W, H, t);
             case "scr-stats": case "scr-stats-new": return new StatsView(all, profile, W, H, t);
             case "scr-settings": return new SettingsView("Mia", false, W, H, t) { Version = "1.0" };
+            case "scr-settings-europe": return new SettingsView("Mia", false, W, H, t, adChoices: true) { Version = "1.0" };   // (2026-12-28: Ad choices too)
             // (2026-12-27) Delete account: why, a reason picked, what goes, the word typed, deleting, after a failure, the
             // goodbye, staying; one squishy and two (their sad cut-outs: the rigs are the app's)
             case "scr-leave": case "scr-leave-picked": case "scr-leave-sure": case "scr-leave-typed": case "scr-leave-busy": case "scr-leave-failed": case "scr-leave-bye": case "scr-leave-stay": case "scr-leave-one": case "scr-leave-two":

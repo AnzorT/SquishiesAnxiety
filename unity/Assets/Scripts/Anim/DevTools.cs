@@ -19,8 +19,8 @@ namespace SquishSquad
         /// <summary>The signed-in account has the tester claim (or this is the Editor): set by the app at each sign-in.</summary>
         public static bool Tester;
 
-        /// <summary>The switches as they're set on this device (they count only for a tester: AllLevels, God, FullNeeds, FreeBuys).</summary>
-        public static bool AllLevelsSwitch, GodSwitch, FullNeedsSwitch, FreeBuysSwitch;
+        /// <summary>The switches as they're set on this device (they count only for a tester: AllLevels, God, FullNeeds, FreeBuys, EuropeAds).</summary>
+        public static bool AllLevelsSwitch, GodSwitch, FullNeedsSwitch, FreeBuysSwitch, EuropeAdsSwitch;
 
         /// <summary>Every level on the game maps can be played (Squish Sort, Squish Hop, Squish Stack, Squishdoku), the
         /// rooms' star gates open.</summary>
@@ -36,5 +36,9 @@ namespace SquishSquad
         /// <summary>The Shop's real-money prices pay out at once, free (Backend/Billing.Buy). This only picks which server call
         /// is made: the server gives nothing to an account without the claim, whatever the app says.</summary>
         public static bool FreeBuys => Tester && FreeBuysSwitch;
+
+        /// <summary>The ad permission popup as a player in Europe gets it, each launch (App/Ads.cs; only on the phones listed
+        /// in the ads plugin's TestDevices.java, and on emulators).</summary>
+        public static bool EuropeAds => Tester && EuropeAdsSwitch;
     }
 }

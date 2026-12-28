@@ -630,6 +630,16 @@ namespace SquishSquad.Menu
             _game = s;
         }
 
+        // The ad permission popup (2026-12-28; App/Ads.cs, only where the law asks for it): on the menu standing alone, after
+        // the tutorial, the day's spin and the streak.
+        void OfferAdPermission()
+        {
+            var idle = SquishSquad.Ui.AdHook.MenuIdle;
+            if (idle == null || !_dailyChecked || _introRunning || _game != null || _page != null || _bones != null || _levelUp != null || _houseOpening) return;
+            if (_view == null || _view.Where != MenuView.Place.Home || SquishSquad.App.Tutorial.Holding || SquishSquad.App.CoverRunner.Blocking) return;
+            idle();
+        }
+
         // The Daily Challenges sheet, over the menu (drawn on under its dim: the sheet covers only part of it). OPEN CRIB
         // takes the player into the house.
         void OpenDailySheet(CharactersPageLink.Player p)
@@ -1105,6 +1115,7 @@ namespace SquishSquad.Menu
             StepClaim();
             OpenDailyIfAsked();
             CheckLevelUp();
+            OfferAdPermission();
             TickBones();
             TickCover();
             FollowMusic();

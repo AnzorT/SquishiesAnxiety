@@ -39,6 +39,19 @@ static partial class Program
         string mode = args.Length > 0 ? args[0] : "shots";
         if (Environment.GetEnvironmentVariable("ADS") == "1") SquishSquad.Ui.AdHook.Available = true;   // (render: a build with ads, e.g. the spin's WATCH AD)
         if (mode == "emu") return await Emu.Run();
+        if (mode == "ads")   // (2026-12-28: who gets which ads, by the age on the profile: Ui/AdHook.AudienceOf)
+        {
+            int bad = 0;
+            void Is(object age, bool child, bool young)
+            {
+                var got = SquishSquad.Ui.AdHook.AudienceOf(age is string ? null : new Dictionary<string, object> { ["age"] = age });
+                bool ok = got == (child, young);
+                if (!ok) bad++;
+                Console.WriteLine($"{(ok ? "ok  " : "BAD ")} age {age ?? "none"}: child {got.child}, young {got.young}");
+            }
+            Is("no profile", false, true); Is(null, false, true); Is(12.0, true, true); Is(13.0, false, true); Is(15L, false, true); Is(16.0, false, false); Is(40, false, false);
+            return bad;
+        }
         if (mode == "bench") return Bench(args[1], double.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture), double.Parse(args[3], System.Globalization.CultureInfo.InvariantCulture));
         if (mode == "achcheck") return AchCheck();
         if (mode == "unlock") return Unlock(args[1], args[2], args.Length > 3 ? args[3] : "scr-spin", args.Length > 4 ? int.Parse(args[4]) : 30, args.Length > 5 && args[5] == "short");

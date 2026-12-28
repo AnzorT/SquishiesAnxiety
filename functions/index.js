@@ -684,6 +684,16 @@ exports.deleteAccountPage = onRequest((req, res) => {
   res.send(html);
 });
 
+// The privacy policy (privacyPage.js), opened from the app's Settings and named in the Play Console:
+//   https://us-central1-squishy-app-61445.cloudfunctions.net/privacy
+const { privacyPage } = require('./privacyPage');
+let privacyMade = null;
+exports.privacy = onRequest((req, res) => {
+  privacyMade = privacyMade || privacyPage({ deleteUrl: `${FUNCTIONS_URL}/deleteAccountPage` });
+  res.set({ 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': privacyMade.csp, 'Cache-Control': 'public, max-age=3600', 'Referrer-Policy': 'no-referrer' });
+  res.send(privacyMade.html);
+});
+
 // A new player's profile, as Register makes it (the app's createUserProfile, Backend/UserData.cs) and the
 // OAuth sign-up above: `who` gives email, age, nickname (and provider). Also Developer mode's "Reset
 // everything" (testWallet reset: 'all'), which keeps who the player is and what they paid for.
