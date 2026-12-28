@@ -100,7 +100,7 @@ static class Emu
         Check(AppStage.Of(true, true, user, false) == AppStage.Verify, "AppStage: the verify screen");
         Check(!AppStage.SplashReady(true, user, false) && AppStage.SplashReady(true, user, true) && AppStage.SplashReady(true, null, false), "AppStage: the splash waits for the profile when signed in");
         var hud = HudValues.FromProfile(profile);
-        Check(hud.Coins == 250 && hud.Gems == 600 && hud.Level == 1 && hud.Into == 0 && hud.Need == 200 && hud.HasXp,
+        Check(hud.Coins == 0 && hud.Gems == 600 && hud.Level == 1 && hud.Into == 0 && hud.Need == 200 && hud.HasXp,
             $"the menu shows {HudValues.Fmt(hud.Coins)} coins, {HudValues.Fmt(hud.Gems)} gems (no gems yet: 600), level {hud.Level}, {hud.Into}/{hud.Need} XP");
 
         Console.WriteLine("the same email again:");
@@ -147,6 +147,26 @@ static class Emu
         Check(login.Error == "" && fb.Auth.CurrentUser?.Email == email && !fb.Auth.CurrentUser.NeedsVerification, "logged in (the email trimmed), verified");
         Check(store.Read("squish.auth.keepSignedIn") == "1" && (await new FirebaseAuth(cfg, http, store).Start())?.Email == email, "ticked: the next start is still signed in");
         Check(AppStage.Of(true, true, fb.Auth.CurrentUser, false) == AppStage.Menu, "AppStage: straight to the menu");
+
+        // Google (App/WebSignIn opens the page; what it comes back with is given here by hand)
+        Console.WriteLine("Google:");
+        var ver = GoogleSignIn.NewVerifier();
+        Check(System.Text.RegularExpressions.Regex.IsMatch(ver, "^[A-Za-z0-9_-]{43}$") && ver != GoogleSignIn.NewVerifier(), "a new key each time, 43 letters");
+        Check(GoogleSignIn.Challenge("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk") == "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM", "the key's fingerprint (RFC 7636's example)");
+        Check(GoogleSignIn.StartUrl(cfg, ver).EndsWith("/oauth/start?provider=google&to=unity&c=" + GoogleSignIn.Challenge(ver)) && !GoogleSignIn.StartUrl(cfg, ver).Contains(ver), "the page's address carries the fingerprint, not the key");
+        Check(GoogleSignIn.Read("com.plushcrush.unity://auth?code=a%2Eb#x") == ("a.b", null) && GoogleSignIn.Read("com.plushcrush.unity://auth?error=off") == (null, "off") && GoogleSignIn.Read("https://example.com/?code=x") == (null, null), "the address it comes back to");
+        var kid = new AuthModel { Register = true, Age = "9" };
+        Check(!kid.StartGoogle() && kid.Blocked, "register, age 9: Google's page doesn't open");
+        var gs = new AuthModel();
+        Check(gs.StartGoogle() && gs.Submitting && !gs.StartGoogle(), "opened once; the buttons wait");
+        gs.CancelGoogle();
+        Check(!gs.Submitting && gs.Error == "", "the page closed: the buttons are back, no error");
+        await gs.FinishGoogle(backend, "com.plushcrush.unity://auth?error=off", ver, true);
+        Check(gs.Error == "Google sign-in isn't ready yet. Use your email for now." && !gs.Submitting, "not set up on the server: " + gs.Error);
+        await gs.FinishGoogle(backend, "com.plushcrush.unity://auth?error=cancelled", ver, true);
+        Check(gs.Error == "" && !gs.Submitting, "cancelled there: nothing said");
+        await gs.FinishGoogle(backend, "com.plushcrush.unity://auth?code=somebody-elses", ver, true);
+        Check(gs.Error == "Google sign-in didn't work. Please try again." && !gs.Submitting && fb.Auth.CurrentUser?.Email == email, "a code that isn't ours: " + gs.Error);
 
         // A debug build (the editor, a Development Build: AppFlow sets SkipEmailVerify from Debug.isDebugBuild): a new
         // account plays at once, no email is sent, no verify screen. A release build is everything above.

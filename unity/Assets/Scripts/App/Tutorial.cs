@@ -1337,7 +1337,7 @@ namespace SquishSquad.App
                     bool written = _xpWrite == null || _xpWrite.IsCompleted;
                     if ((written && Since > 500) || Since > 8000)
                     {
-                        // (level 3's road prize, a chest, isn't shown or claimed: it waits on the Level Road, TUTORIAL_PLAN)
+                        // (level 3's road prize isn't shown or claimed: it waits on the Level Road, TUTORIAL_PLAN)
                         if (m.TutorialLevelUp(2, 3, true)) Go("levelup3");
                         else if (Since > 12000) { m.House?.SetLevel(3); Go("lv3"); }
                     }

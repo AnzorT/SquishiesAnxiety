@@ -16,6 +16,8 @@ namespace SquishSquad.Ui.Screens
         Task Login(string email, string password);
         Task CreateUserProfile(string uid, string email, double age, string nickname);
         Task SendVerification();
+        /// <summary>Google's page came back with a code: signed in with it and this phone's key (Backend/GoogleSignIn).</summary>
+        Task LoginWithGoogle(string code, string verifier);
     }
 
     public sealed class FirebaseAuthBackend : IAuthBackend
@@ -27,6 +29,7 @@ namespace SquishSquad.Ui.Screens
         public Task Login(string email, string password) => _fb.Auth.LoginWithEmail(email, password);
         public Task CreateUserProfile(string uid, string email, double age, string nickname) => _fb.Data.CreateUserProfile(uid, email, age, nickname);
         public Task SendVerification() => _fb.Auth.SendVerification();
+        public async Task LoginWithGoogle(string code, string verifier) => await _fb.Auth.SignInWithCustomToken(await GoogleSignIn.Exchange(_fb.Config, _fb.Http, code, verifier));
     }
 
     public sealed class AuthModel
@@ -60,6 +63,55 @@ namespace SquishSquad.Ui.Screens
             return true;
         }
 
+        // ---- Google (2026-12-28: Google's page in the browser, App/WebSignIn; the buttons wait meanwhile) ----------------------
+        /// <summary>The Google button: whether its page may open. A new account's age is asked first, as with an email.</summary>
+        public bool StartGoogle()
+        {
+            if (Submitting) return false;
+            Error = "";
+            if (Register && !AgeOk()) return false;
+            Submitting = true;
+            return true;
+        }
+
+        /// <summary>Back with nothing: the page was closed.</summary>
+        public void CancelGoogle() { Submitting = false; }
+
+        /// <summary>Back from Google's page with `url`: signed in, or an error under the button. `keep`: "Keep me signed in"
+        /// as it was when the page opened.</summary>
+        public async Task FinishGoogle(IAuthBackend fb, string url, string verifier, bool keep)
+        {
+            var (code, error) = GoogleSignIn.Read(url);
+            if (code == null || string.IsNullOrEmpty(verifier))
+            {
+                Submitting = false;
+                Error = error == "off" ? "Google sign-in isn't ready yet. Use your email for now." : error == "cancelled" ? "" : GoogleFailed;
+                return;
+            }
+            Error = "";
+            Submitting = true;
+            try
+            {
+                fb.SetKeepSignedIn(keep);
+                await fb.LoginWithGoogle(code, verifier);
+            }
+            catch (Exception e)
+            {
+                Error = (e as FirebaseAuthException)?.Code == "auth/network-request-failed" ? AuthErrors.MessageFor(e) : GoogleFailed;
+                Submitting = false;
+            }
+        }
+        const string GoogleFailed = "Google sign-in didn't work. Please try again.";
+
+        // (parseInt, as the JS) false: an error under the fields, or Blocked (under 13)
+        bool AgeOk()
+        {
+            int age = ParseIntJs(Age, out bool ok);
+            if (Age.Length == 0 || !ok || age < 1 || age > 120) { Error = "Enter your age."; return false; }
+            if (age < MinSignupAge) { Error = ""; Blocked = true; return false; }
+            return true;
+        }
+
         static string Trim(string s) => (s ?? "").Trim();
 
         /// <summary>submit(): checks the fields as the app does, then signs in or registers. Errors land in Error
@@ -71,9 +123,8 @@ namespace SquishSquad.Ui.Screens
             if (Register)
             {
                 // age first: nothing else is looked at, let alone sent, before it (parseInt, as the JS)
-                int age = ParseIntJs(Age, out bool ok);
-                if (Age.Length == 0 || !ok || age < 1 || age > 120) { Error = "Enter your age."; return; }
-                if (age < MinSignupAge) { Error = ""; Blocked = true; return; }
+                if (!AgeOk()) return;
+                int age = ParseIntJs(Age, out _);
                 if (Trim(Nickname).Length < 2) { Error = "Pick a squad name of at least 2 letters."; return; }
                 if (email.Length == 0 || Password.Length == 0) { Error = "Enter your email and password."; return; }
                 if (Password.Length < 6) { Error = "Password needs at least 6 characters."; return; }

@@ -34,6 +34,7 @@ namespace SquishSquad.Screens
         public void ConnectBilling()
         {
             if (_fb == null || _uid == null) return;
+            Products.DefaultOffers ??= ShopData.DefaultOffers;
             if (!_billingStarted) { _billingStarted = true; _ = Billing.Init(_fb); }
             PriceOf = Billing.PriceLabel;
             OnBuyProduct = key => Billing.Buy(_fb, _uid, key);

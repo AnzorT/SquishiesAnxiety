@@ -1121,3 +1121,18 @@ comes out. How it's kept cheap:
 
 - **To watch on the phone:** the opening and the step to "Say goodbye?" (their pictures, and three rigs mounting), the rain with
   three `resSob` rigs going (tears are drawn by the rig), and the caret's blink with the keyboard up.
+
+## 11. The Level Pass's crests, the Characters stand, a chest's first frames (2026-12-28)
+
+- **The Level Pass** shows each level's own crest (`Menu/LevelLooks`, greyed until reached) where it had one yellow disc
+  picture. Each is drawn once and kept by its key (`PageDraw.Keyed + "lv|…"`), then only moved and scaled (the bob, the picked
+  one's growth). They come over the opening's first frames: `PageDraw.Later` compiles one on a worker and draws at most one a
+  frame, and at most two crests' markup is made a frame (`LevelPassModel.CrestsAFrame`). `SvgCap` 48 keeps the row's crests
+  while it's scrolled back and forth. Only the crests in view are in the page.
+- **Characters**: the stand (GET / CHOOSE) is drawn once a creature looked at; the chest on it is the Shop's own texture.
+- **A chest's or pack's opening**: the smash is drawn only once the vault over it is whole; `ChestOpening.Covers` says no until
+  then, so the Shop is drawn under the vault's 0.15 s fade in (it was hidden from the first frame).
+
+**Not measured on the phone, nor run in Unity**: made without either. **To watch on the phone:** opening the Level Pass and
+flicking its row fast (a crest a frame, ~275 x 250 px each, up to ~40 kept: ~11 MB), and the first frames of a chest's opening
+(the Shop and the vault both drawn for ~0.15 s).

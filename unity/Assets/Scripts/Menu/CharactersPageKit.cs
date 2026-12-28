@@ -45,6 +45,9 @@ namespace SquishSquad.Menu
         public const string Keyed = "#";
         public string Key, Res, Svg;
         public bool Jpeg;
+        /// <summary>A drawn SVG that may come some frames after the rest: compiled on a worker, drawn one a frame (the Level
+        /// Pass's crests); nothing of it is shown until then.</summary>
+        public bool Later;
         public double SvgScale;
         public Affine M;
         public int W, H;

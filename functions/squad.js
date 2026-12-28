@@ -178,6 +178,11 @@ const isOut = (c, hidden = HIDDEN) => !hidden.includes(c.set) && !hidden.include
 const groupOut = (k, hidden = HIDDEN) => ROSTER.some((c) => c.set === k && !c.reward && !c.pass && isOut(c, hidden));
 // the catalog's ids (the creatures with art) less the ones not out
 const outIds = (artIds, hidden = HIDDEN) => artIds.filter((id) => BY_ID[id] && isOut(BY_ID[id], hidden));
+// Every creature that's out: what chests hold (2026-12-28). It was only those with a creatures/{id} document (the old
+// catalog, published by hand: tools/plush-art/publish.mjs), so a new pal without one was in no chest, and a chest whose
+// pals were all new (the Fruit Patch's Common and Rare) was refused as empty after its opening had started. The apps
+// carry every creature's art themselves; config/roster says what's out.
+const allOut = (hidden = HIDDEN) => outIds(ROSTER.map((c) => c.id), hidden);
 
 // --- set rewards ----------------------------------------------------------------
 // For now every creature comes from chests (user, 2026-10-24): a set's reward
@@ -732,12 +737,11 @@ function streakClaim(p, args) {
 //   xpPerLevel  reaching level L takes xpPerLevel × L XP, counted from 0 at
 //               every level (the user, 2026-10-25: 9 → 10 is 1,000 XP);
 //               levels 2 and 3 come at once with the tutorial
-//   road        [{ k: 'coins' | 'gems' | 'chest', n, t (a chest's size), g }] —
-//               [i] is the prize for reaching level i + 1; a row more is a
-//               level more on the road. A chest's `g` (optional, REDESIGN_V9:
-//               the user sets which chest) is its group's key ('pet', 'snack',
-//               'forest' …): that group's own chest. Without it, or when that
-//               group isn't out, it's today's first HOT group's (prizeGroup).
+//   road        [{ k: 'coins' | 'gems', n }] — [i] is the prize for reaching
+//               level i + 1; a row more is a level more on the road. No chests
+//               since 2026-12-28 (the user: "remove the level pass chest"): a
+//               { k: 'chest', t } still in the document pays CHEST_PRIZE's
+//               coins or gems for its size.
 //   xp          what earns XP (the app gives it): challenge, chest (the
 //               daily one), squishEvery / squishDay (1 XP every so many
 //               squishes, up to so much a day), replay (a level beaten
@@ -745,21 +749,30 @@ function streakClaim(p, args) {
 //               XP), blitz { squishdoku, sort, stack, hop } (a won run; the
 //               endless Blitz of Squishdoku, Squish Stack and Squish Hop: 10
 //               boards cleared, a tenth per board)
+// what a chest left in config/levels' road pays, by its size: a Common's and a Rare's price in the Shop, gems for the
+// big ones
+const CHEST_PRIZE = {
+  common: { k: 'coins', n: 500 },
+  rare: { k: 'coins', n: 1200 },
+  epic: { k: 'gems', n: 150 },
+  legendary: { k: 'gems', n: 250 },
+  set: { k: 'gems', n: 500 },
+};
 const DEFAULT_LEVELS = {
   xpPerLevel: 100,
-  // a prize at every level from 1 to 50 (user, 2026-10-25): coins rising,
-  // gems every few levels, a bigger chest on each 5th
+  // a prize at every level from 1 to 50 (user, 2026-10-25): coins rising, gems every few levels
+  // and at the round ones (the chests that were at 19 of them became coins and gems, 2026-12-28)
   road: [
-    { k: 'coins', n: 200 }, { k: 'coins', n: 300 }, { k: 'chest', t: 'common' }, { k: 'coins', n: 400 }, { k: 'gems', n: 30 }, //  1-5
-    { k: 'coins', n: 500 }, { k: 'chest', t: 'common' }, { k: 'coins', n: 600 }, { k: 'gems', n: 40 }, { k: 'chest', t: 'rare' }, //  6-10
-    { k: 'coins', n: 800 }, { k: 'chest', t: 'common' }, { k: 'gems', n: 50 }, { k: 'coins', n: 1000 }, { k: 'chest', t: 'rare' }, // 11-15
-    { k: 'coins', n: 1200 }, { k: 'gems', n: 60 }, { k: 'chest', t: 'common' }, { k: 'coins', n: 1500 }, { k: 'chest', t: 'epic' }, // 16-20
-    { k: 'coins', n: 1600 }, { k: 'chest', t: 'rare' }, { k: 'gems', n: 80 }, { k: 'coins', n: 1800 }, { k: 'chest', t: 'legendary' }, // 21-25
-    { k: 'coins', n: 2000 }, { k: 'chest', t: 'rare' }, { k: 'gems', n: 100 }, { k: 'coins', n: 2200 }, { k: 'chest', t: 'epic' }, // 26-30
-    { k: 'coins', n: 2400 }, { k: 'chest', t: 'rare' }, { k: 'gems', n: 120 }, { k: 'coins', n: 2600 }, { k: 'chest', t: 'epic' }, // 31-35
-    { k: 'coins', n: 2800 }, { k: 'chest', t: 'rare' }, { k: 'gems', n: 150 }, { k: 'coins', n: 3000 }, { k: 'chest', t: 'legendary' }, // 36-40
-    { k: 'coins', n: 3200 }, { k: 'chest', t: 'epic' }, { k: 'gems', n: 180 }, { k: 'coins', n: 3500 }, { k: 'chest', t: 'legendary' }, // 41-45
-    { k: 'coins', n: 4000 }, { k: 'chest', t: 'epic' }, { k: 'gems', n: 250 }, { k: 'coins', n: 5000 }, { k: 'chest', t: 'set' }, // 46-50
+    { k: 'coins', n: 200 }, { k: 'coins', n: 300 }, { k: 'coins', n: 400 }, { k: 'coins', n: 400 }, { k: 'gems', n: 30 }, //  1-5
+    { k: 'coins', n: 500 }, { k: 'coins', n: 500 }, { k: 'coins', n: 600 }, { k: 'gems', n: 40 }, { k: 'coins', n: 1000 }, //  6-10
+    { k: 'coins', n: 800 }, { k: 'coins', n: 800 }, { k: 'gems', n: 50 }, { k: 'coins', n: 1000 }, { k: 'coins', n: 1500 }, // 11-15
+    { k: 'coins', n: 1200 }, { k: 'gems', n: 60 }, { k: 'coins', n: 1200 }, { k: 'coins', n: 1500 }, { k: 'gems', n: 150 }, // 16-20
+    { k: 'coins', n: 1600 }, { k: 'coins', n: 1600 }, { k: 'gems', n: 80 }, { k: 'coins', n: 1800 }, { k: 'gems', n: 250 }, // 21-25
+    { k: 'coins', n: 2000 }, { k: 'coins', n: 2000 }, { k: 'gems', n: 100 }, { k: 'coins', n: 2200 }, { k: 'gems', n: 150 }, // 26-30
+    { k: 'coins', n: 2400 }, { k: 'coins', n: 2400 }, { k: 'gems', n: 120 }, { k: 'coins', n: 2600 }, { k: 'gems', n: 180 }, // 31-35
+    { k: 'coins', n: 2800 }, { k: 'coins', n: 2800 }, { k: 'gems', n: 150 }, { k: 'coins', n: 3000 }, { k: 'gems', n: 250 }, // 36-40
+    { k: 'coins', n: 3200 }, { k: 'coins', n: 3200 }, { k: 'gems', n: 180 }, { k: 'coins', n: 3500 }, { k: 'gems', n: 250 }, // 41-45
+    { k: 'coins', n: 4000 }, { k: 'coins', n: 4000 }, { k: 'gems', n: 250 }, { k: 'coins', n: 5000 }, { k: 'gems', n: 500 }, // 46-50
   ],
   xp: { challenge: 25, chest: 100, squishEvery: 5, squishDay: 200, replay: 0.5, games: 2, blitz: { squishdoku: 500, sort: 500, stack: 500, hop: 500 } },
 };
@@ -773,7 +786,7 @@ function levelsOf(cfg) {
   const b = x.blitz && typeof x.blitz === 'object' ? x.blitz : {};
   return {
     xpPerLevel: posNum(cfg.xpPerLevel, DEFAULT_LEVELS.xpPerLevel),
-    road: Array.isArray(cfg.road) && cfg.road.length && cfg.road.every(okPrize) ? cfg.road : DEFAULT_LEVELS.road,
+    road: Array.isArray(cfg.road) && cfg.road.length && cfg.road.every(okPrize) ? cfg.road.map((r) => (r.k === 'chest' ? CHEST_PRIZE[r.t] : r)) : DEFAULT_LEVELS.road,
     xp: {
       challenge: posNum(x.challenge, D.challenge),
       chest: posNum(x.chest, D.chest),
@@ -802,15 +815,14 @@ function playerLevel(pxp, cfg) {
   return { level: L, into: x - xpToReach(L, cfg), need: xpToNext(L, cfg) };
 }
 
-// A road chest's group: its own `g` when that's a group that's out, else
-// today's first HOT group (the free chest's). The app shows the same.
+// A prize chest's group (the Daily Spin's): its own `g` when that's a group that's out, else
+// today's first HOT group (the free chest's).
 function prizeGroup(r, day, hidden) {
   const g = r && typeof r.g === 'string' ? r.g : null;
   return g && GROUP_KEYS.includes(g) && g !== SEASON.key && groupOut(g, hidden) ? g : lineup(day, hidden)[0];
 }
 
-// Claiming the road's prize for level `i`: reached, once each. Chests are of
-// prizeGroup's group.
+// Claiming the road's prize for level `i`: reached, once each.
 function levelClaim(p, args) {
   const { road } = levelsOf(args.levels);
   const lv = Math.floor(Number(args.i));
@@ -819,14 +831,14 @@ function levelClaim(p, args) {
   const got = p.levelGot || {};
   if (got[lv]) return bad('claimed');
   if (playerLevel(p.pxp, args.levels).level < lv) return bad('need_level');
-  const g = giveReward(p, r, prizeGroup(r, args.day, args.hidden), args);
+  const g = giveReward(p, r, null, args);
   if (!g) return bad('unknown_reward');
   return { set: { ...g.set, levelGot: { ...got, [lv]: true } }, result: { ...g.result, lv } };
 }
 
 // Every prize waiting on the road in one go (CLAIM ALL, the LEVEL UP card's
 // COLLECT): one call instead of one a level. Each claim sees the ones
-// before it (as a bundle's chests do). → { results: [levelClaim's results] }
+// before it. → { results: [levelClaim's results] }
 function levelClaimAll(p, args) {
   const { road } = levelsOf(args.levels);
   const top = Math.min(playerLevel(p.pxp, args.levels).level, road.length);
@@ -1031,6 +1043,7 @@ module.exports = {
   isOut,
   groupOut,
   outIds,
+  allOut,
   SET_REWARDS,
   setRewardsOf,
   RAINBOW,
@@ -1080,6 +1093,7 @@ module.exports = {
   DEFAULT_LEVELS,
   levelsOf,
   prizeGroup,
+  CHEST_PRIZE,
   xpToNext,
   xpToReach,
   playerLevel,

@@ -115,15 +115,19 @@ namespace SquishSquad.Screens
             OnDone?.Invoke();
         }
 
+        // The smash is on screen: from the vault's first whole frame on (2026-12-28: it was drawn as soon as it was made,
+        // under a vault still fading in, so its room flashed through the first ~0.1 s of every chest and pack opened)
+        bool SmashUp => _shown && (_painted || _vault == null || _vault.Opaque);
+
         /// <summary>This frame's pieces cover the whole screen, opaque: the smash is up (its room, the whole screen at
         /// opacity 1, comes first in its pieces) or the vault is, whole (not fading in or out).</summary>
-        public bool Covers => !Finished && (_shown || (_vault != null && _vault.Opaque));
+        public bool Covers => !Finished && (SmashUp || (_vault != null && _vault.Opaque));
 
         public List<ScreenPiece> Pieces()
         {
             var list = new List<ScreenPiece>();
             // (unseen until it has painted: the vault covers it)
-            if (_shown)
+            if (SmashUp)
             {
                 list.AddRange(Smash.Pieces());
                 // (drawn under the vault as these go to the screen, this frame)

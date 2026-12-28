@@ -71,13 +71,12 @@ namespace SquishSquad.Menu
                 _chosen = key;
                 Cheer();
             };
-            _m.OnShop = () =>
-            {
-                // the app closes the page and opens the Shop (not in the Unity version yet)
-                Closed = true;
-                Tell("The Shop isn't in the Unity version yet");
-            };
+            _m.FromPass = key => { SquishSquad.Screens.ShopData.Ensure(); return SquishSquad.Screens.ShopData.All.Exists(c => c.Key == key && c.Pass); };
+            // GET <NAME>: the page closes and the Shop opens at the chests (the season pass: its Deals)
+            _m.OnShop = () => { ShopTab = _m.FromPass(_m.Pick) ? "deals" : "chests"; Closed = true; };
         }
+        /// <summary>Closed for the Shop: the tab MenuScreen opens it at.</summary>
+        public string ShopTab { get; private set; }
         Action<float> _make;
 
         // (2026-11-30) the loading screen's own pictures are decoded off the main thread before the page comes up (its first

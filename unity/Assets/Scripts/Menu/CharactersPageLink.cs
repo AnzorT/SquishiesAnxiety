@@ -89,25 +89,24 @@ namespace SquishSquad.Menu
             _ = pl.Fb.Data.SetLobbySelected(pl.Uid, c.appId);
         }
 
-        /// <summary>A Level Pass claim (App.js handleGameClaim): → (ok, error, chest). `chest`: a level whose prize is a
-        /// chest (the app opens its level road for those).</summary>
-        public static async Task<(bool ok, string error, bool chest)> Claim(int[] levels, bool all, Func<int, bool> isChest)
+        /// <summary>A Level Pass claim (App.js handleGameClaim): → (ok, error). (No chests on the road since
+        /// 2026-12-28: every level pays coins or gems.)</summary>
+        public static async Task<(bool ok, string error)> Claim(int[] levels, bool all)
         {
-            foreach (var lv in levels) if (isChest(lv)) return (false, null, true);
             var pl = Get();
-            if (pl == null) return (true, null, false);   // (offline: the page's own fake, as the web page outside the app)
+            if (pl == null) return (true, null);   // (offline: the page's own fake, as the web page outside the app)
             try
             {
                 var args = new Dictionary<string, object> { ["tzOffsetMinutes"] = TimeZoneInfo.Local.GetUtcOffset(DateTime.Now).TotalMinutes };
                 if (levels.Length > 1 || all) args["move"] = "levelClaimAll";
                 else { args["move"] = "levelClaim"; args["i"] = (double)levels[0]; }
                 var res = await pl.Fb.Data.CallAndRefresh("squad", args);
-                if (res is IDictionary<string, object> m && m.TryGetValue("error", out var err) && err != null) return (false, Convert.ToString(err, CultureInfo.InvariantCulture), false);
-                return (true, null, false);
+                if (res is IDictionary<string, object> m && m.TryGetValue("error", out var err) && err != null) return (false, Convert.ToString(err, CultureInfo.InvariantCulture));
+                return (true, null);
             }
             catch (Exception e)
             {
-                return (false, e.Message, false);
+                return (false, e.Message);
             }
         }
 

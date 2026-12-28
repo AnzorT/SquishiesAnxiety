@@ -9,8 +9,9 @@
 // over it at (351, 68) 150 x 150 (CharactersPage draws its live rig over the page; its still when the rig can't run), popping in when another is
 // picked (sqPop .55s cubic-bezier(.2,1.4,.4,1)), greyed (.sil) when not owned; its name plate under the platform and
 // its rarity under the name, smaller (2026-12-12, the user: "remove [the group], and put the rarity of the character
-// below his name and smaller than the size of the name"; the spotlight lifted 30 pu to make room: Lift); CHOOSE
-// (owned, not in use) or "Find it in chests" (not owned) at (565, 118 - Lift); the row of cards at 284 to the bottom
+// below his name and smaller than the size of the name"; the spotlight lifted 30 pu to make room: Lift); to the
+// platform's left the stand (2026-12-28: DrawStand), its front the gold button: GET <NAME> (not owned), that creature's own
+// chest standing on it, or CHOOSE <NAME> (owned, not in use); the row of cards at 284 to the bottom
 // (group by group, a group's label sticking to the row's left edge while its cards pass under it, a line between
 // groups), dragged sideways (dragRow), the arrows at its ends jumping a group (380 ms ease-in-out). A tap on a card
 // picks it; CHOOSE puts it in front of the house (the app's toast at the bottom right for 2.4 s) and the page stays
@@ -43,8 +44,10 @@ namespace SquishSquad.Menu
         public string Pick { get; private set; }
         /// <summary>CHOOSE: the creature to put in front of the house.</summary>
         public Action<string> OnChoose;
-        /// <summary>"Find it in chests".</summary>
+        /// <summary>GET &lt;NAME&gt;: to the Shop's chests.</summary>
         public Action OnShop;
+        /// <summary>Whether a creature comes from the season's pass and no chest (CharactersPage: the Shop's roster).</summary>
+        public Func<string, bool> FromPass;
         /// <summary>When the endless motions count from (the tests hold them where the app's screenshot has them).</summary>
         public double EndlessEpoch;
         double _popAt = double.NegativeInfinity;
@@ -110,8 +113,8 @@ namespace SquishSquad.Menu
             }
             if (In(10, 330, 34, 34, x, y)) return HitKind.Prev;
             if (In(G.PgW - 10 - 34, 330, 34, 34, x, y)) return HitKind.Next;
-            var act = Moves == null ? ActPic() : null;
-            if (act != null && PageGeom.In(new double[] { act.box[0] + Mid, act.box[1] - Lift, act.box[2], act.box[3] }, x, y)) return HitKind.Act;
+            // (what stands on it is part of the button)
+            if (HasStand && (In(StandX, StandTop, StandW, StandH, x, y) || In(StandX + StandW / 2 - 60, StandTop - ChestH * 0.8, 120, ChestH * 0.8, x, y))) return HitKind.Act;
             if (y >= 284)
                 foreach (var c in _cards)
                 {
@@ -125,7 +128,7 @@ namespace SquishSquad.Menu
         static double[] Arr(float[] f) => Array.ConvertAll(f, v => (double)v);
 
         public void Press(string key, double now) { _pressed = key; _pressAt = now; }
-        /// <summary>The button held down (the back orb, an arrow, CHOOSE / SHOP): it shrinks while held (PageGeom.Shrink).</summary>
+        /// <summary>The button held down (the back orb, an arrow, the stand): it shrinks while held (PageGeom.Shrink).</summary>
         public HitKind Held;
         public void Release(double now) { if (_pressed != null) { _released = _pressed; _releaseAt = now; } _pressed = null; }
 
@@ -331,12 +334,7 @@ namespace SquishSquad.Menu
                 if (pl != null) d.Add(g.Pic("plate", pl, G.PgW / 2 - pl.box[2] / 2, PlateY));
                 if (rt != null) d.Add(g.Pic("rar", rt, G.PgW / 2 - rt.box[2] / 2, RarY, 1, PageGeom.About(rt.box[2] / 2, 0, Affine.ScaleBy(RarScale, RarScale))));
             }
-            var act = Moves == null ? ActPic() : null;   // (hidden while MOVES' list is over its place)
-            if (act != null)
-            {
-                d.Add(Shifted("act", act, sh));
-                if (Held == HitKind.Act) G.Shrink(d, d.Count - 1, act.box[0] + sh + act.box[2] / 2, act.box[1] - Lift + act.box[3] / 2);
-            }
+            DrawStand(d, now);
             // MOVES (fading in .25s once the creature is live)
             bool showBtn = CanMove || Moves != null;
             if (showBtn && double.IsNegativeInfinity(_movesBtnAt)) _movesBtnAt = now;
@@ -420,7 +418,7 @@ namespace SquishSquad.Menu
         /// <summary>The creature's box on the platform (.rig: 150 x 150 pu, at the page's middle), pu.</summary>
         public double[] RigBox => new double[] { L.rig[0] + Mid, L.rig[1] - Lift, L.rig[2], L.rig[3] };
 
-        /// <summary>How far the spotlight (the rays, the platform, the creature, CHOOSE) is drawn above the app's place,
+        /// <summary>How far the spotlight (the rays, the platform, the creature) is drawn above the app's place,
         /// pu: room under the name plate for the rarity (the user, 2026-12-12), and air between the rarity and the row's
         /// group labels (~11 pu). The name plate's and the rarity's tops (pu), and the rarity's size (its tag as cut, 22
         /// pu tall: its text 10.5 against the name's 19).</summary>
@@ -501,14 +499,95 @@ namespace SquishSquad.Menu
             return 1;
         }
 
-        /// <summary>The spotlight (rays, platform, creature, CHOOSE) stands at the page's middle (webgame/app/menu.js .sq-c2
+        /// <summary>The spotlight (rays, platform, creature) stands at the page's middle (webgame/app/menu.js .sq-c2
         /// .rig left: calc(50% - 75px) and the others, since 2026-11-20: the user, "the character in the spotlight
         /// wouldn't be in the middle of the screen"): its pieces were cut on the reference page, so they move by the
         /// difference between this page's middle and the reference's.</summary>
         double Mid => L.reference != null && L.reference.pgW > 0 ? G.PgW / 2 - L.reference.pgW / 2 : 0;
         PageDraw Shifted(string key, PagePic p, double dx) => G.Pic(key, p, p.box[0] + dx, p.box[1] - Lift);
 
-        PagePic ActPic() => Pick == null ? null : !Owns(Pick) ? L.shop : Pick != InUse ? L.choose : null;
+        // ---- the stand (2026-12-28, the user: the "Find it in chests" button "feels like someone just threw it there ... remodel
+        // it and also change its location on the screen and also its text") ------------------------------------------------
+        // To the platform's left, level with it, clear of MOVES and its list: a wooden stand whose front is one big gold button.
+        // A creature not owned: GET <NAME>, and which chest it's in; that chest (its group's, of its rarity: a chest holds
+        // only its own rarity) stands on it, as large as the creature. One owned but not in use: CHOOSE <NAME>, a crown on the
+        // stand. The one in use: nothing. The stand is drawn once per creature looked at; the chest and the crown are the Shop's own pictures.
+        public const double StandTop = 175, StandH = 76, StandGap = 10, ChestH = 130;
+        bool HasStand => Pick != null && _byKey.ContainsKey(Pick) && (!Owns(Pick) || Pick != InUse);
+        // (between the page's left edge and the platform: 236 wide where there's room, less on a squarer screen)
+        double StandRoom => G.PgW / 2 - RimR - 10 - StandGap;
+        double StandW => Math.Min(236, StandRoom - 4);
+        double StandX => StandGap + (StandRoom - StandW) / 2;
+        static readonly string[] Sizes = { "common", "rare", "epic", "legendary", "set" }, SizeNames = { "Common", "Rare", "Epic", "Legendary", "Rainbow" };
+
+        /// <summary>What the button says: its big line and its small one.</summary>
+        public (string big, string small) StandText()
+        {
+            var c = _byKey[Pick];
+            if (Owns(Pick)) return ("CHOOSE " + c.name.ToUpperInvariant(), "to lead your squad");
+            string set = Array.Find(L.sets, q => q.key == c.set)?.name ?? "";
+            if (FromPass != null && FromPass(c.key)) return ("GET " + c.name.ToUpperInvariant(), "in the season pass");
+            return ("GET " + c.name.ToUpperInvariant(), $"in the {set} {SizeNames[Math.Max(0, Math.Min(4, c.rar))]} chest");
+        }
+
+        string _standFor; bool _standOwn; PageDraw _stand; string _chestRes;
+        void DrawStand(List<PageDraw> d, double now)
+        {
+            if (!HasStand) return;
+            double x = StandX, w = StandW;
+            bool own = Owns(Pick);
+            if (_standFor != Pick || _standOwn != own)
+            {
+                _standFor = Pick; _standOwn = own;
+                _stand = StandPic(x, w);
+                var c = _byKey[Pick];
+                _chestRes = own ? "Shop/img/crown" : "Shop/img/gc/" + c.set + "-" + Sizes[Math.Max(0, Math.Min(4, c.rar))] + "-grow";
+            }
+            int from = d.Count;
+            d.Add(_stand);
+            // popping in with its creature, about its base: the chest (480 x 400, its base 9 above the picture's bottom edge),
+            // or the crown (256 x 192, its base 13 above)
+            double pw = own ? 256 : 480, ph = own ? 192 : 400, foot = own ? 180 : 391, s = own ? 0.36 : Math.Min(ChestH / 400, w * 0.92 / 410);   // (410: the widest chest's own width)
+            var (sc, _, op) = PopAt(now);
+            var m = Affine.Translate((x + w / 2) * G.Pu, (StandTop + 5) * G.Pu) * Affine.ScaleBy(s * sc * G.Pu, s * sc * G.Pu) * Affine.Translate(-pw / 2, -foot);
+            d.Add(new PageDraw { Key = "onstand", Res = _chestRes, M = m, W = (int)pw, H = (int)ph, U0 = 0, V0 = 0, U1 = 1, V1 = 1, Opacity = op });
+            if (Held == HitKind.Act) G.Shrink(d, from, x + w / 2, StandTop + StandH / 2);
+        }
+
+        PageDraw StandPic(double x, double w)
+        {
+            var (big, small) = StandText();
+            return G.Svg(PageDraw.Keyed + "stand|" + big + "|" + small, x, StandTop, w, StandH, (sv, ox, oy) =>
+            {
+                float W = (float)w, H = (float)StandH;
+                const string ink = "#5e3a1e";
+                // the stand's floor shadow, its two feet, its top board
+                sv.Def("<radialGradient id=\"stsh\"><stop offset=\"0\" stop-color=\"#5a2e0c\" stop-opacity=\"0.5\"/><stop offset=\"1\" stop-color=\"#5a2e0c\" stop-opacity=\"0\"/></radialGradient>")
+                  .Raw($"<ellipse cx=\"{UiSvg.F(ox + W / 2)}\" cy=\"{UiSvg.F(oy + H)}\" rx=\"{UiSvg.F(W / 2)}\" ry=\"9\" fill=\"url(#stsh)\"/>");
+                foreach (float fx in new[] { ox + 18, ox + W - 18 - 26 })
+                    sv.Box(fx, oy + H - 12, 26, 11, new BoxStyle { Gradient = new[] { "#b9793f", "#8a5426" }, Radius = 4, BorderWidth = 2.5f, BorderColor = ink });
+                // the button: the stand's gold front
+                sv.Box(ox + 7, oy + 8, W - 14, H - 17, new BoxStyle
+                {
+                    Gradient = new[] { "#fff09a", "#ffc93c", "#f5a01e" }, Radius = 15, BorderWidth = 3, BorderColor = ink,
+                    Shadows = new[] { new Shadow(ink, 0, 4, 0) },
+                });
+                sv.Box(ox, oy, W, 15, new BoxStyle { Gradient = new[] { "#f6cc98", "#dc9a5c", "#b9793f" }, Radius = 7, BorderWidth = 3, BorderColor = ink });
+                var ts = PageText.White(24);
+                double max = W - (W < 200 ? 26 : 44), bw = PageText.Width(big, ts);
+                if (bw > max) { ts = PageText.White((float)Math.Max(12, 24 * max / bw)); bw = PageText.Width(big, ts); }
+                var ss = new TextStyle { Font = "Nunito_800ExtraBold", Size = 12.5f, LetterSpacing = 0.2f, Color = PageText.Ink };
+                // (one line where it fits; on a squarer screen two, broken before the chest's rarity)
+                var lines = new[] { small };
+                double sw = PageText.Width(small, ss);
+                int cut = small.EndsWith(" chest", StringComparison.Ordinal) ? small.LastIndexOf(' ', small.Length - 7) : -1;
+                if (sw > max * 1.15 && cut > 0) { lines = new[] { small.Substring(0, cut), small.Substring(cut + 1) }; ss.Size = 10.5f; sw = Math.Max(PageText.Width(lines[0], ss), PageText.Width(lines[1], ss)); }
+                if (sw > max) ss.Size = (float)Math.Max(7, ss.Size * max / sw);
+                double bh = PageText.Line(ts), sh = PageText.Line(ss) - (lines.Length > 1 ? 2 : 0), top = oy + 15 + (H - 9 - 3 - 15 - (bh + sh * lines.Length - 3)) / 2;
+                sv.Text(big, ox + (W - (float)bw) / 2, (float)top, ts);
+                for (int i = 0; i < lines.Length; i++) sv.Text(lines[i], ox + (W - (float)PageText.Width(lines[i], ss)) / 2, (float)(top + bh - 3 + i * sh), ss);
+            }, 14);
+        }
 
         static double Frac(double v) => v - Math.Floor(v);
 

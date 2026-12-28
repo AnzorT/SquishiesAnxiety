@@ -38,6 +38,7 @@ global.fetch = async (url, init) => {
 
 (async () => {
   const app = express();
+  app.use(express.json());   // (as Cloud Functions reads a JSON body)
   app.use((req, res) => {
     const name = req.path.split('/')[1];
     req.url = req.url.slice(name.length + 1) || '/';
@@ -55,6 +56,24 @@ global.fetch = async (url, init) => {
   await db.doc('secrets/oauth').delete();
   assert.strictEqual(String(await start('&to=delete')), `${PAGE}#no=off`);
   await db.doc('secrets/oauth').set({ stateKey: 'k3y', google: { clientId: 'cid', secret: 's' } });
+
+  // --- the Unity game's own sign-in: its key's fingerprint goes out, a code comes back, the code and the key make a token
+  {
+    const crypto = require('crypto');
+    const key = crypto.randomBytes(32).toString('base64url');
+    const post = (body) => realFetch(`${base}/oauth/exchange`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const to = await start(`&to=unity&c=${crypto.createHash('sha256').update(key).digest('base64url')}`);
+    const back = await (await callback(to.searchParams.get('state'), `&code=u${run}`)).text();
+    const code = decodeURIComponent(/com\.plushcrush\.unity:\/\/auth\?code=([^"]+)"/.exec(back)[1]);
+    assert(!/token=/.test(back), 'no token in the address');
+    const wrong = await post({ code, verifier: crypto.randomBytes(32).toString('base64url') });
+    assert.strictEqual(wrong.status, 400);
+    assert.deepStrictEqual(await wrong.json(), { error: 'bad_code' });
+    const right = await (await post({ code, verifier: key })).json();
+    assert.strictEqual(JSON.parse(Buffer.from(right.token.split('.')[1], 'base64url')).uid, `google:u${run}`);
+    assert.strictEqual((await db.doc(`users/google:u${run}`).get()).get('ownedIds').length, 2, 'a new player\'s profile');
+    assert.match(await (await callback(to.searchParams.get('state'), '&error=access_denied')).text(), /com\.plushcrush\.unity:\/\/auth\?error=/);
+  }
 
   // --- a player who signed up with Google
   const uid = `google:${run}`;

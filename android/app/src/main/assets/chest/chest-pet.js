@@ -3,7 +3,7 @@
 'use strict';
 function run() {
 const CM = window.ChestModels;
-const { parse, poly, line, rect, ell, shift, spark4, star5, lg, rg, cg, sh, st, tx, P3, mapD, mp, mlg, onP, Box, cvx, boxFill, boxShade, corner3, surf, RB, nail } = CM.H;
+const { parse, poly, line, rect, ell, shift, spark4, star5, lg, rg, cg, sh, st, tx, P3, mapD, mp, mlg, onP, Box, cvx, boxFill, boxShade, corner3, corner3Back, surf, RB, nail } = CM.H;
 const PI = Math.PI, TAU = PI * 2;
 const R2 = (cx, cy, s, a) => { const c = Math.cos(a || 0), n = Math.sin(a || 0); return (x, y) => [cx + (x * c - y * n) * s, cy + (x * n + y * c) * s]; };
 const lp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
@@ -33,7 +33,8 @@ function bone(cx, cy, s, a, fill, ink, o) {
 function tuft(x0, y0, x1, y1, dx, dy, C) {
   const out = [], B = [];
   for (let j = 0, y = y0; y <= y1 + 0.1; y += dy, j++) for (let x = x0 + (j % 2 ? dx / 2 : 0); x <= x1 + 0.1; x += dx) B.push([x, y, j]);
-  B.forEach(([x, y]) => out.push(sh(ell(x + dx / 2, y + dy / 2, dx * 0.42, dy * 0.42), rg(x + dx / 2 - 2, y + dy / 2 - 2, dx * 0.5, 'rgba(255,255,255,0.22)', 'rgba(255,255,255,0)'))));
+  // (a soft light a cushion; 2026-12-28: only where there's a cushion: the last row's and column's fell under and beside the trunk)
+  B.filter(([x, y]) => x + dx / 2 < x1 && y + dy / 2 < y1).forEach(([x, y]) => out.push(sh(ell(x + dx / 2, y + dy / 2, dx * 0.42, dy * 0.42), rg(x + dx / 2 - 2, y + dy / 2 - 2, dx * 0.5, 'rgba(255,255,255,0.22)', 'rgba(255,255,255,0)'))));
   B.forEach(([x, y]) => { [[dx / 2, dy], [-dx / 2, dy]].forEach(([ox, oy]) => { const q = [x + ox, y + oy]; if (q[0] < x0 - 0.1 || q[0] > x1 + 0.1 || q[1] > y1 + 0.1) return; out.push(st(line([[x, y], q]), C.crease, 1.6), st(line([[x + 0.8, y + 0.9], [q[0] + 0.8, q[1] + 0.9]]), 'rgba(255,255,255,0.18)', 1)); }); });
   B.forEach(([x, y]) => out.push(sh(ell(x, y, 2.6), rg(x - 0.8, y - 0.9, 3.4, C.b0, C.b1, C.b2), { s: C.crease, w: 0.8 })));
   return out;
@@ -121,14 +122,16 @@ function petTrunk() {
   const strap = sx => [sh(parse(`M${sx} -80 L${sx + 12} -80 L${sx + 12} -34 L${sx + 6} -28 L${sx} -34 Z`), LTH(sx, 0, sx + 12, 0), { s: '#4a2408', w: 1.3 }), st(line([[sx + 2.2, -78], [sx + 2.2, -36]]), 'rgba(255,230,190,0.6)', 0.8), st(line([[sx + 9.8, -78], [sx + 9.8, -36]]), 'rgba(255,230,190,0.6)', 0.8),
     sh(rect(sx - 3, -60, 18, 15, 4), brass(sx - 3, -60, sx + 15, -45), { s: '#4a2e06', w: 1.3 }), ...paw(sx + 6, -52, 4.6, '#7a5410')];
   const BC = { f: (a, c, e, g) => brass(a, c, e, g), t: '#f0c860', s: '#9a6a1a' }, cs = [corner3(B, -1, 1, 18, 6, 1.5, BC, '#4a2e06'), corner3(B, 1, 1, 18, 6, 1.5, BC, '#4a2e06'), corner3(L, -1, -1, 16, 6, 1.5, BC, '#4a2e06'), corner3(L, 1, -1, 16, 6, 1.5, BC, '#4a2e06')];
+  // (2026-12-28, the user: the front corners' guards were "missing at the back") the back corners that show
+  const ck = [corner3Back(B, 1, 1, 18, 6, 1.5, BC, '#4a2e06'), corner3Back(L, -1, -1, 16, 6, 1.5, BC, '#4a2e06'), corner3Back(L, 1, -1, 16, 6, 1.5, BC, '#4a2e06')];
   const cx = -15, lock = [sh(rect(cx - 10, -92, 20, 24, 5), brass(cx - 10, -92, cx + 10, -68), { s: '#4a2e06', w: 1.4 }), sh(heart(cx, -82, 4.2), '#4a2e06'), sh(rect(cx - 1, -79, 2, 5), '#4a2e06'), sh(ell(cx, -70, 3), 'rgba(0,0,0,0)', { s: '#c88a2a', w: 1.6 })];
   const tag = [st(ell(cx, -67, 3), '#7a5410', 1.6), ...bone(cx, -57, 13, 0.08, gl(cx - 12, -62, cx + 12, -52), '#7a4800'), ...paw(cx, -57, 2.4, '#a86e00')];
   const hd = parse('M10 -58 C9 -40 31 -40 30 -58'), handle = [st(B.side(hd, 2), '#4a2408', 6.5), st(B.side(hd, 2), '#c88a4a', 4), st(B.side(shift(hd, -0.6, -0.9), 2.4), 'rgba(255,230,190,0.6)', 1), sh(B.side(rect(6, -62, 8, 8, 2), 1), brass(0, -62, 0, -54), { s: '#4a2e06', w: 1 }), sh(B.side(rect(26, -62, 8, 8, 2), 1), brass(0, -62, 0, -54), { s: '#4a2e06', w: 1 })];
   return { name: 'Tufted Velvet Trunk', mat: 'velvet', hp: 10, W: 180, H: 150, ko: 'pie', pieN: 6,
     hull: cvx(B.pts.concat(L.pts, cu.pts)),
-    parts: [{ id: 'body', sh: body }, { id: 'c0', sh: cs[0].sh, tear: 0.44 }, { id: 'c1', sh: cs[1].sh, tear: 0.66 }, { id: 'handle', sh: handle, tear: 0.58, hang: P3(B.x1 + 2, -58, 10), loose: 0.3, hmax: 0.6, hdir: 1 },
+    parts: [{ id: 'body', sh: body }, { id: 'k0', sh: ck[0].sh, tear: 0.55 }, { id: 'c0', sh: cs[0].sh, tear: 0.44 }, { id: 'c1', sh: cs[1].sh, tear: 0.66 }, { id: 'handle', sh: handle, tear: 0.58, hang: P3(B.x1 + 2, -58, 10), loose: 0.3, hmax: 0.6, hdir: 1 },
       { id: 'sL', sh: strap(-62), tear: 0.5, hang: [-56, -80], loose: 0.28, hmax: 0.5, hdir: -1 }, { id: 'sR', sh: strap(24), tear: 0.76, hang: [30, -80], loose: 0.5, hmax: 0.5, hdir: 1 },
-      { id: 'lid', sh: lid, launch: true }, { id: 'c2', sh: cs[2].sh, tear: 0.82 }, { id: 'c3', sh: cs[3].sh, tear: 0.9 },
+      { id: 'lid', sh: lid, launch: true }, { id: 'k1', sh: ck[1].sh, tear: 0.7 }, { id: 'k2', sh: ck[2].sh, tear: 0.8 }, { id: 'c2', sh: cs[2].sh, tear: 0.82 }, { id: 'c3', sh: cs[3].sh, tear: 0.9 },
       { id: 'lock', sh: lock, tear: 0.92, hang: [cx, -90], loose: 0.7, hmax: 0.5, hdir: 1 }, { id: 'tag', sh: tag, tear: 0.4, hang: [cx, -67], loose: 0, hmax: 0.5, hdir: 1 }],
     loot: ['bone', 'coin', 'heart', 'paw', 'coin', 'star'] };
 }
@@ -161,9 +164,13 @@ function petPalace() {
   const ball = (x, y, r) => [sh(ell(x, y, r), rg(x - 3, y - 3, r + 2.5, '#fff6c0', '#ffd23a', '#a86e00'), { s: gi, w: 1.4 }), sh(ell(x - r * 0.3, y - r * 0.35, r * 0.28, r * 0.19), '#ffffff')], sock = (x, y) => [sh(ell(x, y, 4.5), '#0a1050')];
   const med = [st(line([[cx, -40], [cx, -34]]), gi, 2.2), sh(ell(cx, -34, 3), 'rgba(0,0,0,0)', { s: '#ffd23a', w: 1.8 }), sh(ell(cx + 1.4, -18.6, 14), 'rgba(40,10,0,0.3)'), sh(ell(cx, -20, 14), gl(cx - 14, -34, cx + 14, -6), { s: gi, w: 1.8 }), st(ell(cx, -20, 11), 'rgba(122,72,0,0.55)', 1.2),
     ...paw(cx, -21, 6, lg(cx - 6, -27, cx + 6, -15, '#c88a00', '#7a4800')), ...gemS(cx, -19.5, 2.2, '#ff3a5a', gi), sh(ell(cx - 7, -27, 2.6, 1.6), 'rgba(255,255,255,0.85)')];
+  // (2026-12-28, the user: the front corners' balls were "missing at the back") the back corners that show: the lid's two,
+  // the bottom right; the lid's stand under its gold slab and cushion, so they come before them
+  const bk = [P3(63, -4, 42), P3(-97, -112, 45), P3(65, -112, 45)];
   return { name: 'Golden Pet Palace', mat: 'royal', hp: 12, W: 200, H: 168, ko: 'pie', pieN: 5,
     hull: cvx(B.pts.concat(L.pts, L2.pts, dm.pts, [[T[0], T[1] - 24]])),
-    parts: [{ id: 'body', sh: body }, { id: 'stA', sh: stA, tear: 0.32 }, { id: 'stB', sh: stB, tear: 0.54 }, { id: 'lid', sh: lid, launch: true }, { id: 'cup', sh: cup, tear: 0.76, launch: true },
+    parts: [{ id: 'body', sh: body }, { id: 'stA', sh: stA, tear: 0.32 }, { id: 'stB', sh: stB, tear: 0.54 }, { id: 'k0', sh: ball(...bk[0], 8.5), tear: 0.5, scar: sock(...bk[0]) }, { id: 'lid', sh: lid, launch: true },
+      { id: 'k1', sh: ball(...bk[1], 8.5), tear: 0.66, scar: sock(...bk[1]) }, { id: 'k2', sh: ball(...bk[2], 8.5), tear: 0.82, scar: sock(...bk[2]) }, { id: 'cup', sh: cup, tear: 0.76, launch: true },
       { id: 'c0', sh: ball(-95, -4, 8.5), tear: 0.46, scar: sock(-95, -4) }, { id: 'c1', sh: ball(63, -4, 8.5), tear: 0.7, scar: sock(63, -4) }, { id: 'c2', sh: ball(-97, -112, 8.5), tear: 0.6, scar: sock(-97, -112) }, { id: 'c3', sh: ball(65, -112, 8.5), tear: 0.88, scar: sock(65, -112) },
       { id: 'med', sh: med, tear: 0.92, hang: [cx, -40], loose: 0.55, hmax: 0.6, hdir: 1 }],
     loot: ['bone', 'coin', 'gem', 'paw', 'heart', 'star'] };

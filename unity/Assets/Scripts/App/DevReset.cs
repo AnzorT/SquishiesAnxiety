@@ -13,7 +13,7 @@ namespace SquishSquad.App
 {
     public static class DevSwitches
     {
-        public const string AllKey = "squishsquad.dev.alllevels", GodKey = "squishsquad.dev.god", FullNeedsKey = "squishsquad.dev.fullneeds";
+        public const string AllKey = "squishsquad.dev.alllevels", GodKey = "squishsquad.dev.god", FullNeedsKey = "squishsquad.dev.fullneeds", FreeBuysKey = "squishsquad.dev.freebuys";
 
         /// <summary>At each sign-in (AppFlow) and when Developer mode opens: who's signed in, and the switches.</summary>
         public static void Follow(AuthUser u)
@@ -22,11 +22,13 @@ namespace SquishSquad.App
             DevTools.AllLevelsSwitch = PlayerPrefs.GetInt(AllKey, 0) == 1;
             DevTools.GodSwitch = PlayerPrefs.GetInt(GodKey, 0) == 1;
             DevTools.FullNeedsSwitch = PlayerPrefs.GetInt(FullNeedsKey, 0) == 1;
+            DevTools.FreeBuysSwitch = PlayerPrefs.GetInt(FreeBuysKey, 0) == 1;
         }
 
         public static void SetAllLevels(bool on) { DevTools.AllLevelsSwitch = on; PlayerPrefs.SetInt(AllKey, on ? 1 : 0); PlayerPrefs.Save(); }
         public static void SetGod(bool on) { DevTools.GodSwitch = on; PlayerPrefs.SetInt(GodKey, on ? 1 : 0); PlayerPrefs.Save(); }
         public static void SetFullNeeds(bool on) { DevTools.FullNeedsSwitch = on; PlayerPrefs.SetInt(FullNeedsKey, on ? 1 : 0); PlayerPrefs.Save(); }
+        public static void SetFreeBuys(bool on) { DevTools.FreeBuysSwitch = on; PlayerPrefs.SetInt(FreeBuysKey, on ? 1 : 0); PlayerPrefs.Save(); }
     }
 
     public static class DevReset
@@ -37,7 +39,7 @@ namespace SquishSquad.App
         static readonly string[] KeepInts =
         {
             SquishSquad.Audio.Sfx.PrefMusic, SquishSquad.Audio.Sfx.PrefEffects, "yardgames.v1.mute", "squishsquad.fps",
-            "squishsquad.devmode", DevSwitches.AllKey, DevSwitches.GodKey, DevSwitches.FullNeedsKey, "push.asked",
+            "squishsquad.devmode", DevSwitches.AllKey, DevSwitches.GodKey, DevSwitches.FullNeedsKey, DevSwitches.FreeBuysKey, "push.asked",
         };
 
         /// <summary>Every PlayerPrefs save dropped but the kept ones (PlayerPrefs can't list its keys: all go, the kept come

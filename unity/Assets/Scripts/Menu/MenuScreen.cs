@@ -799,14 +799,10 @@ namespace SquishSquad.Menu
         /// <summary>The house, when it's the screen up (the tutorial's step 4), else null.</summary>
         public SquishSquad.House.View.HouseScreen House => _game as SquishSquad.House.View.HouseScreen;
 
-        // the dev panel's: a level up as for reaching the level shown, or the next one with a chest prize (nothing claimed)
-        void TestLevelUp(bool chest)
+        // the dev panel's: a level up as for reaching the level shown (nothing claimed)
+        void TestLevelUp()
         {
             int to = Mathf.Clamp(_player != null ? _player.Level : MenuState.Level, 2, LevelLooks.Count);
-            var road = LevelPassPage.Layout?.road;
-            if (chest && road != null)
-                for (int lv = to; lv <= System.Math.Min(LevelLooks.Count, road.Length); lv++)
-                    if (road[lv - 1].k == "chest") { to = lv; break; }
             if (_levelUp != null || _bones != null) return;
             OpenLevelUp(to - 1, to, true);
         }
@@ -1258,7 +1254,12 @@ namespace SquishSquad.Menu
         {
             if (_page == null) return;
             if (!_page.Closed) _page.Tick(NowMs);
-            if (_page.Closed) { ClosePage(); SetPlayer(_player); }   // (the creature chosen meanwhile, a new level: the menu rebuilt now)
+            if (_page.Closed)
+            {
+                var shop = (_page as CharactersPage)?.ShopTab;
+                ClosePage(); SetPlayer(_player);   // (the creature chosen meanwhile, a new level: the menu rebuilt now)
+                if (shop != null) OpenShop(shop);   // (Characters' GET <NAME>)
+            }
             else _view.Shown = !_page.Covers;   // (the menu needn't draw under a page that covers it)
         }
 
@@ -1330,8 +1331,7 @@ namespace SquishSquad.Menu
                 if (GUILayout.Button("Level -", btn)) SetState(MenuState.Level - 1, MenuState.SeasonSetting);
                 if (GUILayout.Button("Level +", btn)) SetState(MenuState.Level + 1, MenuState.SeasonSetting);
                 // the LEVEL UP screen over whatever's up, as for reaching the level shown (nothing claimed)
-                if (GUILayout.Button("Level up!", btn)) { _panel = false; TestLevelUp(false); }
-                if (GUILayout.Button("Level up! (a chest)", btn)) { _panel = false; TestLevelUp(true); }
+                if (GUILayout.Button("Level up!", btn)) { _panel = false; TestLevelUp(); }
                 GUILayout.EndHorizontal();
                 GUILayout.BeginHorizontal();
                 foreach (var s in new[] { "auto", "sunny", "rainy", "snowy" })

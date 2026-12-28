@@ -359,7 +359,7 @@ const { onCall, HttpsError } = require('firebase-functions/v2/https');
 const { FieldValue } = require('firebase-admin/firestore');
 const { rollWheel, isChest, dayKey, spinOutcome, spinAllowed } = require('./dailySpin');
 const reminders = require('./reminders');
-const { withStart, hiddenOf, outIds, setRewardsOf, copiesOf, rainbowOf } = require('./squad');
+const { withStart, hiddenOf, allOut, setRewardsOf, copiesOf, rainbowOf } = require('./squad');
 
 exports.spinWheel = onCall(async (request) => {
   const uid = request.auth && request.auth.uid;
@@ -368,16 +368,16 @@ exports.spinWheel = onCall(async (request) => {
   const day = dayKey(Date.now(), request.data && request.data.tzOffsetMinutes);
   const bonus = !!(request.data && request.data.bonus);
   const index = rollWheel();
-  // the chest slice: what a squad chest move reads first (the creatures with
-  // art that are out, and config/roster)
+  // the chest slice: what a squad chest move reads first (config/roster: the
+  // creatures that are out)
   let chestArgs = {};
   if (isChest(index)) {
-    const [artSnap, rosterSnap] = await Promise.all([db.collection('creatures').select().get(), db.collection('config').doc('roster').get()]);
+    const rosterSnap = await db.collection('config').doc('roster').get();
     const rosterCfg = rosterSnap.exists ? rosterSnap.data() : null;
     const hidden = hiddenOf(rosterCfg);
     chestArgs = {
       hidden,
-      artIds: outIds(artSnap.docs.map((d) => d.id).filter((id) => /^\d+$/.test(id)), hidden),
+      artIds: allOut(hidden),
       setRewards: setRewardsOf(rosterCfg),
       need: copiesOf(rosterCfg),
       rainbow: rainbowOf(rosterCfg),
@@ -424,17 +424,17 @@ exports.squad = onCall(async (request) => {
   if (!fn) throw new HttpsError('invalid-argument', 'Unknown move.');
   const db = admin.firestore();
   const day = dayKey(Date.now(), data.tzOffsetMinutes);
-  const needsArt = ['buyChest', 'openChest', 'groupChest', 'freeChest', 'adChest', 'dealChest', 'passClaim', 'streakClaim', 'levelClaim', 'levelClaimAll', 'rainbowChest'].includes(data.move);
+  const needsRoster = ['buyChest', 'openChest', 'groupChest', 'freeChest', 'adChest', 'dealChest', 'passClaim', 'streakClaim', 'rainbowChest'].includes(data.move);
   // the season pass, the 7-day streak and the gem jar read what config/offers sets, the
   // level road what config/levels does
   const needsOffers = ['passClaim', 'streakClaim', 'jarVideo', 'jarClaim'].includes(data.move);
   const offersSnap = needsOffers ? await db.collection('config').doc('offers').get() : null;
   const needsLevels = ['levelClaim', 'levelClaimAll'].includes(data.move);
   const levelsSnap = needsLevels ? await db.collection('config').doc('levels').get() : null;
-  const [artSnap, rosterSnap] = needsArt ? await Promise.all([db.collection('creatures').select().get(), db.collection('config').doc('roster').get()]) : [null, null];
+  const rosterSnap = needsRoster ? await db.collection('config').doc('roster').get() : null;
   const rosterCfg = rosterSnap && rosterSnap.exists ? rosterSnap.data() : null;
   const hidden = squad.hiddenOf(rosterCfg);
-  const artIds = artSnap ? squad.outIds(artSnap.docs.map((d) => d.id).filter((id) => /^\d+$/.test(id)), hidden) : [];
+  const artIds = needsRoster ? squad.allOut(hidden) : [];
   const args = {
     tier: String(data.tier || ''),
     deal: !!data.deal,
@@ -500,7 +500,7 @@ const path = require('path');
 const { GoogleAuth } = require('google-auth-library');
 const { defineString } = require('firebase-functions/params');
 const { PACKAGE_NAME } = require('./purchases');
-const { makeVerifyPurchase, makeVerifyApple } = require('./verifyPurchase');
+const { makeVerifyPurchase, makeVerifyApple, makeTestPurchase } = require('./verifyPurchase');
 
 const APPLE_APP_ID = defineString('APPLE_APP_ID', { default: '' });
 const playAuth = new GoogleAuth({ scopes: ['https://www.googleapis.com/auth/androidpublisher'] });
@@ -589,22 +589,27 @@ exports.oauth = onRequest(async (req, res) => {
   // (start?to=delete) back to the page that deletes an account, with a token or why there's none (deletePage.js NO). In the
   // address's #: a browser sends that to no server
   let toDelete = false;
+  // (start?to=unity) back to the Unity app, with a code for it (oauth.js makeCode)
+  let app;
   const back = (key, value) => res.redirect(`${FUNCTIONS_URL}/deleteAccountPage#${key}=${encodeURIComponent(value)}`);
   try {
     if (route.endsWith('/start')) {
       const provider = String(req.query.provider || '');
       const P = oauth.PROVIDERS[provider];
       toDelete = req.query.to === 'delete';
+      if (req.query.to === 'unity') app = 'unity';
       const cfg = sec[provider];
+      if (app && !oauth.isChallenge(req.query.c)) return page(400, oauth.messagePage("Sign-in didn't work", 'Please go back to the game and try again.', app));
       if (!P) return page(400, oauth.messagePage('Unknown sign-in', "That way of signing in isn't available."));
-      if (!cfg || !cfg[P.idKey] || !cfg.secret || !sec.stateKey) return toDelete ? back('no', 'off') : page(200, oauth.messagePage(`${P.name} sign-in is coming soon`, 'For now, log in or register with your email.'));
-      return res.redirect(oauth.authorizeUrl(provider, cfg, OAUTH_REDIRECT, oauth.makeState(provider, sec.stateKey, Date.now(), toDelete ? 'delete' : undefined)));
+      if (!cfg || !cfg[P.idKey] || !cfg.secret || !sec.stateKey) return toDelete ? back('no', 'off') : page(200, oauth.messagePage(`${P.name} sign-in is coming soon`, 'For now, log in or register with your email.', app, 'off'));
+      return res.redirect(oauth.authorizeUrl(provider, cfg, OAUTH_REDIRECT, oauth.makeState(provider, sec.stateKey, Date.now(), toDelete ? 'delete' : app, app ? req.query.c : undefined)));
     }
     if (route.endsWith('/callback')) {
       const st = sec.stateKey ? oauth.readState(req.query.state, sec.stateKey) : null;
       if (!st) return page(400, oauth.messagePage('That took too long', 'Please try signing in again.'));
       toDelete = st.to === 'delete';
-      if (req.query.error || !req.query.code) return toDelete ? back('no', 'cancelled') : page(200, oauth.messagePage('Sign-in cancelled', 'No worries, try again any time.'));
+      if (st.to === 'unity') app = 'unity';
+      if (req.query.error || !req.query.code) return toDelete ? back('no', 'cancelled') : page(200, oauth.messagePage('Sign-in cancelled', 'No worries, try again any time.', app, 'cancelled'));
       const provider = st.p;
       const cfg = sec[provider];
       const tok = await oauthFetch(oauth.tokenRequest(provider, cfg, String(req.query.code), OAUTH_REDIRECT));
@@ -633,16 +638,25 @@ exports.oauth = onRequest(async (req, res) => {
       if (!toDelete && !(await userRef.get()).exists) {
         await userRef.set(newProfile({ email: who.email || null, age: null, nickname: oauth.nicknameOf(who.name), provider }));
       }
-      const token = await auth.createCustomToken(uid, { provider });
       logger.info(`[${uid}] ${provider} sign-in${toDelete ? ', to delete the account' : ''}`);
+      if (app) return page(200, oauth.returnPage(oauth.makeCode({ uid, provider, c: st.c }, sec.stateKey), app));
+      const token = await auth.createCustomToken(uid, { provider });
       if (toDelete) return back('t', token);
       return page(200, oauth.returnPage(token));
+    }
+    // the Unity app's code for the token that signs it in
+    if (route.endsWith('/exchange') && req.method === 'POST') {
+      const b = req.body || {};
+      const who = sec.stateKey ? oauth.readCode(b.code, b.verifier, sec.stateKey) : null;
+      if (!who) return res.status(400).json({ error: 'bad_code' });
+      return res.json({ token: await admin.auth().createCustomToken(who.uid, { provider: who.provider }) });
     }
     return page(404, oauth.messagePage('Not found', ''));
   } catch (e) {
     logger.error('oauth failed', e.message);
     if (toDelete) return back('no', 'failed');
-    return page(500, oauth.messagePage("Sign-in didn't work", 'Something went wrong on our side. Please try again in a moment.'));
+    if (route.endsWith('/exchange')) return res.status(500).json({ error: 'failed' });
+    return page(500, oauth.messagePage("Sign-in didn't work", 'Something went wrong on our side. Please try again in a moment.', app));
   }
 });
 
@@ -711,15 +725,22 @@ function newProfile(who) {
 // it no longer claimed (a lower level's road shows them waiting again).
 // (2026-12-27) `jar: 'fill'` fills the Shop's gem jar and answers what it went
 // from and to (`jar: { from, gems }`): the app plays its filling up.
+// (2026-12-28, the user: "a button that lets me purchase the in app purchases items the moment i press them") `buy:
+// <product id>` pays that product out as a real purchase would, with no store (verifyPurchase.js makeTestPurchase) and
+// answers { grant }; `purchases: 'reset'` forgets what was bought once (Remove Ads, the one-time offers, the first-buy
+// doubles, the season pass), so it can be bought again.
 // `reset: 'all'` makes the account new again: the profile as a new player's
 // (its email, age, nickname, provider, phone for reminders, paid Remove Ads
 // and creation credits kept), its Crib and Squad House saves gone, the
 // tutorial from its first step. Its creations (customCreatures) stay.
+const testPurchase = makeTestPurchase({ db: admin.firestore(), FieldValue, HttpsError, logger });
+
 exports.testWallet = onCall(async (request) => {
   const uid = request.auth && request.auth.uid;
   if (!uid) throw new HttpsError('unauthenticated', 'Sign in first.');
   if (!request.auth.token || request.auth.token.tester !== true) throw new HttpsError('permission-denied', 'Not a tester account.');
   const d = request.data || {};
+  if (d.buy != null) return { ok: true, grant: await testPurchase(request) };
   const n = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(Number(v) || 0)));
   const userRef = admin.firestore().collection('users').doc(uid);
   const levelsCfg = async () => {
@@ -749,6 +770,10 @@ exports.testWallet = onCall(async (request) => {
     const got = ((await userRef.get()).data() || {}).levelGot || {};
     const kept = Object.fromEntries(Object.entries(got).filter(([k]) => Number(k) <= update.level));
     if (Object.keys(kept).length !== Object.keys(got).length) update.levelGot = Object.keys(kept).length ? kept : FieldValue.delete();
+  }
+  if (d.purchases === 'reset') {
+    update.adsFree = false;
+    for (const k of ['gemFirst', 'offersBought', 'passPrem']) update[k] = FieldValue.delete();
   }
   if (d.streak === 'reset') update.shopStreak = FieldValue.delete();
   if (d.streak === 'next' || d.road === 'replay') {

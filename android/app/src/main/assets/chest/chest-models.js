@@ -305,13 +305,13 @@ function snackCrate() {
   const base = [sh(b.S, '#3e1e08'), sh(b.T, '#3e1e08')];
   [[-112, 36.6], [-74.4, 36.8], [-36.6, 36.6]].forEach(([v, h], i) => base.push(...plankS(0, v, D, h, S, WS, i === 2 ? [22, -16] : null, i * 3 + 7)));
   base.push(sh(S(star5(20, -94, 6, 2.6)), 'rgba(110,40,15,0.5)'));
-  [[0, 12.6], [13.6, 12.8], [27.4, 12.6]].forEach(([w, h], i) => { base.push(...plankS(x0, w, x1 - x0, h, Tp, WT, i === 1 ? [-24, w + 6] : null, i * 5 + 1)); [-60, 28].forEach(u => base.push(nail(...mp(Tp, u, w + h / 2), 1.8))); });
-  const postS = w => { const r = S(rect(w, y0, 10, y1 - y0)), o = [sh(r, mlg(S, w, 0, w + 10, 0, '#dca464', '#a86e36')), st(r, ink, 1.6)]; [-104, -56, -8].forEach(v => o.push(nail(...mp(S, w + 5, v), 2))); return o; };
+  [[0, 12.6], [13.6, 12.8], [27.4, 12.6]].forEach(([w, h], i) => { base.push(...plankS(x0, w, x1 - x0, h, Tp, WT, i === 1 ? [-24, w + 6] : null, i * 5 + 1)); if (i === 1) [-60, 28].forEach(u => base.push(nail(...mp(Tp, u, w + h / 2), 1.8))); });   // (2026-12-28: the lid's middle board only; the others' half hid under the iron corners, one ball showing with no partner)
+  const postS = w => { const r = S(rect(w, y0, 10, y1 - y0)), o = [sh(r, mlg(S, w, 0, w + 10, 0, '#dca464', '#a86e36')), st(r, ink, 1.6)]; o.push(nail(...mp(S, w + 5, -56), 2)); return o; };
   const eg = (u, w) => { const r = Tp(rect(u, w, 14, 10)); return [sh(r, '#f2ca8e'), st(Tp(ell(u + 7, w + 5, 4.6, 3.4)), 'rgba(140,80,30,0.55)', 1), st(Tp(ell(u + 7, w + 5, 2, 1.5)), 'rgba(140,80,30,0.55)', 1), st(r, ink, 1.6)]; };
   base.push(...postS(0), ...postS(30), ...eg(x0, 0), ...eg(x0, 30), ...eg(40, 0), ...eg(40, 30));
   base.push(...boxShade(b, ink, { only: 'TS' }), sh(b.F, '#3e1e08'));
   const stencil = friesIcon(-50, -41, 0.58, { mono: '#8e2a14', a: 0.78 }).concat([tx('SNACK CO.', 0, -61, '700 12px Fredoka, Nunito, sans-serif', '#8e2a14', { a: 0.8 }), sh(star5(0, -48, 3.5, 1.5), '#8e2a14', { a: 0.78 })]);
-  const post = x => { const r = rect(x, y0, 14, y1 - y0, 2); return [sh(r, lg(x, 0, x + 14, 0, '#f6ca90', '#d49654', '#a8692f')), st(line([[x + 3, y0 + 5], [x + 3, y1 - 5]]), 'rgba(255,240,210,0.5)', 1.2), st(r, ink, 1.8), nail(x + 7, -104), nail(x + 7, -56), nail(x + 7, -8)]; };
+  const post = x => { const r = rect(x, y0, 14, y1 - y0, 2); return [sh(r, lg(x, 0, x + 14, 0, '#f6ca90', '#d49654', '#a8692f')), st(line([[x + 3, y0 + 5], [x + 3, y1 - 5]]), 'rgba(255,240,210,0.5)', 1.2), st(r, ink, 1.8), nail(x + 7, -56)]; };
   const STR = [[-62, -6, 10], [-52, 4, 13], [-42, -3, 8], [-30, 6, 12], [-18, -5, 9], [-6, 3, 14], [6, -6, 10], [16, 5, 12], [28, -2, 9]];
   const straw = []; [13.1, 26.9].forEach((w, j) => STR.forEach(([x, dx, len], i) => { const p = mp(Tp, x + j * 5, w); straw.push(st(line([p, [p[0] + dx * 0.5, p[1] - len * 0.6], [p[0] + dx, p[1] - len]]), (i + j) % 2 ? '#f2cf5a' : '#d9a92a', 2.2)); }));
   const Lb = [[6, -108], [36, -108], [36, -87], [6, -87]], LSb = [[6, -108], [36, -108], [36, -103], [6, -103]], la = -0.07, lc = [21, -97];
@@ -953,5 +953,5 @@ class Lineup {
 }
 
 const API = window.ChestModels = { TIER, MAT, model, Stage, Lineup, groups: Object.keys(MODELS), _drawPart: drawPart, register, ICONS, CRACK,
-  H: { parse, P_, poly, line, rect, ell, shift, rot, mxp, myp, spark4, star5, lg, rg, cg, sh, st, tx, nail, chrome, gold, KX, KY, P3, mapD, mp, mlg, onF, onP, FR, mixC, Box, cvx, boxFill, boxShade, corner3, plankS, surf, Barrel, PL, litC, RB, rnd, VV, LV } };
+  H: { parse, P_, poly, line, rect, ell, shift, rot, mxp, myp, spark4, star5, lg, rg, cg, sh, st, tx, nail, chrome, gold, KX, KY, P3, mapD, mp, mlg, onF, onP, FR, mixC, Box, cvx, boxFill, boxShade, corner3, corner3Back, plankS, surf, Barrel, PL, litC, RB, rnd, VV, LV } };
 })();

@@ -16,7 +16,7 @@
 
 const { SignedDataVerifier, Environment } = require('@apple/app-store-server-library');
 const { CREATURE_KEY, BUNDLE_ID, PACKAGE_NAME, PACKAGE_NAMES, baseProduct, isConsumable, sha256, checkPlayPurchase, checkAppleTransaction, grantFor } = require('./purchases');
-const { hiddenOf, outIds, setRewardsOf, copiesOf, rainbowOf } = require('./squad');
+const { hiddenOf, allOut, setRewardsOf, copiesOf, rainbowOf } = require('./squad');
 const { dayKey } = require('./dailySpin');
 
 // verifyApple(jws) for makeVerifyPurchase: checks a StoreKit 2 signed
@@ -43,9 +43,86 @@ function makeVerifyApple({ roots, onlineChecks = true, appAppleId = () => 0 }) {
   };
 }
 
+// What a product pays, written to the player's profile in one transaction: grant({ uid, productId, creatureId,
+// tzOffsetMinutes, record }) → { result (for the app), offers (config/offers, as it was read) }. `record`: { id, data } the ledger's entry (purchases/{id}), which
+// makes it pay once; null: a tester's purchase (makeTestPurchase), in no ledger.
+function makeGrant({ db, FieldValue, HttpsError, logger }) {
+  return async function grant({ uid, productId, creatureId = null, tzOffsetMinutes, record = null }) {
+    const userRef = db.collection('users').doc(uid);
+    const recordRef = record ? db.collection('purchases').doc(record.id) : null;
+    const base = baseProduct(productId);
+    const isOffer = base.startsWith('offer_');
+    const rosterIds =
+      base === CREATURE_KEY ? (await db.collection('creatures').select().get()).docs.map((d) => d.id).filter((id) => /^\d+$/.test(id)) : [];
+    // what the offers sell (config/offers; the gem packs' amounts too)
+    const offersSnap = await db.collection('config').doc('offers').get();
+    const offers = offersSnap.exists ? offersSnap.data() : null;
+    // a bundle's chests drop only what's out, by the set-reward rule
+    // (config/roster: squad.js HIDDEN, SET_REWARDS)
+    const rosterSnap = isOffer ? await db.collection('config').doc('roster').get() : null;
+    const rosterCfg = rosterSnap && rosterSnap.exists ? rosterSnap.data() : null;
+    const hidden = hiddenOf(rosterCfg);
+    const setRewards = setRewardsOf(rosterCfg);
+    const need = copiesOf(rosterCfg);
+    const rainbow = rainbowOf(rosterCfg);
+    const day = dayKey(Date.now(), tzOffsetMinutes);
+
+    const result = await db.runTransaction(async (tx) => {
+      const [done, user] = await Promise.all([recordRef ? tx.get(recordRef) : null, tx.get(userRef)]);
+      if (done && done.exists) {
+        if (done.data().uid !== uid) throw new HttpsError('permission-denied', 'This purchase belongs to another player.');
+        return { ...done.data().result, already: true };
+      }
+      if (!user.exists) throw new HttpsError('failed-precondition', 'No profile.');
+      const got = grantFor({ productId, creatureId, profile: user.data(), rosterIds, offers, artIds: allOut(hidden), hidden, setRewards, need, rainbow, day });
+      if (got.error) throw new HttpsError('failed-precondition', got.error);
+
+      const g = got.update;
+      const update = {};
+      if (g.adsFree) update.adsFree = true;
+      if (g.coins) {
+        update.coins = FieldValue.increment(g.coins);
+        update.totalEarned = FieldValue.increment(g.coins);
+      }
+      if (g.gems) update.gems = FieldValue.increment(g.gems);
+      if (g.gemFirst) update[`gemFirst.${g.gemFirst}`] = true;
+      if (g.credits) update.generationCredits = FieldValue.increment(g.credits);
+      if (g.paidCredits) update.paidCredits = FieldValue.increment(g.paidCredits);
+      if (g.clearDiscount) update.creationDiscountPct = FieldValue.delete();
+      if (g.clearStreakDiscount) update.streakDiscount = FieldValue.delete();
+      Object.entries(g.keys || {}).forEach(([id, v]) => {
+        update[`keys.${id}`] = v;
+      });
+      // an offer's fields, written as they are (purchases.js offerGrant)
+      if (g.set) Object.assign(update, g.set);
+      tx.update(userRef, update);
+      if (recordRef) tx.set(recordRef, { uid, productId, ...record.data, result: got.result, createdAt: FieldValue.serverTimestamp() });
+      logger.info(`[${uid}] ${record ? `${record.data.platform} purchase` : 'test purchase'} ${productId} ${(record && record.data.orderId) || ''}`, got.result);
+      return got.result;
+    });
+    return { result, offers };
+  };
+}
+
+// Developer mode's "Free purchases" (testWallet { buy }, 2026-12-28): the product paid out as a real purchase of it would,
+// with no store and nothing paid. Only for an account with the `tester` claim: checked here, on the server, in the ID token
+// Google signed, so nothing an app says or a changed app does can turn it on.
+function makeTestPurchase({ db, FieldValue, HttpsError, logger }) {
+  const grant = makeGrant({ db, FieldValue, HttpsError, logger });
+  return async function testPurchase(request) {
+    const auth = request.auth;
+    if (!auth || !auth.uid) throw new HttpsError('unauthenticated', 'Sign in first.');
+    if (!auth.token || auth.token.tester !== true) throw new HttpsError('permission-denied', 'Not a tester account.');
+    const { buy, tzOffsetMinutes } = request.data || {};
+    if (!baseProduct(buy)) throw new HttpsError('invalid-argument', 'Unknown purchase.');
+    return (await grant({ uid: auth.uid, productId: buy, tzOffsetMinutes })).result;
+  };
+}
+
 // playApi(path, method, packageName) → Google Play Developer API
 //   purchases.products call for that app (index.js); verifyApple(jws) → the decoded, verified transaction.
 function makeVerifyPurchase({ db, FieldValue, HttpsError, logger, playApi, verifyApple }) {
+  const grant = makeGrant({ db, FieldValue, HttpsError, logger });
   return async function verifyPurchase(request) {
     const uid = request.auth && request.auth.uid;
     if (!uid) throw new HttpsError('unauthenticated', 'Sign in first.');
@@ -91,65 +168,12 @@ function makeVerifyPurchase({ db, FieldValue, HttpsError, logger, playApi, verif
     if (checked.error) throw new HttpsError('failed-precondition', checked.error);
 
     // --- 2. grant it, once -------------------------------------------------
-    const userRef = db.collection('users').doc(uid);
-    const recordRef = db.collection('purchases').doc(recordId);
-    const base = baseProduct(productId);
-    const isOffer = base.startsWith('offer_');
-    const rosterIds =
-      base === CREATURE_KEY || isOffer ? (await db.collection('creatures').select().get()).docs.map((d) => d.id).filter((id) => /^\d+$/.test(id)) : [];
-    // what the offers sell (config/offers; the gem packs' amounts too)
-    const offersSnap = await db.collection('config').doc('offers').get();
-    const offers = offersSnap.exists ? offersSnap.data() : null;
-    // a bundle's chests drop only what's out, by the set-reward rule
-    // (config/roster: squad.js HIDDEN, SET_REWARDS)
-    const rosterSnap = isOffer ? await db.collection('config').doc('roster').get() : null;
-    const rosterCfg = rosterSnap && rosterSnap.exists ? rosterSnap.data() : null;
-    const hidden = hiddenOf(rosterCfg);
-    const setRewards = setRewardsOf(rosterCfg);
-    const need = copiesOf(rosterCfg);
-    const rainbow = rainbowOf(rosterCfg);
-    const day = dayKey(Date.now(), data.tzOffsetMinutes);
-
-    const result = await db.runTransaction(async (tx) => {
-      const [record, user] = await Promise.all([tx.get(recordRef), tx.get(userRef)]);
-      if (record.exists) {
-        if (record.data().uid !== uid) throw new HttpsError('permission-denied', 'This purchase belongs to another player.');
-        return { ...record.data().result, already: true };
-      }
-      if (!user.exists) throw new HttpsError('failed-precondition', 'No profile.');
-      const grant = grantFor({ productId, creatureId: checked.creatureId, profile: user.data(), rosterIds, offers, artIds: outIds(rosterIds, hidden), hidden, setRewards, need, rainbow, day });
-      if (grant.error) throw new HttpsError('failed-precondition', grant.error);
-
-      const g = grant.update;
-      const update = {};
-      if (g.adsFree) update.adsFree = true;
-      if (g.coins) {
-        update.coins = FieldValue.increment(g.coins);
-        update.totalEarned = FieldValue.increment(g.coins);
-      }
-      if (g.gems) update.gems = FieldValue.increment(g.gems);
-      if (g.gemFirst) update[`gemFirst.${g.gemFirst}`] = true;
-      if (g.credits) update.generationCredits = FieldValue.increment(g.credits);
-      if (g.paidCredits) update.paidCredits = FieldValue.increment(g.paidCredits);
-      if (g.clearDiscount) update.creationDiscountPct = FieldValue.delete();
-      if (g.clearStreakDiscount) update.streakDiscount = FieldValue.delete();
-      Object.entries(g.keys || {}).forEach(([id, v]) => {
-        update[`keys.${id}`] = v;
-      });
-      // an offer's fields, written as they are (purchases.js offerGrant)
-      if (g.set) Object.assign(update, g.set);
-      tx.update(userRef, update);
-      tx.set(recordRef, {
-        uid,
-        platform,
-        productId,
-        orderId: checked.orderId,
-        test: !!checked.test,
-        result: grant.result,
-        createdAt: FieldValue.serverTimestamp(),
-      });
-      logger.info(`[${uid}] ${platform} purchase ${productId} ${checked.orderId || ''}`, grant.result);
-      return grant.result;
+    const { result, offers } = await grant({
+      uid,
+      productId,
+      creatureId: checked.creatureId,
+      tzOffsetMinutes: data.tzOffsetMinutes,
+      record: { id: recordId, data: { platform, orderId: checked.orderId, test: !!checked.test } },
     });
 
     // --- 3. Google Play: the purchase is delivered ---------------------------
@@ -170,4 +194,4 @@ function makeVerifyPurchase({ db, FieldValue, HttpsError, logger, playApi, verif
   };
 }
 
-module.exports = { makeVerifyPurchase, makeVerifyApple };
+module.exports = { makeVerifyPurchase, makeVerifyApple, makeTestPurchase };

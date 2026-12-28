@@ -10,6 +10,7 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 using SquishSquad.Anim;
+using SquishSquad.Backend;
 using SquishSquad.Ui;
 using SquishSquad.Ui.Screens;
 using UnityEngine;
@@ -67,6 +68,7 @@ namespace SquishSquad.App
             _ticker = new Ticker(Now);
             _host = new ScreenHost(transform, "pieces");
             _labelSeen = Model.LabelChanges;
+            Back();
         }
 
         void OnDestroy() { _entry.Blur(); _host?.Dispose(); }
@@ -79,6 +81,7 @@ namespace SquishSquad.App
             float w = Screen.width / UiPiece.PxPerDp, h = Screen.height / UiPiece.PxPerDp;
             if (_art == null || _art.W != w || _art.H != h) { UiPiece.PxPerDp = Screen.height / 384f; _art = new AuthArt(Screen.width / UiPiece.PxPerDp, 384); _layoutKey = null; }
             _ticker.Tick(now);
+            GoogleBack(now);
             Typing();
             // (the phone's fullscreen editor covers the screen: nothing under it is drawn again until it closes)
             if (_entry.Covered) return;
@@ -256,8 +259,8 @@ namespace SquishSquad.App
                 case "eye": Model.ShowPass = !Model.ShowPass; if (_entry.Field == "pass") { _entry.Blur(); Focus("pass"); } break;
                 case "keep": Model.Keep = !Model.Keep; break;
                 case "submit": Submit(); break;
-                case "google": case "facebook": case "tiktok":
-                    // social.js's web sign-in isn't ported
+                case "google": Google(); break;
+                case "facebook": case "tiktok":
                     // (2026-11-29: the brand capitalised on the whole name; on the tail only it never matched: "Tiktok")
                     _toast?.Invoke((char.ToUpperInvariant(hit[0]) + hit.Substring(1)).Replace("Tiktok", "TikTok") + " sign-in isn't in the Unity version yet");
                     break;
@@ -265,6 +268,43 @@ namespace SquishSquad.App
                     if (Array.IndexOf(AuthArt.FieldIds, hit) >= 0) Focus(hit);
                     break;
             }
+        }
+
+        // ---- Google: its page in the browser (App/WebSignIn), and what it comes back with -----------------------------------
+        double _backAt = -1, _askAt;   // since when the game is in front again with a sign-in out, and the next look
+
+        void Google()
+        {
+            if (!WebSignIn.Available) { _toast?.Invoke("Google sign-in works on the phone, not here"); return; }
+            if (_backend == null || !Model.StartGoogle()) return;
+            _submitAt = Now;
+            _entry.Blur();
+            _backAt = -1;
+            if (WebSignIn.Open(FirebaseConfig.Live(), Model.Register || Model.Keep)) return;
+            Model.CancelGoogle();
+            _toast?.Invoke("There's no browser to sign in with");
+        }
+
+        void OnApplicationPause(bool paused) { if (!paused) Back(); }
+        // (at the start too: the phone closed the game behind the browser, and the browser started it again)
+        void Back() { if (WebSignIn.Available && _backend != null && WebSignIn.Pending(out _) != null) { _backAt = Now; _askAt = 0; } }
+
+        // looked for 4 times a second for 2 s after the game is back in front; nothing by then: the page was closed (it can
+        // still come back later: the next time the game is in front, it's looked for again)
+        void GoogleBack(double now)
+        {
+            if (_backAt < 0 || now < _askAt) return;
+            _askAt = now + 250;
+            var url = WebSignIn.Take();
+            if (url != null)
+            {
+                _backAt = -1;
+                var key = WebSignIn.Pending(out bool keep);
+                WebSignIn.Forget();
+                if (!Model.Submitting) { Model.Submitting = true; _submitAt = now; }
+                _ = Model.FinishGoogle(_backend, url, key, keep).ContinueWith(t => { if (t.IsFaulted) Debug.LogException(t.Exception); });
+            }
+            else if (now - _backAt > 2000) { _backAt = -1; Model.CancelGoogle(); }
         }
 
         async void Submit()
