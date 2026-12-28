@@ -1158,7 +1158,8 @@ flicking its row fast (a crest a frame, ~275 x 250 px each, up to ~40 kept: ~11 
   ahead, the set two back let go.
 - **Penalty Kick: the keeper's footwork** (`webgame/app/yg-soccer.js`, `gk`, 2026-12-28). Side-steps, a hop as the ball's struck,
   up off his side and back to the middle: the same one rig drawn as often as before, only other numbers in its pose. `stL` / `stR`
-  (`patches.mjs`) are a foot's own way out to the side in any creature's pose; not given, a foot is where it was. Not measured on
+  (`patches.mjs`) are a foot's own way out to the side in any creature's pose; not given, a foot is where it was. He lies on the grass on his own
+  side: its width is measured once, 120 ms after he's made, under the loading cover (`sides`). Not measured on
   the phone yet: `tours/y-soccer.txt`.
 - **Shh! Sleepover: the squad's fight** (`SleepSquad`). Every pillow is held by its end in one paw, out to the side, never
   hugged on the belly. `K` divided a table's gap by 1 at least (right for the prototype's milliseconds): over a 0-1 table a move

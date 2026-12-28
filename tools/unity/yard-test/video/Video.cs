@@ -190,6 +190,7 @@ static class Program
             if (Dry) { if (howTo != null && howTo.Open) Clocked(() => howTo.AddPieces(new List<ScreenPiece>())); continue; }
             File.WriteAllText(Path.Combine(dir, $"f{n++:00000}.svg"), Frame(page));
         }
+        if (id == "soccer") Console.WriteLine("the keeper's sides " + Json(St("_sides")));
         Console.WriteLine($"{id}: {n} frames, {rounds} round(s), ends in {last}, score {u?.Score}, time {u?.Time}, hearts {u?.Hearts}, best combo {u?.ComboBest}, combo coins {u?.ComboCoins}");
         foreach (var e in errs) Console.Error.WriteLine("[host error] " + e);
         return 0;

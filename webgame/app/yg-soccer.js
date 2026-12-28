@@ -97,17 +97,29 @@
       // ---------- the keeper's footwork (2026-12-28, the user: 'the walking of the goal keeper is kind of weird, look how goal keepers actually walk') ----------
       // low and square to the ball, arms out: side-steps (the foot on the way there first, the other one closes, never crossed; he moves only while a foot
       //  is up), then still and on his toes at each stop. GKM: [how long he waits, where he goes next]; `gk`: the step he's in (x0 -> x1) or his wait
-      const GKM = [[380, 0.32], [520, -0.32], [460, 0], [300, -0.32], [540, 0.32], [420, 0]], STEP = 0.17, STEPMS = 235, OPEN = 5.5;
+      const GKM = [[380, 0.32], [520, -0.32], [460, 0], [300, -0.32], [540, 0.32], [420, 0]], STEP = 0.17, STEPMS = 235, OPEN = 2;
       const gk = { at: 0, x0: 0, x1: 0, to: 0, i: 0, ms: 0, on: 0 };
       function gkStep(t, s, ms) { const d = gk.to - kx; if (Math.abs(d) < 0.01) return false; gk.on = 1; gk.at = t; gk.x0 = kx; gk.x1 = kx + (Math.abs(d) < s * 1.2 ? d : Math.sign(d) * s); gk.ms = ms; return true; }
       function gkPose(t) { const n = t - gk.at;
-        if (gk.on) { const u = cl(n / gk.ms, 0, 1), d = gk.x1 < gk.x0 ? -1 : 1, a = Math.max(0, Math.sin(cl(u / 0.58, 0, 1) * Math.PI)), b = Math.max(0, Math.sin(cl((u - 0.42) / 0.58, 0, 1) * Math.PI)), far = cl(Math.abs(gk.x1 - gk.x0) / STEP, 0, 1.6), m = Math.sin(u * Math.PI);
-          // (each foot's own way: the first one there by 58 % of the step, the other from 42 %; the body goes evenly between them. OPEN: how far apart they stand)
-          const w = (gk.x1 - gk.x0) / 1.15 * 100, ld = cl(w * (SM(cl(u / 0.58, 0, 1)) - u), -9, 9), cs = cl(w * (SM(cl((u - 0.42) / 0.58, 0, 1)) - u), -9, 9);
+        if (gk.on) { const u = cl(n / gk.ms, 0, 1), d = gk.x1 < gk.x0 ? -1 : 1, a = Math.max(0, Math.sin(cl(u / 0.58, 0, 1) * Math.PI)), b = Math.max(0, Math.sin(cl((u - 0.42) / 0.58, 0, 1) * Math.PI)), far = cl(Math.abs(gk.x1 - gk.x0) / STEP, 0, 1.2), m = Math.sin(u * Math.PI);
+          // (each foot's own way, kept short (the user: 'the legs are too far stretched'): the first one there by 58 % of the step, the other from 42 %; the body goes evenly between them. OPEN: how far apart they stand)
+          const w = (gk.x1 - gk.x0) / 1.15 * 100, ld = cl(w * (SM(cl(u / 0.58, 0, 1)) - u), -3.5, 3.5), cs = cl(w * (SM(cl((u - 0.42) / 0.58, 0, 1)) - u), -3.5, 3.5);
           kx = lerp(gk.x0, gk.x1, u); if (u >= 1) gk.on = 0;
-          return { sq: 0.05 + 0.05 * m, lift: 1.2 * m * far, lean: d * 2.4 * m * far, tilt: d * 2.2 * (b - a) * far, footL: 5 * far * (d < 0 ? a : b), footR: 5 * far * (d < 0 ? b : a), stL: -OPEN + (d < 0 ? ld : cs), stR: OPEN + (d < 0 ? cs : ld), armL: 64 + (d < 0 ? 10 : -6) * m, armR: 64 + (d < 0 ? -6 : 10) * m }; }
+          return { sq: 0.05 + 0.05 * m, lift: 1.2 * m * far, lean: d * 2.4 * m * far, tilt: d * 2.2 * (b - a) * far, footL: 4 * far * (d < 0 ? a : b), footR: 4 * far * (d < 0 ? b : a), stL: -OPEN + (d < 0 ? ld : cs), stR: OPEN + (d < 0 ? cs : ld), armL: 64 + (d < 0 ? 10 : -6) * m, armR: 64 + (d < 0 ? -6 : 10) * m }; }
         const o = Math.sin(n / 250 * Math.PI), up = Math.max(0, o);   // (on his toes: two light bounces a second, both feet)
         return { sq: 0.1 - 0.07 * up, lift: 2 * up, lean: 0, tilt: 0, footL: 0, footR: 0, stL: -OPEN, stR: OPEN, armL: 62 + 5 * up, armR: 62 + 5 * up }; }
+      // how high he is when he lies on his side, so that side is on the grass (the user: 'there is a noticeable gap between the character and the ground'):
+      //  a bunny is half as wide as a turtle, so each one's own sides are measured, once: body, head and ears, not the arms (over his head then), their light (#lsg.., #lhg..) nor whiskers (LX: from his middle to his left / right side)
+      let LX = null;
+      function sides() { const I = keeper.I, g = I && (I.generic ? I.art : I.root); if (!g) return; let a = 99, b = -99, ea = 99, eb = -99;
+        const arms = I.generic ? (I.items || []).filter(q => q.role === 'arm' || q.role === 'hand').map(q => q.e) : I.pg ? [I.pg.armL, I.pg.armR] : [], ears = I.generic ? (I.items || []).filter(q => q.role === 'earP' || q.role === 'earF').map(q => q.e) : I.pg ? [I.pg.earL, I.pg.earR] : [];
+        (function walk(e, er) { er = er || ears.indexOf(e) >= 0; const st = e.style && e.style.display, op = e.getAttribute('opacity'); if (arms.indexOf(e) >= 0 || st === 'none' || (op != null && op !== '' && +op < 0.3) || e.getAttribute('clip-path')) return;
+          const n = (e.tagName || '').toLowerCase(); if (n === 'defs' || n === 'clippath' || n === 'mask' || n === 'filter') return;
+          if (n === 'g') { const c = e.children; for (let i = 0; i < c.length; i++) walk(c[i], er); return; }
+          const fl = e.getAttribute('fill') || ''; if (fl === 'none' || /#l(sg|hg)/.test(fl) || n === 'path' && !e.getAttribute('d')) return; let q = null; try { q = e.getBBox(); } catch (x) { return; } if (!(q.width > 0.5) || !(q.height > 5)) return; if (er) { ea = Math.min(ea, q.x); eb = Math.max(eb, q.x + q.width); } else { a = Math.min(a, q.x); b = Math.max(b, q.x + q.width); } })(g, false);
+        if (b - a > 15 && b - a < 130) LX = [50 - Math.max(Math.min(a, ea), a - 3), Math.min(Math.max(b, eb), b + 3) - 50]; }   // (a big ear folds on the grass: it holds him up 3 at most)
+      const lieH = s => { if (!LX) sides(); return LX ? (LX[s < 0 ? 0 : 1] / 100 - 0.38) * 1.15 - 0.03 : 0; };
+      setTimeout(() => { if (!LX && keeper.I) sides(); }, 120);   // (under the loading cover)
       function place() { const k = P(kx, 0, KZ); keeper.set(k[0], k[1] - kH * k[2], 1.15 * k[2]); keeper.rot(th, 50, 55); keeper.depth(1); kShadow.setAttribute('cx', r2(k[0])); kShadow.setAttribute('cy', r2(k[1])); kShadow.setAttribute('rx', r2(0.36 * k[2] * (1 - 0.35 * Math.min(1, kH))));
         const kk = P(kick.wx, 0, kick.wz); kick.set(kk[0], kk[1], KS * kk[2]); kick.depth(3); pShadow.setAttribute('cx', r2(kk[0])); pShadow.setAttribute('cy', r2(kk[1])); pShadow.setAttribute('rx', r2(0.24 * kk[2])); }
       function resetShot() { ball = { x: B0[0], y: B0[1], z: B0[2], vx: 0, vy: 0, vz: 0, st: 'rest', spin: 0 }; kick.wx = RUN0[0]; kick.wz = RUN0[1]; kx = 0; kH = 0; th = 0; dv = null; gk.on = 0; gk.i = shot % 2 * 3; gk.to = 0; gk.at = tNow; keeper.play('idle'); kick.play('idle'); kickReact = 0; phase = 'aim'; outcome = null; shotS = null; wind = 0; trail = []; trailG.innerHTML = '';
@@ -183,7 +195,7 @@
         // for automated tests: aim (shows the path) / kick with a given pull k 0..1 + aim -1.2..1.2; the simulated outcome; force the keeper's skill
         _aim: (k, a) => { aim = { x0: W * 0.6, y0: H * 0.35, x: W * 0.6 - a * 60, y: H * 0.35 + 16 + k * PULL, force: { k, a }, S: null }; }, _shoot: (k, a) => { if (phase === 'aim') release(k, a == null ? 0 : a); },
         _sim: (k, a) => { const S1 = sim(k, a); return { res: S1.res, cross: S1.cross && S1.cross.map(v => +v.toFixed(2)), kAt: S1.kAt && S1.kAt.map(v => +v.toFixed(2)), tK: +S1.tK.toFixed(2) }; }, _skill: v => { skill = v; },
-        _state: () => ({ phase, shot, res: res.slice(), ball: ball && [ball.x, ball.y, ball.z].map(v => +v.toFixed(2)), dive: dv && { kind: dv.kind, s: dv.s, x: +dv.x.toFixed(2), h: +dv.h.toFixed(2), t: +dv.t.toFixed(1) } }), _ready: () => phase === 'aim' && !aim,
+        _state: () => ({ phase, shot, res: res.slice(), ball: ball && [ball.x, ball.y, ball.z].map(v => +v.toFixed(2)), dive: dv && { kind: dv.kind, s: dv.s, x: +dv.x.toFixed(2), h: +dv.h.toFixed(2), t: +dv.t.toFixed(1) } }), _ready: () => phase === 'aim' && !aim, _sides: () => LX,
         celebrate(st) { kick.play(st >= 2 ? 'happy' : 'idle'); },
         destroy() { aimL.remove(); ballL.remove(); },
         update(dt, t) { tNow = t; const ts = t - ph0;
@@ -211,17 +223,17 @@
           let KE = null;
           if (!dv) { kH = 0; th = 0; if (!gk.on && phase === 'aim' && t - gk.at >= (Math.abs(gk.to - kx) < 0.01 ? GKM[gk.i][0] : 20)) { if (Math.abs(gk.to - kx) < 0.01) { gk.to = GKM[gk.i][1]; gk.i = (gk.i + 1) % GKM.length; } gkStep(t, STEP, STEPMS); }
             KE = gkPose(t); kx0 = kx;
-            if (phase === 'run' && !gk.on) { const h = cl((ts - RUN + 190) / 190, 0, 1), up = Math.sin(h * Math.PI); KE.sq = 0.1 + 0.05 * h - 0.12 * up; KE.lift = 5 * up; KE.stL = -OPEN - 2 * h; KE.stR = OPEN + 2 * h; KE.footL = KE.footR = 1.5 * up; KE.armL = KE.armR = 62 + 12 * h; } }   // (set: a small hop, both feet down as the ball's struck)
+            if (phase === 'run' && !gk.on) { const h = cl((ts - RUN + 190) / 190, 0, 1), up = Math.sin(h * Math.PI); KE.sq = 0.1 + 0.05 * h - 0.12 * up; KE.lift = 5 * up; KE.stL = -OPEN - h; KE.stR = OPEN + h; KE.footL = KE.footR = 1.5 * up; KE.armL = KE.armR = 62 + 12 * h; } }   // (set: a small hop, both feet down as the ball's struck)
           else if (outcome && t - ph0 >= 1350) { const g = t - ph0 - 1350, u = cl(g / 480, 0, 1), sd = dv.s;   // (up off his side, then side-steps back to the middle)
             if (dv.up == null) { dv.up = kx; keeper.play('idle'); gk.on = 0; gk.to = 0; gk.n = Math.max(1, Math.ceil(Math.abs(kx) / 0.4)); }
             const g0 = sd ? 480 : 0;
-            if (g < g0) { th = sd * 88 * (1 - SM(u)); kH = 0.1 * Math.sin(u * Math.PI); kx = dv.up; KE = { sq: 0.22 * Math.sin(cl(u * 1.2, 0, 1) * Math.PI) + 0.1 * u, stL: -OPEN * u, stR: OPEN * u, armL: lerp(135, 62, u), armR: lerp(135, 62, u), footL: 5 * (1 - u), footR: 5 * (1 - u) }; }
+            if (g < g0) { th = sd * 88 * (1 - SM(u)); kH = lieH(sd) * (1 - SM(u)) + 0.05 * Math.sin(u * Math.PI); kx = dv.up; KE = { sq: 0.22 * Math.sin(cl(u * 1.2, 0, 1) * Math.PI) + 0.1 * u, stL: -OPEN * u, stR: OPEN * u, armL: lerp(135, 62, u), armR: lerp(135, 62, u), footL: 5 * (1 - u), footR: 5 * (1 - u) }; }
             else { th = 0; kH = 0; if (!gk.on && !gkStep(t, 0.42, Math.min(235, (1310 - g0) / gk.n)) && gk.at < ph0) gk.at = t; KE = gkPose(t); } }
           else { const tt = (t - dv.at) / 1000, u = cl((tt - dv.t0) / dv.dur, 0, 1), e = 1 - Math.pow(1 - u, 2.4), f = cl((tt - dv.tK) / 0.32, 0, 1), side = dv.s, ld = cl((tt - dv.t0 + 0.09) / 0.09, 0, 1);
-            if (tt < dv.t0) { KE = { sq: 0.15 + 0.09 * ld, stL: -OPEN - 2, stR: OPEN + 2, armL: 74 - 34 * ld, armR: 74 - 34 * ld }; kx = lerp(kx, kx + (side || 0) * 0.04, ld * 0.2); }   // the load: down, then spring
+            if (tt < dv.t0) { KE = { sq: 0.15 + 0.09 * ld, stL: -OPEN - 1, stR: OPEN + 1, armL: 74 - 34 * ld, armR: 74 - 34 * ld }; kx = lerp(kx, kx + (side || 0) * 0.04, ld * 0.2); }   // the load: down, then spring
             else {
               kx = lerp(dv.from[0], dv.x, e) + side * 0.16 * f; const land = f > 0 && f < 1 ? Math.sin(f * Math.PI) * 0.06 : 0;
-              kH = u < 1 ? dv.h * Math.sin(e * Math.PI / 2) : Math.max(0, dv.h * (1 - f * f)) + (f > 0.7 ? land : 0);
+              kH = u < 1 ? dv.h * Math.sin(e * Math.PI / 2) : lerp(dv.h, side ? lieH(side) : 0, f * f) + (f > 0.7 ? land : 0);
               th = side ? lerp(0, dv.t, e) + (side * 88 - dv.t) * SM(f) : 0;   // (lands on his side)
               // (both arms straight up over his head, along his body - no stretched paw; the legs trailing, the body long)
               const ext = side ? { armL: 40 + 95 * e, armR: 40 + 95 * e, footL: (side < 0 ? 3 : 7) * e, footR: (side < 0 ? 7 : 3) * e, sq: -0.1 * e, lift: 0 }
