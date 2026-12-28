@@ -1189,3 +1189,17 @@ PC (`bedroom-test squad`, two to six of them, 25 s each at 60 a second, two seed
 **Not measured on the phone, nor run in Unity**: made without either. **To watch on the phone:** the hardest rivals (Tutti,
 Ribbit, Peachy), whose bodies follow a mallet that changes its mind quickly; the first frames of Stress Squish's coins card;
 and lights out with six squishies (six pairs of hands drawn).
+
+## 13. Forgot password, the Yard's sounds, the old browser games' sound, the chests' back corners (2026-12-28)
+
+- **Forgot password** (`AuthArt.ForgotPanel`): two more panels of the log in card, drawn as its others, once a change. The card's
+  height goes from one to the other in the same step as log in / sign up. Nothing runs at rest.
+- **The Yard's games** play recordings (`Audio/yard/`, 26 files) through `Snd.Open` / `Snd.Shut`: in memory only while a yard game is.
+- **Every sound and song is 22,050 Hz mono** (`tools/sound-gen/old-web.mjs`, the user: Club Penguin's sound). 528 files,
+  88.2 MB -> 47.2 MB in the project; an effect kept as PCM takes half the memory or less. Lengths, loops and import settings as before.
+- **The chests' back corners**: 16 chests got the three corners at the back their front ones have (`chest-*.js`, parts `k0` ... `k2`):
+  up to three more parts a chest, drawn with the chest's other parts. Their Shop pictures, treasure rooms and LEVEL UP cards
+  (`tools/unity/card-chests.py`) are pictures of the same size as before.
+
+PC (`shop-test chestsmash`): all 55 chests smashed through to COLLECT. **Not measured on the phone, nor run in Unity**: made
+without either. **To watch on the phone:** the first import of the sounds, and a Legendary chest's smash.

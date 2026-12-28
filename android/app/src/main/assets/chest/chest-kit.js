@@ -93,6 +93,11 @@ function vault(o) {
     if (o.lidTop) lid.push(...o.lidTop(X));
   }
   const parts = (o.pre || []).concat([{ id: 'body', sh: body }, { id: 'stA', sh: stA, tear: 0.32 }, { id: 'stB', sh: stB, tear: 0.54 }, { id: 'lid', sh: lid, launch: true }]);
+  // (2026-12-28, the user: the front corners' balls were "missing at the back") the back corners that show: the bottom right one,
+  // the lid's right one, and a flat lid's left one (a round lid hides it)
+  if (o.corners !== false) { const bl = o.corner || ((x, y) => ball(x, y, 8.5, gi)), box = o.lid === 'box', zb = box ? 45 : 42, at = parts.findIndex(p => p.id === 'lid');
+    const back = (i, x, y, z, t, c) => { const p = P3(x, y, z); return { id: 'k' + i, sh: bl(p[0], p[1], c), tear: t, scar: (o.scar || sock)(p[0], p[1]) }; };
+    parts.splice(at, 0, back(0, 63, -4, 42, 0.5, 2)); parts.push(...(box ? [back(1, -97, -112, zb, 0.66, 1)] : []), back(2, 65, box ? -112 : -88, zb, 0.82, 0)); }
   if (o.crest) parts.push({ id: 'crest', sh: o.crest(T, X), tear: 0.76, launch: true });
   if (o.corners !== false) { const bl = o.corner || ((x, y) => ball(x, y, 8.5, gi)), uy = o.lid === 'box' ? -112 : -88;
     [[-95, -4, 0.46], [63, -4, 0.7], [-97, uy, 0.6], [65, uy, 0.88]].forEach(([x, y, t], i) => parts.push({ id: 'c' + i, sh: bl(x, y, i), tear: t, scar: (o.scar || sock)(x, y) })); }

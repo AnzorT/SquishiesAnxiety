@@ -83,6 +83,24 @@ static partial class Program
         return fail == 0 ? 0 : 1;
     }
 
+    //   dotnet run -c Release --project tools/unity/shop-test -- chestsmash [group,...]
+    // Every group's five chests (2026-12-28), each smashed to its reveal: its parts all come off, nothing throws.
+    static int ChestSmash(string only)
+    {
+        ChestSmashView.LiveHero = _ => false;
+        int fail = 0, n = 0;
+        foreach (var g in new[] { "snack", "fruit", "ocean", "pet", "forest", "sky", "dream", "bakery", "heroes", "elemental", "spooky" })
+            foreach (var size in new[] { "common", "rare", "epic", "legendary", "set" })
+            {
+                if (only != null && !only.Split(',').Contains(g)) continue;
+                ChestGroup = g; Environment.SetEnvironmentVariable("CHEST_SIZE", size);
+                Smash(null, false, 0, out _, ref fail); n++;
+            }
+        Console.WriteLine(fail == 0 ? $"chestsmash: {n} chests, all right" : $"chestsmash: {fail} failed");
+        return fail == 0 ? 0 : 1;
+    }
+
+    static string ChestGroup = "pet";
     static string ChestSize => Environment.GetEnvironmentVariable("CHEST_SIZE") ?? "common";
 
     sealed class Cost { public int Frames, Busy, Pieces, MaxPieces, Up; public double Kb, MaxKb, Area, MaxArea; public readonly Dictionary<string, double> ByPiece = new Dictionary<string, double>(), Particles = new Dictionary<string, double>(); }
@@ -96,7 +114,7 @@ static partial class Program
         if (pack != null) { grant.Remove("offer"); if (pack.StartsWith("coin")) grant = new Dictionary<string, object> { ["granted"] = "coins", ["coins"] = gems }; else grant["doubled"] = twice; }
         var req = pack != null ? new ChestRequest { Group = pack, Size = "common", PackName = packName, JarGems = gems, Grant = grant } : isJar
             ? new ChestRequest { Group = "jar", Size = "common", JarGems = gems, Grant = grant }
-            : new ChestRequest { Group = "pet", Size = ChestSize, Rolled = new List<IDictionary<string, object>> { new Dictionary<string, object> { ["group"] = "pet", ["size"] = ChestSize, ["final"] = Environment.GetEnvironmentVariable("CHEST_FINAL") ?? ChestSize, ["id"] = "1", ["rar"] = 0.0, ["isNew"] = false, ["copies"] = 3.0, ["need"] = 5.0, ["coins"] = 0.0, ["dupeCoins"] = 0.0 } } };
+            : new ChestRequest { Group = ChestGroup, Size = ChestSize, Rolled = new List<IDictionary<string, object>> { new Dictionary<string, object> { ["group"] = ChestGroup, ["size"] = ChestSize, ["final"] = Environment.GetEnvironmentVariable("CHEST_FINAL") ?? ChestSize, ["id"] = "1", ["rar"] = 0.0, ["isNew"] = false, ["copies"] = 3.0, ["need"] = 5.0, ["coins"] = 0.0, ["dupeCoins"] = 0.0 } } };
         var o = new ChestOpening(req, W, H, t, null, new XorShift(7).Next);
         if (!isJar && Environment.GetEnvironmentVariable("CHEST_WHOLE") == "1") o.Smash.S.Split = false;
         IDictionary<string, object> collected = null;
@@ -111,7 +129,8 @@ static partial class Program
         Shot(2200, "vault");   // (the coin at the X: the vault is done ~2.5 s in)
         double now = 0, vaultGone = -1, firstTap = -1, lastTap = -1, revealAt = -1, collectAt = -1;
         int taps = 0;
-        int TAPS = pack != null ? (int)ChestSmashView.PackHp(pack) : 16;
+        // (a chest: its HP by rarity, ChestSmashView.cs rarityHp)
+        int TAPS = pack != null ? (int)ChestSmashView.PackHp(pack) : isJar ? 16 : new Dictionary<string, int> { ["common"] = 16, ["rare"] = 20, ["epic"] = 30, ["legendary"] = 40, ["set"] = 50 }[ChestSize];
         double every = double.TryParse(Environment.GetEnvironmentVariable("JAR_EVERY"), out var ev) ? ev : 0;
         double tapGap = double.TryParse(Environment.GetEnvironmentVariable("JAR_TAP"), out var tg) ? tg : 150;
         int px = int.TryParse(Environment.GetEnvironmentVariable("JAR_PX"), out var pw) ? pw : 1664, py = (int)Math.Round(px * (double)H / W);
@@ -203,7 +222,7 @@ static partial class Program
         }
         if (dir != null && every > 0)
             File.WriteAllText(Path.Combine(dir, "frames.json"), $"{{\"every\": {every}, \"frames\": {frame}, \"w\": {px}, \"h\": {py}, \"vault\": {vaultFrame}, \"taps\": [{string.Join(", ", tapFrames)}], \"reveal\": {revealFrame}}}");
-        string name = pack != null ? packName : isJar ? "gem jar" : "Common chest";
+        string name = pack != null ? packName : isJar ? "gem jar" : $"{ChestGroup} {ChestSize} chest";
         Console.WriteLine($"{name}: vault done {vaultGone:0} ms, last tap {lastTap:0} ms, reveal {revealAt:0} ms ({revealAt - lastTap:0} ms after), finished {(o.Finished ? now.ToString("0") + " ms" : "no")}");
         if (vaultGone < 0 || revealAt < 0 || !o.Finished) { Console.WriteLine($"  {name}: didn't get through"); fail++; }
         if (pack != null && (!ReferenceEquals(collected, grant) || taps != TAPS)) { Console.WriteLine($"  {packName}: {taps} taps, collected {(collected == null ? "nothing" : "another answer")}"); fail++; }

@@ -3,7 +3,7 @@
 'use strict';
 function run() {
 const CM = window.ChestModels;
-const { parse, poly, line, rect, ell, shift, spark4, star5, lg, rg, cg, sh, st, tx, P3, mapD, mp, mlg, onP, FR, Box, cvx, boxFill, boxShade, corner3, plankS, surf, Barrel, RB, nail } = CM.H;
+const { parse, poly, line, rect, ell, shift, spark4, star5, lg, rg, cg, sh, st, tx, P3, mapD, mp, mlg, onP, FR, Box, cvx, boxFill, boxShade, corner3, corner3Back, plankS, surf, Barrel, RB, nail } = CM.H;
 const PI = Math.PI, TAU = PI * 2;
 const R2 = (cx, cy, s, a) => { const c = Math.cos(a || 0), n = Math.sin(a || 0); return (x, y) => [cx + (x * c - y * n) * s, cy + (x * n + y * c) * s]; };
 const U = (d, f) => mapD(parse(d), f);
@@ -116,7 +116,8 @@ function oceanPirate() {
   const rp = parse('M12 -60 C11 -38 29 -38 28 -60'), rope = [st(S(rp, 2), '#5a4a2a', 5.5), st(S(rp, 2), '#d8c090', 3), st(S(shift(rp, -0.6, -0.8), 2.4), 'rgba(255,245,215,0.6)', 1), sh(S(ell(12, -60, 3), 2), '#4a5058', { s: '#1a1e22', w: 1 }), sh(S(ell(28, -60, 3), 2), '#4a5058', { s: '#1a1e22', w: 1 })];
   const plank = (v, i, ex) => plankS(B.x0, v, B.x1 - B.x0, 26, null, DW, i === 1 ? [-40, v + 10] : null, i * 2 + 1, algae(i === 2 ? [[-60, v + 18, 14, 7], [40, v + 20, 12, 6]] : i === 1 ? [[20, v + 16, 10, 5]] : [], null).concat(ex || []));
   const band = x => { const r = rect(x - 5, -78, 10, 78, 1.5), o = [sh(r, iron(x - 5, 0, x + 5, 0), { s: '#141618', w: 1.3 })]; [-70, -48, -26, -8].forEach(y => o.push(sh(ell(x, y, 1.8), rg(x - 0.6, y - 0.6, 2.4, '#c8d0d8', '#5a6068', '#1a1e22')))); o.push(sh(ell(x + 1, -36, 3, 5), 'rgba(170,80,30,0.45)')); return o; };
-  const IR = { f: (a, c, e, g) => iron(a, c, e, g), t: '#7a828c', s: '#3a4048' }, c0 = corner3(B, -1, 1, 20, 7, 2, IR, '#141618'), c1 = corner3(B, 1, 1, 20, 7, 2, IR, '#141618');
+  // (2026-12-28, the user: the front corners' guards were "missing at the back") the back corners that show
+  const IR = { f: (a, c, e, g) => iron(a, c, e, g), t: '#7a828c', s: '#3a4048' }, c0 = corner3(B, -1, 1, 20, 7, 2, IR, '#141618'), c1 = corner3(B, 1, 1, 20, 7, 2, IR, '#141618'), k0 = corner3Back(B, 1, 1, 20, 7, 2, IR, '#141618');
   [c0, c1].forEach(c => c.sh.push(nail(c.c[0], c.c[1], 1.8)));
   const lid = surf(K.f3, 18, 10, (u, v) => ['#bcae92', '#a89a7e'][Math.floor(v * 5) % 2], { c: K.c, dk: '#141008' }), Ls = lid.sh;
   for (let k = 1; k < 5; k++) lid.lineOn(Array.from({ length: 31 }, (_, i) => [i / 30, k / 5]), 0.02).forEach(p => Ls.push(st(p, 'rgba(50,35,15,0.6)', 1.6), st(shift(p, 0, 1.2), 'rgba(255,245,220,0.35)', 0.9)));
@@ -136,7 +137,7 @@ function oceanPirate() {
     sh(rect(cx - 14, -64, 28, 26, 7), iron(cx - 14, -64, cx + 14, -38), { s: '#141618', w: 1.6 }), sh(ell(cx, -52, 6.5), brass(cx - 6, -58, cx + 6, -46), { s: '#4a2e06', w: 1 }), sh(ell(cx, -53, 1.8), '#1a1008'), sh(poly([[cx - 1.2, -53], [cx + 1.2, -53], [cx + 1.8, -48.5], [cx - 1.8, -48.5]]), '#1a1008'), sh(ell(cx - 7, -59, 2.6, 1.6), 'rgba(255,255,255,0.5)')];
   return { name: 'Barnacle Sea Chest', mat: 'seawood', hp: 10, W: 180, H: 150, ko: 'planks', rows: [[-200, -52], [-52, -26], [-26, 30]],
     hull: cvx(B.pts.concat(K.pts)),
-    parts: [{ id: 'base', sh: base }, { id: 'rope', sh: rope, tear: 0.55, hang: P3(B.x1 + 2, -60, 12), loose: 0.3, hmax: 0.6, hdir: 1 },
+    parts: [{ id: 'base', sh: base }, { id: 'k0', sh: k0.sh, tear: 0.5 }, { id: 'rope', sh: rope, tear: 0.55, hang: P3(B.x1 + 2, -60, 12), loose: 0.3, hmax: 0.6, hdir: 1 },
       { id: 'star', sh: onP(starfish(22, -34, 10, 0.3), B.pS), tear: 0.46 },
       { id: 'p2', sh: plank(-52, 1) }, { id: 'p1', sh: plank(-78, 0), tear: 0.68, hang: [-62, -66], loose: 0.42, hmax: 1, hdir: 1 }, { id: 'p3', sh: plank(-26, 2), tear: 0.88, hang: [36, -14], loose: 0.64, hmax: 0.5, hdir: -1 },
       { id: 'bands', sh: band(-59).concat(band(29), boxShade(B, ink, { only: 'F', k: 0.8 })) }, { id: 'c0', sh: c0.sh, tear: 0.36, hang: c0.hang, loose: 0.2, hmax: 0.8, hdir: -1 }, { id: 'c1', sh: c1.sh, tear: 0.78, hang: c1.hang, loose: 0.56, hmax: 0.7, hdir: 1 },
@@ -175,10 +176,12 @@ function oceanDiver() {
     st(shift(line(Array.from({ length: 13 }, (_, i) => { const a = PI + i / 12 * PI * 0.9; return WH(wc[0] + Math.cos(a) * 20, wc[1] + Math.sin(a) * 17); })), 0, -1.6), 'rgba(255,200,190,0.8)', 1.4)];
   const clamp = x => [sh(rect(x - 7, -106, 14, 12, 3), brass(x - 7, -106, x + 7, -94), { s: ink, w: 1.3 }), sh(rect(x - 6, -94, 12, 16, 3), brass(x - 6, -94, x + 6, -78), { s: ink, w: 1.3 }), st(line([[x, -101], [x, -84]]), '#4a2e06', 4.2), st(line([[x, -101], [x, -84]]), '#fff2c0', 2.2), riv(x, -84)];
   const gauge = onP([st(line([[21, -52], [21, -58]]), '#6a4608', 4), sh(ell(21, -66, 10), brass(11, -76, 31, -56), { s: ink, w: 1.3 }), sh(ell(21, -66, 7.4), '#fffaf0'), ...[0, 1, 2, 3, 4].map(i => { const a = PI * 0.8 + i * PI * 0.35; return st(line([[21 + Math.cos(a) * 5.4, -66 + Math.sin(a) * 5.4], [21 + Math.cos(a) * 7, -66 + Math.sin(a) * 7]]), '#4a2e06', 0.9); }), st(line([[21, -66], [25, -70]]), '#e5302a', 1.4), sh(ell(21, -66, 1.3), '#4a2e06')], B.pS);
+  // (2026-12-28, the user: the front corners' guards were "missing at the back") the back corners that show
+  const bk = [P3(63, -4, 42), P3(-97, -124, 45), P3(65, -124, 45)];
   return { name: 'Brass Diving Vault', mat: 'brass', hp: 12, W: 200, H: 168, ko: 'pie', pieN: 5,
     hull: cvx(B.pts.concat(L.pts, [WH(cx - 22, 22), WH(cx + 22, 22), WH(cx, 2), WH(cx, 42)])),
-    parts: [{ id: 'body', sh: body }, { id: 'glass', sh: glass, tear: 0.5, scar }, { id: 'gauge', sh: gauge, tear: 0.62, hang: B.pS(21, -52), loose: 0.3, hmax: 0.7, hdir: 1 },
-      { id: 'lid', sh: lid, launch: true }, { id: 'wheel', sh: wheel, tear: 0.78, launch: true },
+    parts: [{ id: 'body', sh: body }, { id: 'glass', sh: glass, tear: 0.5, scar }, { id: 'gauge', sh: gauge, tear: 0.62, hang: B.pS(21, -52), loose: 0.3, hmax: 0.7, hdir: 1 }, { id: 'k0', sh: ball(...bk[0], 8.5), tear: 0.52, scar: sock(...bk[0]) },
+      { id: 'lid', sh: lid, launch: true }, { id: 'k1', sh: ball(...bk[1], 8.5), tear: 0.64, scar: sock(...bk[1]) }, { id: 'k2', sh: ball(...bk[2], 8.5), tear: 0.82, scar: sock(...bk[2]) }, { id: 'wheel', sh: wheel, tear: 0.78, launch: true },
       { id: 'kL', sh: clamp(-76), tear: 0.66, hang: [-76, -104], loose: 0.44, hmax: 0.5, hdir: -1 }, { id: 'kR', sh: clamp(44), tear: 0.84, hang: [44, -104], loose: 0.6, hmax: 0.5, hdir: 1 },
       { id: 'c0', sh: ball(-95, -4, 8.5), tear: 0.46, scar: sock(-95, -4) }, { id: 'c1', sh: ball(63, -4, 8.5), tear: 0.7, scar: sock(63, -4) },
       { id: 'c2', sh: ball(-97, -124, 8.5), tear: 0.56, scar: sock(-97, -124) }, { id: 'c3', sh: ball(65, -124, 8.5), tear: 0.9, scar: sock(65, -124) }],

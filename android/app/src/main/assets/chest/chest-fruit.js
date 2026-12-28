@@ -198,7 +198,7 @@ function fruitHarvest() {
   body.push(...boxShade(B, ink, { only: 'FS', k: 0.85 }));
   const [fx, fy] = P3(62, 0, 42); body.unshift(sh(ell(fx, fy + 2, 9, 6), rg(fx - 3, fy, 10, '#fff6c0', '#ffd23a', '#a86e00'), { s: gi, w: 1.3 }));
   body.push(...[[-92, 2], [60, 2]].map(([x, y]) => sh(ell(x, y, 10, 6.5), rg(x - 3, y - 2, 11, '#fff6c0', '#ffd23a', '#a86e00'), { s: gi, w: 1.3 })));
-  const GC = { f: (a, c, e, g) => gl(a, c, e, g), t: '#ffe066', s: '#c88a00' }, c0 = corner3(B, -1, 1, 20, 7, 2, GC, gi), c1 = corner3(B, 1, 1, 20, 7, 2, GC, gi);
+  const GC = { f: (a, c, e, g) => gl(a, c, e, g), t: '#ffe066', s: '#c88a00' }, c0 = corner3(B, -1, 1, 20, 7, 2, GC, gi), c1 = corner3(B, 1, 1, 20, 7, 2, GC, gi), k0 = corner3Back(B, 1, 1, 20, 7, 2, GC, gi);   // (k0: 2026-12-28, the back corner that shows)
   [c0, c1].forEach(c => c.sh.push(sh(ell(c.c[0], c.c[1], 2.2), '#e5304a', { s: gi, w: 0.8 })));
   const studB = []; [[-64, -69], [-64, -25], [32, -69], [32, -25]].forEach(([x, y]) => studB.push(...gemS(x, y, 3.6, '#3ae08a', gi)));
   const lid = surf(K.f3, 20, 12, () => '#2a9a58', { c: K.c, dk: '#04200c' }), L = lid.sh;
@@ -220,7 +220,7 @@ function fruitHarvest() {
   const ring = onP([sh(rect(15, -66, 12, 8, 3), gl(15, -66, 27, -58), { s: gi, w: 1.1 }), st(ell(21, -50, 9), gi, 4.2), st(ell(21, -50, 9), gl(12, -59, 30, -41), 2.6)], B.pS);
   return { name: 'Golden Harvest Chest', mat: 'lacquer', hp: 12, W: 200, H: 168, ko: 'pie', pieN: 5,
     hull: cvx(B.pts.concat(K.pts, [[top[0] - 16, top[1] - 32], [top[0] + 16, top[1] - 32], [-104, 8], [fx + 10, fy + 8]])),
-    parts: [{ id: 'body', sh: body }, { id: 'studB', sh: studB, tear: 0.52 }, { id: 'c0', sh: c0.sh, tear: 0.46, scar: [sh(ell(c0.c[0], c0.c[1], 4), '#0a2a14')] }, { id: 'c1', sh: c1.sh, tear: 0.7, scar: [sh(ell(c1.c[0], c1.c[1], 4), '#0a2a14')] },
+    parts: [{ id: 'body', sh: body }, { id: 'k0', sh: k0.sh, tear: 0.58 }, { id: 'studB', sh: studB, tear: 0.52 }, { id: 'c0', sh: c0.sh, tear: 0.46, scar: [sh(ell(c0.c[0], c0.c[1], 4), '#0a2a14')] }, { id: 'c1', sh: c1.sh, tear: 0.7, scar: [sh(ell(c1.c[0], c1.c[1], 4), '#0a2a14')] },
       { id: 'ring', sh: ring, tear: 0.62, hang: B.pS(21, -62), loose: 0.35, hmax: 0.6, hdir: 1 },
       { id: 'lid', sh: L, launch: true }, { id: 'studA', sh: studA, tear: 0.3 }, { id: 'crest', sh: crest, tear: 0.78, launch: true },
       { id: 'lock', sh: lock, tear: 0.92, hang: [cx, -94], loose: 0.6, hmax: 0.6, hdir: 1 }],

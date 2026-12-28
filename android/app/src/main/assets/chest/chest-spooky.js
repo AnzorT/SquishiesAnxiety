@@ -3,7 +3,7 @@
 'use strict';
 function run() {
 const CM = window.ChestModels, H = CM.H, K = CM.K;
-const { parse, poly, line, rect, ell, shift, spark4, star5, lg, rg, sh, st, tx, P3, mapD, onP, FR, Box, cvx, boxFill, boxShade, corner3, plankS, surf, Barrel, nail, KX, KY } = H;
+const { parse, poly, line, rect, ell, shift, spark4, star5, lg, rg, sh, st, tx, P3, mapD, onP, FR, Box, cvx, boxFill, boxShade, corner3, corner3Back, plankS, surf, Barrel, nail, KX, KY } = H;
 const { PI, TAU, mixH, R2, gl, ir, gemS, IRON, ball, ringP, disc, FA, cylP, onCyl, vault, treasury, rbLid, pal, RBW, moonP, clipAll, revE, pE, discE, onCylE, arcE } = K;
 const ghost = (x, y, s, f, ink, o) => { o = o || {}; const P = parse(`M${x - s * 0.5} ${y + s * 0.5} L${x - s * 0.5} ${y - s * 0.1} Q${x - s * 0.5} ${y - s * 0.62} ${x} ${y - s * 0.62} Q${x + s * 0.5} ${y - s * 0.62} ${x + s * 0.5} ${y - s * 0.1} L${x + s * 0.5} ${y + s * 0.5} Q${x + s * 0.38} ${y + s * 0.36} ${x + s * 0.25} ${y + s * 0.5} Q${x + s * 0.12} ${y + s * 0.36} ${x} ${y + s * 0.5} Q${x - s * 0.12} ${y + s * 0.36} ${x - s * 0.25} ${y + s * 0.5} Q${x - s * 0.38} ${y + s * 0.36} ${x - s * 0.5} ${y + s * 0.5} Z`);
   return [sh(P, f || rg(x - s * 0.2, y - s * 0.3, s * 0.8, '#ffffff', '#f2eeff', '#c8c0e8'), { s: ink, w: Math.max(1, s * 0.06) }), sh(ell(x - s * 0.17, y - s * 0.16, s * 0.08, s * 0.12), o.eye || '#2a1a3a'), sh(ell(x + s * 0.17, y - s * 0.16, s * 0.08, s * 0.12), o.eye || '#2a1a3a'), sh(ell(x, y + s * 0.06, s * 0.08, s * 0.1), o.eye || '#2a1a3a'), sh(ell(x - s * 0.3, y - s * 0.02, s * 0.07, s * 0.04), 'rgba(255,130,170,0.55)'), sh(ell(x + s * 0.3, y - s * 0.02, s * 0.07, s * 0.04), 'rgba(255,130,170,0.55)')]; };
@@ -98,11 +98,13 @@ function spookyTrunk() {
   const ch = [], n = 13; for (let i = 0; i <= n; i++) { const t = i / n, x = -82 + 134 * t, y = -40 + Math.sin(t * PI) * 10; ch.push(st(mapD(ell(0, 0, 5, 2.8), R2(x, y, 1, 0.05)), ink, 4), i % 2 ? st(line([[x - 3, y], [x + 3, y]]), '#9aa2b0', 2.4) : st(mapD(ell(0, 0, 5, 2.8), R2(x, y, 1, 0.05)), '#9aa2b0', 2.2)); }
   const pl = [-15, -24], pad = [st(parse(`M${pl[0] - 6} ${pl[1] - 8} Q${pl[0] - 6} ${pl[1] - 18} ${pl[0]} ${pl[1] - 18} Q${pl[0] + 6} ${pl[1] - 18} ${pl[0] + 6} ${pl[1] - 8}`), '#9aa2b0', 3), sh(rect(pl[0] - 9, pl[1] - 9, 18, 16, 3), ir(pl[0] - 9, 0, pl[0] + 9, 0), { s: ink, w: 1.2 }), sh(ell(pl[0], pl[1] - 2, 2), '#140820')];
   const cs = [corner3(B, -1, 1, 18, 6, 1.5, IRON, ink), corner3(B, 1, 1, 18, 6, 1.5, IRON, ink)];
+  // (2026-12-28, the user: the front corners' guards were "missing at the back") the back corners that show
+  const ck = corner3Back(B, 1, 1, 18, 6, 1.5, IRON, ink);
   const lock = [sh(rect(-22, -88, 14, 22, 4), ir(-22, 0, -8, 0), { s: ink, w: 1.3 }), sh(ell(-15, -76, 4.6, 3.4), '#0a0414'), sh(ell(-17, -76.4, 1.3), '#ffe066', { s: '#ffe066', w: 0.4, g: '#ffe066', gb: 6 }), sh(ell(-13, -76.4, 1.3), '#ffe066')];
   const cob = [...web(-84, -78, 20, 1, 1), ...web(54, -78, 16, -1, 1)];
   return { name: 'Haunted Trunk', mat: 'haunt', hp: 10, W: 180, H: 150, ko: 'planks', rows: [[-200, -78], [-78, -40], [-40, 30]],
     hull: cvx(B.pts.concat(Bl.pts, [[can.length ? cu.P(0.26, 0.45)[0] : 0, cu.P(0.26, 0.45)[1] - 42], [cu.P(0.77, 0.55)[0], cu.P(0.77, 0.55)[1] - 38]])),
-    parts: [{ id: 'body', sh: body }, { id: 'cob', sh: cob, tear: 0.3 }, { id: 'c0', sh: cs[0].sh, tear: 0.44 }, { id: 'c1', sh: cs[1].sh, tear: 0.8 }, { id: 'chain', sh: ch.concat(pad), tear: 0.56, hang: [-82, -40], loose: 0.3, hmax: 0.4, hdir: -1 },
+    parts: [{ id: 'body', sh: body }, { id: 'k0', sh: ck.sh, tear: 0.56 }, { id: 'cob', sh: cob, tear: 0.3 }, { id: 'c0', sh: cs[0].sh, tear: 0.44 }, { id: 'c1', sh: cs[1].sh, tear: 0.8 }, { id: 'chain', sh: ch.concat(pad), tear: 0.56, hang: [-82, -40], loose: 0.3, hmax: 0.4, hdir: -1 },
       { id: 'lid', sh: lid, launch: true }, { id: 'ghost', sh: gst, tear: 0.46, hang: [gx, -84], loose: 0, hmax: 0.4, hdir: 1 }, { id: 'lock', sh: lock, tear: 0.9, hang: [-15, -86], loose: 0.6, hmax: 0.5, hdir: 1 }, { id: 'can', sh: can, launch: true, launchV: 420 }],
     loot: ['ghost', 'coin', 'candy', 'pumpkin', 'coin', 'star'] };
 }
