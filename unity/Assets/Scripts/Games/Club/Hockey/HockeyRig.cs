@@ -50,9 +50,15 @@ namespace SquishSquad.Games.Club.Hockey
         /// <summary>Strip the arms copy again soon (a mood that may add parts: tears, a wide mouth).</summary>
         public void Restrip() => _stripAt = Math.Min(_stripAt, _frames + 2);
 
+        // (2026-12-28) the arm's extension, which the rigs show only in a few moves (rive-rig.js extOn: elsewhere a paw stays within 8 of
+        // its shoulder, so it never got to the mallet): on while this game is up, the rigs' own rule again after it (Release)
+        void Reach(int on) { var r = Rt.G("RiveRig"); if (!r.IsNullish) Rt.Invoke(r, "setArmExt", on); }
+        /// <summary>The game is over: the rigs' own rule for the arms again (on the rig's thread, no step running).</summary>
+        public void Release() { try { RigThread.Run(() => Reach(0)); } catch (Exception) { } }
+
         void Here()
         {
-            _frames++;
+            if (_frames++ % 30 == 0) Reach(1);
             if (_extO == null)
             {
                 _extO = Rt.NewObj(Ch.Length); foreach (var k in Ch) _extO.Put(k, 0.0);

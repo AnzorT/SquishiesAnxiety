@@ -1,7 +1,7 @@
 // A minute of Air Hockey as Unity draws it, 30 frames a second (tools/unity/videos/render.mjs): the first card, HOW TO PLAY
 // opened and closed, PLAY, a match against Mittens played through the screen's own touches (Down / Move) by a simple
 // player: behind the puck, then through it at the far goal; back in front of its own goal when the puck is away.
-//   dotnet run -c Release --project tools/unity/club-hockey-test -- video <dir> [seconds] [seed]
+//   dotnet run -c Release --project tools/unity/club-hockey-test -- video <dir> [seconds] [seed] [rival: straight into the match]
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -12,7 +12,7 @@ using SquishSquad.Games.Club.Hockey;
 
 static partial class Program
 {
-    static int Video(string dir, double seconds, int seed)
+    static int Video(string dir, double seconds, int seed, string rival = null)
     {
         BootRig(); Directory.CreateDirectory(dir);
         double now = 1000; string rec = ""; int coins = 0;
@@ -60,6 +60,8 @@ static partial class Program
         }
         IEnumerable Script()
         {
+            if (rival != null) { g.PickRival(rival); foreach (var _ in Wait(200)) yield return null; v.TestPlay(); }
+            else {
             foreach (var _ in Wait(1700)) yield return null;
             foreach (var _ in Tap(658, 430)) yield return null;               // HOW TO PLAY
             foreach (var _ in Wait(3200)) yield return null;
@@ -67,6 +69,7 @@ static partial class Program
             foreach (var _ in Tap(585, hw + hh - 58)) yield return null;       // GOT IT
             foreach (var _ in Wait(700)) yield return null;
             foreach (var _ in Tap(490, 430)) yield return null;               // PLAY
+            }
             while (true)
             {
                 if (v.Now == HockeyFlowView.Page.Play) { hx = 110; hy = 300; foreach (var _ in Match()) yield return null; }
@@ -79,7 +82,7 @@ static partial class Program
         for (int f = 0; n < seconds * 30; f++)
         {
             now += 1000.0 / 60; run.MoveNext();
-            var p = v.Pieces(); SyncRigs(p);
+            var p = v.Pieces(); SyncRigs(p); g.AfterStep();   // (as Unity: Reach.cs)
             fo = held ? Math.Min(1, fo + 0.2) : Math.Max(0, fo - 0.12);
             if (f % 2 == 0)
             {
@@ -87,7 +90,7 @@ static partial class Program
                 if (fo > 0) svg = svg.Substring(0, svg.Length - 6) + $"<circle cx=\"{F(fx)}\" cy=\"{F(fy)}\" r=\"18\" fill=\"#ffffff\" fill-opacity=\"{F(0.45 * fo)}\" stroke=\"#3a2a4a\" stroke-opacity=\"{F(0.5 * fo)}\" stroke-width=\"2\"/></svg>";
                 File.WriteAllText(Path.Combine(dir, $"f{n++:00000}.svg"), svg);
             }
-            RigHost.Frame(1000.0 / 60); g.Rig.Frame(g.RigA, g.RigB);
+            RigHost.Frame(1000.0 / 60);
             var s = $"{v.Now} {sim.Now} {sim.Sc[0]}-{sim.Sc[1]}"; if (s != last) { Console.WriteLine($"{n / 30.0:0.0} s: {s}"); last = s; }
         }
         Console.WriteLine($"hockey: {n} frames, {sim.Sc[0]}-{sim.Sc[1]}, coins {coins}");

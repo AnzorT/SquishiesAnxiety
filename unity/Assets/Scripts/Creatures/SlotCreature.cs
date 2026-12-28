@@ -63,6 +63,8 @@ namespace SquishSquad.Creatures
             if (_holder.activeSelf != show) _holder.SetActive(show);
         }
 
+        public void Move(Affine m) { if (_holder != null) CardCreatureView.Place(_holder.transform, m, _size); }
+
         public void Hide() { if (_holder != null && _holder.activeSelf) _holder.SetActive(false); }
 
         public void Destroy()

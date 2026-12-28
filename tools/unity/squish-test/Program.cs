@@ -5,6 +5,7 @@
 //   dotnet run -c Release --project tools/unity/squish-test -- rules <dir>       the rules vs the JS
 //   dotnet run -c Release --project tools/unity/squish-test -- hud <dir>          the HUD vs the app's screen
 //   dotnet run -c Release --project tools/unity/squish-test -- howto <dir>        HOW TO PLAY over the HUD, its "?" orb
+//   dotnet run -c Release --project tools/unity/squish-test -- leave <dir>        the way out: the park's two cards over the HUD
 // <ref dir> comes from ref.mjs (the app's own stage, driven frame by frame); shader.mjs, rules.mjs and hud.mjs
 // write the others (hud.mjs: into ref/, from tools/unity/export-squish.mjs).
 using System;
@@ -26,9 +27,10 @@ static class Program
             case "hud": return HudTest.Run(args[1]);
             case "playshot": return PlayShot.Run(args[1]);
             case "howto": return HowToTest.Run(args[1]);
+            case "leave": return LeaveTest.Run(args[1]);
             case "video": return VideoTest.Run(args[1], double.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture), args[3], args.Length > 5 ? int.Parse(args[4]) : 0, args.Length > 5 ? int.Parse(args[5]) : 1);
         }
-        Console.WriteLine("usage: toy|frames|shader|rules|hud|howto <dir>");
+        Console.WriteLine("usage: toy|frames|shader|rules|hud|howto|leave <dir>");
         return 2;
     }
 }

@@ -64,6 +64,17 @@ namespace SquishSquad.Games.Sleep
         public static float[] Lights(bool up) { var s = New(); Puff(s, 0, 0.025, 0.22, up ? 2800 : 1800, "bandpass", 2); return s.Render(); }
         public static float[] Tap() { var s = New(); Tone(s, 720, 0, 0.06, 0.1, "triangle", 980); return s.Render(); }
         public static float[] Star(int i) { var s = New(); Tone(s, 784 * Math.Pow(2, i * 4 / 12.0), 0, 0.35, 0.14, "triangle"); return s.Render(); }
+        // the party of one: a pillow-guitar's strum, a dance's little tune, a slow waltz, a clap
+        static readonly int[] Chord = { 0, 0, 5, 5, 7, 0 }, Hop = { 0, 4, 7, 12, 9, 7 }, Slow = { 0, 7, 7, 5, 9, 9, 7, 11, 12 };
+        public static float[] Strum(int n)
+        {
+            var s = New(); double b = 196 * Math.Pow(2, Chord[n % Chord.Length] / 12.0); int[] st = { 0, 7, 12, 16 };
+            for (int i = 0; i < 4; i++) s.Tone(b * Math.Pow(2, st[i] / 12.0), i * 0.014, 0.26, "sawtooth", to: 0, slide: 0, vol: 0.035, a: 0.004, lp: 1500);
+            return s.Render();
+        }
+        public static float[] Tune(int n) { var s = New(); double f = 523 * Math.Pow(2, Hop[n % Hop.Length] / 12.0); Tone(s, f, 0, 0.16, 0.08, "triangle"); Tone(s, f / 2, 0, 0.1, 0.05); Puff(s, 0.2, 0.04, 0.05, 3000, "bandpass", 1); return s.Render(); }
+        public static float[] Waltz(int n) { var s = New(); Tone(s, 392 * Math.Pow(2, Slow[n % Slow.Length] / 12.0), 0, 0.36, n % 3 == 0 ? 0.09 : 0.055, "sine"); return s.Render(); }
+        public static float[] Clap() { var s = New(); Puff(s, 0, 0.05, 0.2, 1500, "bandpass", 1.2); return s.Render(); }
         public static float[] Coins() { var s = New(); for (int i = 0; i < 5; i++) Tone(s, 1320 + i * 110, i * 0.06, 0.12, 0.06, "triangle", 1760 + i * 110); return s.Render(); }
     }
 }

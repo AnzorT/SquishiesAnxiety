@@ -110,14 +110,16 @@ namespace SquishSquad.Games.Sleep
         static readonly int[] SpotPc = { 2, 1, 0, 3, 4 };
         const int Twirl = 0, Scurry = 1, DiveSt = 2, Flop = 3, Roll = 4;   // (each place's way into bed: the place's number)
         const int Swing = 0, Slam = 1, Toss = 2, Whirl = 3, Bump = 4, Stagger = 5, Plop = 6, Reel = 7, Duck = 8, Laugh = 9;
+        // the party of one (2026-12-28, the user: "if we are playing with only 1 character ... different animations that show that he
+        // is alone and kind of partying", "with the pillow of course"): the pillow a guitar, waved like a flag as it dances, waltzed
+        // with, a somersault with it, thrown up with a twirl under it and caught
+        const int Guitar = 10, Dance = 11, Waltz = 12, Flip = 13, Juggle = 14;
+        static bool Party(int n) => n >= Guitar;
         static readonly int[][] SpotMv = { new[] { Swing, Toss }, new[] { Whirl, Swing }, new[] { Slam, Swing, Toss }, new[] { Swing, Toss }, new[] { Bump } };
         static readonly double[][] SpotMvW = { new double[] { 4, 3 }, new double[] { 3, 3 }, new double[] { 4, 2, 1 }, new double[] { 4, 2 }, new double[] { 5 } };
-        // the five's paws on the quilt's edge (squad.js CAST paw, by who it is)
-        static readonly Dictionary<string, string[]> PawCol = new Dictionary<string, string[]>
-        {
-            ["duchess"] = new[] { "#f3effa", "#6f6790" }, ["nibbles"] = new[] { "#f9bfca", "#8a4a5a" }, ["mittens"] = new[] { "#f4b878", "#7a4a1c" },
-            ["biscuit"] = new[] { "#e9b878", "#7a4a1c" }, ["bao"] = new[] { "#fdf6ea", "#7d6a52" },
-        };
+        /// <summary>In bed from this much cover on: its hands are on the quilt's edge, its own arms off (2026-12-28, the user:
+        /// everyone's, not the prototype's five's; back as it's up for the party).</summary>
+        const double InBed = 0.9;
         /// <summary>Squishy i of n's place (the prototype's squads: A3 the middle three, A4 the first four).</summary>
         static int SpotOf(int i, int n) => n >= 5 ? i : i + (5 - n) / 2;
         // the bigger beds' six places (2026-12-13, the user: the beds hold 1 to 6, "alter the bed to support 6 characters",
@@ -135,10 +137,10 @@ namespace SquishSquad.Games.Sleep
         /// <summary>On the bed's left half (it looks and jumps to the right).</summary>
         bool Lft(Cr c) => c.Q * 2 < _np - 1;
 
-        static readonly double[] MoveDur = { 0.9, 1.2, 1.0, 1.15, 0.95, 0.62, 0.95, 0.9, 0.6, 1.1 };
-        static readonly double[][] MoveHits = { new[] { 0.5 }, new[] { 0.66 }, new double[0], new[] { 0.36, 0.62 }, new[] { 0.48 }, new double[0], new double[0], new double[0], new double[0], new double[0] };
-        static bool Reacts(int n) => n >= Stagger;
-        static readonly string[] MoveName = { "swing", "slam", "toss", "whirl", "bump", "stagger", "plop", "reel", "duck", "laugh" };
+        static readonly double[] MoveDur = { 0.9, 1.2, 1.0, 1.15, 0.95, 0.62, 0.95, 0.9, 0.6, 1.1, 2.6, 2.6, 2.8, 1.15, 1.6 };
+        static readonly double[][] MoveHits = { new[] { 0.5 }, new[] { 0.66 }, new double[0], new[] { 0.36, 0.62 }, new[] { 0.48 }, new double[0], new double[0], new double[0], new double[0], new double[0], new double[0], new double[0], new double[0], new double[0], new double[0] };
+        static bool Reacts(int n) => n >= Stagger && n <= Laugh;
+        static readonly string[] MoveName = { "swing", "slam", "toss", "whirl", "bump", "stagger", "plop", "reel", "duck", "laugh", "guitar", "dance", "waltz", "flip", "juggle" };
 
         sealed class Pose
         {
@@ -157,6 +159,7 @@ namespace SquishSquad.Games.Sleep
             // its move (squad.js c.m)
             public bool M; public int MId, MN, MDone; public double MT, MD; public Cr MTarget; public bool MRel;
             public double FromX, FromY, FromS;
+            public double OffX, OffUp, OffRot, OffSpin; public int Last = -1, Beat;   // (a party move broken off: what's left of it, going; its last one, its beat)
             public bool HasW; public double Wx, Wy, Ws = 1, Wr, Wpv = 96, Lift;
             public bool HasGa, HasGb, HasGc; public double Ga, Gb, GcX, GcY;   // (Gc: the pillow's middle when it was last held)
             public readonly double[] Ch = new double[SleepLink.N]; public readonly bool[] ChHas = new bool[SleepLink.N];
@@ -325,6 +328,48 @@ namespace SquishSquad.Games.Sleep
                     P.Sq = K(DuSq, u); e[Ch.Pitch] = -0.4 * Math.Sin(Math.PI * u); e[Ch.Hap] = u > 0.6 ? 1 : 0; e[Ch.Close] = u < 0.5 ? 0.7 : 0; e[Ch.Open] = u > 0.55 ? 0.8 : 0.1;
                     e[Ch.EarL] = e[Ch.EarR] = -16 * Math.Sin(Math.PI * u);
                     Paws(P, d, u, PwDuck); Grip(P, c.Side * 88, 0); P.Rate = 40; break;
+                case Guitar: // the pillow its guitar: strumming, head banging, one last jump
+                {
+                    double k = Sm(0, 0.08, u) * (1 - Sm(0.9, 1, u)), b = u * MoveDur[Guitar] * Math.PI * 4.6, s1 = Math.Sin(b), end = Math.Sin(Math.PI * Clamp((u - 0.76) / 0.16, 0, 1));
+                    P.Up = 5 * Math.Abs(Math.Sin(b / 2)) * k * (1 - end) + 44 * end; P.Rot = d * (-9 + 5 * Math.Sin(b / 2)) * k; P.Dx = d * 16 * Math.Sin(u * Math.PI * 3) * k; P.Sq = 0.07 * s1 * k * (1 - end) - 0.12 * end;
+                    e[Ch.Pitch] = 0.55 * s1 * k * (1 - end); e[Ch.Htilt] = d * 8 * Math.Sin(b / 2) * k; e[Ch.Turn] = d * 0.24 * k; e[Ch.Open] = 0.55 + 0.45 * Math.Abs(s1); e[Ch.Hap] = 1; e[Ch.Tongue] = end > 0.1 ? 1 : 0;
+                    e[Ch.EarL] = e[Ch.EarR] = -14 * s1 * k; e[Ch.FootL] = 6 * Math.Max(0, s1) * k + 7 * end; e[Ch.FootR] = -7 * end;
+                    double str = 5 * s1;
+                    Hands(P, d, Lerp(6, 13, k), Lerp(1, 5 + str, k), Lerp(-6, 1, k), Lerp(1, -13, k)); Grip(P, d * Lerp(86, 56 + 3 * s1, k), 0); P.Rate = 34; break;
+                }
+                case Dance: // the pillow waved up high like a flag, side to side across the bed, a spin to finish
+                {
+                    double k = Sm(0, 0.1, u) * (1 - Sm(0.9, 1, u)), w = Clamp(u / 0.72, 0, 1) * Math.PI * 4, sp = Sm(0.72, 0.92, u), sw = Math.Sin(w);
+                    P.Dx = d * 52 * sw * k; P.Up = 15 * Math.Abs(Math.Cos(w)) * k + 14 * Math.Sin(Math.PI * sp); P.Rot = d * 11 * Math.Cos(w) * k * (1 - sp); P.Sq = 0.08 * Math.Cos(w * 2) * k;
+                    e[Ch.Spin] = d * 360 * sp; e[Ch.Hap] = 1; e[Ch.Open] = 0.8; e[Ch.Blush] = 0.8; e[Ch.Turn] = d * 0.3 * Math.Cos(w) * k * (1 - sp); e[Ch.Wag] = 16 * Math.Sin(w * 2);
+                    e[Ch.FootL] = 8 * Math.Max(0, sw) * k; e[Ch.FootR] = 8 * Math.Max(0, -sw) * k; e[Ch.EarL] = e[Ch.EarR] = 12 * Math.Sin(w * 2) * k;
+                    Hands(P, d, Lerp(6, 3, k), Lerp(1, -3 - 5 * sw, k), Lerp(-6, 5, k), Lerp(1, -16, k)); Grip(P, d * (1 - 2 * Sm(0.35, 0.42, u)) * Lerp(86, 52 + 24 * Math.Sin(w * 2), k), Sm(0.04, 0.14, u) * (1 - Sm(0.7, 0.8, u))); P.Rate = 40; break;   // (out to one side, then the other: never over its face)
+                }
+                case Waltz: // eyes shut, the pillow hugged upright, its partner: slow turns across the bed
+                {
+                    double k = Sm(0, 0.12, u) * (1 - Sm(0.88, 1, u)), w = u * Math.PI * 2;
+                    e[Ch.Spin] = d * 720 * EzS.At(Clamp((u - 0.12) / 0.76, 0, 1)); P.Spinning = u > 0.12 && u < 0.88;
+                    P.Dx = d * 46 * Math.Sin(w) * k; P.Up = 7 * Math.Abs(Math.Sin(w * 3)) * k; P.Rot = 7 * Math.Sin(w * 1.5) * k; P.Sq = 0.05 * Math.Sin(w * 3) * k;
+                    e[Ch.Close] = k; e[Ch.Open] = 0; e[Ch.Smile] = 1; e[Ch.Blush] = 1; e[Ch.Htilt] = 9 * k; e[Ch.EarL] = e[Ch.EarR] = -5 * k;
+                    Hands(P, 1, Lerp(6, 9, k), Lerp(1, -7, k), Lerp(-6, -9, k), Lerp(1, -7, k)); Grip(P, c.Side * Lerp(86, 12, k), 0); P.Rate = 24; break;
+                }
+                case Flip: // the bed a trampoline: down, right over in the air with the pillow held tight, and a thump
+                {
+                    double air = Clamp((u - 0.2) / 0.56, 0, 1), arc = Math.Sin(Math.PI * air), on = arc > 0 ? 1 : 0;
+                    P.Up = 112 * arc; P.Rot = d * 360 * EzIO.At(air); P.Pv = Sm(0, 0.12, air) * (1 - Sm(0.88, 1, air)); P.Bed = u > 0.74 && u < 0.8;
+                    P.Sq = u < 0.2 ? 0.32 * Math.Sin(Math.PI * u / 0.4) : u > 0.76 ? 0.3 * Math.Sin(Math.PI * Clamp((u - 0.76) / 0.24, 0, 1)) : -0.12 * arc;
+                    e[Ch.Open] = u < 0.18 ? 0.1 : 1; e[Ch.Hap] = u > 0.2 ? 1 : 0; e[Ch.FootL] = 8 * arc; e[Ch.FootR] = -8 * arc; e[Ch.EarL] = e[Ch.EarR] = 14 * (air < 0.5 ? -arc : arc) * on;
+                    Paws(P, 1, u, PwLaugh); Grip(P, c.Side * 86, 0); P.Rate = 40; break;
+                }
+                case Juggle: // the pillow thrown up, a twirl and a clap under it, caught
+                {
+                    double up = Sm(0.14, 0.22, u), dn = Sm(0.66, 0.78, u), tw = Sm(0.26, 0.56, u), clap = u > 0.28 && u < 0.58 ? Math.Abs(Math.Sin((u - 0.28) / 0.3 * Math.PI * 3)) : 0, reach = up * (1 - dn);
+                    P.Sq = 0.24 * Math.Sin(Math.PI * Clamp(u / 0.18, 0, 1)) - 0.12 * Math.Sin(Math.PI * Clamp((u - 0.16) / 0.16, 0, 1)) + 0.22 * Math.Sin(Math.PI * Clamp((u - 0.68) / 0.16, 0, 1));
+                    P.Up = 16 * Math.Sin(Math.PI * Clamp((u - 0.16) / 0.16, 0, 1)) + 12 * Math.Sin(Math.PI * Clamp((u - 0.84) / 0.16, 0, 1)); P.Rot = d * 5 * Math.Sin(u * 14) * reach;
+                    e[Ch.Spin] = d * 360 * tw; e[Ch.Ly] = -reach; e[Ch.Pitch] = -0.35 * reach; e[Ch.Open] = 0.9; e[Ch.Hap] = u > 0.7 || clap > 0 ? 1 : 0; e[Ch.EarL] = e[Ch.EarR] = 10 * Math.Sin(Math.PI * tw);
+                    double hx = Lerp(6, 11 * clap + (1 - clap) * 2, reach), hy = u < 0.14 ? 1 + 8 * Math.Sin(Math.PI * u / 0.14) : Lerp(1, tw > 0.02 && tw < 0.98 ? -10 : -24, reach);
+                    Hands(P, 1, hx, hy, -hx, hy); Grip(P, c.Side * 86, 0); P.Rate = 40; break;
+                }
                 default: // laugh
                 {
                     double k = Math.Sin(Math.PI * u);
@@ -412,7 +457,8 @@ namespace SquishSquad.Games.Sleep
         public bool DirectorOff;
         void Start(Cr c, int n, double d, Cr target)
         {
-            if (!Reacts(n) && n != Whirl && c.Side != -d) { c.Side = -d; if (c.HasGa) c.Ga = -c.Ga; }
+            c.Beat = -1;
+            if (n < Stagger && n != Whirl && c.Side != -d) { c.Side = -d; if (c.HasGa) c.Ga = -c.Ga; }
             c.M = true; c.MId = ++_swooshId; c.MN = n; c.MT = 0; c.MD = d; c.MTarget = target; c.MDone = 0; c.MRel = false;
             c.Reach = target != null ? Clamp(Math.Abs(BX(target.F0) - BX(c.F0)) - 62, 8, 46) : 24;   // (as far apart as they're drawn: the wider bed's BX)
         }
@@ -440,26 +486,64 @@ namespace SquishSquad.Games.Sleep
         // alone"; also the last one up while the others are in bed): bouncing on, now and then a move of its own at the
         // air, mostly towards the middle of the bed: a whirl, a slam on the mattress (feathers), a swing, a toss up and
         // caught, a laugh
-        static readonly int[] SoloMv = { Whirl, Slam, Swing, Toss, Laugh };
-        static readonly double[] SoloW = { 3, 3, 3, 2, 2 };
+        // (2026-12-28) a night on its own is a party of one: mostly the moves made for it (Party), one after another, never the
+        // same twice in a row
+        static readonly int[] SoloMv = { Whirl, Slam, Swing, Toss, Laugh }, AloneMv = { Guitar, Dance, Waltz, Flip, Juggle, Slam, Laugh };
+        static readonly double[] SoloW = { 3, 3, 3, 2, 2 }, AloneW = { 3, 3, 2.2, 3, 3, 1, 0.6 };
         void Solo(Cr c)
         {
-            if (_r.NextDouble() < 0.35) return;
-            double sum = 0; foreach (var x in SoloW) sum += x;
+            bool alone = _cr.Count == 1; var mv = alone ? AloneMv : SoloMv; var w = alone ? AloneW : SoloW;
+            if (_r.NextDouble() < (alone ? 0.2 : 0.35)) return;
+            double sum = 0; for (int i = 0; i < mv.Length; i++) if (!alone || mv[i] != c.Last) sum += w[i];
             double r = _r.NextDouble() * sum; int name = Laugh;
-            for (int i = 0; i < SoloMv.Length; i++) { r -= SoloW[i]; if (r <= 0) { name = SoloMv[i]; break; } }
+            for (int i = 0; i < mv.Length; i++) { if (alone && mv[i] == c.Last) continue; r -= w[i]; if (r <= 0) { name = mv[i]; break; } }
+            c.Last = name;
             double d = c.F0 < 640 ? 1 : -1; if (_r.NextDouble() < 0.3) d = -d;
             Start(c, name, d, null);
             if (name == Laugh) Play(SleepSounds.Giggle);
         }
+        // a party move's sounds and notes, on its beats
+        void PartyStep(Cr c, int n, double u0, double u)
+        {
+            bool At(double a) => u0 < a && u >= a;
+            double top = c.Wy - c.F2 * 0.86, side = c.MD * c.F2 * 0.42;
+            if (n == Juggle)
+            {
+                if (!c.MRel && u >= 0.2)
+                {
+                    c.MRel = true; World(c, c.HasGc ? c.GcX : 50, c.HasGc ? c.GcY : 40, out double px, out double py); c.Pa = 0;
+                    Throw(c, px, py, true, c.F0, c.F1 - c.F2 * 0.62, 0.5 * MoveDur[Juggle] / Math.Max(0.5, c.Spd * _oSpeed), 128, c.MD * 760, c.MD, null, c.MD, 0, 0, 0, c);
+                    Play(SleepSounds.Whoosh);
+                }
+                if (At(0.33) || At(0.43) || At(0.53)) Play(SleepSounds.Clap);
+                if (At(0.7)) { double v = 0.45; Play(() => SleepSounds.Thump(v)); }
+                if (At(0.84)) { Play(SleepSounds.Giggle); Note(c.Wx + side, top); }
+                return;
+            }
+            if (n == Flip)
+            {
+                if (At(0.2)) { Play(SleepSounds.Whoosh); _bedV += 40; }
+                if (At(0.76)) { Feathers(c.F0, c.F1 - 14, 5, 0); _bedV += 80; double v = 0.9; Play(() => SleepSounds.Thump(v)); }
+                return;
+            }
+            // (the tunes: a strum a beat, a dance step, a slow waltz)
+            int beat = (int)(u * (n == Guitar ? 6 : n == Dance ? 6 : 9)); if (beat == c.Beat || u > 0.9) return;
+            c.Beat = beat;
+            if (n == Guitar) { Play(() => SleepSounds.Strum(beat)); if (beat % 2 == 1) Note(c.Wx + (beat % 4 == 1 ? side : -side), top + 26); }
+            else if (n == Dance) { Play(() => SleepSounds.Tune(beat)); _bedV += 10; if (beat % 2 == 0) Note(c.Wx - side, top - 4); }
+            else { Play(() => SleepSounds.Waltz(beat)); if (beat % 3 == 1) Note(c.Wx + (beat % 2 == 0 ? side : -side), top + 16, true); }
+        }
         /// <summary>The tools: squishy i starts a move ("swing", "slam", "toss", "whirl", "bump", "stagger", "plop", "reel",
-        /// "duck", "laugh") one way (d) at squishy `target` (-1: none).</summary>
+        /// "duck", "laugh", "guitar", "dance", "waltz", "flip", "juggle") one way (d) at squishy `target` (-1: none).</summary>
         public void Force(int i, string move, double d, int target)
         {
             if (i < 0 || i >= _cr.Count) return;
             int n = Array.IndexOf(MoveName, move); if (n < 0) return;
             var c = _cr[i]; c.M = false; Start(c, n, d, target >= 0 && target < _cr.Count ? _cr[target] : null);
         }
+        /// <summary>The tools: squishy i's link to its rig; the move it's making ("" none).</summary>
+        public SleepLink TestLink(int i) => _cr[i].Link;
+        public string TestMove(int i) => _cr[i].M ? MoveName[_cr[i].MN] : "";
         /// <summary>The tools: where squishy i is in its hop (0..1) and how long it's waited.</summary>
         public void SetHop(int i, double hop) { if (i >= 0 && i < _cr.Count) { _cr[i].Hop = hop; _cr[i].Wait = 0; } }
 
@@ -502,7 +586,13 @@ namespace SquishSquad.Games.Sleep
             if (cov <= 0 && cov0 > 0) { c.Ps.X = 0.16 + _r.NextDouble() * 0.1; c.Hop = _r.NextDouble() * 0.3; c.Pa = 0; c.M = false; c.Wait = _r.NextDouble() * 0.4; }
             if (cov <= 0)
             {
-                c.Pa = c.M && c.MN == Toss ? c.Pa : Math.Min(1, c.Pa + dt * 9); c.Wait += dt;
+                c.Pa = c.M && (c.MN == Toss || c.MN == Juggle && c.MRel) ? c.Pa : Math.Min(1, c.Pa + dt * 9); c.Wait += dt;
+                // (somebody's at the door: the party's over at once, what's left of the move going in a blink)
+                if (c.M && Party(c.MN) && c.MN != Flip && c.MN != Juggle && (_oScared || _oFrozen))
+                {
+                    c.M = false; c.Hop = 0.02; c.OffX = P.Dx; c.OffUp = P.Up; c.OffRot = P.Rot; c.OffSpin = P.E[Ch.Spin] % 360;
+                    if (Math.Abs(c.OffSpin) > 180) c.OffSpin -= 360 * Math.Sign(c.OffSpin);
+                }
                 if (_oFrozen)
                 {
                     Base(P, c); var e = P.E; Array.Clear(e, 0, e.Length);
@@ -548,16 +638,24 @@ namespace SquishSquad.Games.Sleep
                             c.MDone++;
                         }
                     MovePose(c, n, u, c.MD, P);
+                    if (Party(n)) PartyStep(c, n, u0, u);
                     if (u0 < 0.34 && u >= 0.34 && (n == Swing || n == Whirl)) Play(SleepSounds.Whoosh);
                     if (P.Bed) _bedV += 14;
-                    if (u >= 1) { c.M = false; c.Hop = 0.02; if (!Reacts(n)) c.Side = n == Bump || n == Whirl ? c.Side : c.MD; }
+                    if (u >= 1) { c.M = false; c.Hop = 0.02; if (n < Stagger) c.Side = n == Bump || n == Whirl ? c.Side : c.MD; }
                 }
                 else
                 {
                     c.Hop += dt2 * sp / (c.Spot == 4 ? 0.7 : 0.58); IdlePose(c, t, _oScared, P);
                     if (Math.Floor(c.Hop) != Math.Floor(c.Hop - dt2 * sp / 0.58) && !_oScared) _bedV += 10;
                 }
-                P.X = c.F0 + P.Dx; P.Y = c.F1 - P.Up; P.S = c.F2; P.Pv = 0;
+                if (c.OffX != 0 || c.OffUp != 0 || c.OffRot != 0 || c.OffSpin != 0)
+                {
+                    if (c.M) c.OffX = c.OffUp = c.OffRot = c.OffSpin = 0;
+                    double f = Math.Exp(-14 * dt); c.OffX *= f; c.OffUp *= f; c.OffRot *= f; c.OffSpin *= f;
+                    if (Math.Abs(c.OffX) + Math.Abs(c.OffUp) + Math.Abs(c.OffRot) + Math.Abs(c.OffSpin) < 0.2) c.OffX = c.OffUp = c.OffRot = c.OffSpin = 0;
+                    P.Dx += c.OffX; P.Up += c.OffUp; P.Rot += c.OffRot; P.E[Ch.Spin] += c.OffSpin;
+                }
+                P.X = c.F0 + P.Dx; P.Y = c.F1 - P.Up; P.S = c.F2;   // (Pv: the feet, but a somersault's: its middle)
             }
             else if (cov < 1) DivePose(c, cov, t, P);
             else BedPose(c, t, P);
@@ -585,6 +683,7 @@ namespace SquishSquad.Games.Sleep
             c.ShA = cov > 0.5 ? 0 : 0.26 * (1 - Clamp(up / 120, 0, 0.75)); c.ShX = c.Wx; c.ShY = (cov <= 0 ? c.F1 : c.Wy) + 1;
             c.ShRx = P.S * 0.36 * (1 - Clamp(up / 220, 0, 0.5)) * (1 + (c.ChHas[Ch.Sq] ? c.Ch[Ch.Sq] : 0) * 0.5); c.ShRy = P.S * 0.075;
             c.HasP = true; c.CovNow = cov;
+            c.Link.ArmsOff = cov >= InBed;
         }
 
         // the pillow in its paws: its angle, its grip, its bend (squad.js pillows(), the part that doesn't need the paws; the
@@ -626,14 +725,14 @@ namespace SquishSquad.Games.Sleep
         }
 
         // ---- pillows in the air (thrown, or dropped on the way to bed) ----------------------------------------------------------
-        sealed class Prj { public bool On, Front, To; public int Pc; public double Size, X, Y, R, T, S = 1, A = 1, ToX, ToY, Dur, H, W, Dx, Vx, Vy, Fade, Px, Py; public Cr HitTg; public double HitD; public ScreenPiece P; }
+        sealed class Prj { public bool On, Front, To; public int Pc; public double Size, X, Y, R, T, S = 1, A = 1, ToX, ToY, Dur, H, W, Dx, Vx, Vy, Fade, Px, Py; public Cr HitTg, Own; public double HitD; public ScreenPiece P; }
         readonly Prj[] _prj = new Prj[6];
-        void Throw(Cr c, double x, double y, bool to, double tx, double ty, double dur, double h, double w, double dx, Cr hit, double hitD, double vx, double vy, double fade)
+        void Throw(Cr c, double x, double y, bool to, double tx, double ty, double dur, double h, double w, double dx, Cr hit, double hitD, double vx, double vy, double fade, Cr own = null)
         {
             Prj p = null; foreach (var q in _prj) if (!q.On) { p = q; break; }
             if (p == null) return;
             p.On = true; p.Front = to; p.To = to; p.Pc = c.Pc; p.Size = c.F2; p.X = x; p.Y = y; p.R = 0; p.T = 0; p.S = 1; p.A = 1;
-            p.ToX = tx; p.ToY = ty; p.Dur = dur; p.H = h; p.W = w; p.Dx = dx; p.HitTg = hit; p.HitD = hitD; p.Vx = vx; p.Vy = vy; p.Fade = fade; p.Px = x; p.Py = y;
+            p.ToX = tx; p.ToY = ty; p.Dur = dur; p.H = h; p.W = w; p.Dx = dx; p.HitTg = hit; p.Own = own; p.HitD = hitD; p.Vx = vx; p.Vy = vy; p.Fade = fade; p.Px = x; p.Py = y;
             p.P.Picture = PrjPics[c.Pc % PrjPics.Length];
         }
         static readonly string[] PrjPics = { "Sleep/fx-pillow-0", "Sleep/fx-pillow-1", "Sleep/fx-pillow-2", "Sleep/fx-pillow-3", "Sleep/fx-pillow-4", "Sleep/fx-pillow-5" };
@@ -646,6 +745,11 @@ namespace SquishSquad.Games.Sleep
                 if (p.To)
                 {
                     double u = Math.Min(1, p.T / p.Dur); x = Lerp(p.X, p.ToX, u); y = Lerp(p.Y, p.ToY, u) - Math.Sin(Math.PI * u) * p.H; p.R += p.W * dt; s = 1 + 0.12 * Math.Sin(Math.PI * u);
+                    if (u >= 1 && p.Own != null)
+                    {
+                        // (its own thrower catches it: back in its paws)
+                        p.On = false; if (p.Own.M && p.Own.MN == Juggle) p.Own.Pa = 1; continue;
+                    }
                     if (u >= 1)
                     {
                         if (p.HitTg != null && FightNow) Land(p.HitTg, p.HitD, x, y, false);

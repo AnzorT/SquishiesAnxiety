@@ -7,7 +7,7 @@ const req = createRequire(process.argv[4] ? path.resolve(process.argv[4]) + '/' 
 const { chromium } = req('playwright');
 const files = fs.readdirSync(dir).filter(f => f.endsWith('.svg')).sort();
 const b = await chromium.launch({ args: ['--allow-file-access-from-files'] });
-const p = await b.newPage({ viewport: { width: 852, height: 393 }, deviceScaleFactor: scale });
+const p = await b.newPage({ viewport: { width: 1200, height: 560 }, deviceScaleFactor: scale });
 // the rig's fabric grain (its feImage href="grain"): Resources/Creatures/grain-tile.png tiled 8 x 8
 const grain = path.join(dir, 'grain1024.png');
 if (!fs.existsSync(grain)) {

@@ -12,6 +12,9 @@
 //     (the bend in 1.5 px states: the five paths' d strings made once per state, set only when the state changes; else
 //     only its transform changes), under the front paw (propArm / propK, as RigHost.Hug); returns "" so the rig never
 //     parses markup for it;
+//   - its hands (2026-12-28, the user: "all characters ... their hands on the blanket and remove the other hands"): in bed its
+//     own arms are off (ArmsOff: display none on what the rig draws them with, set only as it changes), the quilt's edge has a
+//     pair in its own arms' colour (PawFill, PawLine: read once, as it's linked);
 //   - Mama: her ext the same way, and her paw read back (her candle is drawn in it).
 // Threads: Commit runs on the rig's thread with no step running (SleepPlay.Realm: NativeRig.AfterStep in Unity, at once in
 // the tools); it copies the game's numbers in and the last step's out. propFn runs inside the step and only reads what
@@ -47,7 +50,10 @@ namespace SquishSquad.Games.Sleep
         public bool Show;                       // its pillow drawn
         public double Ga, Gb, Bend, St, Pa;     // the pillow's angle (0 up, 90 right), held at its end (1) or hugged (0), bend, stretch, size
         public bool Spinning;
+        public bool ArmsOff;                    // in bed: its own arms not drawn (they're on the quilt)
         public double Wx, Wy, Ws, Wr, Wpv;      // where its box is this frame (squad.js world())
+        /// <summary>Its hands' colour and its line's (there once Ready).</summary>
+        public string PawFill, PawLine;
         // ---- what the last step gave (Commit copies them out) ----------------------------------------------------------------
         public bool HasG; public double Gx, Gy, GcX, GcY, GGa, GWx, GWy, GWs, GWr, GWpv;   // (GGa: the angle it was placed at)
         public bool HasPaw; public double PawX, PawY;
@@ -60,7 +66,7 @@ namespace SquishSquad.Games.Sleep
         bool _show, _spin; double _ga, _gb, _bend, _st, _pa, _wx, _wy, _ws, _wr, _wpv;
         bool _hasG; double _gx, _gy, _gcx, _gcy, _oga, _owx, _owy, _ows, _owr, _owpv;
         bool _hasPaw; double _pawX, _pawY;
-        int _state = int.MinValue; bool _shown;
+        int _state = int.MinValue; bool _shown, _armsOff;
         readonly StringBuilder _sb = new StringBuilder(96);
 
         // ---- linking -------------------------------------------------------------------------------------------------------
@@ -118,7 +124,8 @@ namespace SquishSquad.Games.Sleep
                 }
                 Rt.Set(I, "propK", -1.5); Rt.Set(I, "propArm", "armL");
             }
-            _state = int.MinValue; _shown = false;
+            _state = int.MinValue; _shown = false; _armsOff = false;
+            if (!Mama) { try { ArmColour(); } catch (Exception) { PawFill = null; } PawFill ??= "#f4b878"; PawLine = LineOf(PawFill); }
             Rt.Set(I, "propFn", Rt.Fn((self, argc, a0, a1, a2, a3, rest) => { Prop(a0); return ""; }, 2, "slp", false));
             Ready = true;
         }
@@ -145,8 +152,120 @@ namespace SquishSquad.Games.Sleep
             }
             _show = Show; _spin = Spinning; _ga = Ga; _gb = Gb; _bend = Bend; _st = St; _pa = Pa;
             _wx = Wx; _wy = Wy; _ws = Ws; _wr = Wr; _wpv = Wpv;
+            if (_armsOff != ArmsOff) { _armsOff = ArmsOff; try { Arms(!_armsOff); } catch (Exception) { } }
             HasG = _hasG; Gx = _gx; Gy = _gy; GcX = _gcx; GcY = _gcy; GGa = _oga; GWx = _owx; GWy = _owy; GWs = _ows; GWr = _owr; GWpv = _owpv;
             HasPaw = _hasPaw; PawX = _pawX; PawY = _pawY;
+        }
+
+        // ---- its arms --------------------------------------------------------------------------------------------------------
+        static void Show1(V e, bool on)
+        {
+            if (e.IsNullish) return;
+            if (on) Rt.Invoke(e, "removeAttribute", "display"); else Rt.Invoke(e, "setAttribute", "display", "none");
+        }
+        // what a rig draws its arms with: the Pet Shop rigs' two arm groups, their shading and their faded copies (rive-rig.js
+        // pg.armL / armR, lt.part, armC); the others' arm and hand shapes, the group they're in and their lines (rive-generic.js)
+        void Arms(bool on)
+        {
+            var pg = Rt.Get(_I, "pg"); var lt = Rt.Get(_I, "lt"); var part = lt.IsNullish ? default : Rt.Get(lt, "part"); var copy = Rt.Get(_I, "armC");
+            foreach (var k in new[] { "armL", "armR" })
+            {
+                if (!pg.IsNullish) Show1(Rt.Get(pg, k), on);
+                if (!part.IsNullish) { var q = Rt.Get(part, k); if (!q.IsNullish) Show1(Rt.Get(q, "g"), on); }
+                if (!copy.IsNullish) { var c = Rt.Get(copy, k); if (!c.IsNullish) { Show1(Rt.Get(c, "a"), on); Show1(Rt.Get(c, "q"), on); } }
+            }
+            if (!(Rt.Get(_I, "items").O is JsArray items)) return;
+            for (int i = 0; i < items.Len; i++)
+            {
+                var q = items.At(i); if (q.IsNullish || !IsArm(q)) continue;
+                foreach (var k in new[] { "e", "hnd", "gl", "rim" }) Show1(Rt.Get(q, k), on);
+                var e = Rt.Get(q, "e");
+                if (Rt.Get(_I, "olEls").O is JsArray ol)
+                    for (int j = 0; j < ol.Len; j++) { var o = ol.At(j); if (ReferenceEquals(Rt.Get(o, "e").O, e.O)) { Show1(Rt.Get(o, "use"), on); Show1(Rt.Get(o, "fo"), on); } }
+            }
+            // (Pip's flippers, 3D paddles in groups of their own)
+            var pq = Rt.Get(_I, "pq"); if (!pq.IsNullish && Rt.Get(pq, "fl").O is JsArray fl) for (int i = 0; i < fl.Len; i++) Show1(Rt.Get(fl.At(i), "g"), on);
+            if (Rt.Get(_I, "tubes").O is JsArray tubes)
+                for (int i = 0; i < tubes.Len; i++)
+                {
+                    var t = tubes.At(i); if (t.IsNullish) continue;
+                    Show1(t, on);
+                    if (Rt.Get(_I, "olTubes").O is JsArray tl)
+                        for (int j = 0; j < tl.Len; j++) { var o = tl.At(j); if (ReferenceEquals(Rt.Get(o, "e").O, t.O)) Show1(Rt.Get(o, "p"), on); }
+                }
+        }
+        static bool IsArm(V q)
+        {
+            string r = Rt.ToStr(Rt.Get(q, "role"));
+            return r == "arm" || r == "hand" || r == "pgFlip" || r == "side" && Rt.Truthy(Rt.Get(q, "limb"));
+        }
+        // its arms' colour: the one the rig stretches an arm with (a flat one, from the arm's own), else an arm-like limb's or
+        // its body's own fill
+        void ArmColour()
+        {
+            var E = Rt.Get(_I, "E"); var t = E.IsNullish ? default : Rt.Get(E, "armT");
+            if (!(t.O is JsArray)) t = Rt.Get(_I, "tubes");
+            if (t.O is JsArray a)
+                for (int i = 0; i < a.Len && PawFill == null; i++) if (!a.At(i).IsNullish) PawFill = Hex(Rt.ToStr(Rt.Invoke(a.At(i), "getAttribute", "stroke")));
+            if (PawFill != null || !(Rt.Get(_I, "items").O is JsArray items)) return;
+            foreach (var body in new[] { false, true })
+                for (int i = 0; i < items.Len; i++)
+                {
+                    var q = items.At(i); if (q.IsNullish) continue;
+                    if (body ? !(Rt.ToStr(Rt.Get(q, "role")) is "head" or "body") : !IsArm(q)) continue;
+                    if ((PawFill = FillOf(Rt.Get(q, "e"))) != null) return;
+                }
+        }
+        // a shape's colour: its fill, or its gradient's stop past the middle (rive-generic.js tubeCol)
+        static string FillOf(V e)
+        {
+            if (e.IsNullish) return null;
+            string f = Rt.ToStr(Rt.Invoke(e, "getAttribute", "fill"));
+            int h = f.IndexOf("url(#", StringComparison.Ordinal);
+            if (h < 0) return Hex(f);
+            string id = f.Substring(h + 5, f.IndexOf(')', h) - h - 5);
+            var svg = Rt.Get(e, "ownerSVGElement"); var g = svg.IsNullish ? default : Rt.Invoke(svg, "querySelector", "[id=\"" + id + "\"]");
+            if (g.IsNullish || !(Rt.Get(g, "childNodes").O is JsArray k)) return null;
+            var stops = new List<string>();
+            for (int i = 0; i < k.Len; i++) { var c = Hex(Rt.ToStr(Rt.Invoke(k.At(i), "getAttribute", "stop-color"))); if (c != null) stops.Add(c); }
+            return stops.Count == 0 ? null : stops[Math.Min(stops.Count - 1, (int)(stops.Count * 0.6))];
+        }
+        static string Hex(string c)
+        {
+            if (string.IsNullOrEmpty(c)) return null;
+            if (c.StartsWith("rgb", StringComparison.Ordinal))
+            {
+                var n = c.Substring(c.IndexOf('(') + 1).TrimEnd(')').Split(','); if (n.Length < 3) return null;
+                string o = "#"; for (int i = 0; i < 3; i++) o += ((int)Math.Max(0, Math.Min(255, double.Parse(n[i], Ci)))).ToString("x2", Ci);
+                return o;
+            }
+            if (c.StartsWith("hsl", StringComparison.Ordinal))   // (Aurora's: its colours drift)
+            {
+                var n = c.Substring(c.IndexOf('(') + 1).TrimEnd(')').Replace("%", "").Split(','); if (n.Length < 3) return null;
+                return FromHsl(double.Parse(n[0], Ci) / 360, double.Parse(n[1], Ci) / 100, double.Parse(n[2], Ci) / 100);
+            }
+            if (c[0] != '#') return null;
+            if (c.Length == 4) c = "#" + c[1] + c[1] + c[2] + c[2] + c[3] + c[3];
+            return c.Length == 7 ? c : null;
+        }
+        /// <summary>A colour's outline: a darker one of its own hue (rive-rig.js lineOf, the line round every shape of the rig).</summary>
+        public static string LineOf(string c)
+        {
+            double r = Convert.ToInt32(c.Substring(1, 2), 16) / 255.0, g = Convert.ToInt32(c.Substring(3, 2), 16) / 255.0, b = Convert.ToInt32(c.Substring(5, 2), 16) / 255.0;
+            double mx = Math.Max(r, Math.Max(g, b)), mn = Math.Min(r, Math.Min(g, b)), l = (mx + mn) / 2, h = 0, s = 0;
+            if (mx != mn)
+            {
+                double d = mx - mn; s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn);
+                h = (mx == r ? (g - b) / d + (g < b ? 6 : 0) : mx == g ? (b - r) / d + 2 : (r - g) / d + 4) / 6;
+            }
+            if (s < 0.1) { h = s < 0.03 ? 0.08 : h; s = 0.22; }
+            s = Math.Min(1, s * 1.12 + 0.06); l = Math.Max(0.1, Math.Min(0.42, l * 0.42));
+            return FromHsl(h, s, l);
+        }
+        static string FromHsl(double h, double s, double l)
+        {
+            string F(double n) { double k = (n + h * 12) % 12, a = s * Math.Min(l, 1 - l); return ((int)Math.Round(255 * (l - a * Math.Max(-1, Math.Min(k - 3, Math.Min(9 - k, 1)))))).ToString("x2", Ci); }
+            return "#" + F(0) + F(8) + F(4);
         }
 
         // ---- the rig's propFn (inside the step, after its drawing: its paws are this frame's) ------------------------------

@@ -190,6 +190,16 @@ namespace SquishSquad.Games.Yard.View
             return o;
         }
 
+        /// <summary>The results' card alone (u.Phase "result", u.Res), over a game that draws itself (Stress Squish: SquishLeave).</summary>
+        public List<YardDraw> ResultAlone(YardUi u, double now)
+        {
+            var o = new List<YardDraw>();
+            Hits.Clear();
+            if (u.Phase != _phase) { _phase = u.Phase; _cardAt = now; }
+            if (u.Phase == "result") Result(o, u, now);
+            return o;
+        }
+
         // the app's orange back orb (games.js BACK), 10cqh, its ‹ glyph
         void Orb(UiSvg s, double x, double y)
         {

@@ -25,6 +25,8 @@
     <!-- HOW TO PLAY (howto): its pictures, the card they're on (Ui/Cards, less its Unity host), the overlay over the screen -->
     <Compile Include="../../../unity/Assets/Scripts/Games/Squish/SquishHowTo.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Games/Shared/HowToOverlay.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Games/Squish/SquishLeave.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Games/Shared/CardOverlay.cs;../../../unity/Assets/Scripts/Games/Yard/View/YardGameArt.cs;../../../unity/Assets/Scripts/Games/Yard/YardJs.cs;../park-games/PerfLogStub.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Ui/Screens/Pieces.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Ui/Cards/*.cs" Exclude="../../../unity/Assets/Scripts/Ui/Cards/CardPieces.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Ui/Blitz/*.cs" />

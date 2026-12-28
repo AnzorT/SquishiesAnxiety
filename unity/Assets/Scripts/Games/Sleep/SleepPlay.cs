@@ -124,8 +124,7 @@ namespace SquishSquad.Games.Sleep
             "Sleep/door-noknob", "Sleep/knob", "Sleep/frame", "Sleep/fx-feather", "Sleep/fx-tri", "Sleep/fx-shadow", "Sleep/fx-bubble",
             "Sleep/fx-puff", "Sleep/fx-hit-b0", "Sleep/fx-hit-s0", "Sleep/fx-hit-b1", "Sleep/fx-hit-s1", "Sleep/fx-hit-b2",
             "Sleep/fx-hit-s2", "Sleep/fx-pillow-0", "Sleep/fx-pillow-1", "Sleep/fx-pillow-2", "Sleep/fx-pillow-3",
-            "Sleep/fx-pillow-4", "Sleep/fx-pillow-5", "Sleep/fx-paws-duchess", "Sleep/fx-paws-nibbles", "Sleep/fx-paws-mittens", "Sleep/fx-paws-biscuit",
-            "Sleep/fx-paws-bao", "Sleep/quilt-0", "Sleep/quilt-1", "Sleep/quilt-2", "Sleep/quilt-3", "Sleep/quilt-4",
+            "Sleep/fx-pillow-4", "Sleep/fx-pillow-5", "Sleep/quilt-0", "Sleep/quilt-1", "Sleep/quilt-2", "Sleep/quilt-3", "Sleep/quilt-4",
             "Sleep/quilt-5", "Sleep/quilt-6", "Sleep/quilt-7", "Sleep/quilt-8", "Sleep/quilt-9", "Sleep/quilt-front",
             "Sleep/quilt-side", "Sleep/quilt-side-sheet", "Sleep/quilt-bar", "Sleep/quilt-bump" };
 
@@ -215,6 +214,7 @@ namespace SquishSquad.Games.Sleep
             for (int i = 0; i < _hits.Length; i++) _hits[i] = new HitL { P = Pic("sl hit " + i, "fx-hit-b0", 100, 100) };
             for (int i = 0; i < _prj.Length; i++) _prj[i] = new Prj { P = Pic("sl thrown " + i, "fx-pillow-0", 52, 72) };
             for (int i = 0; i < _puff.Length; i++) _puff[i] = Pic("sl puff " + i, "fx-puff", 32, 32);
+            for (int i = 0; i < _note.Length; i++) _note[i] = Drawn("sl note " + i, SleepArt.PartyBit(i), -20, -20, 40, 40);
             _snore = Pic("sl snore", "fx-bubble", 34, 34);
             var (bsvg, bw, bh) = SleepArt.Scaled(SleepArt.Burst, -60, -60, 120, 120, _k);
             for (int i = 0; i < _burstP.Length; i++) _burstP[i] = new ScreenPiece { Id = "sl burst " + i, Svg = bsvg, W = bw, H = bh, Margin = 4 };
@@ -266,7 +266,6 @@ namespace SquishSquad.Games.Sleep
                 c.Rig = new RigSlot { Key = key }; c.Rig.SetExt(c.TagExt); c.TagWait = 10;
                 c.Piece = new ScreenPiece { Id = "sl cr " + i + " " + key, Slot = true, Rig = c.Rig, W = (float)(c.F2 * _k * 1.12), H = (float)(c.F2 * _k * 1.12) };
                 c.Shadow = Pic("sl shadow " + i, "fx-shadow", 104, 24);
-                if (PawCol.ContainsKey(key)) c.Paws = Pic("sl paws " + i, "fx-paws-" + key, 66, 28);
                 _cr.Add(c);
             }
             _mamaLink = new SleepLink(SleepLink.NewTag(), true, 0, false); SleepLink.Expect(_mamaLink); _links.Add(_mamaLink);
@@ -567,6 +566,16 @@ namespace SquishSquad.Games.Sleep
             var pc = _puff[_puffN++ % _puff.Length];
             _pops.Add(new PopW { P = pc, X = x, Y = y, Dur = 0.42, Rise = 34, Rot = 0, Puff = true });
         }
+        // the party of one: a note (or a heart) floating up, each a picture drawn once
+        readonly ScreenPiece[] _note = new ScreenPiece[8];
+        int _noteN, _heartN;
+        void Note(double x, double y, bool heart = false)
+        {
+            if (_pops.Count >= 12) return;
+            var pc = heart ? _note[6 + _heartN++ % 2] : _note[_noteN++ % 6];
+            foreach (var q in _pops) if (q.P == pc) return;
+            _pops.Add(new PopW { P = pc, X = x, Y = y, Dur = 1.15, Rise = 58, Rot = (_r.NextDouble() - 0.5) * 0.5, W = pc.W, H = pc.H });
+        }
         void StepPops(double dt)
         {
             for (int i = _pops.Count - 1; i >= 0; i--)
@@ -606,7 +615,9 @@ namespace SquishSquad.Games.Sleep
             bool qOpen = opening && !frozen;
             foreach (var c in _cr)
             {
-                double v = Sm(0.9, 1, c.C); if (c.Paws == null || v <= 0.02) continue;
+                // (everyone's: a pair in its own colour, drawn once as its rig is linked; its own arms are off while they show)
+                if (c.Paws == null && c.Link.Ready) c.Paws = Drawn("sl paws " + c.I, SleepArt.Paws(c.Link.PawFill, c.Link.PawLine), -33, -14, 66, 28);
+                double v = Sm(InBed, 1, c.C); if (c.Paws == null || v <= 0.02) continue;
                 c.Paws.Transform = St(_qx[c.Q], _qY[c.Q] + 10 + 14 * (1 - v) + (qOpen ? Math.Sin(_t * 58 + c.Spot) * 0.9 : 0)) * Affine.ScaleBy(v * 0.92, v * 0.92) * Affine.Translate(-33, -14) * _ik;
                 L.Add(c.Paws);
             }

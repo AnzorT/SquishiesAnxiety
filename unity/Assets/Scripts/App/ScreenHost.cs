@@ -232,6 +232,10 @@ namespace SquishSquad.App
             c.Sync(p.Rig, p.Transform, p.Opacity, order, Hold);
         }
 
+        /// <summary>A driven creature moved to its piece's Transform now (after the rig's step, the frame's picture known: Air Hockey's
+        /// paw on its mallet), nothing else of it touched.</summary>
+        public void MoveRig(ScreenPiece p) { if (_rigs.TryGetValue(p.Id, out var c)) c.Move(p.Transform); }
+
         // a live creature slot (the chest unlock's hero): its rig made once per creature, synced every frame
         readonly Dictionary<string, HeroCreature> _live = new Dictionary<string, HeroCreature>();
         void PlaceLive(ScreenPiece p, int order)

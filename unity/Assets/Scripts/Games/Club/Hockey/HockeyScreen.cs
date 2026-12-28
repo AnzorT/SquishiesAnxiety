@@ -166,7 +166,8 @@ namespace SquishSquad.Games.Club.Hockey
             _rigQueued = false;
             if (_view == null) return;
             var play = _view.Play;
-            play.Rig.Frame(play.RigA, play.RigB);
+            play.AfterStep();
+            Host.MoveRig(play.RivalPiece); Host.MoveRig(play.ArmsPiece);
         }
 
         void LateUpdate() => DrawBatches();   // (the frame's quads: the pieces were taken in Update)
@@ -193,6 +194,7 @@ namespace SquishSquad.Games.Club.Hockey
 
         void OnDisable()
         {
+            { var rig = _view?.Play.Rig; if (rig != null) NativeRig.AfterStep(rig.Release); }
             // its pictures freed with it (OPTIMIZATION.md: big pictures go when their part is over)
             ScreenHost.ForgetPictures(HockeyArt.Dir);
             foreach (var t in _held) if (t != null) Resources.UnloadAsset(t);   // (a rival's room loaded but never shown)

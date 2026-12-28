@@ -115,6 +115,16 @@ namespace SquishSquad.Ui.Cards
             return c;
         }
 
+        /// <summary>LEAVE THE GAME? (the park's quick games mid-run; Stress Squish too since 2026-12-28): the coins stay won.</summary>
+        public static Card LeaveCard(float screenW, float screenH, Action onStay, Action onLeave)
+        {
+            var c = new Card(screenW, screenH) { Column = true, ColumnMaxW = PauseW + 40 };
+            c.Left.Add(new TitleItem(new CardArt.Title("LEAVE THE GAME?", 26, "gold")));
+            c.Right.Add(new TextItem("You keep the coins you've won so far.", CardArt.Style(CardArt.Heavy, 14, CardArt.INK), 6));
+            c.Right.Add(new ButtonsItem(true, Wide("gold", "KEEP PLAYING", 17, onStay), Wide("white", "LEAVE", 15, onLeave)));
+            return c;
+        }
+
         /// <summary>The one fail card (Squish Hop's STUCK!, every game's since 2026-11-26): `title` (`size`, `fill`), the
         /// character of `picture` (its cut-out, a Resources path) whole and sad, live once its rig draws (SadBodyItem),
         /// `line`, then `backLabel` (white; none: null) and RETRY (gold).</summary>

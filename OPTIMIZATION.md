@@ -1136,3 +1136,22 @@ comes out. How it's kept cheap:
 **Not measured on the phone, nor run in Unity**: made without either. **To watch on the phone:** opening the Level Pass and
 flicking its row fast (a crest a frame, ~275 x 250 px each, up to ~40 kept: ~11 MB), and the first frames of a chest's opening
 (the Shop and the vault both drawn for ~0.15 s).
+
+## 12. Stress Squish's way out, the Sleepover's hands and party of one, the hockey rival's arm (2026-12-28)
+
+- **Stress Squish: leaving** shows the park's own two cards (`SquishLeave`: `GameCards.LeaveCard`, then the results card alone,
+  `YardGameModel.ResultAlone`), not new ones. Each piece is drawn once, then only moved and faded: nothing is drawn again at
+  rest. No card up: nothing of it is made or shown.
+- **Shh! Sleepover: hands on the blanket.** Each squishy's pair is one small picture, drawn once in its body's own colour
+  (`SleepRigs`), then only moved. Its own arms are hidden on the rig while it's in bed and shown again as it gets up. The party
+  of one (guitar, dance, waltz, flip, juggle) moves the same rig and the same pillow picture; its notes and hearts are a pool.
+- **Air Hockey: the rival's paw.** The arm's extension is on for the match only (`RiveRig.setArmExt`, let go as the screen
+  closes). The body is put right in the call after the rig's step (`HockeyPlay.AfterStep`, `ScreenHost.MoveRig`), so the paw is
+  on the knob in the very frame shown: 0.0 px off in every rally of `club-hockey-test reach`. No rig step more than before.
+  The mallet shown is eased, never further than half a mallet from the real one; the physics are untouched (`check`: bit for bit).
+
+PC (`club-hockey-test alloc`): a match's frame 0.01-0.03 ms, 35-331 bytes (goals' scoreboards in it).
+
+**Not measured on the phone, nor run in Unity**: made without either. **To watch on the phone:** the hardest rivals (Tutti,
+Ribbit, Peachy), whose bodies follow a mallet that changes its mind quickly; the first frames of Stress Squish's coins card;
+and lights out with six squishies (six pairs of hands drawn).

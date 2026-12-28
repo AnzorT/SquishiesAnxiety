@@ -111,15 +111,7 @@ namespace SquishSquad.Games.Park
             _leave = new CardOverlay("leave", () => LeaveCard());
         }
 
-        Card LeaveCard()
-        {
-            var c = new Card(_wdp, _hdp) { Column = true, ColumnMaxW = GameCards.PauseW + 40 };
-            c.Left.Add(new TitleItem(new CardArt.Title("LEAVE THE GAME?", 26, "gold")));
-            c.Right.Add(new TextItem("You keep the coins you've won so far.", CardArt.Style(CardArt.Heavy, 14, CardArt.INK), 6));
-            c.Right.Add(new ButtonsItem(true, GameCards.Wide("gold", "KEEP PLAYING", 17, () => { Snd.Play("tap"); _leave.Close(); }),
-                GameCards.Wide("white", "LEAVE", 15, () => { Snd.Play("tap"); _leave.Close(); Quit(); })));
-            return c;
-        }
+        Card LeaveCard() => GameCards.LeaveCard(_wdp, _hdp, () => { Snd.Play("tap"); _leave.Close(); }, () => { Snd.Play("tap"); _leave.Close(); Quit(); });
 
         // LEAVE: the run ends here, on its coins' card (paid as a run that ended: the user, "yes leads to the final coins")
         void Quit()

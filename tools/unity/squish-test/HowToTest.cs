@@ -117,7 +117,7 @@ static class HowToTest
 
     // the screen under it as SquishTime draws it once the hints are gone: the sky (or the playroom's stand-in), the HUD,
     // the "?" orb; left open (the caller closes the <svg>)
-    static string Hud(SquishLayout L, bool twoD)
+    internal static string Hud(SquishLayout L, bool twoD)
     {
         var sb = new StringBuilder($"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{W}\" height=\"{H}\" viewBox=\"0 0 {W} {H}\">");
         sb.Append(SquishHudArt.Nest(twoD ? "<svg xmlns=\"http://www.w3.org/2000/svg\"><rect width=\"796\" height=\"367\" fill=\"#e9c79b\"/></svg>" : SquishSky.Svg(W, H), 0, 0));
@@ -127,12 +127,26 @@ static class HowToTest
     }
 
     // ---- every card layer as Unity shows it (as tools/unity/howto-test) ----------------------------------------------------
-    static void Layer(StringBuilder sb, CardLayer l, ref int n)
+    internal static void Layer(StringBuilder sb, CardLayer l, ref int n)
     {
         if (!l.Visible || l.Opacity <= 0 || l.Markup == null) return;
         var p = "c" + n++ + "-";
         sb.Append($"<defs><clipPath id=\"{p}room\"><rect x=\"{UiSvg.F(-l.Margin)}\" y=\"{UiSvg.F(-l.Margin)}\" width=\"{UiSvg.F(l.W + 2 * l.Margin)}\" height=\"{UiSvg.F(l.H + 2 * l.Margin)}\"/></clipPath></defs>");
         sb.Append($"<g transform=\"{M(l.Transform)}\"{(l.Opacity < 1 ? $" opacity=\"{R(Math.Max(0, l.Opacity))}\"" : "")}><g clip-path=\"url(#{p}room)\">{Nest(l.Markup, p)}</g></g>");
+    }
+
+    /// <summary>A ScreenPiece as Unity shows it (SquishLeave's), its pictures from Resources.</summary>
+    internal static void Piece(StringBuilder sb, SquishSquad.Ui.Screens.ScreenPiece q, ref int n)
+    {
+        var p = "p" + n++ + "-";
+        string body = q.Solid != null ? $"<rect width=\"{UiSvg.F(q.W)}\" height=\"{UiSvg.F(q.H)}\" fill=\"{q.Solid}\"/>" : Nest(q.Svg, p);
+        if (q.Svg != null)
+        {
+            // (its viewBox stretched to the piece's box, as Unity shows it: the park's cards are drawn in their own units)
+            var w = System.Text.RegularExpressions.Regex.Match(q.Svg.Substring(0, q.Svg.IndexOf('>')), " viewBox=\"0 0 ([0-9.]+) "); double k = w.Success ? q.W / double.Parse(w.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) : 1;
+            if (Math.Abs(k - 1) > 1e-4) body = $"<g transform=\"scale({R(k)})\">{body}</g>";
+        }
+        sb.Append($"<g transform=\"{M(q.Transform)}\" opacity=\"{R(Math.Max(0, q.Opacity))}\">{body}</g>");
     }
 
     static string M(Affine m) => $"matrix({R(m.A)} {R(m.B)} {R(m.C)} {R(m.D)} {R(m.E)} {R(m.F)})";
@@ -158,7 +172,7 @@ static class HowToTest
     }
 
     /// <summary>Draws `svg` (W x H dp) at the A15's pixels (2.94 a dp) into `outPng`.</summary>
-    static void Render(string svg, string outPng)
+    internal static void Render(string svg, string outPng)
     {
         double k = 1080.0 / 367;
         int pw = (int)Math.Round(W * k), ph = (int)Math.Round(H * k);
