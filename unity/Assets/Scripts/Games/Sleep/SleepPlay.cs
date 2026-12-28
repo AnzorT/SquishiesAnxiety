@@ -16,8 +16,8 @@
 //     lights, the dark at the edges, the heartbeat;
 //   - the HUD: the party bar and its three stars (Blitz: the night's bar to the next night, and the score), the
 //     multiplier, the hearts, the clock (not in Blitz), the hold ring.
-// Blitz (2026-12-03) is the nights back to back: when a night's bar fills the rules wait (SleepGame.AtGate), this
-// cheers for a moment and tells the host (GateReached), and the host shows the next night's twist, then NextNight.
+// Blitz (2026-12-03) is the nights back to back: when a night's bar fills (SleepGame.AtGate) this cheers,
+// goes straight on to the next one and tells the host (NightReached), which shows its twist on a banner over the game.
 // Pure C# (no UnityEngine): the pieces are kept objects in reused lists, their drawings made once (pictures, or SVG once
 // per value: the bar's step, the clock's second); each frame only places, opacities, the rigs' channels (one trip to the
 // rig's realm for the whole squad: Realm) and the pillows' bend states change (OPTIMIZATION.md). The rigs are mounted
@@ -46,7 +46,7 @@ namespace SquishSquad.Games.Sleep
         /// <summary>Back out of the level (the back orb).</summary>
         public Action Quit;
         /// <summary>Blitz: a night's bar is full (after a moment's cheer): show the next night's twist, then NextNight.</summary>
-        public Action GateReached;
+        public Action NightReached;
         /// <summary>Runs the squad's numbers into the rigs' realm when no step is running (Unity: NativeRig.AfterStep, set by
         /// SleepScreen; the tools: at once, on the rig's thread).</summary>
         public static Action<Action> Realm = a => a();
@@ -240,7 +240,7 @@ namespace SquishSquad.Games.Sleep
             Blitz = blitz; Diff = diff;
             var L = night ?? (blitz ? SleepLevels.Blitz : SleepLevels.Regular(diff));
             G = new SleepGame(L, seed, squad != null && squad.Count > 0 ? squad : null, energy);
-            Done = false; _t0 = -1; _over = -1; _gateAt = -1; _caughtBy = default; _bigUntil = 0; _mountN = 0;
+            Done = false; _t0 = -1; _over = -1; _caughtBy = default; _bigUntil = 0; _mountN = 0;
             SleepLink.ForgetAll();
             _cr.Clear(); _links.Clear();
             int n = G.Sq.Length;
@@ -289,15 +289,13 @@ namespace SquishSquad.Games.Sleep
             _pops.Clear();
         }
 
-        /// <summary>Blitz: on to the next night (after its twist was shown): the rules' NextNight, everyone back in bed,
-        /// the HUD drawn for the new night.</summary>
-        public void NextNight()
+        // Blitz: a night's bar is full: a cheer, and straight on to the next one (the host's banner says what it brings)
+        void NextNight()
         {
-            if (!Blitz || !G.AtGate) return;
-            G.NextNight(); _gateAt = -1; _caughtBy = default; Hold = false;
-            ResetFx(); _relief = 0; _shake = 0; _lastMult = 1; _ringAt = 0;
-            _titleFor = _barFor = _multFor = _ringFor = _featFor = _scoreFor = -1;
-            Big("NIGHT " + (G.Night + 1), 1.3, "#ffffff");
+            _ringAt = 0; Play(() => SleepSounds.Good(4)); Haptic?.Invoke("success");
+            G.NextNight(); _lastMult = 1;
+            if (G.L.Feathers == 0) Feathers(640, 200, 14, 0);
+            NightReached?.Invoke();
         }
 
         /// <summary>The tools: squishy i's cover (the rules' and the drawing's), where it is in its hop, its move dropped.</summary>
@@ -309,7 +307,7 @@ namespace SquishSquad.Games.Sleep
         }
 
         // ---- every frame -------------------------------------------------------------------------------------------------
-        double _nightA = 1, _doorA, _hallA, _underA, _mamaA, _vigA, _relief, _shake, _shakeX, _beat, _ringAt, _over = -1, _gateAt = -1, _steam;
+        double _nightA = 1, _doorA, _hallA, _underA, _mamaA, _vigA, _relief, _shake, _shakeX, _beat, _ringAt, _over = -1, _steam;
         int _lastMult = 1, _lastHearts, _lastStars;
         readonly Spr _doorS = new Spr(230, 19), _mamaS = new Spr(130, 17), _vigS = new Spr(90, 18), _camK = new Spr(150, 20, 1), _camFx = new Spr(120, 18, 585), _camFy = new Spr(120, 18, 270);
         SleepEvent _caughtBy;
@@ -329,7 +327,6 @@ namespace SquishSquad.Games.Sleep
             _ev.Clear(); _ev.AddRange(G.Events); G.Events.Clear();
             foreach (var e in _ev) Handle(e);
             if (_over > 0 && _t >= _over && !Done) { Done = true; Finished?.Invoke(); }
-            if (_gateAt > 0 && _t >= _gateAt) { _gateAt = -1; GateReached?.Invoke(); }
             Animate(dt);
             // the rigs: one more mounted a frame (the squad, then Mama), each told which link is its own until it's heard
             _frameN++;
@@ -383,12 +380,7 @@ namespace SquishSquad.Games.Sleep
                     foreach (var c in _cr) c.Culprit = e.Why == "up" && c.C < 1;
                     foreach (var p in _pops) if (p.Burst) p.Dur = 0;
                     Big("CAUGHT!", 1.9, "#ff8a7a"); break;
-                case SleepEvent.Gate:
-                    Hold = false; _ringAt = 0;
-                    Play(() => SleepSounds.Good(4)); Haptic?.Invoke("success");
-                    Big("NIGHT " + (G.Night + 1) + " DONE!", 1.6, "#ffe27a"); Feathers(640, 200, 14, 0);
-                    _gateAt = _t + 1.3;
-                    break;
+                case SleepEvent.Gate: NextNight(); break;
                 case SleepEvent.Over:
                     Hold = false; _ringAt = 0;
                     if (e.How == "full") { Play(() => SleepSounds.Good(4)); Big("WHAT A PARTY!", 1.4, "#ffe27a"); Feathers(640, 200, 30, 0); }

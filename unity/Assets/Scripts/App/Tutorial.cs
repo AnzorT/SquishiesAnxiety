@@ -2029,7 +2029,7 @@ namespace SquishSquad.App
                 case SquishSquad.Games.Sleep.SleepFlowView.Page.Hub: return "z-hub";
                 case SquishSquad.Games.Sleep.SleepFlowView.Page.Levels: return "z-easy";
                 case SquishSquad.Games.Sleep.SleepFlowView.Page.Intro: return _sleepTold ? "z-play" : "z-intro";
-                case SquishSquad.Games.Sleep.SleepFlowView.Page.Play: case SquishSquad.Games.Sleep.SleepFlowView.Page.Rules: case SquishSquad.Games.Sleep.SleepFlowView.Page.Gate: return "z-play2";
+                case SquishSquad.Games.Sleep.SleepFlowView.Page.Play: case SquishSquad.Games.Sleep.SleepFlowView.Page.Rules: return "z-play2";
                 case SquishSquad.Games.Sleep.SleepFlowView.Page.Result: return hs != null && hs.SleepStars > 0 ? "z-done" : "z-again";
             }
             return null;

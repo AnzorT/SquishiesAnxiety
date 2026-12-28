@@ -1148,10 +1148,14 @@ flicking its row fast (a crest a frame, ~275 x 250 px each, up to ~40 kept: ~11 
 - **Shh! Sleepover: a night on its own** (`SleepAlone`). It dances the rig's own dance (`Play("dance")`), then
   throws its pillow from paw to paw, lets it drop on the bed and jumps on it. One pillow: a picture drawn once and moved while
   it's loose or in the air, the rig's own prop part while it's held. The arms are never stretched. Move tables from 0 to 1 are read with `SleepSquad.K`.
-- **The park games' level up: a banner, never a stop** (`ParkGameView.NewsBanner`, 2026-12-28). It was a card, its GOT IT! and a
+- **A level up while playing: a banner, never a stop** (`Games/Shared/LevelBanner`, 2026-12-28: the park games, Shh!
+  Sleepover's Blitz between its nights). In the park games it was a card, its GOT IT! and a
   whole-screen dim, the run waiting under them. Now one picture, a third of the card's size: its words measured and its markup
   made once a level up, then only moved and faded (gone from the list when it's out). It's made while the game runs, so its first
   frame is one to watch on the phone. No dim, no button. Touches go through it.
+- **Shh! Sleepover's Blitz goes on from night to night** (2026-12-28). It stopped under a veil with three big pictures at each
+  night, three more decoded while it stood. Nothing big is loaded in a run now; the pictures are HOW TO PLAY's, one set
+  ahead, the set two back let go.
 - **Shh! Sleepover: the squad's fight** (`SleepSquad`). Every pillow is held by its end in one paw, out to the side, never
   hugged on the belly. `K` divided a table's gap by 1 at least (right for the prototype's milliseconds): over a 0-1 table a move
   crept, then jumped to each key. It divides by the gap itself now. A move cut short (hit in the middle of its own) goes on from

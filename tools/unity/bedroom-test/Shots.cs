@@ -64,6 +64,7 @@ static partial class Program
         // 3. the hub, 4. the difficulties
         v1.TestGo(SleepFlowView.Page.Hub); Shot("4-hub", v1, 1400);
         v1.TestGo(SleepFlowView.Page.Rules); Shot("4b-how-to-play", v1);
+        { var nx = (x: W / 2 + 93f, y: H - 32f); for (int i = 0; i < 3; i++) { v1.Down(nx.x, nx.y); v1.Up(nx.x, nx.y); } Shot("4c-how-to-play-night4", v1); for (int i = 0; i < 6; i++) { v1.Down(nx.x, nx.y); v1.Up(nx.x, nx.y); } Shot("4d-how-to-play-night10", v1); v1.Down(W / 2, H - 32f); v1.Up(W / 2, H - 32f); if (v1.Now != SleepFlowView.Page.Hub) Console.WriteLine("GOT IT! left HOW TO PLAY in " + v1.Now); }
         v1.TestGo(SleepFlowView.Page.Levels); Shot("5-difficulty", v1);
         // 5. the night's card on easy and hard, then on medium the game: the fight, hiding with Mama at the door
         v1.TestRegular(SleepDiff.Easy); Shot("6-night-easy", v1, 300);
@@ -111,20 +112,20 @@ static partial class Program
         // night 4), then a player who stops letting go
         v1.TestBlitz(); Shot("11-blitz-night1", v1, 300);
         v1.TestPlay();
-        for (int night = 1; night <= 3; night++)
+        for (int night = 1; night <= 9; night++)
         {
-            PlayOn(v1, 30 * 120, f => Careful(v1.Game));
-            if (v1.Now != SleepFlowView.Page.Gate) { Console.WriteLine("no gate after night " + night + ": " + v1.Now + ", party " + v1.Game.G.Party); break; }
-            if (night == 1 || night == 3) Shot("12-gate-night" + (night + 1), v1, 300);
-            v1.TestGateGo();
+            for (int f = 0; f < 30 * 120 && v1.Now == SleepFlowView.Page.Play && v1.Game.G.Night < night; f++) PlayOn(v1, 1, _ => Careful(v1.Game));
+            if (v1.Now != SleepFlowView.Page.Play) { Console.WriteLine("the run ended in night " + (v1.Game.G.Night + 1) + ": " + v1.Now); break; }
+            PlayOn(v1, 24, _ => Careful(v1.Game)); Shot("12-night" + (night + 1), v1, 1);
         }
         // (it lets go when the ring says LET GO first, as a player would, or it never fights again)
         PlayOn(v1, 30 * 120, f => f < 30 * 10 ? Careful(v1.Game) : v1.Game.G.Freeze <= 0 && !v1.Game.G.MustRelease);
         Shot("13-blitz-result", v1, 400);
-        // a run stopped at its first gate (Back): its points paid
+        // a run left in its second night (Back): its points paid, once
         v1.TestBlitz(); v1.TestPlay();
-        PlayOn(v1, 30 * 120, f => Careful(v1.Game));
-        if (v1.Now == SleepFlowView.Page.Gate) { v1.Back(); Shot("13b-blitz-stopped", v1, 400); } else Console.WriteLine("no gate: " + v1.Now);
+        for (int f = 0; f < 30 * 120 && v1.Now == SleepFlowView.Page.Play && v1.Game.G.Night < 1; f++) PlayOn(v1, 1, _ => Careful(v1.Game));
+        PlayOn(v1, 60, _ => Careful(v1.Game)); v1.Back(); Shot("13b-blitz-left", v1, 400);
+        if (v1.Now != SleepFlowView.Page.Result) Console.WriteLine("left in night 2, no result: " + v1.Now);
         Console.WriteLine("record: " + rec);
         return 0;
     }

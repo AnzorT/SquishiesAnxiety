@@ -203,7 +203,6 @@ static partial class Program
         IReadOnlyDictionary<string, double> en = null;
         if (keys != null && energy != null) { var d = new Dictionary<string, double>(); for (int i = 0; i < keys.Length && i < energy.Length; i++) d[keys[i]] = energy[i]; en = d; }
         g.Begin(level >= 10, (SleepDiff)Math.Max(0, Math.Min(2, level)), keys, en, 12345);
-        g.GateReached = () => g.NextNight();
         double now = 1000; int frame = 0; const double Dt = 33.3;
         for (; frame < 30 * 60 && !g.Done; frame++, now += Dt)
         {

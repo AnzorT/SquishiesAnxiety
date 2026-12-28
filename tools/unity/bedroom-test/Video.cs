@@ -1,6 +1,6 @@
 // `minute <dir> [seconds]`: Shh! Sleepover from the press on its card, a frame every 1/30 s (f00000.svg...): BEDROOM GAMES at
 // rest 1 s, the press, WHO'S SLEEPING OVER?, the hub, PICK A DIFFICULTY, the night's card, and nights played by a careful
-// player's own touches (SleepFlowView.Down / Up): holds, lets go a moment after the handle turns, taps the lamp and clock.
+// player's own touches (SleepFlowView.Down / Up; BLITZ=1: Blitz's nights): holds, lets go a moment after the handle turns, taps the lamp and clock.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -37,8 +37,9 @@ static partial class Program
             m.FirstTap(v.BoxOf("card").Value); m.Run(1100);
             foreach (var k in new[] { "mittens", "mallow", "bao" }) if (!v.Picked.Contains(k)) { m.Tap(v.BoxOf("tile:" + k)); m.Run(150); }
             m.Run(500); m.Say("sleeping over: " + string.Join(", ", v.Picked)); m.Tap(v.BoxOf("go"));
-            m.Run(1300); m.Tap(v.BoxOf("regular"));
-            m.Run(1100); m.Tap(v.BoxOf("easy"));
+            // (BLITZ=1: Blitz Mode, the nights back to back)
+            if (Environment.GetEnvironmentVariable("BLITZ") == "1") { m.Run(1300); m.Tap(v.BoxOf("blitz")); }
+            else { m.Run(1300); m.Tap(v.BoxOf("regular")); m.Run(1100); m.Tap(v.BoxOf("easy")); }
             while (true)
             {
                 m.Run(3200); m.Tap(v.BoxOf("play")); var g = v.Game; m.Say($"PLAY: {g.Diff}"); m.Run(500);

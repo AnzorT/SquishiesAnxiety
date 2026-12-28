@@ -59,9 +59,7 @@ namespace SquishSquad.Games.Park
         // (2026-12-28, the user: "the popup of next level [...] kind of gives a pause every few seconds and it's bad") a level
         // up never stops the run: a gold banner under the hearts says the level and what's new, slides in and out by itself,
         // and touches go through it to the game. (It was a card with GOT IT! the run waited under, 2026-12-20.)
-        const double LevelMs = 2800, TwistMs = 4600, SlideMs = 260;
-        int _newsLv; bool _newsTwist; double _newsAt; string _newsKey, _newsTitle, _newsLine;
-        bool NewsUp => _newsLv > 0;
+        readonly LevelBanner _news;
         int _toastId;
         readonly List<(int id, double until)> _toastLife = new List<(int, double)>();
         double _heartHitAt = -1e9;
@@ -87,6 +85,8 @@ namespace SquishSquad.Games.Park
             _s = G.K * G.Su * 0.5;
             _clip = new[] { (float)(G.FX * G.K), (float)(G.FY * G.K), (float)(G.FW * G.K), (float)(G.FH * G.K), (float)(YardGeom.Round * G.K) };
             _ui.Title = game.Title;
+            // (Squish Elevator's top floor starts right under the hearts: the banner lies over them there)
+            _news = new LevelBanner(Cq * G.K, (G.FX + G.FW / 2) * G.K, (game.Id == "lift" ? _gm.PillY - 1.2 * Cq : _gm.PillY + YardGameModel.PillDH * _gm.CribK + 1.4 * Cq) * G.K, G.FW * 0.62 * G.K);
             if (ParkHowTo.Pages(game.Id) != null) _howTo = new HowToOverlay("park." + game.Id, wDp, hDp, () => ParkHowTo.Pages(game.Id)) { OnClose = HowToClosed };
             _leave = new CardOverlay("leave", () => LeaveCard());
         }
@@ -161,7 +161,7 @@ namespace SquishSquad.Games.Park
             Run = new ParkRun(Seed()) { PerLevel = Game is IParkLevelSize ls0 ? ls0.PerLevelAt(1) : Game.PerLevel, PerLevelAt = Game is IParkLevelSize ls ? ls.PerLevelAt : (Func<int, int>)null, MaxLevel = (Game as IParkCounted)?.MaxLevel ?? 0, Playing = true };
             Game.Begin(Run);
             _ui.Phase = "play"; _ui.IntroSheet = null; _ui.Res = null; _ui.Toasts.Clear(); _toastLife.Clear();
-            _newsLv = 0; _newBest = false; _quit = false;
+            _news.Hide(); _newBest = false; _quit = false;
             Phase = "play";
             Snd.Play("sd_go");
             Toast("GO!", ParkCanvas.W / 2, 330, "#2f8ff0", true);
@@ -209,7 +209,7 @@ namespace SquishSquad.Games.Park
             bool sheet = Phase == "intro" && !Sheetless;
             _ui.Title = sheet ? Game.Title : "Level " + Run.Level.ToString(CultureInfo.InvariantCulture);
             _ui.Chip = sheet ? "" : Game.Title.ToUpperInvariant();
-            _ui.Hint = Phase == "play" && !NewsUp ? Game.Hint : null;
+            _ui.Hint = Phase == "play" && !_news.Up ? Game.Hint : null;
             // the combo's counter by the top pill (2026-12-23: as Hoop Shot's; the stage it flies its coins over is the yard's 780 x 360)
             var cb = Run.Combo;
             if (cb == null) _ui.ComboN = -1;
@@ -222,7 +222,8 @@ namespace SquishSquad.Games.Park
                 Yd(draws[i], null);
                 if (hud && draws[i].Key.StartsWith("ttl|", StringComparison.Ordinal)) Hud(now);
             }
-            if (NewsUp) NewsBanner(now);
+            if (Phase != "play") _news.Hide();
+            var nb = _news.Piece(now); if (nb != null) _out.Add(nb);
             // (2026-12-19, the user: once the ×2's ad is gone, the banner comes in under the coins' card)
             if (Phase == "result" && _doubled && !AdsFree) AdHook.AskBanner();
             _howTo?.AddPieces(_out);
@@ -251,10 +252,8 @@ namespace SquishSquad.Games.Park
                     foreach (var t in Game.Twists) if (t.Level == lv) tw = t;
                     Snd.Play(tw != null ? "unlock" : "sd_levelUp");
                     if (tw != null) Snd.Play("st_news");
-                    _newsLv = lv; _newsTwist = tw != null; _newsAt = now; _newsKey = "news|" + lv;
-                    _newsTitle = "LEVEL " + lv.ToString(CultureInfo.InvariantCulture) + (tw != null ? ": " + tw.Value.Name.ToUpperInvariant() : "!");
-                    _newsLine = tw != null ? tw.Value.Text : (Game as IParkLevelNews)?.LevelNews(lv) ?? "It gets a little faster!";
-                    SizeNews();
+                    _news.Show("LEVEL " + lv.ToString(CultureInfo.InvariantCulture) + (tw != null ? ": " + tw.Value.Name.ToUpperInvariant() : "!"),
+                        tw != null ? tw.Value.Text : (Game as IParkLevelNews)?.LevelNews(lv) ?? "It gets a little faster!", tw != null, now);
                     Run.Burst("star", ParkCanvas.W / 2, 150, 14, 300, 30, null, 60);
                 }
                 Run.LevelUps.Clear();
@@ -385,39 +384,6 @@ namespace SquishSquad.Games.Park
             Yd(_gm.Lettering(Game.Id, Game.Title, "gold", 8.6, x, G.FY + 4 * Cq, w), "title");
         }
 
-        // a level up's banner: a gold ribbon under the hearts, the level (and its twist's name) in the lettering over what's
-        // new in one line. Drawn once a level, as small as its words; then only moved and faded (OPTIMIZATION.md)
-        TextStyle _newsName, _newsText; double _newsW;
-        // its words measured, once a level up: as wide as they are, shrunk to fit if too long
-        void SizeNews()
-        {
-            double max = G.FW * 0.62;
-            double Fit(string text, ref TextStyle st) { double tw = UiSvg.Width(text, st); if (tw <= max) return tw; st.Size *= (float)(max / tw); return max; }
-            _newsName = T("Fredoka_700Bold", 6.6 * Cq, "#ffffff"); _newsText = T("Nunito_800ExtraBold", 4.1 * Cq, "#5b2c0c");
-            _newsW = Math.Max(Fit(_newsTitle, ref _newsName), Fit(_newsLine, ref _newsText)) + 12 * Cq;
-        }
-        void NewsBanner(double now)
-        {
-            double t = now - _newsAt, left = (_newsTwist ? TwistMs : LevelMs) - t;
-            if (left <= 0 || Phase != "play") { _newsLv = 0; return; }
-            double u = Math.Min(1, t / SlideMs), v = Math.Min(1, left / SlideMs), op = Math.Min(u, v) * (2 - Math.Min(u, v));
-            // (in with a little overshoot, out the way it came)
-            double dy = u < 1 ? -(1 - (1 + 2.7 * Math.Pow(u - 1, 3) + 1.7 * Math.Pow(u - 1, 2))) * 14 * Cq : -(1 - v) * 14 * Cq;
-            // (slim, so what's played stays in sight; Squish Elevator's top floor starts right under the hearts: over them there)
-            double w = _newsW, h = 14.6 * Cq, x = G.FX + (G.FW - w) / 2, y = Game.Id == "lift" ? _gm.PillY - 1.2 * Cq : _gm.PillY + YardGameModel.PillDH * _gm.CribK + 1.4 * Cq;
-            Pu("news", _newsKey, x, y, w, h, s =>
-            {
-                float r = (float)(4.6 * Cq), lip = (float)(1.1 * Cq);
-                s.Box(0, lip, (float)w, (float)h, new BoxStyle { Background = "#8a3f0a", Radius = r });
-                s.Box(0, 0, (float)w, (float)h, new BoxStyle { Gradient = new[] { "#ffe88c", "#ffc92e", "#ffa51a" }, GradientStops = new[] { 0f, 0.5f, 1f }, Radius = r, BorderWidth = (float)(0.6 * Cq), BorderColor = "#fff6d6" });
-                float a = (float)(0.45 * Cq); var nm = _newsName; var tx = _newsText;
-                nm.Shadows = new[] { new Shadow("#8a3f0a", -a, 0, 0), new Shadow("#8a3f0a", a, 0, 0), new Shadow("#8a3f0a", 0, -a, 0), new Shadow("#8a3f0a", 0, a * 2.2f, 0) };
-                s.Text(_newsTitle, 0, (float)(1.7 * Cq), nm, (float)w, 0.5f);
-                s.Text(_newsLine, 0, (float)(9 * Cq), tx, (float)w, 0.5f);
-                return s;
-            }, Affine.Translate(0, dy), op, 8);
-        }
-
         // ---- bursts: each little thing a picture drawn once (by kind and colour), flown out and faded --------------------------
         sealed class Bit { public string Kind, Color; public double X0, Y0, X1, Y1, Rot, Dur, Size, T0; public int Slot; }
         readonly List<Bit> _bits = new List<Bit>();
@@ -513,7 +479,7 @@ namespace SquishSquad.Games.Park
         /// <summary>(tests) GOT IT! on HOW TO PLAY (PLAY on the sheet), PLAY AGAIN on the results.</summary>
         public void Play() { if (Phase == "intro" && _howTo != null && _howTo.Open) _howTo.Close(); else Start(); }
         /// <summary>(tests) a level up's banner is up; it's a twist's.</summary>
-        public bool LevelNewsUp => NewsUp;
-        public bool TwistUp => NewsUp && _newsTwist;
+        public bool LevelNewsUp => _news.Up;
+        public bool TwistUp => _news.UpLong;
     }
 }
