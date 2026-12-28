@@ -343,7 +343,8 @@ ${wall}${door.replace('@@INSIDE@@', inside)}${floor}${rug}${beam}${lights}${corn
 
 // The chest engine (the design's chest-models.js + chest-<group>.js), in a page of its own: each tier drawn at rest,
 // CHEST_PX wide, with no glow or shadow, its foot's middle at (fx, fy) in the picture
-const DESIGN = path.join(HERE, '..', 'design-v6');
+// (2026-12-28: the engine as the app has it; tools/design-v6 is no longer in the repo)
+const DESIGN = path.join(HERE, '..', '..', 'android', 'app', 'src', 'main', 'assets', 'chest');
 const CHEST_PX = 660; // (the biggest chest is ~140 units = ~330 px on the A15: drawn at twice that)
 const ENGINE = ['chest-models.js', 'chest-fruit.js', 'chest-ocean.js', 'chest-pet.js', 'chest-kit.js', 'chest-forest.js', 'chest-sky.js', 'chest-dream.js', 'chest-bakery.js', 'chest-heroes.js', 'chest-elemental.js', 'chest-spooky.js'];
 async function drawChests(pg, gk) {
@@ -620,7 +621,7 @@ for (const gk of GROUP_KEYS) {
   GK = gk;
   CH = await drawChests(engine, gk);
   const svg = svgOf(); // (every group's, for its chests' twinkle boxes; drawn only when asked)
-  if (ONLY && gk !== ONLY) continue;
+  if (ONLY && !ONLY.split(',').includes(gk)) continue; // (one group, or several: pet,fruit)
   await page.setContent(`<!doctype html><html><body style="margin:0;width:100vw;height:100vh;background:#c88a50">${svg}</body></html>`);
   await page.waitForTimeout(400); // (the pictures are data: addresses, decoded a moment after the page)
   const png = await page.screenshot({ type: 'png' });

@@ -118,7 +118,11 @@ function petTrunk() {
   lid.push(...boxShade(L, ink, { only: 'FS', k: 0.9 }), trim(rect(-86, -104, 6, 24)), trim(rect(50, -104, 6, 24)), trim(rect(-86, -84, 142, 4)), trim(rect(-86, -104, 142, 4)), trim(rect(0, -104, L.D, 4), L.side), trim(rect(0, -84, L.D, 4), L.side), trim(rect(L.D - 5, -104, 5, 24), L.side));
   studRow([-80, -102], [50, -102], 22); studRow([-80, -82], [50, -82], 22); studRow([3, -102], [39, -102], 6, L.side); studRow([3, -82], [39, -82], 6, L.side); lid.push(...studsL.splice(0));
   const LTH = (x0, y0, x1, y1) => lg(x0, y0, x1, y1, LT[0], LT[1], LT[2]);
-  [-62, 24].forEach(sx => { const t = L.top(rect(sx, 0, 12, L.D), 5), f2 = rect(sx, -109, 12, 29); lid.push(sh(t, mlg(L.top, sx, 0, sx + 12, 0, '#d89a5a', '#9a5a28')), st(t, '#4a2408', 1.2), sh(f2, LTH(sx, 0, sx + 12, 0), { s: '#4a2408', w: 1.3 })); });
+  // (2026-12-28, the user: the straps' tops went on past the chest) they lie on the lid's curve and end where it turns away at the back
+  const over = sx => { const u = (sx + 6 - L.x0 - 3) / (L.x1 - L.x0 - 6), o = []; let q = null;
+    for (let i = 0; i <= 40; i++) { const w = i / 40, p = P3(sx, -104 - 8 * Math.pow(Math.sin(PI * u) * Math.sin(PI * w), 0.5), L.D * w); if (q && p[1] >= q[1]) break; q = p; o.push(p); }
+    return o.filter(p => p[1] > q[1] + 2.2); };
+  [-62, 24].forEach(sx => { const e = over(sx), t = poly(e.concat(e.map(([x, y]) => [x + 12, y]).reverse())), f2 = rect(sx, -104, 12, 24); lid.push(sh(t, mlg(L.top, sx, 0, sx + 12, 0, '#d89a5a', '#9a5a28')), st(t, '#4a2408', 1.2), sh(f2, LTH(sx, 0, sx + 12, 0), { s: '#4a2408', w: 1.3 })); });
   const strap = sx => [sh(parse(`M${sx} -80 L${sx + 12} -80 L${sx + 12} -34 L${sx + 6} -28 L${sx} -34 Z`), LTH(sx, 0, sx + 12, 0), { s: '#4a2408', w: 1.3 }), st(line([[sx + 2.2, -78], [sx + 2.2, -36]]), 'rgba(255,230,190,0.6)', 0.8), st(line([[sx + 9.8, -78], [sx + 9.8, -36]]), 'rgba(255,230,190,0.6)', 0.8),
     sh(rect(sx - 3, -60, 18, 15, 4), brass(sx - 3, -60, sx + 15, -45), { s: '#4a2e06', w: 1.3 }), ...paw(sx + 6, -52, 4.6, '#7a5410')];
   const BC = { f: (a, c, e, g) => brass(a, c, e, g), t: '#f0c860', s: '#9a6a1a' }, cs = [corner3(B, -1, 1, 18, 6, 1.5, BC, '#4a2e06'), corner3(B, 1, 1, 18, 6, 1.5, BC, '#4a2e06'), corner3(L, -1, -1, 16, 6, 1.5, BC, '#4a2e06'), corner3(L, 1, -1, 16, 6, 1.5, BC, '#4a2e06')];
