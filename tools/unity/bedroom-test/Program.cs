@@ -59,6 +59,10 @@ static partial class Program
             case "beds": return RigThread.Run(() => Beds(args[1], args.Length > 2 ? args[2].Split(',') : null));
             case "solo": return RigThread.Run(() => SoloNight(args[1], args.Length > 2 ? args[2] : "mittens", args.Length > 3 ? double.Parse(args[3], CultureInfo.InvariantCulture) : 14));
             case "moves": return RigThread.Run(() => PartyMoves(args[1], args.Length > 2 ? args[2] : "mittens"));
+            case "pawsup": return RigThread.Run(() => PawsUp(args.Length > 1 ? args[1] : null));
+            case "pillow": return RigThread.Run(() => PillowOne(args.Length > 1 ? args[1] : null));
+            case "counts": return RigThread.Run(() => Counts(args[1], args[2]));
+            case "breaks": return RigThread.Run(() => Breaks(args[1], args.Length > 2 ? args[2] : "mittens"));
             case "tutvideo": return RigThread.Run(() => TutVideo(args[1]));
             default: Console.WriteLine("play <dir> [level] [keys] | shots <dir> | twists <dir> | button <room.png> <dir>"); return 2;
         }

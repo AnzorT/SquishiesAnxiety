@@ -50,6 +50,7 @@ namespace SquishSquad.Games.Sleep
         public bool Show;                       // its pillow drawn
         public double Ga, Gb, Bend, St, Pa;     // the pillow's angle (0 up, 90 right), held at its end (1) or hugged (0), bend, stretch, size
         public bool Spinning;
+        public bool Over;                       // held up over its head in both paws: they're on it, at its lower edge
         public bool ArmsOff;                    // in bed: its own arms not drawn (they're on the quilt)
         public double Wx, Wy, Ws, Wr, Wpv;      // where its box is this frame (squad.js world())
         /// <summary>Its hands' colour and its line's (there once Ready).</summary>
@@ -57,15 +58,18 @@ namespace SquishSquad.Games.Sleep
         // ---- what the last step gave (Commit copies them out) ----------------------------------------------------------------
         public bool HasG; public double Gx, Gy, GcX, GcY, GGa, GWx, GWy, GWs, GWr, GWpv;   // (GGa: the angle it was placed at)
         public bool HasPaw; public double PawX, PawY;
+        /// <summary>Its two paws and its head's top in its own 0-100 box, as last drawn (HasPts).</summary>
+        public bool HasPts; public double LX, LY, RX, RY, TX, TY;
 
         // ---- the realm's side ------------------------------------------------------------------------------------------------
         V _I, _g, _p0, _p1, _p2, _p3, _p4;
         JsObject _E;
         readonly bool[] _added = new bool[N];
         readonly double[] _ext = new double[N];
-        bool _show, _spin; double _ga, _gb, _bend, _st, _pa, _wx, _wy, _ws, _wr, _wpv;
+        bool _show, _spin, _over; double _ga, _gb, _bend, _st, _pa, _wx, _wy, _ws, _wr, _wpv;
         bool _hasG; double _gx, _gy, _gcx, _gcy, _oga, _owx, _owy, _ows, _owr, _owpv;
         bool _hasPaw; double _pawX, _pawY;
+        bool _hasPts; double _lx, _ly, _rx, _ry, _tx, _ty;
         int _state = int.MinValue; bool _shown, _armsOff;
         readonly StringBuilder _sb = new StringBuilder(96);
 
@@ -135,8 +139,15 @@ namespace SquishSquad.Games.Sleep
         public static void Commit(List<SleepLink> links)
         {
             try { Install(); } catch (Exception) { return; }   // (no realm yet: the tools before the rig's booted)
+            if (_reach != Reach) { _reach = Reach; ArmExt(_reach); }
             for (int i = 0; i < links.Count; i++) links[i].CommitOne();
         }
+        /// <summary>The arms' extension (rive-rig.js extOn: elsewhere a paw stays within 8 of its shoulder): on while a squishy on
+        /// its own handles its pillow (SleepAlone), the rigs' own rule otherwise and once the game's gone (Release).</summary>
+        public static bool Reach; static bool _reach;
+        static void ArmExt(bool on) { var r = Rt.G("RiveRig"); if (!r.IsNullish) Rt.Invoke(r, "setArmExt", on ? 1 : 0); }
+        /// <summary>The game is over (on the rig's thread, no step running).</summary>
+        public static void Release() { Reach = false; if (_reach) { _reach = false; try { ArmExt(false); } catch (Exception) { } } }
         void CommitOne()
         {
             if (!Ready || _E == null) return;
@@ -150,11 +161,12 @@ namespace SquishSquad.Games.Sleep
                 _ext[i] = v; _added[i] = true;
                 _E.Put(Names[i], v);
             }
-            _show = Show; _spin = Spinning; _ga = Ga; _gb = Gb; _bend = Bend; _st = St; _pa = Pa;
+            _show = Show; _spin = Spinning; _over = Over; _ga = Ga; _gb = Gb; _bend = Bend; _st = St; _pa = Pa;
             _wx = Wx; _wy = Wy; _ws = Ws; _wr = Wr; _wpv = Wpv;
             if (_armsOff != ArmsOff) { _armsOff = ArmsOff; try { Arms(!_armsOff); } catch (Exception) { } }
             HasG = _hasG; Gx = _gx; Gy = _gy; GcX = _gcx; GcY = _gcy; GGa = _oga; GWx = _owx; GWy = _owy; GWs = _ows; GWr = _owr; GWpv = _owpv;
             HasPaw = _hasPaw; PawX = _pawX; PawY = _pawY;
+            HasPts = _hasPts; LX = _lx; LY = _ly; RX = _rx; RY = _ry; TX = _tx; TY = _ty;
         }
 
         // ---- its arms --------------------------------------------------------------------------------------------------------
@@ -281,12 +293,15 @@ namespace SquishSquad.Games.Sleep
             double bx = paws ? Rt.ToNum(Rt.GetIdx(pr, 0)) : 0, by = paws ? Rt.ToNum(Rt.GetIdx(pr, 1)) : 0;
             if (double.IsNaN(ax + ay + bx + by)) paws = false;
             if (Mama) { _hasPaw = paws; if (paws) { _pawX = ax; _pawY = ay; } return; }
+            V hd = W.IsNullish ? default : Rt.Get(W, "head");
+            _hasPts = paws && !hd.IsNullish;
+            if (_hasPts) { _lx = ax; _ly = ay; _rx = bx; _ry = by; _tx = Rt.ToNum(Rt.GetIdx(hd, 0)); _ty = Rt.ToNum(Rt.GetIdx(hd, 1)); if (double.IsNaN(_tx + _ty)) _hasPts = false; }
             // under the front paw: the arm drawn first of those over the head (squad.js rigProp's propArm; the rig's order is
             // the last frame's)
             string o = Rt.ToStr(Rt.Get(I, "order"));
             int l = o.IndexOf("armL", StringComparison.Ordinal), r = o.IndexOf("armR", StringComparison.Ordinal), h = o.IndexOf("head", StringComparison.Ordinal);
             bool nl = l > h, nr = r > h;
-            Rt.Set(I, "propArm", nl == nr ? (l < r ? "armL" : "armR") : nl ? "armL" : "armR");
+            Rt.Set(I, "propArm", nl == nr || _over ? (l < r ? "armL" : "armR") : nl ? "armL" : "armR");
             // an upper arm is there or it isn't (the rig fades it in as the paw moves off: a half-faded one left a grey smudge
             // on the pillow; squad.js pillows())
             var E = Rt.Get(I, "E"); var arms = E.IsNullish ? default : Rt.Get(E, "armT");
@@ -309,12 +324,12 @@ namespace SquishSquad.Games.Sleep
                 return;
             }
             double rad = _ga * Math.PI / 180, ux = Math.Sin(rad), uy = -Math.Cos(rad), side = 0.5 + 0.5 * Clamp(ux * 1.7, -1, 1);
-            double mx = (ax + bx) / 2, my = (ay + by) / 2 + (Bolster ? 4 : 6), ox = ax + (bx - ax) * side, oy = ay + (by - ay) * side;
-            double px = mx + (ox - mx) * _gb, py = my + (oy - my) * _gb, thin = 1, off = (PL / 2 - 4) + (9 - (PL / 2 - 4)) * _gb;
+            double mx = (ax + bx) / 2, my = (ay + by) / 2 + (_over ? -10 : Bolster ? 4 : 6), ox = ax + (bx - ax) * side, oy = ay + (by - ay) * side;
+            double px = mx + (ox - mx) * _gb, py = my + (oy - my) * _gb, thin = 1, big = Math.Max(1, _pa), off = ((PL / 2 - 4) + (9 - (PL / 2 - 4)) * _gb) * big;   // (big: held bigger than the fight's, by the same place)
             // spinning: it goes round with the paws, out in front of him, thin when it's side-on to us
             if (_spin) { double q = Clamp((mx - 50) / 13, -1, 1); px = mx + q * 11; thin = Math.Max(0.42, Math.Sqrt(1 - q * q * 0.85)); }
             double len = Bolster ? Clamp((Math.Abs(bx - ax) + 12) / PL, 0.9, 1.75) : 1, wid = Bolster ? 0.78 : 1;
-            _gx = px - ux * off * len; _gy = py - uy * off * len; _gcx = px + ux * (PL / 2 - 4 - off); _gcy = py + uy * (PL / 2 - 4 - off);
+            _gx = px - ux * off * len; _gy = py - uy * off * len; _gcx = px + ux * ((PL / 2 - 4) * big - off); _gcy = py + uy * ((PL / 2 - 4) * big - off);
             _oga = _ga; _owx = _wx; _owy = _wy; _ows = _ws; _owr = _wr; _owpv = _wpv; _hasG = true;
             // its bend, in states
             int s = (int)Math.Round(Clamp(_bend, -21, 21) / 1.5);

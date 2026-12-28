@@ -120,11 +120,10 @@ namespace SquishSquad.Games.Sleep
             return One(-1) + One(1);
         }
         static readonly string[] NoteCol = { "#ff5cc6", "#ffd23a", "#5ec8ff", "#3ddc97", "#b48bff", "#ff9a3a" };
-        /// <summary>What floats up over a party of one, round (0, 0): six notes (single, double by turns), two hearts.</summary>
+        /// <summary>What floats up over a squishy dancing on its own, round (0, 0): six notes (single, double by turns).</summary>
         public static string PartyBit(int i)
         {
             string W(string d, string f) => $"<path d=\"{d}\" fill=\"{f}\" stroke=\"{BR}\" stroke-width=\"5\" stroke-linejoin=\"round\"/><path d=\"{d}\" fill=\"{f}\"/>";
-            if (i >= 6) return W("M0 12C-20 -2 -13 -15 0 -6C13 -15 20 -2 0 12Z", i == 6 ? "#ff5c8e" : "#ff8fc0");
             string c = NoteCol[i];
             return i % 2 == 0 ? W("M-1 -15L4 -15Q5 -8 11 -6Q12 0 9 3Q8 -3 4 -4L4 8Q4 14 -3 14Q-9 14 -9 9Q-9 4 -1 4Z", c)
                 : W("M-9 -13L13 -16L13 6Q13 11 7 11Q2 11 2 7Q2 3 8.5 3L8.5 -8L-4.5 -6L-4.5 10Q-4.5 15 -10.5 15Q-15.5 15 -15.5 11Q-15.5 7 -9 7Z", c);
