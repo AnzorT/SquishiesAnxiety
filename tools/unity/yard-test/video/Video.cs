@@ -154,6 +154,7 @@ static class Program
                 {
                     YardJs.Locks(id, null);
                     YardJs.Lens(id, id == "slide" ? new List<(string, double, string)> { ("1,500 m", 1500 * 14.4, null), ("2,300 m", 2300 * 14.4, null), ("3,100 m", 3100 * 14.4, null) } : null);   // (HouseYard.SlideRuns, every slide owned)
+                    for (int i = int.TryParse(Environment.GetEnvironmentVariable("VOTHER"), out int vo) ? vo : 0; i > 0; i--) Rt.Invoke(Rt.G("Math"), "random");   // (VOTHER=n: another other player)
                     if (!YardJs.Open(id, "mittens")) { Console.Error.WriteLine("didn't open"); return 1; }
                     gm = new YardGameModel(W, H); htClock = new SquishSquad.Anim.Ticker(now);
                     if (gm.Popup && YardHowTo.Pages(id) != null) howTo = new HowToOverlay("yard." + id, (float)gm.G.SW, (float)gm.G.SH, () => YardHowTo.Pages(id)) { OnClose = HowToClosed };

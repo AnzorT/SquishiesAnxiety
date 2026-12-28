@@ -1505,6 +1505,48 @@ export const PATCHES = [
     find: "const scP = D('div', { cls: 'yg-pill yg-score' }, pills, '0'),",
     replace: "const scP = D('div', { cls: 'yg-pill yg-score', style: G.noScore ? 'display:none' : '' }, pills, '0'),",
   },
+  {
+    file: 'rive-rig.js',
+    why: "a foot out to the side (2026-12-28, Penalty Kick's keeper: his side-steps): stL / stR in a pose, the left / right foot's own way along his width (+ = to his picture's right), its pad and leg with it. 0 (every other pose) changes nothing",
+    find: "X = 50 + (f.x - 50) * (1 + st * 0.3) * cyb + (z - (D.footZ",
+    replace: "fo = +(i ? P.stR : P.stL) || 0, X = 50 + (f.x - 50) * (1 + st * 0.3) * cyb + fo * cyb + (z - (D.footZ",
+  },
+  {
+    file: 'rive-rig.js',
+    why: "a foot out to the side (stL / stR), as above",
+    find: "bx0 = 50 + (f.x - 50) * (1 + st * 0.3), d0",
+    replace: "bx0 = 50 + (f.x - 50) * (1 + st * 0.3) + fo, d0",
+  },
+  {
+    file: 'rive-rig.js',
+    why: "a foot out to the side (stL / stR), as above",
+    find: "- fsd * st * dy * 0.28 - 50) * cyb + zp * syb",
+    replace: "- fsd * st * dy * 0.28 - 50 + fo) * cyb + zp * syb",
+  },
+  {
+    file: 'rive-generic.js',
+    why: "a foot out to the side (stL / stR), as above",
+    find: "X = 50 + (f.ox - 50) * (1 + st * 0.3) * cyb + (7",
+    replace: "X = 50 + (f.ox - 50) * (1 + st * 0.3) * cyb + (+(L ? P.stL : P.stR) || 0) * cyb + (7",
+  },
+  {
+    file: 'rive-generic.js',
+    why: "a foot out to the side (stL / stR), as above",
+    find: "X = 50 + (q.ox - 50) * (1 + st * 0.3) * cyb + (z - 6",
+    replace: "X = 50 + (q.ox - 50) * (1 + st * 0.3) * cyb + (+(L ? P.stL : P.stR) || 0) * cyb + (z - 6",
+  },
+  {
+    file: 'rive-generic.js',
+    why: "a foot out to the side (stL / stR), as above",
+    find: "bot = byw(f ? f.ox : 50 + o.sd * 10,",
+    replace: "bot = byw(f ? f.ox + (+(f.ox < 50 ? P.stL : P.stR) || 0) : 50 + o.sd * 10,",
+  },
+  {
+    file: 'rive-generic.js',
+    why: "a foot out to the side (stL / stR), as above",
+    find: "b = byw(f.ox + sd * 0.5, f.oy - 2.2 - lift, 5)",
+    replace: "b = byw(f.ox + sd * 0.5 + (+(sd < 0 ? P.stL : P.stR) || 0), f.oy - 2.2 - lift, 5)",
+  },
 ];
 
 // A stroke under a small Gaussian blur (stdDeviation ~1.6), drawn instead as five see-through strokes of growing width
