@@ -103,7 +103,6 @@ namespace SquishSquad.Games.Sleep
 
         void OnDisable()
         {
-            SquishSquad.Creatures.NativeRig.AfterStep(SleepLink.Release);   // (the rigs' arms: their own rule again)
             // its pictures freed with it (OPTIMIZATION.md: big pictures go when their part is over)
             ScreenHost.ForgetPictures("Sleep/");
             ScreenHost.ForgetPictures("Posters/sleepover");

@@ -1145,10 +1145,9 @@ flicking its row fast (a crest a frame, ~275 x 250 px each, up to ~40 kept: ~11 
 - **Shh! Sleepover: hands on the blanket.** Each squishy's pair is one small picture, drawn once in its body's own colour
   (`SleepRigs`), then only moved. Its own arms are hidden on the rig while it's in bed and shown again as it gets up. In bed there's
   a pillow for each player, a small picture each, drawn once (it was one wide picture of five or six).
-- **Shh! Sleepover: a night on its own** (`SleepAlone`). It dances the rig's own dance (`Play("dance")`), then bends for its
-  pillow, lifts it, sways, throws, catches and slams it, or jumps on it. One pillow: a picture drawn once and moved while it's
-  loose, the rig's own prop part while it's held. The arms' extension is on only while it handles the pillow, and let go of as
-  the screen closes. Move tables from 0 to 1 are read with `Ku`: `SleepSquad.K` (the prototype's `kv`) is for milliseconds, and
+- **Shh! Sleepover: a night on its own** (`SleepAlone`). It dances the rig's own dance (`Play("dance")`), then
+  throws its pillow from paw to paw, lets it drop on the bed and jumps on it. One pillow: a picture drawn once and moved while
+  it's loose or in the air, the rig's own prop part while it's held. The arms are never stretched. Move tables from 0 to 1 are read with `Ku`: `SleepSquad.K` (the prototype's `kv`) is for milliseconds, and
   over a 0-1 table it creeps, then jumps to each key (the group fights' moves still do).
 - **Air Hockey: the rival's paw.** The arm's extension is on for the match only (`RiveRig.setArmExt`, let go as the screen
   closes). The body is put right in the call after the rig's step (`HockeyPlay.AfterStep`, `ScreenHost.MoveRig`), so the paw is

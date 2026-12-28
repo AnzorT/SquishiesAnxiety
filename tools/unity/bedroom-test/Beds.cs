@@ -5,8 +5,7 @@
 //        for `seconds`, let go, down again: 30 fps; prints the moves it made
 //   ... moves <dir> [key]      a night on its own: its dance, every pillow move four frames apart
 //   ... counts <dir> <6 keys>  the bed with one to six in it: a pillow each, asleep and up
-//   ... breaks <dir> [key]    let go in the toss; caught in the sway: ten moments of each
-//   ... pawsup [keys]          whose paws get over its head with the pillow (the others jump on it: SleepAlone.Handy)
+//   ... breaks <dir> [key]    let go in a throw, caught holding it: ten moments of each
 //   ... pillow [keys]          the finger down and up at random, nights by the real rules too: one pillow in every frame, no jump;
 //                              the frame's garbage (about 8 s a creature: give it some, a few at a time)
 using System;
@@ -91,7 +90,7 @@ static partial class Program
         int n = 0; ResetRigs();
         var g = new SleepPlay(W, H) { RulesOff = true, ShowHud = false }; double now = 1000;
         g.Begin(false, SleepDiff.Easy, new[] { key }, null, 7);
-        for (int k = 0; k < 560; k++, now += 33.33)
+        for (int k = 0; k < 640; k++, now += 33.33)
         {
             bool up = k >= 30; double c = g.G.Sq[0].C;
             g.G.Held = up; g.G.Sq[0].C = Math.Max(0, Math.Min(1, c + (up ? -1 : 1) / 30.0 / (up ? 0.2 : 0.7)));
@@ -102,22 +101,6 @@ static partial class Program
         Console.WriteLine($"moves: {n} frames"); return 0;
     }
 
-    // whose paws get up over its head with the pillow, and whose don't (SleepAlone.Handy): each at the sway's end
-    static int PawsUp(string keysArg)
-    {
-        BootRig(); var bad = new List<string>(); var keys = keysArg != null ? keysArg.Split(',') : AllKeys();
-        foreach (var key in keys)
-        {
-            ResetRigs(); double now = 1000;
-            var g = new SleepPlay(W, H) { RulesOff = true, ShowHud = false }; g.Begin(false, SleepDiff.Easy, new[] { key }, null, 7);
-            void Run(int n) { for (int f = 0; f < n; f++, now += 33.33) { var pc = g.Frame(now); SyncRigs(pc); RigHost.Frame(33.33); } }
-            Run(30); g.G.Held = true; g.G.Sq[0].C = 0; Run(3); g.TestPart("lift"); Run(66);
-            var (lx, ly, rx, ry, ok) = g.TestPaws();
-            bool up = ok && ly < 2 && ry < 2 && rx - lx > 16 && Math.Abs(lx + rx) < 26;
-            Console.WriteLine($"  {(up ? "up  " : "LOW ")} {key,-16} left {lx:0},{ly:0} right {rx:0},{ry:0}  {g.TestMove(0)}"); if (!up) bad.Add(key);
-        }
-        Console.WriteLine("not up: " + string.Join(" ", bad)); return 0;
-    }
     static string[] AllKeys()
     {
         using var gz = new System.IO.Compression.GZipStream(File.OpenRead(Path.Combine(Res, "Rig/files.bytes")), System.IO.Compression.CompressionMode.Decompress);
@@ -176,7 +159,7 @@ static partial class Program
         return 0;
     }
 
-    // broken off with the pillow in its paws: let go in the toss (row one), a parent at the door in the sway (row two)
+    // broken off with the pillow in its paws: let go in a throw (row one), a parent at the door while it holds it (row two)
     static int Breaks(string dir, string key)
     {
         BootRig(); Directory.CreateDirectory(dir); int n = 0;
@@ -186,7 +169,7 @@ static partial class Program
             int from = -1;
             for (int f = 0; f < 400 && n < 10 * (row + 1); f++, now += 33.33)
             {
-                bool at = g.TestMove(0) == (row == 0 ? "toss" : "sway"); if (from < 0 && at) from = f + 12;
+                bool at = g.TestMove(0) == "throw"; if (from < 0 && at) from = f + (row == 0 ? 20 : 6);
                 bool up = f > 30 && (row == 1 || from < 0 || f < from); g.G.Held = up; var q = g.G.Sq[0]; q.C = Math.Max(0, Math.Min(1, q.C + (up ? -5 : 1.4) / 30.0));
                 if (row == 1 && from > 0 && f >= from) g.G.Freeze = Math.Max(1, 2100 - (f - from) * 33.33);
                 var pc = g.Frame(now); SyncRigs(pc); RigHost.Frame(33.33);
