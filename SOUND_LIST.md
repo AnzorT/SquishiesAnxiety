@@ -15,6 +15,11 @@ File names for **new** rows are suggested names. Folders are under `Resources/Au
 Format: short one-shots as mono WAV (44.1 or 48 kHz), longer stingers and music as OGG. Rows marked *(loop)* must loop
 without a click.
 
+**The old browser games' sound** (2026-12-28): every sound and song in the Unity app then goes through
+`node tools/sound-gen/old-web.mjs`, which gives it the sound of an old Flash game (mono, 22,050 Hz, few bits). Put a new file in
+clean and run it: only files not done yet are changed. The clean ones are in commit `84b0cd58`; to make all of them again softer
+or stronger: `--from 84b0cd58 --how light` (or `strong`). (That commit doesn't know files added later: run those from their own.)
+
 ## Totals
 
 | Status | Files |

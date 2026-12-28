@@ -13,6 +13,8 @@
 //     files: PCM would be 25 MB of the app), in the background, loaded when a part of the game opens (Snd.Open); the
 //     ambience (amb/): Compressed In Memory, Vorbis 0.4 (one plays at a time, 24 s: 2 MB decompressed).
 // Sample rates are kept, nothing is forced to mono, and every clip is 2D (the sources set spatialBlend 0).
+// Since 2026-12-28 every file is 22,050 Hz mono (the old browser games' sound: tools/sound-gen/old-web.mjs), whatever is said
+// of its rate above; the settings are the same.
 // Bump Version when a setting changes, so Unity imports the files again.
 #if UNITY_EDITOR
 using UnityEditor;
