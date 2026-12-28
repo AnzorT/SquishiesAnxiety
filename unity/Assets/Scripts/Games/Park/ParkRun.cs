@@ -3,7 +3,7 @@
 // something that makes it difficult"; the ideas: prototypes/park-ideas, GAMES.md). One run with three hearts. Each game's
 // successes (a hug, a right guess, a finished nap, a delivery, a wall passed) fill the LEVEL bar; every PerLevel of them
 // the level goes up, everything gets a little faster (P, the pace GAMES.md's speed-up eased by level instead of time) and
-// at set levels a new twist comes in (the game's Twists, shown on a card that pauses the run). The score multiplier is
+// at set levels a new twist comes in (the game's Twists, shown on a banner while the run goes on). The score multiplier is
 // the level (x1 .. x10). Plain C#: no UnityEngine.
 using System;
 using System.Collections.Generic;

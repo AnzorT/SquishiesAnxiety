@@ -50,26 +50,20 @@ namespace SquishSquad.Games.Park
         public int MaxLevel => 0;
         public int PerLevel => 5;
 
-        // what a level up changes, in words (no numbers: the user, 2026-12-20; the twists have their own cards)
-        public IList<string> LevelNews(int level)
-        {
-            var o = new List<string>();
-            o.Add("The glass lifts sooner: guess faster!");
-            if (level > AlikeLevel) o.Add("More of the wrong faces look alike.");
-            return o;
-        }
+        // what a level up changes, in a few words (no numbers: the user, 2026-12-20; a twist's level says its twist)
+        public string LevelNews(int level) => "The glass lifts sooner: guess faster!";
         public string Unit => "right answers";
         public IList<ParkTwist> Twists { get; } = new[]
         {
-            new ParkTwist(2, "Squeezed sideways", "The glass squeezes from the sides now: a tall, thin squishy!"),
-            new ParkTwist(3, "Spinning!", "The squished one spins round and round under the glass."),
-            new ParkTwist(4, "Only its shadow", "Lights off! All you see is its shadow."),
-            new ParkTwist(5, "Peeking out", "The curtains are closed: only a sliver of it peeks out."),
-            new ParkTwist(AlikeLevel, "Look-alikes", "The wrong answers look alike now: squishies of a similar colour."),
-            new ParkTwist(FlatLevel, "Flatter!", "Squashed flatter than ever, and the glass waits longer before it lifts."),
-            new ParkTwist(ComboLevel, "Double trouble", "Two twists at once: a spinning shadow, a sideways squeeze behind the curtains..."),
-            new ParkTwist(ShuffleLevel, "Shuffle!", "The faces swap places while you choose. Keep your eye on yours!"),
-            new ParkTwist(SixLevel, "Six faces", "Six faces to pick from now (keys 1-6)."),
+            new ParkTwist(2, "Squeezed sideways", "Squeezed from the sides: tall and thin!"),
+            new ParkTwist(3, "Spinning!", "It spins round and round under the glass!"),
+            new ParkTwist(4, "Only its shadow", "Lights off! Only its shadow shows."),
+            new ParkTwist(5, "Peeking out", "The curtains are closed. Look for the peek!"),
+            new ParkTwist(AlikeLevel, "Look-alikes", "The wrong faces look alike now!"),
+            new ParkTwist(FlatLevel, "Flatter!", "Squashed flatter than ever!"),
+            new ParkTwist(ComboLevel, "Double trouble", "Two twists at once!"),
+            new ParkTwist(ShuffleLevel, "Shuffle!", "The faces swap places. Watch yours!"),
+            new ParkTwist(SixLevel, "Six faces", "Six faces to pick from now!"),
         };
         public string OverTitle => "Game over";
         public string Inside => "#3a1a5a";

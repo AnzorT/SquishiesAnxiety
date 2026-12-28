@@ -46,23 +46,16 @@ namespace SquishSquad.Games.Park
         public int MaxLevel => 0;
         public int PerLevel => 5;
 
-        // what a level up changes, in words (no numbers: the user, 2026-12-20; the twists have their own cards)
-        public IList<string> LevelNews(int level)
-        {
-            var o = new List<string>();
-            o.Add("Sleepers drift down sooner and faster.");
-            if (level > HeavyLevel) o.Add("More heavy sleepers come.");
-            if (level > RollLevel) o.Add("Sleepers roll over sooner.");
-            return o;
-        }
+        // what a level up changes, in a few words (no numbers: the user, 2026-12-20; a twist's level says its twist)
+        public string LevelNews(int level) => "Sleepers drift down sooner and faster!";
         public string Unit => "naps";
         public IList<ParkTwist> Twists { get; } = new[]
         {
-            new ParkTwist(HeavyLevel, "Heavy sleepers", "The big ones are coming: weight 3. One of them tips the plank a lot!"),
-            new ParkTwist(RollLevel, "Rolling over", "Sleepers roll over in their sleep and move one step further out."),
-            new ParkTwist(LightLevel, "Light sleepers", "Yellow caps sleep lightly: hop them once and they're fine, twice and they wake up crying!"),
-            new ParkTwist(GrumpyLevel, "Grumpy sleepers", "Red caps want room: keep their neighbours away or they stomp off in a huff."),
-            new ParkTwist(LongLevel, "Long naps", "Everyone naps half as long again: the plank fills up!"),
+            new ParkTwist(HeavyLevel, "Heavy sleepers", "The big ones tip the plank a lot!"),
+            new ParkTwist(RollLevel, "Rolling over", "Sleepers roll one step further out!"),
+            new ParkTwist(LightLevel, "Light sleepers", "Yellow caps: hop them once, never twice!"),
+            new ParkTwist(GrumpyLevel, "Grumpy sleepers", "Red caps want room: no neighbours!"),
+            new ParkTwist(LongLevel, "Long naps", "Naps last longer: the plank fills up!"),
         };
         public string OverTitle => "Everyone's awake!";
         public string Inside => "#1d1240";

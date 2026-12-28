@@ -56,23 +56,17 @@ namespace SquishSquad.Games.Park
         public string Unit => "hugs";
         public IList<ParkTwist> Twists { get; } = new[]
         {
-            new ParkTwist(RainLevel, "Rain clouds", "A cloud past halfway starts to rain. Calm friends who bump into it catch the worry!"),
-            new ParkTwist(PickyLevel, "Picky friends", "Some worried squishies want one friend only: its face shows by the cloud, and a heart floats over that friend. Bring that friend for the hug!"),
-            new ParkTwist(PanicLevel, "Panic!", "Tears spread: everyone standing close to a crying squishy gets worried too."),
+            new ParkTwist(RainLevel, "Rain clouds", "Keep calm friends away from the rain!"),
+            new ParkTwist(PickyLevel, "Picky friends", "They want one friend only: the one in the bubble!"),
+            new ParkTwist(PanicLevel, "Panic!", "Tears spread to everyone close by!"),
         };
         public string OverTitle => "Too much worry!";
         public string Inside => "#f4d9b0";
         /// <summary>The level's news: a friend more in the room (every other level to MaxSq), worries sooner and quicker.</summary>
-        public IList<string> LevelNews(int level)
-        {
-            var o = new List<string>();
-            int now = Friends(level), before = Friends(level - 1);
-            // (words, no numbers: the user, 2026-12-20)
-            if (now > before) o.Add("A new friend joins the room!");
-            if (level > 1 && PerLevelAt(level) > PerLevelAt(level - 1)) o.Add("Each level needs more hugs now.");
-            o.Add(level >= Levels ? "The last level: worries at their fastest!" : "Worries come sooner and grow faster.");
-            return o;
-        }
+        // (words, no numbers: the user, 2026-12-20)
+        public string LevelNews(int level) => Friends(level) > Friends(level - 1) ? "A new friend joins the room!"
+            : level > 1 && PerLevelAt(level) > PerLevelAt(level - 1) ? "Each level needs more hugs now!"
+            : level >= Levels ? "The last level: worries at their fastest!" : "Worries come sooner and grow faster!";
         static int Friends(int level) => Math.Min(MaxSq, 4 + (Math.Max(1, level) - 1) / 2);
 
         public string Hint => _hinted ? null : "Drag a calm squishy onto the worried one!";

@@ -2,8 +2,8 @@
 // with its gold and brown rings, the top bar with the back orb, the name and the score pill, the toasts, the how-to sheet
 // and the results card), so a tap on the game's park card opens straight onto its HOW TO PLAY sheet, as the backyard's
 // games do (the user's word). The game behind the sheet stands still; PLAY starts the run. The top bar's right pill is
-// the LEVEL; under it the hearts and the level bar. A level that brings a twist puts a card up for a moment (the run
-// waits). Three hearts gone: the results card (the score, the level reached, the run's numbers, the coins), PARK or PLAY
+// the LEVEL; under it the hearts and the level bar. A level up slides a gold banner in
+// at the top (the level, what's new in it) and out again: the run never waits for it. Three hearts gone: the results card (the score, the level reached, the run's numbers, the coins), PARK or PLAY
 // AGAIN. Plain C# (ParkGameScreen puts it on screen; tools/unity/park-games-test draws its frames off Unity).
 using System;
 using System.Collections.Generic;
@@ -56,32 +56,12 @@ namespace SquishSquad.Games.Park
         public string Phase { get; private set; } = "intro";   // intro | play | end | result
         double _last = double.NaN, _endAt;
         ParkTwist? _twist; double _twistAt;
-        // (2026-12-20, the user: "from level 1 to level 2 i didn't have any notice that i reached it") a level up without a
-        // twist: the LEVEL n card in the middle, the run waiting under it for LevelCardMs (a tap after 400 ms lets it go)
-        int _lvCard; double _lvAt;
-        // (2026-12-20, the user: "in each pop up, give me a button that lets me close it so i can read it") the level's and
-        // the twist's cards stay up, the run waiting under them, until their button (a separate piece, drawn once, shrunk
-        // when pressed) is tapped
-        bool Paused => _twist != null || _lvCard > 0;
-        double _cardAt => _twist != null ? _twistAt : _lvAt;
-        /// <summary>(tests) the cards close by themselves this long after they came (0: only their button closes them).</summary>
-        public static double TestAutoCloseMs;
-        /// <summary>The level's or the twist's card closed (its button); the run goes on.</summary>
-        public void CloseCard() { if (!Paused) return; Snd.Play("tap"); _twist = null; _lvCard = 0; _cardBtnHeld = false; }
-        bool _cardBtnHeld;
-        // the card's button in pu, as the card draws it (its card scaled about the card's centre: at rest, k = 1)
-        (double x, double y, double w, double h) CardButton(double cardX, double cardY, double cardW, double cardH)
-        {
-            double bw = 30 * Cq, bh = 9.5 * Cq;
-            return (cardX + (cardW - bw) / 2, cardY + cardH - bh - 4.5 * Cq, bw, bh);
-        }
-        (double x, double y, double w, double h) _btn;
-        bool OnCardButton(float xdp, float ydp)
-        {
-            var inv = G.Page.Inverse();
-            double px = inv.A * xdp + inv.C * ydp + inv.E, py = inv.B * xdp + inv.D * ydp + inv.F, pad = 3 * Cq;
-            return px >= _btn.x - pad && px <= _btn.x + _btn.w + pad && py >= _btn.y - pad && py <= _btn.y + _btn.h + pad;
-        }
+        // (2026-12-28, the user: "the popup of next level [...] kind of gives a pause every few seconds and it's bad") a level
+        // up never stops the run: a gold banner under the hearts says the level and what's new, slides in and out by itself,
+        // and touches go through it to the game. (It was a card with GOT IT! the run waited under, 2026-12-20.)
+        const double LevelMs = 2800, TwistMs = 4600, SlideMs = 260;
+        int _newsLv; bool _newsTwist; double _newsAt; string _newsKey, _newsTitle, _newsLine;
+        bool NewsUp => _newsLv > 0;
         int _toastId;
         readonly List<(int id, double until)> _toastLife = new List<(int, double)>();
         double _heartHitAt = -1e9;
@@ -181,7 +161,7 @@ namespace SquishSquad.Games.Park
             Run = new ParkRun(Seed()) { PerLevel = Game is IParkLevelSize ls0 ? ls0.PerLevelAt(1) : Game.PerLevel, PerLevelAt = Game is IParkLevelSize ls ? ls.PerLevelAt : (Func<int, int>)null, MaxLevel = (Game as IParkCounted)?.MaxLevel ?? 0, Playing = true };
             Game.Begin(Run);
             _ui.Phase = "play"; _ui.IntroSheet = null; _ui.Res = null; _ui.Toasts.Clear(); _toastLife.Clear();
-            _twist = null; _lvCard = 0; _newBest = false; _quit = false;
+            _newsLv = 0; _newBest = false; _quit = false;
             Phase = "play";
             Snd.Play("sd_go");
             Toast("GO!", ParkCanvas.W / 2, 330, "#2f8ff0", true);
@@ -229,7 +209,7 @@ namespace SquishSquad.Games.Park
             bool sheet = Phase == "intro" && !Sheetless;
             _ui.Title = sheet ? Game.Title : "Level " + Run.Level.ToString(CultureInfo.InvariantCulture);
             _ui.Chip = sheet ? "" : Game.Title.ToUpperInvariant();
-            _ui.Hint = Phase == "play" && !Paused ? Game.Hint : null;
+            _ui.Hint = Phase == "play" && !NewsUp ? Game.Hint : null;
             // the combo's counter by the top pill (2026-12-23: as Hoop Shot's; the stage it flies its coins over is the yard's 780 x 360)
             var cb = Run.Combo;
             if (cb == null) _ui.ComboN = -1;
@@ -242,8 +222,7 @@ namespace SquishSquad.Games.Park
                 Yd(draws[i], null);
                 if (hud && draws[i].Key.StartsWith("ttl|", StringComparison.Ordinal)) Hud(now);
             }
-            if (_twist != null) TwistCard(now);
-            else if (_lvCard > 0) LevelCard(now);
+            if (NewsUp) NewsBanner(now);
             // (2026-12-19, the user: once the ×2's ad is gone, the banner comes in under the coins' card)
             if (Phase == "result" && _doubled && !AdsFree) AdHook.AskBanner();
             _howTo?.AddPieces(_out);
@@ -256,11 +235,7 @@ namespace SquishSquad.Games.Park
             Run.Clock += dt;
             if (Phase == "play" || Phase == "end")
             {
-                if (Paused)
-                {
-                    if (TestAutoCloseMs > 0 && now - _cardAt > TestAutoCloseMs) { _twist = null; _lvCard = 0; }
-                }
-                else if (CardUp) { }   // (the run waits under LEAVE THE GAME? or the pictures)
+                if (CardUp) { }   // (the run waits under LEAVE THE GAME? or the pictures)
                 else
                 {
                     Run.T += dt;
@@ -268,19 +243,19 @@ namespace SquishSquad.Games.Park
                 }
                 if (Phase == "play" && Run.Over) { Phase = "end"; _endAt = now; Run.Playing = false; }
                 if (Phase == "end" && now - _endAt > (Game is IParkEnding pe ? pe.EndMs : 1100)) ShowResult(now);
-                // a level up: LEVEL n!, and its twist's card if it brings one
+                // a level up: its banner (LEVEL n, and its twist's name if it brings one)
                 foreach (var lv in Run.LevelUps)
                 {
                     if (Phase != "play") break;
                     ParkTwist? tw = null;
                     foreach (var t in Game.Twists) if (t.Level == lv) tw = t;
                     Snd.Play(tw != null ? "unlock" : "sd_levelUp");
-                    if (tw != null) { _twist = tw; _twistAt = now; _lvCard = 0; Snd.Play("st_news"); }
-                    else if (_twist == null)
-                    {
-                        _lvCard = lv; _lvAt = now;
-                        Run.Burst("star", ParkCanvas.W / 2, 330, 14, 300, 30, null, 60);
-                    }
+                    if (tw != null) Snd.Play("st_news");
+                    _newsLv = lv; _newsTwist = tw != null; _newsAt = now; _newsKey = "news|" + lv;
+                    _newsTitle = "LEVEL " + lv.ToString(CultureInfo.InvariantCulture) + (tw != null ? ": " + tw.Value.Name.ToUpperInvariant() : "!");
+                    _newsLine = tw != null ? tw.Value.Text : (Game as IParkLevelNews)?.LevelNews(lv) ?? "It gets a little faster!";
+                    SizeNews();
+                    Run.Burst("star", ParkCanvas.W / 2, 150, 14, 300, 30, null, 60);
                 }
                 Run.LevelUps.Clear();
             }
@@ -410,127 +385,37 @@ namespace SquishSquad.Games.Park
             Yd(_gm.Lettering(Game.Id, Game.Title, "gold", 8.6, x, G.FY + 4 * Cq, w), "title");
         }
 
-        int _newsLv = -1;
-        List<string> _twLines = new List<string>();
-        readonly List<string> _news = new List<string>();
-        TextStyle NewsStyle() => new TextStyle { Font = "Nunito_800ExtraBold", Size = (float)(3.8 * Cq), Color = "#5b3418", LineHeight = (float)(3.8 * Cq * 1.3) };
-
-        // the dim under the level's and the twist's cards: the whole screen, one colour stretched (OPTIMIZATION.md: a
-        // whole-screen solid is SetColor, not an SVG). (2026-12-21, the user: "the dark background isn't covering the right
-        // side": it was an SVG the frame's size placed by G.Page, K twice, 2.3 % short at the right and the bottom on a
-        // 384 dp high phone, as YardGeom.Over's note tells)
-        void Dim(double op)
+        // a level up's banner: a gold ribbon under the hearts, the level (and its twist's name) in the lettering over what's
+        // new in one line. Drawn once a level, as small as its words; then only moved and faded (OPTIMIZATION.md)
+        TextStyle _newsName, _newsText; double _newsW;
+        // its words measured, once a level up: as wide as they are, shrunk to fit if too long
+        void SizeNews()
         {
-            if (op <= 0.003) return;
-            if (!_mine.TryGetValue("dim", out var p)) _mine["dim"] = p = new ScreenPiece { Id = "dim", Solid = "rgba(50,24,6,0.45)", Margin = 0 };
-            p.Svg = null; p.Picture = null; p.Clip = null;
-            p.W = _wdp; p.H = _hdp; p.Transform = Affine.Identity; p.Opacity = (float)op;
-            _out.Add(p);
+            double max = G.FW * 0.62;
+            double Fit(string text, ref TextStyle st) { double tw = UiSvg.Width(text, st); if (tw <= max) return tw; st.Size *= (float)(max / tw); return max; }
+            _newsName = T("Fredoka_700Bold", 6.6 * Cq, "#ffffff"); _newsText = T("Nunito_800ExtraBold", 4.1 * Cq, "#5b2c0c");
+            _newsW = Math.Max(Fit(_newsTitle, ref _newsName), Fit(_newsLine, ref _newsText)) + 12 * Cq;
         }
-
-        // a level up's card (no twist): LEVEL UP! over the level in the lettering and GOT IT!, popped in; drawn once a
-        // level (its markup kept by the level), then only scaled and faded (OPTIMIZATION.md)
-        void LevelCard(double now)
+        void NewsBanner(double now)
         {
-            int lv = _lvCard;
-            double t = now - _lvAt, pop = Math.Min(1, t / 300), k = 0.6 + 0.4 * (1 - Math.Pow(1 - pop, 3)) + (pop >= 1 ? 0 : 0.1 * Math.Sin(pop * Math.PI));
-            double op = Math.Min(1, t / 150);
-            Dim(op);
-            // what changed (made once a level: the lines wrapped to the card)
-            if (_newsLv != lv)
+            double t = now - _newsAt, left = (_newsTwist ? TwistMs : LevelMs) - t;
+            if (left <= 0 || Phase != "play") { _newsLv = 0; return; }
+            double u = Math.Min(1, t / SlideMs), v = Math.Min(1, left / SlideMs), op = Math.Min(u, v) * (2 - Math.Min(u, v));
+            // (in with a little overshoot, out the way it came)
+            double dy = u < 1 ? -(1 - (1 + 2.7 * Math.Pow(u - 1, 3) + 1.7 * Math.Pow(u - 1, 2))) * 14 * Cq : -(1 - v) * 14 * Cq;
+            // (slim, so what's played stays in sight; Squish Elevator's top floor starts right under the hearts: over them there)
+            double w = _newsW, h = 14.6 * Cq, x = G.FX + (G.FW - w) / 2, y = Game.Id == "lift" ? _gm.PillY - 1.2 * Cq : _gm.PillY + YardGameModel.PillDH * _gm.CribK + 1.4 * Cq;
+            Pu("news", _newsKey, x, y, w, h, s =>
             {
-                _newsLv = lv; _news.Clear();
-                var tx = NewsStyle();
-                var items = (Game as IParkLevelNews)?.LevelNews(lv) ?? new[] { "It gets a little faster!" };
-                foreach (var line in items) _news.AddRange(Wrap(line, tx, G.FW * 0.44 - 12 * Cq));
-            }
-            double lh = NewsStyle().LineHeight;
-            double w = G.FW * 0.44, h = 46 * Cq + _news.Count * lh + 2 * Cq, x = G.FX + (G.FW - w) / 2, y = G.FY + (G.FH - h) / 2 - 2 * Cq;
-            var about = Affine.Translate(x + w / 2, y + h / 2) * Affine.ScaleBy(k, k) * Affine.Translate(-(x + w / 2), -(y + h / 2));
-            Pu("lvcard", "lvcard|" + lv, x, y, w, h, s =>
-            {
-                s.Box(0, 0, (float)w, (float)h, _gm.CardStyle());
-                var head = T("Fredoka_700Bold", 4.6 * Cq, "#c02bd9");
-                s.Text("LEVEL UP!", 0, (float)(5 * Cq), head, (float)w, 0.5f);
-                var nm = T("Fredoka_700Bold", 12 * Cq, "#ff9c0a");
-                float a = (float)(0.7 * Cq);
-                nm.Shadows = new[] { new Shadow("#6b4426", -a, 0, 0), new Shadow("#6b4426", a, 0, 0), new Shadow("#6b4426", 0, -a, 0), new Shadow("#6b4426", 0, a * 2.2f, 0) };
-                s.Text("LEVEL " + lv.ToString(CultureInfo.InvariantCulture), 0, (float)(13 * Cq), nm, (float)w, 0.5f);
-                var tx = NewsStyle();
-                for (int i = 0; i < _news.Count; i++) s.Text(_news[i], 0, (float)(29 * Cq + i * tx.LineHeight), tx, (float)w, 0.5f);
+                float r = (float)(4.6 * Cq), lip = (float)(1.1 * Cq);
+                s.Box(0, lip, (float)w, (float)h, new BoxStyle { Background = "#8a3f0a", Radius = r });
+                s.Box(0, 0, (float)w, (float)h, new BoxStyle { Gradient = new[] { "#ffe88c", "#ffc92e", "#ffa51a" }, GradientStops = new[] { 0f, 0.5f, 1f }, Radius = r, BorderWidth = (float)(0.6 * Cq), BorderColor = "#fff6d6" });
+                float a = (float)(0.45 * Cq); var nm = _newsName; var tx = _newsText;
+                nm.Shadows = new[] { new Shadow("#8a3f0a", -a, 0, 0), new Shadow("#8a3f0a", a, 0, 0), new Shadow("#8a3f0a", 0, -a, 0), new Shadow("#8a3f0a", 0, a * 2.2f, 0) };
+                s.Text(_newsTitle, 0, (float)(1.7 * Cq), nm, (float)w, 0.5f);
+                s.Text(_newsLine, 0, (float)(9 * Cq), tx, (float)w, 0.5f);
                 return s;
-            }, about, op, 30);
-            CardBtn(x, y, w, h, about, op);
-        }
-
-        // a twist's card: NEW AT LEVEL n, the twist's name in the lettering, its line; the run waits under it
-        void TwistCard(double now)
-        {
-            var tw = _twist.Value;
-            double t = now - _twistAt, pop = Math.Min(1, t / 350), k = 0.7 + 0.3 * (1 - Math.Pow(1 - pop, 3)) + (pop >= 1 ? 0 : 0.06 * Math.Sin(pop * Math.PI));
-            double op = Math.Min(1, t / 200);
-            Dim(op);
-            if (_newsLv != -tw.Level)
-            {
-                // (its own lines, then the level's news as one "Also:" line: the twist is the news, the rest comes after)
-                _newsLv = -tw.Level; _news.Clear();
-                _twLines = Wrap(tw.Text, NewsStyle(), G.FW * 0.5 - 12 * Cq);
-                var items = (Game as IParkLevelNews)?.LevelNews(tw.Level);
-                if (items != null && items.Count > 0) _news.AddRange(Wrap("Also: " + string.Join(" ", items), NewsStyle(), G.FW * 0.5 - 12 * Cq));
-            }
-            double lh = NewsStyle().LineHeight;
-            // (its height from its lines: the heading and name, the twist's lines, the news, then GOT IT!)
-            double w = G.FW * 0.5, h = 24 * Cq + _twLines.Count * lh + (_news.Count > 0 ? 2 * Cq + _news.Count * lh : 0) + 19 * Cq, x = G.FX + (G.FW - w) / 2, y = G.FY + (G.FH - h) / 2 + 4 * Cq;
-            var about = Affine.Translate(x + w / 2, y + h / 2) * Affine.ScaleBy(k, k) * Affine.Translate(-(x + w / 2), -(y + h / 2));
-            Pu("twist", "twist|" + tw.Level + tw.Name + tw.Text, x, y, w, h, s =>
-            {
-                s.Box(0, 0, (float)w, (float)h, _gm.CardStyle());
-                var head = T("Fredoka_700Bold", 4.4 * Cq, "#c02bd9");
-                s.Text("NEW AT LEVEL " + tw.Level + "!", 0, (float)(5 * Cq), head, (float)w, 0.5f);
-                var nm = T("Fredoka_700Bold", 8 * Cq, "#ff9c0a");
-                float a = (float)(0.5 * Cq);
-                nm.Shadows = new[] { new Shadow("#6b4426", -a, 0, 0), new Shadow("#6b4426", a, 0, 0), new Shadow("#6b4426", 0, -a, 0), new Shadow("#6b4426", 0, a * 2.2f, 0) };
-                s.Text(tw.Name.ToUpperInvariant(), 0, (float)(12 * Cq), nm, (float)w, 0.5f);
-                var tx = NewsStyle(); var lines = _twLines;
-                for (int i = 0; i < lines.Count; i++) s.Text(lines[i], 0, (float)(24 * Cq + i * tx.LineHeight), tx, (float)w, 0.5f);
-                var nx = NewsStyle(); nx.Color = "#c02bd9";
-                for (int i = 0; i < _news.Count; i++) s.Text(_news[i], 0, (float)(24 * Cq + lines.Count * tx.LineHeight + 2 * Cq + i * nx.LineHeight), nx, (float)w, 0.5f);
-                return s;
-            }, about, op, 30);
-            CardBtn(x, y, w, h, about, op);
-            // the twist's own picture where the game draws one, the toast-like ribbon otherwise: none (the words do it)
-        }
-
-        // the card's GOT IT! (its own piece, drawn once: moved with the card, shrunk to 92 % while held)
-        void CardBtn(double cx, double cy, double cw, double ch, Affine about, double op)
-        {
-            var b = _btn = CardButton(cx, cy, cw, ch);
-            double pk = _cardBtnHeld ? 0.92 : 1, mx = b.x + b.w / 2, my = b.y + b.h / 2;
-            var m = about * Affine.Translate(mx, my) * Affine.ScaleBy(pk, pk) * Affine.Translate(-mx, -my);
-            double bw = b.w, bh = b.h;
-            Pu("cardbtn", "cardbtn", b.x, b.y, bw, bh, s =>
-            {
-                float r = (float)(bh / 2), lip = (float)(0.9 * Cq);
-                s.Box(0, lip, (float)bw, (float)bh, new BoxStyle { Background = "#b5560c", Radius = r });
-                s.Box(0, 0, (float)bw, (float)bh, new BoxStyle { Gradient = new[] { "#ffe27a", "#ffc229", "#ff9c0a" }, GradientStops = new[] { 0f, 0.5f, 1f }, Radius = r, BorderWidth = (float)(0.5 * Cq), BorderColor = "#fff6d6" });
-                var t = T("Fredoka_700Bold", 4.6 * Cq, "#ffffff");
-                float a = (float)(0.35 * Cq);
-                t.Shadows = new[] { new Shadow("#a4500c", -a, 0, 0), new Shadow("#a4500c", a, 0, 0), new Shadow("#a4500c", 0, -a, 0), new Shadow("#a4500c", 0, a * 2f, 0) };
-                s.Text("GOT IT!", 0, (float)((bh - 4.6 * Cq) / 2), t, (float)bw, 0.5f);
-                return s;
-            }, m, op, 30);
-        }
-
-        static List<string> Wrap(string text, TextStyle t, double maxW)
-        {
-            var lines = new List<string>(); string cur = "";
-            foreach (var word in (text ?? "").Split(' '))
-            {
-                var tr = cur.Length == 0 ? word : cur + " " + word;
-                if (cur.Length > 0 && UiSvg.Width(tr, t) > maxW) { lines.Add(cur); cur = word; } else cur = tr;
-            }
-            if (cur.Length > 0) lines.Add(cur);
-            return lines;
+            }, Affine.Translate(0, dy), op, 8);
         }
 
         // ---- bursts: each little thing a picture drawn once (by kind and colour), flown out and faded --------------------------
@@ -574,19 +459,17 @@ namespace SquishSquad.Games.Park
             if (_leave.Down(x, y) || (_howTo != null && _howTo.Down(x, y))) { _press = null; _cardPress = true; return; }
             _cardPress = false;
             _press = _gm.Hit(x, y);
-            if (Phase == "play" && Paused) { _press = null; _gm.Held = null; _cardBtnHeld = _now() - _cardAt > 300 && OnCardButton(x, y); _cardPress = true; return; }
             if (_press != null) { _gm.Held = _press; return; }
             if (Phase == "play") { var w = World(x, y); Game.Down(w.x, w.y); }
         }
         public void Move(float x, float y)
         {
-            if (_cardPress) { if (Paused && _cardBtnHeld && !OnCardButton(x, y)) _cardBtnHeld = false; return; }
+            if (_cardPress) return;
             if (_press != null) { _gm.Held = _gm.Hit(x, y) == _press ? _press : null; return; }
-            if (Phase == "play" && !Paused) { var w = World(x, y); Game.Move(w.x, w.y); }
+            if (Phase == "play") { var w = World(x, y); Game.Move(w.x, w.y); }
         }
         public void Up(float x, float y)
         {
-            if (_cardPress && Paused && !_leave.Open) { _cardPress = false; bool on = _cardBtnHeld && OnCardButton(x, y); _cardBtnHeld = false; if (on) CloseCard(); return; }
             if (_cardPress) { _cardPress = false; if (!_leave.Up(x, y)) _howTo?.Up(x, y); return; }
             var pr = _press; _press = null; _gm.Held = null;
             if (pr == null) { if (Phase == "play") { var w = World(x, y); Game.Up(w.x, w.y); } return; }
@@ -603,7 +486,7 @@ namespace SquishSquad.Games.Park
             if (CardUp) return;
             if (Phase == "intro" && (k == "space" || k == "enter")) { Start(); return; }
             if (Phase == "result" && (k == "space" || k == "enter")) { Start(); return; }
-            if (Phase == "play" && !Paused) Game.Key(k);
+            if (Phase == "play") Game.Key(k);
         }
 
         // the ×2: the ad, then the coins paid once more and shown doubled
@@ -629,11 +512,8 @@ namespace SquishSquad.Games.Park
 
         /// <summary>(tests) GOT IT! on HOW TO PLAY (PLAY on the sheet), PLAY AGAIN on the results.</summary>
         public void Play() { if (Phase == "intro" && _howTo != null && _howTo.Open) _howTo.Close(); else Start(); }
-        /// <summary>(tests) the twist card's time left.</summary>
-        public bool TwistUp => _twist != null;
-        /// <summary>(tests) the middle of the card's GOT IT!, in screen dp (as last drawn).</summary>
-        public (float x, float y) TestCardButton { get { var m = G.Page; double cx = _btn.x + _btn.w / 2, cy = _btn.y + _btn.h / 2; return ((float)(m.A * cx + m.C * cy + m.E), (float)(m.B * cx + m.D * cy + m.F)); } }
-        /// <summary>(tests) the LEVEL n card is up (a level up with no twist).</summary>
-        public int LevelCardUp => _lvCard;
+        /// <summary>(tests) a level up's banner is up; it's a twist's.</summary>
+        public bool LevelNewsUp => NewsUp;
+        public bool TwistUp => NewsUp && _newsTwist;
     }
 }

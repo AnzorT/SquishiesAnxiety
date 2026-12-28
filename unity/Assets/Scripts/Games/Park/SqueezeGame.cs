@@ -74,29 +74,21 @@ namespace SquishSquad.Games.Park
         };
         public int PerLevel => 8;
 
-        // what a level up changes, in words (no numbers: the user, 2026-12-20; the twists have their own cards)
-        public IList<string> LevelNews(int level)
-        {
-            var o = new List<string>();
-            // (its pace: speed and gap over levels 1-11, then the speed alone to level 19: Pace, _speed)
-            if (level <= 11) o.Add("Walls come faster and closer together.");
-            else if (level < 19) o.Add("Walls come even faster.");
-            else if (level == 19) o.Add("Walls are at top speed now!");
-            else o.Add("Tricky walls come more often.");
-            if (level > FakeLevel && level <= 11) o.Add("More holes change shape on the way in.");
-            return o;
-        }
+        // what a level up changes, in a few words (no numbers: the user, 2026-12-20; a twist's level says its twist)
+        // (its pace: speed and gap over levels 1-11, then the speed alone to level 19: Pace, _speed)
+        public string LevelNews(int level) => level <= 11 ? "Walls come faster and closer together!" : level < 19 ? "Walls come even faster!"
+            : level == 19 ? "Walls are at top speed now!" : "Tricky walls come more often!";
         public string Unit => "walls";
         public IList<ParkTwist> Twists { get; } = new[]
         {
-            new ParkTwist(PairLevel, "Double walls", "Sometimes two walls come close together. Be quick!"),
-            new ParkTwist(FakeLevel, "Fake-outs", "A wobbling hole is a trick: it turns into another shape on the way in!"),
-            new ParkTwist(CurtainLevel, "Curtains", "Some holes hide behind a curtain. It lifts when the wall gets close: watch!"),
-            new ParkTwist(LateLevel, "Late switches", "Fake-outs wait longer before they switch. Stay sharp!"),
-            new ParkTwist(RushLevel, "Rushers", "Walls with speed lines come in much faster. React quick!"),
-            new ParkTwist(TwiceLevel, "Double switches", "Some fake-outs switch twice! Only the last shape counts."),
-            new ParkTwist(TrainLevel, "Wall trains", "Three walls in a row, close together. Keep changing!"),
-            new ParkTwist(SneakLevel, "Sneaky walls", "A wall may stop short, shiver... then dash in. Don't move too early!"),
+            new ParkTwist(PairLevel, "Double walls", "Sometimes two walls come close together!"),
+            new ParkTwist(FakeLevel, "Fake-outs", "A wobbling hole is a trick: it changes shape!"),
+            new ParkTwist(CurtainLevel, "Curtains", "The curtain lifts when the wall gets close!"),
+            new ParkTwist(LateLevel, "Late switches", "Fake-outs switch later. Stay sharp!"),
+            new ParkTwist(RushLevel, "Rushers", "Walls with speed lines come in fast!"),
+            new ParkTwist(TwiceLevel, "Double switches", "Some switch twice! Only the last shape counts."),
+            new ParkTwist(TrainLevel, "Wall trains", "Three walls in a row. Keep changing!"),
+            new ParkTwist(SneakLevel, "Sneaky walls", "A wall may stop short... then dash in!"),
         };
         public string OverTitle => "Bonk!";
         public string Inside => "#5aa83f";

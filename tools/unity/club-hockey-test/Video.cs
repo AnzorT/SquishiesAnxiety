@@ -78,20 +78,24 @@ static partial class Program
                 yield return null;
             }
         }
-        var run = Script().GetEnumerator(); int n = 0; var last = ""; 
+        var run = Script().GetEnumerator(); int n = 0; var last = "";
+        // VSKIP=a-b: those seconds of it left out (a long match's middle); VDRY=1: nothing drawn, its scores only
+        var cut = Environment.GetEnvironmentVariable("VSKIP")?.Split('-'); double c0 = cut != null ? double.Parse(cut[0]) : -1, c1 = cut != null ? double.Parse(cut[1]) : -1; bool dry = Environment.GetEnvironmentVariable("VDRY") == "1";
         for (int f = 0; n < seconds * 30; f++)
         {
             now += 1000.0 / 60; run.MoveNext();
             var p = v.Pieces(); SyncRigs(p); g.AfterStep();   // (as Unity: Reach.cs)
             fo = held ? Math.Min(1, fo + 0.2) : Math.Max(0, fo - 0.12);
-            if (f % 2 == 0)
+            bool skip = f / 60.0 >= c0 && f / 60.0 < c1;
+            if (f % 2 == 0 && dry) n++;
+            else if (f % 2 == 0 && !skip)
             {
                 var svg = Compose(p, g.Batches, W, H);
                 if (fo > 0) svg = svg.Substring(0, svg.Length - 6) + $"<circle cx=\"{F(fx)}\" cy=\"{F(fy)}\" r=\"18\" fill=\"#ffffff\" fill-opacity=\"{F(0.45 * fo)}\" stroke=\"#3a2a4a\" stroke-opacity=\"{F(0.5 * fo)}\" stroke-width=\"2\"/></svg>";
                 File.WriteAllText(Path.Combine(dir, $"f{n++:00000}.svg"), svg);
             }
-            RigHost.Frame(1000.0 / 60);
-            var s = $"{v.Now} {sim.Now} {sim.Sc[0]}-{sim.Sc[1]}"; if (s != last) { Console.WriteLine($"{n / 30.0:0.0} s: {s}"); last = s; }
+            if (!dry) RigHost.Frame(1000.0 / 60);
+            var s = $"{v.Now} {sim.Now} {sim.Sc[0]}-{sim.Sc[1]}"; if (s != last) { Console.WriteLine($"{f / 60.0:0.0} s: {s}"); last = s; }
         }
         Console.WriteLine($"hockey: {n} frames, {sim.Sc[0]}-{sim.Sc[1]}, coins {coins}");
         return 0;

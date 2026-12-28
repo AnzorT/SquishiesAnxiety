@@ -58,20 +58,15 @@ namespace SquishSquad.Games.Park
         public int MaxLevel => 0;
         public int PerLevel => 6;
 
-        // what a level up changes, in words (no numbers: the user, 2026-12-20; the twists have their own cards)
-        public IList<string> LevelNews(int level)
-        {
-            var o = new List<string>();
-            o.Add("Squishies come more often and lose patience faster.");
-            return o;
-        }
+        // what a level up changes, in a few words (no numbers: the user, 2026-12-20; a twist's level says its twist)
+        public string LevelNews(int level) => "More squishies, and less patience!";
         public string Unit => "deliveries";
         public IList<ParkTwist> Twists { get; } = new[]
         {
-            new ParkTwist(HeavyLevel, "Heavy squishies", "Big ones weigh 3 now: the lift fills up fast!"),
-            new ParkTwist(HurryLevel, "In a hurry!", "Squishies with a lightning bolt have only half the patience. Take them first!"),
-            new ParkTwist(PairLevel, "Best friends", "Friends holding hands ride together: tap one and both hop in, if there's room for two."),
-            new ParkTwist(ClosedLevel, "Closed for cleaning", "Now and then a floor closes for a few seconds: the lift can't stop there."),
+            new ParkTwist(HeavyLevel, "Heavy squishies", "The big ones fill the lift up fast!"),
+            new ParkTwist(HurryLevel, "In a hurry!", "See a lightning bolt? Take them first!"),
+            new ParkTwist(PairLevel, "Best friends", "Friends holding hands ride together!"),
+            new ParkTwist(ClosedLevel, "Closed for cleaning", "Sometimes the lift can't stop at a floor!"),
         };
         public string OverTitle => "Lift closed!";
         public string Inside => "#8fd3ff";
