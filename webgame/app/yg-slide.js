@@ -158,9 +158,6 @@
       { let m = ''; for (let s = -3000; s < LONG + 3000; s += 220) m += quad(s, s + 110, -40, 46, 0); S('path', { d: m, fill: '#8ec866' }, gMow); }
       const skyR = S('rect', { x: -20, y: -20, width: W + 40, height: H + 40, fill: 'url(#ygsSky)' }, bg);
       const wB = S('g', {}, bg), gCloud = S('g', {}, wB), gStart = S('g', {}, wB), gGround = S('g', {}, wB), gEnd = S('g', {}, wB), gDecal = S('g', {}, wB), gShadow = S('g', {}, wB), gBack = S('g', {}, wB);
-      // the turbo on you: a glow round you (drawn once, then moved and faded). No golden tail behind you: the user, 2026-12-28
-      const gAura = S('g', { opacity: 0 }, bg);
-      gAura.innerHTML = '<circle r="58" fill="#ffd62e" opacity="0.22"/><circle r="49" fill="#ffe36e" opacity="0.4"/><circle r="40" fill="#fff6c8" opacity="0.6"/>';
       const scB = S('g', { style: 'display:none' }, bg);
       const wF = S('g', {}, fg), gStartF = S('g', {}, wF), gFront = S('g', {}, wF), gNear = S('g', {}, wF), gEndF = S('g', {}, wF), gLawnNear = S('g', { 'data-fade': 'each' }, wF), gCloudF = S('g', {}, wF);
       const scF = S('g', { style: 'display:none' }, fg), speedL = S('g', {}, fg), hud = S('g', {}, fg);
@@ -286,10 +283,6 @@
       // the turbo's arrows: a light running down them, the way you go; once you've had it they flash and go out (each drawn once, only faded)
       function goldGlow(t, dt) { for (const q of alive) { if (!q.els) continue; if (q.hit) q.gone = Math.min(1, (q.gone || 0) + dt * 2.2);
           for (let i = 0; i < 4; i++) { const u = q.hit ? 0 : ((t / 720 - i * 0.2) % 1 + 1) % 1, o = Math.round((q.hit ? 1 - 0.85 * q.gone : 0.72 + 0.28 * Math.pow(Math.max(0, Math.cos(u * TAU)), 1.5)) * 20) / 20; if (q['o' + i] !== o) { q['o' + i] = o; q.els[i].setAttribute('opacity', o); } } } }
-      // what you run into during the turbo is thrown off the slide (moved, never drawn again)
-      const flung = []; function fling(q, side) { if (!q.o || !q.el) return; q.o.d = 1e9; const V = (st.v + 62 * st.sur) * KV + 230; flung.push({ q, u: 0, p: Wp(q.s, q.l, HS(q.s)), vx: F[0] * V + side * 60, vy: F[1] * V - 520 - Math.random() * 90, r: (Math.random() < 0.5 ? -1 : 1) * (420 + Math.random() * 240) }); }
-      function flingAll(dt) { for (let i = flung.length - 1; i >= 0; i--) { const f = flung[i], e = f.q.el; f.u += dt; if (!e || f.u > 0.95) { if (e) e.setAttribute('opacity', 0); flung.splice(i, 1); continue; }
-          e.setAttribute('transform', 'translate(' + r2(f.p[0] + f.vx * f.u) + ' ' + r2(f.p[1] + f.vy * f.u + 520 * f.u * f.u) + ') rotate(' + r2(f.r * f.u) + ')'); e.setAttribute('opacity', r2(cl((0.95 - f.u) / 0.3, 0, 1))); } }
       function feed(sc, z) { const lo = sc - 700 / z, hi = sc + 1300 / z; while (nextI < items.length && items[nextI].s < hi) { if (items[nextI].s > lo) spawn(items[nextI]); nextI++; }
         for (let i = alive.length - 1; i >= 0; i--) if (alive[i].s < lo) { despawn(alive[i]); alive.splice(i, 1); } }
       // ---------- HUD: the speed meter (bottom left, under the left arrow) ----------
@@ -334,7 +327,7 @@
       let warm = 0; function pace(n, m) { const P = window.__ygPace; if (n && P) { n = Math.floor(P / 10); m = P % 10; } friends.forEach((f, i) => { const I = f.c.I; if (I) { I.sqHold = !n; I.sqEvery = n || 2; I.sqK = i; } }); if (me.I) { me.I.sqEvery = m || 1; me.I.sqK = 0; } }
       function lane(d) { const o = st.lane; st.lane = cl(st.lane + d, 0, 2); st.tgt = LANES[st.lane]; if (st.lane !== o && st.phase === 'ride') { const p = scr(st.s, st.l, st.h); ctx.burst(p[0] - 14, p[1] + 6, 'drop', 5, { col: '#ffffff', v: 90 }); } }
       function reset() { setLen(ctx.G._len); Object.assign(st, { lane: 1, lv: 0, phase: 'ready', s: ST0, l: 0, tgt: 0, h: HS(ST0), ha: 0, vh: 0, v: 0, top: 0, lc: 0, sc: ST0, stun: 0, boostT: 0, punch: 0, nitro: 0, inv: 0, sur: 0, mud: 0, boosts: 0, bonks: 0, shake: 0, toldPool: 0, k: 0, fan: 0 });
-        flung.length = 0;        alive.forEach(despawn); alive = []; items = gen(1234 + Math.floor(Math.random() * 9000)); nextI = 0; for (const i of [...chunks.keys()]) dropChunk(i); buildStatic(); me.hide(false); me.play('idle'); }
+               alive.forEach(despawn); alive = []; items = gen(1234 + Math.floor(Math.random() * 9000)); nextI = 0; for (const i of [...chunks.keys()]) dropChunk(i); buildStatic(); me.hide(false); me.play('idle'); }
       // ---------- input: drag (up / right = far side, down / left = near side) ----------
       let drag = null; const api = {
         option(id) { look = id; for (const i of [...chunks.keys()]) dropChunk(i); buildStatic(); },
@@ -365,7 +358,8 @@
             if (!st.toldPool && st.s > RS - 2140) { st.toldPool = 1; ctx.toast('Almost there! Go go go!', W / 2, 84, '#ffe36e'); }
             hits();
             if (st.s >= LEN) launch(); }
-          { const on = st.inv > 0.45 && (st.phase === 'ride' || st.phase === 'ramp'); st.sur = lerp(st.sur || 0, on ? 1 : 0, 1 - Math.exp(-dt * (on ? 8 : 3.4))); if (st.sur < 0.004) st.sur = 0; }
+          { // (its show: full for 1 s, then it fades till the turbo's end; nothing drawn round you, no glow, no tail: the user, 2026-12-28)
+            const to = st.phase === 'ride' || st.phase === 'ramp' ? cl((st.inv || 0) / (TURBO - 1), 0, 1) : 0; st.sur = lerp(st.sur || 0, to, 1 - Math.exp(-dt * 8)); if (st.sur < 0.004) st.sur = 0; }
           if (st.phase === 'fly') { st.s += st.vs * dt; st.vh -= GF * dt; st.h += st.vh * dt; const p = scr(st.s, st.l, st.h); if ((p[1] < -90 || t - st.tf > 1300) && !st.tr) transition(); }
           // pose: the faster you go, the further you lean back, arms swept back, eyes squinting into the wind
           const fast = cl((st.v - 55) / 50, 0, 1);
@@ -375,7 +369,7 @@
             const sw = st.steer || 0; E = { sit: 1, armL: 60 + sw * 25 + fast * 70, armR: 60 - sw * 25 + fast * 70, lean: -0.35 - (st.v - VB) / 120, smile: 0.7, open: 0.25 + fast * 0.5, close: fast * 0.35, tilt: -sw * 13 + Math.sin(t / 37) * fast * 2.5, ly: -0.3, lx: 0.6 };
             if (st.s < SD0) Object.assign(E, { armL: 20 + 22 * Math.sin(t / 90), armR: 20 - 22 * Math.sin(t / 90), lean: 0.3, smile: 0.9, sq: 0.04 * Math.sin(t / 90) });
             if (st.boostT > 0 || st.ha > 4) Object.assign(E, { armL: 158, armR: 152, hap: 1, open: 0.85, smile: 1, close: 0 });
-            if (st.inv > 0) Object.assign(E, HUP(t / 1000), { hap: 1, open: 1, smile: 1, close: 0, lean: -0.9, sq: -0.05 + 0.03 * Math.sin(t / 45), tilt: -sw * 13 + Math.sin(t / 52) * 4 });
+            if (st.sur > 0.02) { const T = Object.assign(HUP(t / 1000), { hap: 1, open: 1, smile: 1, close: 0, lean: -0.9, sq: -0.05 + 0.03 * Math.sin(t / 45), tilt: -sw * 13 + Math.sin(t / 52) * 4 }), k = Math.min(1, st.sur * 1.15); for (const q in T) E[q] = lerp(E[q] || 0, T[q], k); }
             if (st.stun > 0) { const u = st.stun / 0.6; Object.assign(E, { tilt: Math.sin(t / 40) * 12 * u, sq: 0.1 * u, armL: 110, armR: 40, open: 0.5, hap: 0, smile: 0, close: 0 }); }
             if (st.mud > 0) Object.assign(E, { armL: 30, armR: 30, smile: 0, open: 0.2 }); }
           else if (st.phase === 'fly') { const q = (t - st.tf) / 1000; E = { sit: 0.3, ...HUP(q), open: 0.9, hap: 1, smile: 1, lean: -0.5, footL: 3 + 5 * Math.sin(q * 19), footR: 3 - 5 * Math.sin(q * 19) }; }
@@ -396,9 +390,8 @@
           q.hit = 1;
           if (q.k === 'boost' || q.k === 'gold') { const dv = (q.k === 'gold' ? 12 : 6) * L.boost * cl(1.2 - st.v / 125, 0.6, 1); st.v += dv; st.boostT = 1; st.punch = 1; st.nitro = 1; st.nk = q.k === 'gold' ? 1 : 0.65; st.shake = Math.max(st.shake, q.k === 'gold' ? 4 : 2.5); st.boosts++; SFX.whoosh(); if (q.k === 'gold') { SFX.pop(); st.inv = TURBO; st.mud = 0; st.stun = 0; st.shake = 7; }
             ctx.toast((q.k === 'gold' ? 'Turbo! +' : 'Splash! +') + Math.round(dv), p[0] + 20, p[1] - 80, q.k === 'gold' ? '#ffe36e' : '#bfe8ff', q.k === 'gold'); ctx.burst(p[0], p[1] - 10, q.k === 'gold' ? 'star' : 'drop', 14, { v: 160, spread: 2.4 }); if (q.el) q.el.style.opacity = 0.45; continue; }
-          // the turbo: nothing slows you, stuns you or pushes you; what stood in the way flies off
-          if (st.inv > 0) { if (q.k === 'mud') { SFX.pop(); ctx.burst(p[0], p[1] - 6, 'dust', 10, { col: '#8a5a34', v: 150 }); continue; }
-            SFX.pop(); st.shake = Math.max(st.shake, 4); ctx.toast('Smash!', p[0] + 20, p[1] - 80, '#ffe36e'); ctx.burst(p[0] + 14, p[1] - 24, 'star', 8, { v: 210, spread: 2.6 }); fling(q, st.l > q.l ? -1 : 1); continue; }
+          // the turbo: nothing slows you, stuns you or pushes you: you go straight through, and what stands there stays (the user, 2026-12-28)
+          if (st.inv > 0) continue;
           if (q.k === 'mud') { st.mud = 0.55; st.bonks++; SFX.thud(); ctx.toast('Mud!', p[0] + 20, p[1] - 80, '#e2b98a'); ctx.burst(p[0], p[1] - 6, 'dust', 10, { col: '#8a5a34', v: 90 }); continue; }
           const hard = q.k === 'hard', dv = (hard ? 9 + 0.25 * Math.max(0, st.v - VB) : 5 + 0.16 * Math.max(0, st.v - VB)) * L.hit, v0 = st.v; st.v = Math.max(VMIN, st.v - dv); st.stun = hard ? 0.6 : 0.35; st.bonks++; st.shake = hard ? 7 : 3.5; st.lv = (st.lv || 0) + (st.l > q.l ? 2.4 : -2.4);
           if (hard) { SFX.thud(); me.play('surprised'); setTimeout(() => st.phase === 'ride' && me.play('idle'), 650); } else SFX.pop();
@@ -884,17 +877,14 @@
         me.rot(st.phase === 'fly' ? cl(-st.vh / 18, -20, 24) : st.phase === 'ramp' ? -(HS(st.s) - SH) / RH * 16 : st.phase === 'ride' && st.s > SD0 && st.s < DS1 ? 7 * Math.sin(Math.PI * (st.s - SD0) / (DS1 - SD0)) : 0, 50, st.phase === 'fly' && st.lipV >= 75 ? 62 : 80);
         // water spray off your bottom + a star trail while boosted
         if (ride && st.ha <= 1 && st.v > 42) { st.trail -= dt; if (st.trail <= 0) { st.trail = st.v > 85 ? 0.045 : st.v > 65 ? 0.056 : 0.07; const q = scr(st.s - 14, st.l, st.h); ctx.burst(q[0], q[1] - 4, 'drop', 2 + (st.v > 80 ? 1 : 0) + ((st.nitro || 0) > 0.3 ? 2 : 0), { v: 60 + st.v * 1.4, dir: Math.atan2(-F[1], -F[0]) - 0.5, spread: 0.9, life: 0.45, g: 300, col: '#dff4ff' }); } }
-        goldGlow(t, dt); if (flung.length) flingAll(dt);
-        const nI = ride ? Math.max((st.nitro || 0) * (st.nk || 0), 1.5 * st.sur) : 0, nN = st.sur > 0.02 ? 16 : 9;
+        goldGlow(t, dt);
+        const nB = (st.nitro || 0) * (st.nk || 0), nI = ride ? Math.max(nB, 1.5 * st.sur) : 0, nN = st.sur > 0.02 ? 16 : 9;
         if (nI > 0.02) { if (!st.nS) st.nS = []; while (st.nS.length < 16) st.nS.push({ s: st.s + 150 + Math.random() * 650, l: (Math.random() * 2 - 1) * 0.92, n: 60 + Math.random() * 90 });
-          const nO = r2(0.85 * Math.min(1, nI * 1.6)); st.nS.forEach((q, i) => { if (i >= nN) { nStreak[i].setAttribute('opacity', 0); return; } q.s -= (st.v + 60 * st.sur) * KV * 0.9 * dt; if (q.s < st.s - 260 || (Math.abs(q.l - st.l) < 0.2 && Math.abs(q.s - st.s) < 60)) { q.s = st.s + 450 + Math.random() * 450; q.l = (Math.random() * 2 - 1) * 0.92; }
+          const nO = r2(0.85 * Math.min(1, Math.max(nB * 1.6, st.sur * 1.1))); st.nS.forEach((q, i) => { if (i >= nN) { nStreak[i].setAttribute('opacity', 0); return; } q.s -= (st.v + 60 * st.sur) * KV * 0.9 * dt; if (q.s < st.s - 260 || (Math.abs(q.l - st.l) < 0.2 && Math.abs(q.s - st.s) < 60)) { q.s = st.s + 450 + Math.random() * 450; q.l = (Math.random() * 2 - 1) * 0.92; }
             const a = scr(q.s, q.l, HS(q.s) + 1), b = scr(q.s + q.n * (0.6 + nI), q.l, HS(q.s + q.n) + 1); const ex = b[0] - a[0], ey = b[1] - a[1];
             nStreak[i].setAttribute('transform', 'translate(' + r2(a[0]) + ' ' + r2(a[1]) + ') rotate(' + r2(Math.atan2(ey, ex) * 57.2958) + ') scale(' + r2(Math.hypot(ex, ey) / 100) + ' 1)'); nStreak[i].setAttribute('opacity', nO); }); st.nOn = 1; }
         else if (st.nOn) { st.nOn = 0; nStreak.forEach(e => e.setAttribute('opacity', 0)); }
-        if (ride && st.sur > 0.02) { const m = scr(st.s, st.l, st.h + 26), bl = st.inv < 0.8 && Math.floor(st.inv * 11) % 2 === 0 ? 0.25 : 1;   // (it blinks before it ends)
-          gAura.setAttribute('transform', 'translate(' + r2(m[0]) + ' ' + r2(m[1]) + ') scale(' + r2(1 + 0.05 * Math.sin(t / 60)) + ')'); gAura.setAttribute('opacity', st.inv > 0 ? r2(bl * Math.min(1, st.sur * 1.6)) : 0); st.gOn = 1; }
-        else if (st.gOn) { st.gOn = 0; gAura.setAttribute('opacity', 0); }
-        if (ride && (st.boostT > 0 || st.inv > 0)) { st.sparkT -= dt; if (st.sparkT <= 0) { st.sparkT = 0.05; const q = scr(st.s - 10, st.l, st.h + 20); ctx.burst(q[0], q[1], 'star', 1, { v: 90, dir: Math.atan2(-F[1], -F[0]), spread: 0.8, life: 0.5, g: 0 }); } } }
+        if (ride && (st.boostT > 0 || st.sur > 0.15)) { st.sparkT -= dt; if (st.sparkT <= 0) { st.sparkT = st.boostT > 0 ? 0.05 : 0.05 / st.sur; const q = scr(st.s - 10, st.l, st.h + 20); ctx.burst(q[0], q[1], 'star', 1, { v: 90, dir: Math.atan2(-F[1], -F[0]), spread: 0.8, life: 0.5, g: 0 }); } } }
       function hud_(dt, t) { const v = st.v; meter(v); hud.style.opacity = st.phase === 'ready' ? 0 : 1;
         if (st.phase === 'ride' || st.phase === 'ramp') ctx.timer(Math.max(0, Math.ceil((LEN - st.s) / 144) * 10) + ' m'); else if (st.phase === 'ready' || st.phase === 'pool') ctx.timer('');
         if (st.phase === 'pool') return;

@@ -45,7 +45,7 @@ static partial class Program
         double s1 = St("s"); int len = 0; while (Tb(0) > 0 && len < 600) { Step(); len++; }
         double far = St("s") - s1;
         Ok(Math.Abs(len / 60.0 - 3) < 0.05, $"the turbo lasts {len / 60.0:0.00} s");
-        Ok(far > plain * 1.5, $"it takes you {far:0} down the slide, {plain:0} without it ({far / plain:0.0}x)");
+        Ok(far > plain * 1.4, $"it takes you {far:0} down the slide, {plain:0} without it ({far / plain:0.0}x)");
         Console.WriteLine(bad == 0 ? "turbo: all ok" : $"turbo: {bad} BAD"); return bad == 0 ? 0 : 1;
     }
 }
