@@ -1147,8 +1147,11 @@ flicking its row fast (a crest a frame, ~275 x 250 px each, up to ~40 kept: ~11 
   a pillow for each player, a small picture each, drawn once (it was one wide picture of five or six).
 - **Shh! Sleepover: a night on its own** (`SleepAlone`). It dances the rig's own dance (`Play("dance")`), then
   throws its pillow from paw to paw, lets it drop on the bed and jumps on it. One pillow: a picture drawn once and moved while
-  it's loose or in the air, the rig's own prop part while it's held. The arms are never stretched. Move tables from 0 to 1 are read with `Ku`: `SleepSquad.K` (the prototype's `kv`) is for milliseconds, and
-  over a 0-1 table it creeps, then jumps to each key (the group fights' moves still do).
+  it's loose or in the air, the rig's own prop part while it's held. The arms are never stretched. Move tables from 0 to 1 are read with `SleepSquad.K`.
+- **Shh! Sleepover: the squad's fight** (`SleepSquad`). Every pillow is held by its end in one paw, out to the side, never
+  hugged on the belly. `K` divided a table's gap by 1 at least (right for the prototype's milliseconds): over a 0-1 table a move
+  crept, then jumped to each key. It divides by the gap itself now. A move cut short (hit in the middle of its own) goes on from
+  where the body is (`Cr.RunX/Y/R`, three numbers eased away), not from its place. Nothing more is drawn or made than before.
 - **Air Hockey: the rival's paw.** The arm's extension is on for the match only (`RiveRig.setArmExt`, let go as the screen
   closes). The body is put right in the call after the rig's step (`HockeyPlay.AfterStep`, `ScreenHost.MoveRig`), so the paw is
   on the knob in the very frame shown: 0.0 px off in every rally of `club-hockey-test reach`. No rig step more than before.
@@ -1157,6 +1160,8 @@ flicking its row fast (a crest a frame, ~275 x 250 px each, up to ~40 kept: ~11 
 PC (`club-hockey-test alloc`): a match's frame 0.01-0.03 ms, 35-331 bytes (goals' scoreboards in it).
 PC (`bedroom-test pillow`, all 121 squishies, the finger down and up at random, parents at the door): exactly one pillow in every
 frame, no jump, a frame about 140-220 bytes.
+PC (`bedroom-test squad`, two to six of them, 25 s each at 60 a second, two seeds): the biggest step a body takes in a frame
+17 px (it was 92), the biggest turn 11 degrees (it was 32), 160-240 bytes a frame (it was 190-240).
 
 **Not measured on the phone, nor run in Unity**: made without either. **To watch on the phone:** the hardest rivals (Tutti,
 Ribbit, Peachy), whose bodies follow a mallet that changes its mind quickly; the first frames of Stress Squish's coins card;

@@ -5,6 +5,9 @@
 //        for `seconds`, let go, down again: 30 fps; prints the moves it made
 //   ... moves <dir> [key]      a night on its own: its dance, every pillow move four frames apart
 //   ... counts <dir> <6 keys>  the bed with one to six in it: a pillow each, asleep and up
+//   ... fight <dir> [key]     the squad's fight: a row a move, twelve moments of each
+//   ... squad <keys,comma> [seed]   the squad's fight by chance: the biggest step in a frame, a pillow in every paw
+//   ... party <dir> <keys,comma> [seconds]   a night together, for a video
 //   ... breaks <dir> [key]    let go in a throw, caught holding it: ten moments of each
 //   ... pillow [keys]          the finger down and up at random, nights by the real rules too: one pillow in every frame, no jump;
 //                              the frame's garbage (about 8 s a creature: give it some, a few at a time)
@@ -175,6 +178,71 @@ static partial class Program
                 var pc = g.Frame(now); SyncRigs(pc); RigHost.Frame(33.33);
                 if (from > 0 && f >= from - 1 && (f - from + 1) % 3 == 0) File.WriteAllText(Path.Combine(dir, $"f-{n++:0000}.svg"), Compose(pc, W, H));
             }
+        }
+        return 0;
+    }
+
+    // the squad's fight, a row a move: waiting, then every move by itself, twelve moments of each (key: whose; the other: Mittens)
+    static int Fight(string dir, string key)
+    {
+        BootRig(); Directory.CreateDirectory(dir); foreach (var f in Directory.GetFiles(dir, "f-*.svg")) File.Delete(f);
+        int n = 0; ResetRigs(); double now = 1000;
+        var g = new SleepPlay(W, H) { RulesOff = true, ShowHud = false, DirectorOff = true }; g.Begin(false, SleepDiff.Easy, new[] { key, "mittens" }, null, 7);
+        List<SquishSquad.Ui.Screens.ScreenPiece> Go() { now += 33.33; var pc = g.Frame(now); SyncRigs(pc); RigHost.Frame(33.33); return pc; }
+        for (int f = 0; f < 30; f++) Go();
+        g.G.Held = true; foreach (var q in g.G.Sq) q.C = 0;
+        for (int f = 0; f < 30; f++) Go();
+        foreach (var (m, step) in new[] { ("", 3), ("swing", 2), ("slam", 3), ("toss", 3), ("whirl", 3), ("bump", 3), ("stagger", 2), ("plop", 3), ("reel", 2), ("duck", 2), ("laugh", 3) })
+        {
+            if (m != "") g.Force(0, m, m is "stagger" or "plop" or "reel" ? -1 : 1, m is "swing" or "slam" or "toss" or "whirl" or "bump" ? 1 : -1);
+            for (int f = 0; f < 12 * step; f++) { var pc = Go(); if (f % step == 0) File.WriteAllText(Path.Combine(dir, $"f-{n++:0000}.svg"), Compose(pc, W, H)); }
+            for (int f = 0; f < 12; f++) Go();
+        }
+        return 0;
+    }
+
+    // the squad's own fight by chance, two to six of them: the biggest step a body or a held pillow takes in a frame at 60 a second
+    // (stage px; from paw to paw apart: frames right after a move begins), a pillow in everyone's paw, bytes a frame
+    static int Squad(string keysArg, int seed)
+    {
+        BootRig(); var all = keysArg.Split(',');
+        for (int n = 2; n <= Math.Min(6, all.Length); n++)
+        {
+            ResetRigs(); double now = 1000; var g = new SleepPlay(W, H) { RulesOff = true, ShowHud = false }; g.Begin(false, SleepDiff.Easy, all.Take(n).ToArray(), null, seed);
+            g.G.Held = true; foreach (var q in g.G.Sq) q.C = 0;
+            var cr = (System.Collections.IList)g.GetType().GetField("_cr", Any).GetValue(g); object F(object o, string f) => o.GetType().GetField(f, Any).GetValue(o); double D(object o, string f) => Convert.ToDouble(F(o, f));
+            var was = new (double x, double y, double r)[n]; double body = 0, turn = 0, far = 0; string wb = ""; int none = 0, frames = 0; long bytes = 0; var moves = new HashSet<string>();
+            for (int f = 0; f < 1500; f++, now += 1000 / 60.0)
+            {
+                long m0 = GC.GetAllocatedBytesForCurrentThread(); var pc = g.Frame(now); bytes += GC.GetAllocatedBytesForCurrentThread() - m0; frames++; SyncRigs(pc); RigHost.Frame(1000 / 60.0);
+                for (int i = 0; i < n; i++)
+                {
+                    var c = cr[i]; double x = D(c, "Wx"), y = D(c, "Wy"), r = D(c, "Wr"); string mv = g.TestMove(i); moves.Add(mv);
+                    if (f > 40)
+                    {
+                        double d = Math.Sqrt((x - was[i].x) * (x - was[i].x) + (y - was[i].y) * (y - was[i].y)), a = Math.Abs(r - was[i].r);
+                        if (d > body) { body = d; wb = $"{mv} at {D(c, "MT"):0.00} s"; } if (a > turn) turn = a;
+                        var L = F(c, "Link"); if (!(bool)F(L, "HasG")) { if (mv != "toss") none++; }
+                        else far = Math.Max(far, Math.Min(Math.Abs(D(L, "GcX") - D(L, "LX")) + Math.Abs(D(L, "GcY") - D(L, "LY")), Math.Abs(D(L, "GcX") - D(L, "RX")) + Math.Abs(D(L, "GcY") - D(L, "RY"))));
+                    }
+                    was[i] = (x, y, r);
+                }
+            }
+            Console.WriteLine($"  {n}: body {body:0.0} px a frame ({wb}), turn {turn:0.0} deg, no pillow {none}, bytes {bytes / frames}, pillow's middle to its paw at most {far:0} (of 100), moves {string.Join(" ", moves)}");
+        }
+        return 0;
+    }
+
+    // a night together, for a video: up and fighting, 30 frames a second
+    static int Party(string dir, string keysArg, double seconds)
+    {
+        BootRig(); Directory.CreateDirectory(dir); foreach (var f in Directory.GetFiles(dir, "f-*.svg")) File.Delete(f);
+        ResetRigs(); double now = 1000; var g = new SleepPlay(W, H) { RulesOff = true, ShowHud = false }; g.Begin(false, SleepDiff.Easy, keysArg.Split(','), null, 11);
+        for (int f = 0; f < seconds * 30 + 30; f++, now += 1000 / 30.0)
+        {
+            bool up = f > 50; g.G.Held = up; foreach (var q in g.G.Sq) q.C = Math.Max(0, Math.Min(1, up ? q.C - 5 / 30.0 : 1));
+            var pc = g.Frame(now); SyncRigs(pc); RigHost.Frame(1000 / 30.0);
+            if (f >= 30) File.WriteAllText(Path.Combine(dir, $"f-{f - 30:0000}.svg"), Compose(pc, W, H));
         }
         return 0;
     }

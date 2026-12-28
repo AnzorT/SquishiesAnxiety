@@ -254,12 +254,12 @@ namespace SquishSquad.Games.Sleep
                 var F = six ? SpotF6[q] : SpotF[q]; var B = six ? SpotB6[q] : SpotB[q];
                 var c = new Cr
                 {
-                    I = i, Spot = spot, Q = q, Key = key, Bao = key == "bao", Pc = six ? Pc6[q] : SpotPc[spot], St = spot,
+                    I = i, Spot = spot, Q = q, Key = key, Pc = six ? Pc6[q] : SpotPc[spot], St = spot,
                     F0 = F[0], F1 = F[1], F2 = F[2], B0 = B[0], B1 = B[1], B2 = B[2],
                     Hop = _r.NextDouble(), Wait = _r.NextDouble(), C = G.Sq[i].C,
                 };
                 c.FromX = c.F0; c.FromY = c.F1; c.FromS = c.F2;
-                c.Link = new SleepLink(SleepLink.NewTag(), false, c.Pc, c.Bao && n > 1); SleepLink.Expect(c.Link); _links.Add(c.Link);
+                c.Link = new SleepLink(SleepLink.NewTag(), false, c.Pc); SleepLink.Expect(c.Link); _links.Add(c.Link);
                 c.TagExt = new Dictionary<string, double> { ["slpTag"] = c.Link.Tag };
                 c.Rig = new RigSlot { Key = key }; c.Rig.SetExt(c.TagExt); c.TagWait = 10;
                 c.Piece = new ScreenPiece { Id = "sl cr " + i + " " + key, Slot = true, Rig = c.Rig, W = (float)(c.F2 * _k * 1.12), H = (float)(c.F2 * _k * 1.12) };
@@ -269,7 +269,7 @@ namespace SquishSquad.Games.Sleep
                 _cr.Add(c);
             }
             BeginAlone();
-            _mamaLink = new SleepLink(SleepLink.NewTag(), true, 0, false); SleepLink.Expect(_mamaLink); _links.Add(_mamaLink);
+            _mamaLink = new SleepLink(SleepLink.NewTag(), true, 0); SleepLink.Expect(_mamaLink); _links.Add(_mamaLink);
             _mamaTag = new Dictionary<string, double> { ["slpTag"] = _mamaLink.Tag };
             _mamaRig.Play("idle"); _mamaRig.SetExt(_mamaTag); _mamaTagWait = 10;
             ResetFx();

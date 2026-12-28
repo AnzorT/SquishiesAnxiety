@@ -27,7 +27,6 @@ namespace SquishSquad.Games.Sleep
         // the throws, paw to paw: seconds from the catch before to its own, in the air for, how high (over its head, never across its face)
         static readonly double[] ThrT = { 1, 1, 0.75, 0.75, 0.75, 0.75, 1.2 }, ThrAir = { 0.62, 0.62, 0.52, 0.52, 0.52, 0.52, 0.7 }, ThrH = { 122, 122, 92, 92, 92, 92, 146 };
         const int ThrTurn = 6;            // (the one it turns round under)
-        const double HoldA = 60;          // (the held pillow leans this far out from upright)
         static readonly double[] HopT = { 0.22, 0.68, 1.16, 1.72, 2.2 }, HopH = { 66, 52, 74, 58 };
         const double Beat = 0.5;          // (the dances' own beat, 120 a minute)
         const double PilK = 1.28;         // (the held pillow: this much bigger than the fight's, the size of the one in bed)
@@ -65,7 +64,7 @@ namespace SquishSquad.Games.Sleep
         void LetGoPillow(Cr c)
         {
             if (!_pil.Held) return;
-            HeldAt(c, out _pil.X, out _pil.Y); _pil.R = c.Ga + c.Wr - 90 * Math.Sign(c.Ga == 0 ? 1 : c.Ga); _pil.Held = false; c.Pa = 0; c.HasGa = c.HasGb = false;
+            HeldAt(c, out _pil.X, out _pil.Y); _pil.R = c.Ga + c.Wr - 90 * Math.Sign(c.Ga == 0 ? 1 : c.Ga); _pil.Held = false; c.Pa = 0; c.HasGa = false;
         }
         // where the pillow's middle is when the paw on side d has it
         void HoldPlace(Cr c, double d, out double x, out double y)
@@ -81,7 +80,7 @@ namespace SquishSquad.Games.Sleep
             _pil.R = r; if (over) end += 360 * to;
             _pil.Go(_pil.X, _pil.Y, end, air / Math.Max(0.5, c.Spd * _oSpeed), high); _pil.Air = true;
         }
-        void HoldPillow(Cr c) { _pil.Held = _pilOnce = true; _pil.Going = _pil.Air = false; c.Pa = PilK; c.HasGa = c.HasGb = false; }
+        void HoldPillow(Cr c) { _pil.Held = _pilOnce = true; _pil.Going = _pil.Air = false; c.Pa = PilK; c.HasGa = false; }
 
         /// <summary>Every frame, before its pose: up or on its way to bed, and the pillow with it.</summary>
         void StepAlone(Cr c, double cov, double dt)
@@ -95,7 +94,6 @@ namespace SquishSquad.Games.Sleep
             }
             if (cov > 0) AloneRig(c, "idle");
             _pilSq.Step(0, dt);
-            c.Link.Tip = true;
             var p = _pil;
             if (p.Going)
             {
@@ -118,14 +116,6 @@ namespace SquishSquad.Games.Sleep
             }
         }
 
-        // a table at u, 0 to 1. (SleepSquad's K, as the prototype's kv, is for tables in milliseconds: over shorter gaps than 1 it creeps,
-        // then jumps to the next key.)
-        static double Ku(double[] T, double u)
-        {
-            int n = T.Length / 4; if (u <= T[0]) return T[1];
-            for (int i = 1; i < n; i++) { double b = T[i * 4]; if (u <= b) { double a = T[i * 4 - 4], v = T[i * 4 - 3]; return v + (T[i * 4 + 1] - v) * Ez((int)T[i * 4 + 3], (u - a) / Math.Max(1e-6, b - a)); } }
-            return T[n * 4 - 3];
-        }
         // a paw's place, outwards and down from where it rests: the one on the pillow's side, the other
         void Near(Pose P, double x, double y, double z = 14) { if (_aD > 0) { P.E[Ch.HRx] = x; P.E[Ch.HRy] = y; P.E[Ch.HRz] = z; } else { P.E[Ch.HLx] = -x; P.E[Ch.HLy] = y; P.E[Ch.HLz] = z; } }
         void Far(Pose P, double x, double y, double z = 14) { if (_aD > 0) { P.E[Ch.HLx] = -x; P.E[Ch.HLy] = y; P.E[Ch.HLz] = z; } else { P.E[Ch.HRx] = x; P.E[Ch.HRy] = y; P.E[Ch.HRz] = z; } }
@@ -147,7 +137,7 @@ namespace SquishSquad.Games.Sleep
                 e[Ch.Wide] = 1; e[Ch.Open] = _oFrozen ? 0.5 : 0.2; e[Ch.Mw] = -0.38; e[Ch.Lx] = 1; e[Ch.Turn] = 0.25; e[Ch.EarL] = e[Ch.EarR] = 8; e[Ch.Teary] = _oFrozen && _oSlinkT > 0.9 ? 1 : 0; e[Ch.Frown] = _oFrozen ? 0.5 : 0;
                 P.Sq = -0.05 + 0.012 * Math.Sin(t * 50); P.Dx = Math.Sin(t * 55) * 0.8; P.Rate = 26;
                 if (_pil.Air) { _pil.Air = false; _pil.Go(SideX(c), SideY, d * 5, 0.4, 20); }
-                if (_pil.Held) { Near(P, 9, -9); Far(P, -9, -12); Grip(P, d * HoldA, 1); P.Dx += 14 * d; if (_aPart == ADrop) AlonePart(c, AThrow); _aT = 0; }
+                if (_pil.Held) { Near(P, 9, -9); Far(P, -9, -12); Grip(P, d * HoldA); P.Dx += 14 * d; if (_aPart == ADrop) AlonePart(c, AThrow); _aT = 0; }
                 else { Near(P, -9, -12); Far(P, -9, -12); if (_aPart != ADance) AlonePart(c, ADance); }
                 return;
             }
@@ -168,7 +158,7 @@ namespace SquishSquad.Games.Sleep
                     return;
                 case AKick: // a jump down beside it: up it flies off the mattress, and into the paw
                 {
-                    P.Dx = d * Ku(KiDx, u); P.Up = Ku(KiUp, u); P.Rot = d * Ku(KiRot, u); P.Sq = Ku(KiSq, u); P.Rate = 40;
+                    P.Dx = d * K(KiDx, u); P.Up = K(KiUp, u); P.Rot = d * K(KiRot, u); P.Sq = K(KiSq, u); P.Rate = 40;
                     double air = 4 * Clamp((u - 0.12) / 0.3, 0, 1) * (1 - Clamp((u - 0.12) / 0.3, 0, 1)), f = Sm(Landed, 0.7, u);
                     e[Ch.Lx] = d; e[Ch.Ly] = u < 0.5 ? 0.7 : -0.7; e[Ch.Turn] = d * 0.3 * Sm(0, 0.2, u); e[Ch.Open] = u < 0.4 ? 0.35 : 0.85; e[Ch.EarL] = e[Ch.EarR] = -12 * air; e[Ch.FootL] = e[Ch.FootR] = 5 * air;
                     Near(P, 9 * Math.Max(air, f), -8 * air - 9 * f); Far(P, 7 * air, -7 * air - 3 * f);
@@ -177,7 +167,7 @@ namespace SquishSquad.Games.Sleep
                         _aDid = true; ThrowPillow(c, d, KickAir, 78, true); _pil.TX = c.F0 + d * 84; _pil.TY = 290;
                         _bedV += 95; double v = 0.8; Play(() => SleepSounds.Thump(v)); Play(SleepSounds.Whoosh);
                     }
-                    if (_aDid && _pil.T >= _pil.Dur) { Catch(c, 0.35); Grip(P, d * HoldA, 1); AlonePart(c, AThrow); _aN = 0; _aBeatT = Beat; _aBeat = 0; return; }
+                    if (_aDid && _pil.T >= _pil.Dur) { Catch(c, 0.35); Grip(P, d * HoldA); AlonePart(c, AThrow); _aN = 0; _aBeatT = Beat; _aBeat = 0; return; }
                     if (u >= 1) return;   // (its pillow is on its way down)
                     break;
                 }
@@ -201,19 +191,19 @@ namespace SquishSquad.Games.Sleep
                     {
                         // (in the other paw: it's the near one now)
                         Catch(c, 0.2 + 0.15 * big); _aD = -d; bool last = _aN >= ThrT.Length - 1; AlonePart(c, last ? ADrop : AThrow); _aN = last ? 0 : _aN + 1;
-                        Near(P, 9, -9); Far(P, 3, -2); Grip(P, _aD * HoldA, 1); return;
+                        Near(P, 9, -9); Far(P, 3, -2); Grip(P, _aD * HoldA); return;
                     }
-                    if (_pil.Held) Grip(P, d * HoldA, 1);
+                    if (_pil.Held) Grip(P, d * HoldA);
                     if (u >= 1) return;
                     break;
                 }
                 case ADrop: // and an easy one out to its side, onto the mattress
                 {
-                    double f = Sm(LetFall, 0.6, u); P.Sq = Ku(DrSq, u); P.Dx = 14 * d * (1 - Sm(0.5, 1, u)); P.Rot = d * (4 + 5 * Sm(0, 0.36, u)) * (1 - Sm(0.5, 1, u)); P.Rate = 40;
+                    double f = Sm(LetFall, 0.6, u); P.Sq = K(DrSq, u); P.Dx = 14 * d * (1 - Sm(0.5, 1, u)); P.Rot = d * (4 + 5 * Sm(0, 0.36, u)) * (1 - Sm(0.5, 1, u)); P.Rate = 40;
                     Near(P, 9 * (1 - Sm(0.6, 1, u)), (-9 + 11 * Math.Sin(Math.PI * Clamp(u / LetFall, 0, 1)) - 4 * Math.Sin(Math.PI * f)) * (1 - Sm(0.6, 1, u))); Far(P, 3 * (1 - u), -2 * (1 - u));
                     e[Ch.Lx] = d; e[Ch.Ly] = u < 0.5 ? -0.4 : 0.8; e[Ch.Turn] = 0.25 * d; e[Ch.Hap] = u > 0.8 ? 1 : 0; e[Ch.Open] = 0.7;
                     if (!_aDid && u >= LetFall) { _aDid = true; LetGoPillow(c); double r = _pil.R % 360; _pil.R = r > 180 ? r - 360 : r < -180 ? r + 360 : r; _pil.Go(SideX(c), SideY, d * 5, 0.5, 46); }
-                    if (_pil.Held) Grip(P, d * HoldA, 1);
+                    if (_pil.Held) Grip(P, d * HoldA);
                     if (At(0.8)) { double v = 0.45; Play(() => SleepSounds.Thump(v)); Feathers(SideX(c), SideY + 4, 3, 0); }
                     break;
                 }

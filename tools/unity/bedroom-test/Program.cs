@@ -62,6 +62,9 @@ static partial class Program
             case "pillow": return RigThread.Run(() => PillowOne(args.Length > 1 ? args[1] : null));
             case "counts": return RigThread.Run(() => Counts(args[1], args[2]));
             case "breaks": return RigThread.Run(() => Breaks(args[1], args.Length > 2 ? args[2] : "mittens"));
+            case "fight": return RigThread.Run(() => Fight(args[1], args.Length > 2 ? args[2] : "bao"));
+            case "squad": return RigThread.Run(() => Squad(args[1], args.Length > 2 ? int.Parse(args[2]) : 7));
+            case "party": return RigThread.Run(() => Party(args[1], args[2], args.Length > 3 ? double.Parse(args[3], CultureInfo.InvariantCulture) : 12));
             case "tutvideo": return RigThread.Run(() => TutVideo(args[1]));
             default: Console.WriteLine("play <dir> [level] [keys] | shots <dir> | twists <dir> | button <room.png> <dir>"); return 2;
         }
