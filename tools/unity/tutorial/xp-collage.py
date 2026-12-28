@@ -11,7 +11,7 @@ def img(p): return Image.open(os.path.join(R, p)).convert('RGBA')
 
 def squish():
     c = img('Park/cards/squish.png')
-    c.alpha_composite(img('Park/cards/squish-creature.png'), (round(84.229 + 253.34 + 203.71), round(46 + 163 + 51.14)))
+    c.alpha_composite(Image.open(os.path.join(os.path.dirname(__file__), 'squish-creature.png')).convert('RGBA'), (round(84.229 + 253.34 + 203.71), round(46 + 163 + 51.14)))
     c.alpha_composite(img('Park/cards/squish-over.png'), (round(84.229 + 35.73 + 0.05), round(46 + 35.73 + 1.27)))
     return c
 
