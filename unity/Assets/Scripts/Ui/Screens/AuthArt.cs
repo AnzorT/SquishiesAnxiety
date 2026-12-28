@@ -106,6 +106,7 @@ namespace SquishSquad.Ui.Screens
             header.Add(new FlexNode("logo").Size(z.LogoW, z.LogoW / LOGO_RATIO));
             var area = root.Add(new FlexNode("area").Flex(1).AlignSelf(YGAlign.Stretch).AlignItems(YGAlign.Center).Justify(YGJustify.Center));
             var card = area.Add(new FlexNode("card").Width(z.CardW).PadH(z.PadH).Padding(YGEdge.Top, z.PadT).Padding(YGEdge.Bottom, z.PadB).Gap(z.Gap));
+            if (m.Forgot) { ForgotPanel(card, m, z); root.Layout(W, H); var ff = new Dictionary<string, Frame>(); root.Walk(n => ff[n.Name] = n.Frame); return ff; }
             // ModeSwitch
             var track = card.Add(new FlexNode("track").Row().Height(z.Track).Padding(TRACK_PAD).Border(1.5f));
             track.Add(new FlexNode("tab-login").Flex(1).AlignItems(YGAlign.Center).Justify(YGJustify.Center)).Add(Txt("tab-login-t", "Log in", reg ? TabOff : TabOn));
@@ -131,9 +132,12 @@ namespace SquishSquad.Ui.Screens
                 var btn = card.Add(new FlexNode("submit-ring").Height(z.Btn).AlignItems(YGAlign.Center).Justify(YGJustify.Center));
                 if (m.Submitting) btn.Add(new FlexNode("dots").Row().AlignItems(YGAlign.FlexEnd).Gap(6).Height(20).With(new FlexNode("dot0").Size(10, 10), new FlexNode("dot1").Size(10, 10), new FlexNode("dot2").Size(10, 10)));
                 else { var (lw, lh) = Kit.LetteringSize(m.ButtonLabel, z.BtnFont); btn.Add(new FlexNode("label").Size(lw, lh)); }
-                var keep = card.Add(new FlexNode("keep").Row().AlignItems(YGAlign.Center).Gap(8).AlignSelf(YGAlign.Center));
+                // Keep me signed in on the left, Forgot password? on the right (both the log in tab's)
+                var under = card.Add(new FlexNode("under").Row().AlignItems(YGAlign.Center).Justify(YGJustify.SpaceBetween).PadH(4));
+                var keep = under.Add(new FlexNode("keep").Row().AlignItems(YGAlign.Center).Gap(8));
                 keep.Add(new FlexNode("keep-box").Size(22, 22));
                 keep.Add(Txt("keep-t", "Keep me signed in", KeepStyle));
+                under.Add(Txt("forgot", ForgotLink, ForgotStyle));
                 var or = card.Add(new FlexNode("or").Row().Height(20).AlignItems(YGAlign.Center).Justify(YGJustify.Center).Gap(10));
                 if (!string.IsNullOrEmpty(m.Error))
                 {
@@ -160,6 +164,53 @@ namespace SquishSquad.Ui.Screens
             var frames = new Dictionary<string, Frame>();
             root.Walk(n => frames[n.Name] = n.Frame);
             return frames;
+        }
+
+        // ---- "Forgot password?" (2026-12-28): the panel in two steps, the header and the house where they were. First the
+        // email the link goes to; then "Check your email" (as VerifyArt's), with the way back as the gold button.
+        const string ForgotLink = "Forgot password?", ForgotTitle = "Forgot your password?", SentTitle = "Check your email";
+        const string ForgotText = "Type your email and we'll send you a link to make a new one.";
+        const string MAIL = "M3.5 6.5h17v11h-17Z M4 7l8 6.2L20 7", LOCK = "M6 11h12v9H6Z M8.5 11V8a3.5 3.5 0 0 1 7 0v3", BACK = "M14.5 5.5L8 12l6.5 6.5", AGAIN = "M4 12a8 8 0 1 0 2.3-5.7 M4 4v4h4";
+        static readonly TextStyle ForgotStyle = T(Display, 14, GOLD_TXT, 0, 0, Kit.Ink(14).Shadows);
+        static readonly TextStyle WordSt = T(Heavy, 14.5f, CREAM, 0, 20, SoftInk), EmailSt = T(Black, 14.5f, GOLD_TXT, 0, 20, SoftInk);
+        static readonly TextStyle AgainSt = T(Black, 12.5f, "#d6ffb8", 0, 16, new[] { new Shadow("rgba(40,60,10,0.8)", 0, 1, 0) });
+        static readonly TextStyle LowSt = Kit.Ink(15);
+        float ForgotSize => Z.H < 376 ? 21 : 23;
+        static TextFlow ForgotBody(AuthModel m) => !m.LinkSent ? new TextFlow(ForgotText, WordSt, 0.5f)
+            : new TextFlow(WordSt, 0.5f, new Run("If ", WordSt), new Run(m.SentTo, EmailSt), new Run(" has a squad, a link is on its way. Tap it to make a new password, then log in here.", WordSt));
+        static string ForgotNote(AuthModel m) => !string.IsNullOrEmpty(m.Error) ? m.Error : m.SentAgain ? "Sent again! Check your spam folder too." : m.LinkSent ? "Can't find it? Check your spam folder." : "";
+        static TextStyle ForgotNoteSt(AuthModel m) => !string.IsNullOrEmpty(m.Error) ? ErrStyle : AgainSt;
+        // the wood buttons under the gold one
+        static (string id, string text, string icon)[] ForgotLow(AuthModel m) => m.LinkSent
+            ? new[] { ("again", "Send it again", AGAIN), ("other", "Use another email", MAIL) } : new[] { ("back", "Back to log in", BACK) };
+
+        void ForgotPanel(FlexNode card, AuthModel m, AuthSizes z)
+        {
+            var title = card.Add(new FlexNode("title").Row().AlignItems(YGAlign.Center).Justify(YGJustify.Center).Gap(8));
+            title.Add(new FlexNode("title-i").Size(26, 26));
+            var (tw, th) = Kit.LetteringSize(m.LinkSent ? SentTitle : ForgotTitle, ForgotSize);
+            title.Add(new FlexNode("title-t").Size(tw, th));
+            card.Add(Txt("words", ForgotBody(m)).PadH(6));
+            if (!m.LinkSent) card.Add(Field("email", "EMAIL", z));
+            // the note's line is always there, so nothing moves when it comes
+            var row = card.Add(new FlexNode("note-row").AlignItems(YGAlign.Center).Justify(YGJustify.Center).Margin(YGEdge.Top, -3).Margin(YGEdge.Bottom, -3));
+            Facebook.Yoga.YGNodeStyleAPI.YGNodeStyleSetMinHeight(row.Node, 20);
+            if (ForgotNote(m).Length > 0)
+            {
+                var n = row.Add(new FlexNode("note"));
+                if (!string.IsNullOrEmpty(m.Error)) { n.PadH(12).PadV(2).Border(1.6f).Justify(YGJustify.Center); Facebook.Yoga.YGNodeStyleAPI.YGNodeStyleSetMinHeight(n.Node, 20); }
+                n.Add(Txt("note-t", new TextFlow(ForgotNote(m), ForgotNoteSt(m), 0.5f)));
+            }
+            var btn = card.Add(new FlexNode("submit-ring").Height(z.Btn).AlignItems(YGAlign.Center).Justify(YGJustify.Center));
+            if (m.Submitting) btn.Add(new FlexNode("dots").Row().AlignItems(YGAlign.FlexEnd).Gap(6).Height(20).With(new FlexNode("dot0").Size(10, 10), new FlexNode("dot1").Size(10, 10), new FlexNode("dot2").Size(10, 10)));
+            else { var (lw, lh) = Kit.LetteringSize(m.ButtonLabel, z.BtnFont); btn.Add(new FlexNode("label").Size(lw, lh)); }
+            var low = card.Add(new FlexNode("low").Row().Gap(12));
+            foreach (var (id, text, _) in ForgotLow(m))
+            {
+                var l = low.Add(new FlexNode(id).Flex(1).Height(z.Social).Row().AlignItems(YGAlign.Center).Justify(YGJustify.Center).Gap(8));
+                l.Add(new FlexNode(id + "-i").Size(17, 17));
+                l.Add(Txt(id + "-t", text, LowSt));
+            }
         }
 
         static FlexNode Field(string id, string label, AuthSizes z)
@@ -202,6 +253,32 @@ namespace SquishSquad.Ui.Screens
                 Kit.Plaque(s, ring, ring, cf.W, cf.H, "vel", 22, 3.5f, ring, lip);
                 Add("card", s, new Frame(cf.X - ring, cf.Y - ring, s.W, s.H), 1, null, 2);
             }
+            if (!m.Forgot) Tabs();
+            else
+            {
+                var ti = Fr("title-i"); var tt = Fr("title-t"); var wf = Fr("words");
+                { var s = new UiSvg(26, 28); Kit.Icon(s, m.LinkSent ? MAIL : LOCK, 0, 0, 26, GOLD_TXT, 2.4f); Add("title-i", s, ti); }
+                { var s = new UiSvg(tt.W, tt.H); Kit.Lettering(s, m.LinkSent ? SentTitle : ForgotTitle, "gold", ForgotSize, 0, 0); Add("title-t", s, tt); }
+                { var s = new UiSvg(wf.W, wf.H); ForgotBody(m).Draw(s, 6, 0, wf.W - 12); Add("words", s, wf); }
+                if (Has("note"))
+                {
+                    var nf = Fr("note"); var nt = Fr("note-t");
+                    var s = new UiSvg(nf.W, nf.H);
+                    if (!string.IsNullOrEmpty(m.Error)) ErrorPill(s, nf.W, nf.H);
+                    new TextFlow(ForgotNote(m), ForgotNoteSt(m), 0.5f).Draw(s, nt.X - nf.X, nt.Y - nf.Y, nt.W);
+                    Add("note", s, nf);
+                }
+                foreach (var (id, text, icon) in ForgotLow(m))
+                {
+                    var lf = Fr(id); var li = Fr(id + "-i"); var lt = Fr(id + "-t");
+                    var s = PlaqueSvg(lf.W, lf.H, "vel", 14);
+                    Kit.Icon(s, icon, li.X - lf.X + 1.6f, li.Y - lf.Y + 1.6f, 17, "#ffffff", 2.4f);
+                    s.Text(text, lt.X - lf.X + 1.6f, lt.Y - lf.Y + 1.6f, LowSt);
+                    var at = new Frame(lf.X - 1.6f, lf.Y - 1.6f, s.W, s.H);
+                    Add(id, s, at, 1, Shrink(ui.Pressed == id, at, lf.X + lf.W / 2, lf.Y + lf.H / 2 + 1.5f), 2);
+                }
+            }
+            void Tabs() {
             // Log in | Register: the dark inset track, the gold pill (a gold plaque) springing across, the labels
             var trf = Fr("track");
             Add("track", new UiSvg(trf.W, trf.H).Box(0, 0, trf.W, trf.H, new BoxStyle { Radius = 999, Background = INSET, BorderWidth = FlexNode.Bw(1.5f), BorderColor = RIM }), trf);
@@ -216,6 +293,7 @@ namespace SquishSquad.Ui.Screens
             {
                 var tt = Fr(id + "-t");
                 Add(id, new UiSvg(tt.W, tt.H).Text(label, 0, 0, m.Register == isReg ? TabOn : TabOff), tt, 1, Shrink(ui.Pressed == id, tt, tt.X + tt.W / 2, tt.Y + tt.H / 2));
+            }
             }
 
             if (Has("blocked"))
@@ -285,6 +363,7 @@ namespace SquishSquad.Ui.Screens
                 var (svg, tr) = Dot(i, ui.DotsMs, 10);
                 Add("dot" + i, svg, df, 1, Shrink(held, df, bcx, bcy) * tr);
             }
+            if (m.Forgot) return list;
             // Keep me signed in: a gold tick box
             var kb = Fr("keep-box");
             var kt = Fr("keep-t");
@@ -298,6 +377,13 @@ namespace SquishSquad.Ui.Screens
                 float ko = (float)Math.Min(1, ui.KeepShow);
                 Add("keep-box", KeepBox(m.Keep), kb, ko, ScaleAbout(ks, kb, kcx, kcy) * Shrink(keepHeld, kb, kcx, kcy));
                 Add("keep-t", new UiSvg(kt.W, kt.H).Text("Keep me signed in", 0, 0, KeepStyle), kt, ko, ScaleAbout(ks, kt, kcx, kcy) * Shrink(keepHeld, kt, kcx, kcy));
+            }
+            // Forgot password?, coming and going with it
+            if (ui.KeepShow > 0.001)
+            {
+                var ff = Fr("forgot");
+                float fx = ff.X + ff.W / 2, fy = ff.Y + ff.H / 2;
+                Add("forgot", new UiSvg(ff.W, ff.H).Text(ForgotLink, 0, 0, ForgotStyle), ff, (float)Math.Min(1, ui.KeepShow), ScaleAbout(0.6 + 0.4 * ui.KeepShow, ff, fx, fy) * Shrink(ui.Pressed == "forgot", ff, fx, fy));
             }
             // OR, or the error in its place
             if (Has("error"))
@@ -488,6 +574,8 @@ namespace SquishSquad.Ui.Screens
             if (In("tab-login")) return "tab-login";
             if (In("tab-register")) return "tab-register";
             if (In("submit-ring")) return "submit";
+            foreach (var id in new[] { "back", "again", "other" }) if (In(id, 4)) return id;
+            if (ui.KeepShow > 0.5 && In("forgot", 8)) return "forgot";
             if (ui.KeepShow > 0.5 && In("keep", 6)) return "keep";
             foreach (var (id, _, _) in Socials) if (In("s-" + id)) return id;
             return null;

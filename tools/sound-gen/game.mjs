@@ -330,6 +330,21 @@ S(H + 'friendPick', 'a friend is picked for the gathering', -22, () => lay([pop(
 S(H + 'friendFull', 'the house is full', -22, () => mar([[60, 0], [55, 0.1]], 0.1, 0.3));
 S(H + 'gatherGo', 'the squad is sent out', -18, () => hall(lay([mar([[72, 0], [76, 0.07], [79, 0.14], [84, 0.21]], 0.2, 0.4), 0, 0], [get('kit/whoosh-medium-soft'), 0.1, -7]), 0.14, 0.5));
 
+// ---- the Yard's games: the same 12 for all of them ------------------------------------------------------------------
+const Y = 'yard/';
+S(Y + 'tap', 'a button', -23, () => lay([pop(560, 760, 0.08, 0.022), 0, 0], [get('kit/click-tap-soft'), 0, -6]));
+S(Y + 'pop', 'a game is picked, something pops', -18, (i) => lay([pop([360, 410, 330][i], [780, 860, 700][i], 0.11, 0.035), 0, 0], [get('kit/pop-medium-in'), 0, -4]), { n: 3, voices: 2 });
+S(Y + 'boing', 'off the trampoline', -15, (i) => room(lay([cut(pit(get('oga/spring-' + [3, 2, 3][i]), [0.9, 0.95, 1.06][i]), 0, 0.42, 0.002, 0.12), 0, -4], [pop([210, 230, 250][i], [600, 640, 690][i], 0.2, 0.07), 0, 0], [cut(get('oga/squish-4')), 0, -10]), 0.08), { n: 3, voices: 2 });
+S(Y + 'thud', 'a landing', -15, (i) => lay([pit(get('imp/footstep_grass_00' + i), 0.85), 0, 0], [get('imp/impactSoft_medium_00' + i), 0, 0], [thump(150, 65, 0.05), 0, 0]), { n: 3, voices: 2 });
+S(Y + 'swish', 'a slide, a swing', -22, (i) => pit(get('kit/swish-soft'), [1, 1.12, 0.9][i]), { n: 3, voices: 2 });
+S(Y + 'whoosh', 'a fast move', -20, (i) => pit(get('kit/whoosh-medium-medium'), [1, 1.1, 0.92][i]), { n: 3, voices: 2 });
+S(Y + 'splash', 'into the pool', -14, (i) => room(lay([V('oga/splash-2', 'oga/splash-5', 'kit/props-splash')(i), 0, 0], [thump(140, 55, 0.06), 0, -4], [cut(get('oga/bubbles-2')), 0.2, -10])), { n: 3, voices: 2 });
+S(Y + 'clang', 'metal is hit', -18, (i) => room(lay([get('imp/impactMetal_medium_00' + i), 0, 0], [modal(0.5, [880, 2210, 3530].map((f, k) => ({ f: f * [1, 1.06, 0.95][i], tau: 0.13 / (k + 1), a: 1 / (k + 1) }))), 0, -4]), 0.12), { n: 3, voices: 2 });
+S(Y + 'score', 'a point', -16, () => hall(lay([glk([[79, 0], [84, 0.07]], 0.24, 0.45), 0, 0], [get('kit/pop-small-in'), 0, -6]), 0.1, 0.4), { voices: 2 });
+S(Y + 'miss', 'a miss', -19, () => lay([mar([[55, 0], [50, 0.1]], 0.1, 0.25), 0, 0], [pop(300, 150, 0.14, 0.05), 0, -4]));
+S(Y + 'tick', 'the timer', -24, () => lay([cut(get('oga/clock_tick-2'), 0, 0.12, 0.001, 0.05), 0, 0], [mar([[84, 0]], 0.03), 0, -4]));
+S(Y + 'win', 'a game won', -13, () => hall(lay([glk([[72, 0], [76, 0.09], [79, 0.18], [84, 0.28], [88, 0.4, 1.1]], 0.3, 0.5), 0, 0], [mar([[60, 0.28], [67, 0.28], [72, 0.4]], 0.25), 0, -5], [glints(9, 0.5), 0.34, -10]), 0.16, 0.6));
+
 // ---- ambience (amb/): quiet loops, 20-28 s, OGG ---------------------------------------------------------------------
 const A = 'amb/', amb = { loop: true, ogg: true };
 /** A bed of `d` seconds: a recording joined to itself with long crossfades when it's shorter. */

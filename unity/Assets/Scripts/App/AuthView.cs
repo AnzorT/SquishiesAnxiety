@@ -129,10 +129,12 @@ namespace SquishSquad.App
                 // useFadeUp: the new label fades up 6 dp
                 Run(() => { _label.SetValue(0); Animated.Timing(_label, new TimingConfig { ToValue = 1, Duration = 300, Easing = Easing.Out(Easing.Quad) }).Start(); });
             }
-            string key = $"{Model.Register}|{Model.Blocked}|{Model.Error}|{Model.Submitting}|{Model.ButtonLabel}|{Model.ShowPass}";
+            string key = $"{Model.Register}|{Model.Forgot}|{Model.LinkSent}|{Model.SentAgain}|{Model.Blocked}|{Model.Error}|{Model.Submitting}|{Model.ButtonLabel}|{Model.ShowPass}";
             if (key == _layoutKey) return;
             var old = _layout;
-            bool modeChanged = _layoutKey != null && _layoutKey.Split('|')[0] != key.Split('|')[0];
+            // (the tab, or a step of "Forgot password?": the key's first three)
+            string Step(string k) { int i = k.IndexOf('|'); i = k.IndexOf('|', i + 1); return k.Substring(0, k.IndexOf('|', i + 1)); }
+            bool modeChanged = _layoutKey != null && Step(_layoutKey) != Step(key);
             _layoutKey = key;
             _layout = _art.Layout(Model, out _scrollMax);
             _ui.ScrollY = Mathf.Clamp(_ui.ScrollY, 0, _scrollMax);
@@ -211,7 +213,8 @@ namespace SquishSquad.App
 
         // ---- taps -----------------------------------------------------------------------------------------------------
         static bool Holds(string hit) => hit == "submit" || hit == "google" || hit == "facebook" || hit == "tiktok"
-            || hit == "tab-login" || hit == "tab-register" || hit == "eye" || hit == "keep";
+            || hit == "tab-login" || hit == "tab-register" || hit == "eye" || hit == "keep"
+            || hit == "forgot" || hit == "back" || hit == "again" || hit == "other";
 
         void Pointer()
         {
@@ -219,7 +222,7 @@ namespace SquishSquad.App
             if (p.Down && !AppFlow.InDevPanel(p.Dp))
             {
                 _down = _art.HitTest(_layout, _ui, p.Dp.x, p.Dp.y) ?? "";
-                if (_down == "submit" && Model.Submitting) _down = "";
+                if ((_down == "submit" || Model.Forgot) && Model.Submitting) _down = "";   // (the link on its way: nothing else until it's answered)
                 _downAt = p.Dp;
                 _scrollAtDown = _ui.ScrollY;
                 _dragging = false;
@@ -258,7 +261,11 @@ namespace SquishSquad.App
                     break;
                 case "eye": Model.ShowPass = !Model.ShowPass; if (_entry.Field == "pass") { _entry.Blur(); Focus("pass"); } break;
                 case "keep": Model.Keep = !Model.Keep; break;
-                case "submit": Submit(); break;
+                case "submit": if (Model.LinkSent) { _entry.Blur(); Model.CloseForgot(); } else if (Model.Forgot) SendLink(); else Submit(); break;
+                case "forgot": _entry.Blur(); Model.OpenForgot(); break;
+                case "back": _entry.Blur(); Model.CloseForgot(); break;
+                case "other": Model.OpenForgot(); break;
+                case "again": SendLink(); break;
                 case "google": Google(); break;
                 case "facebook": case "tiktok":
                     // (2026-11-29: the brand capitalised on the whole name; on the tail only it never matched: "Tiktok")
@@ -305,6 +312,15 @@ namespace SquishSquad.App
                 _ = Model.FinishGoogle(_backend, url, key, keep).ContinueWith(t => { if (t.IsFaulted) Debug.LogException(t.Exception); });
             }
             else if (now - _backAt > 2000) { _backAt = -1; Model.CancelGoogle(); }
+        }
+
+        async void SendLink()
+        {
+            if (Model.Submitting) return;
+            _submitAt = Now;
+            _entry.Blur();
+            try { await Model.SendLink(_backend); }
+            catch (Exception e) { Debug.LogException(e); }
         }
 
         async void Submit()

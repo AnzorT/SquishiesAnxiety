@@ -25,7 +25,7 @@ namespace SquishSquad.Audio
             return l;
         }
 
-        /// <summary>name -> its files (230 sounds, 345 files).</summary>
+        /// <summary>name -> its files (242 sounds, 371 files).</summary>
         public static readonly IReadOnlyDictionary<string, MadeFile> All = new Dictionary<string, MadeFile>
         {
             { "sfx/back", new MadeFile(1, 1) },
@@ -250,6 +250,18 @@ namespace SquishSquad.Audio
             { "house/friendPick", new MadeFile(1, 1) },
             { "house/friendFull", new MadeFile(1, 1) },
             { "house/gatherGo", new MadeFile(1, 1) },
+            { "yard/tap", new MadeFile(1, 1) },
+            { "yard/pop", new MadeFile(3, 2) },
+            { "yard/boing", new MadeFile(3, 2) },
+            { "yard/thud", new MadeFile(3, 2) },
+            { "yard/swish", new MadeFile(3, 2) },
+            { "yard/whoosh", new MadeFile(3, 2) },
+            { "yard/splash", new MadeFile(3, 2) },
+            { "yard/clang", new MadeFile(3, 2) },
+            { "yard/score", new MadeFile(1, 2) },
+            { "yard/miss", new MadeFile(1, 1) },
+            { "yard/tick", new MadeFile(1, 1) },
+            { "yard/win", new MadeFile(1, 1) },
             { "amb/park", new MadeFile(1, 1) },
             { "amb/yard", new MadeFile(1, 1) },
             { "amb/kitchen", new MadeFile(1, 1) },

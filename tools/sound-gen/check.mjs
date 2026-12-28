@@ -27,11 +27,11 @@ walk(CS);
 const dirs = [...new Set([...made.keys()].map((n) => n.replace(/[^/]+$/, '')))], names = new Set([...src.matchAll(/"((?:[a-z]+\/)+[A-Za-z_]\w*)"/g)].map((m) => m[1]).filter((n) => dirs.some((d) => n.startsWith(d))));
 const app = fs.readFileSync(path.join(CS, 'Audio/SoundFiles.g.cs'), 'utf8');
 for (const n of names) if (!made.has(n) && !/_$|^chest\/shine$/.test(n) && !app.includes(`"${n}`)) no(`the C# names ${n}: no such sound`);
-// (names put together: chest/<family>_x, shine1-5, the machine's hits and the intro's, read by their own names)
+// (names put together: chest/<family>_x, shine1-5, the machine's hits, the intro's and the Yard's, read by their own names)
 const FAM = ['paper', 'plastic', 'metal', 'glass', 'wood', 'wicker', 'stone', 'soft'];
 for (const f of FAM) for (const x of ['hit', 'hitHeavy', 'debris', 'burst']) { if (!made.has(`chest/${f}_${x}`)) no(`chest/${f}_${x}: no such sound`); names.add(`chest/${f}_${x}`); }
 for (let i = 1; i <= 5; i++) { if (!made.has('chest/shine' + i)) no('chest/shine' + i); names.add('chest/shine' + i); }
-for (const n of made.keys()) if (/^(intro|club\/machine)\//.test(n)) names.add(n);
+for (const n of made.keys()) if (/^(intro|club\/machine|yard)\//.test(n)) names.add(n);
 const idle = [...made.keys()].filter((n) => !names.has(n));
 console.log(`${made.size} sounds, ${want.size} files; ${idle.length ? 'nothing plays: ' + idle.join(', ') : 'all played'}`);
 console.log(bad ? `${bad} wrong` : 'ok'); process.exitCode = bad ? 1 : 0;

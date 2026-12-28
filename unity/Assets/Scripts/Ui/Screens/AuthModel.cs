@@ -16,6 +16,8 @@ namespace SquishSquad.Ui.Screens
         Task Login(string email, string password);
         Task CreateUserProfile(string uid, string email, double age, string nickname);
         Task SendVerification();
+        /// <summary>Mails `email` a link to choose a new password.</summary>
+        Task SendPasswordReset(string email);
         /// <summary>Google's page came back with a code: signed in with it and this phone's key (Backend/GoogleSignIn).</summary>
         Task LoginWithGoogle(string code, string verifier);
     }
@@ -29,6 +31,7 @@ namespace SquishSquad.Ui.Screens
         public Task Login(string email, string password) => _fb.Auth.LoginWithEmail(email, password);
         public Task CreateUserProfile(string uid, string email, double age, string nickname) => _fb.Data.CreateUserProfile(uid, email, age, nickname);
         public Task SendVerification() => _fb.Auth.SendVerification();
+        public Task SendPasswordReset(string email) => _fb.Auth.SendPasswordReset(email);
         public async Task LoginWithGoogle(string code, string verifier) => await _fb.Auth.SignInWithCustomToken(await GoogleSignIn.Exchange(_fb.Config, _fb.Http, code, verifier));
     }
 
@@ -49,7 +52,51 @@ namespace SquishSquad.Ui.Screens
         /// <summary>Bumped when the button's label changes (useFadeUp plays).</summary>
         public int LabelChanges;
 
-        public string ButtonLabel => Register ? "CREATE MY SQUAD" : "LOG IN";   // (develop: the menu's lettering, capitals)
+        public string ButtonLabel => LinkSent ? "BACK TO LOG IN" : Forgot ? "SEND THE LINK" : Register ? "CREATE MY SQUAD" : "LOG IN";   // (develop: the menu's lettering, capitals)
+
+        // ---- "Forgot password?" (2026-12-28; the old app has no such screen) ------------------------------------------------------
+        /// <summary>The panel asks for the email of a forgotten password; with LinkSent, says the link is on its way.</summary>
+        public bool Forgot, LinkSent;
+        /// <summary>The address the link went to, and whether it went a second time ("Sent again").</summary>
+        public string SentTo = "";
+        public bool SentAgain;
+
+        /// <summary>"Forgot password?": the email typed so far comes along.</summary>
+        public void OpenForgot()
+        {
+            if (Submitting || Register) return;
+            Forgot = true; LinkSent = SentAgain = false;
+            Error = "";
+            LabelChanges++;
+        }
+
+        /// <summary>Back to the log in fields; the old password is gone, the email stays.</summary>
+        public void CloseForgot()
+        {
+            if (Submitting || !Forgot) return;
+            Forgot = LinkSent = SentAgain = false;
+            Error = ""; Password = "";
+            LabelChanges++;
+        }
+
+        /// <summary>Mails the link to the email typed ("Send it again": to the one it went to).</summary>
+        public async Task SendLink(IAuthBackend fb)
+        {
+            if (Submitting || !Forgot) return;
+            string email = LinkSent ? SentTo : Trim(Email);
+            if (email.Length == 0) { Error = "Type your email first."; return; }
+            Error = ""; SentAgain = false;
+            Submitting = true;
+            try
+            {
+                await fb.SendPasswordReset(email);
+                SentTo = email;
+                SentAgain = LinkSent;
+                if (!LinkSent) { LinkSent = true; LabelChanges++; }
+            }
+            catch (Exception e) { Error = AuthErrors.MessageFor(e); }
+            finally { Submitting = false; }
+        }
 
         /// <summary>switchMode: the register row opens or closes, the error goes, the age is asked again.</summary>
         public bool SwitchMode(bool register)

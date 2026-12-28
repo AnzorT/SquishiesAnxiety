@@ -334,24 +334,25 @@ All five borrow Squishdoku, Sort and Stack sounds today.
 | `park/gs_slow.wav` | too slow | made |
 | `park/gs_shuffle.wav` | the choices shuffle | made |
 
-## 13. Yard games (`Resources/Yard/sfx/`)
+## 13. Yard games (`Resources/Audio/yard/`)
 
-All **have**, but they are recordings of generated beeps, and all the Yard games share them. 12 files:
+All **made** (2026-12-28, recordings, in place of the 12 generated beeps of `Resources/Yard/sfx/`). All the Yard games share
+them; the ones heard often have 3 takes, one at random each time.
 
 | File | Plays when |
 |---|---|
-| `tap.wav` | button tap |
-| `pop.wav` | a game is picked, a pop |
-| `boing.wav` | trampoline or bounce |
-| `thud.wav` | a landing |
-| `swish.wav` | a slide or swing |
-| `whoosh.wav` | a fast move |
-| `splash.wav` | into the pool |
-| `clang.wav` | a metal hit |
-| `score.wav` | a point scored |
-| `miss.wav` | a miss |
-| `tick.wav` | timer tick |
-| `win.wav` | win |
+| `yard/tap` | button tap |
+| `yard/pop` (3) | a game is picked, a pop |
+| `yard/boing` (3) | trampoline or bounce |
+| `yard/thud` (3) | a landing |
+| `yard/swish` (3) | a slide or swing |
+| `yard/whoosh` (3) | a fast move |
+| `yard/splash` (3) | into the pool |
+| `yard/clang` (3) | a metal hit |
+| `yard/score` | a point scored |
+| `yard/miss` | a miss |
+| `yard/tick` | timer tick |
+| `yard/win` | win |
 
 ## 14. Chests and the gem jar (`chest/`)
 

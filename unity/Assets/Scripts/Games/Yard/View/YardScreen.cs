@@ -4,7 +4,7 @@
 // (yard-games.js v6, yg-intros.js, yg-*.js, landscape, compiled with the rig: YardJs), on the rig's one clock: their
 // own layers and creatures are drawn straight from them; the top bar, the hint, their pills and buttons, the toasts,
 // the intro's how-to sheet and the results card in the app's look (YardGameArt.cs); their synth sounds as the old
-// port's clips (Resources/Yard/sfx). The bests are kept on the device as the page keeps them (yardgames.v1).
+// port's clips (Audio/yard). The bests are kept on the device as the page keeps them (yardgames.v1).
 //   var y = YardScreen.Create(parent, rosterKeys, nameOf, player, open, need, hidden);   y.OnExit = ...;
 using System;
 using System.Collections.Generic;
@@ -44,7 +44,6 @@ namespace SquishSquad.Games.Yard.View
         readonly Dictionary<string, UiPiece> _p = new Dictionary<string, UiPiece>();
         readonly HashSet<string> _used = new HashSet<string>();
         const int O = 200;
-        AudioSource _au; readonly Dictionary<string, AudioClip> _clips = new Dictionary<string, AudioClip>();
 
         /// <summary>player: the menu's creature (it plays every game, as the app's page picks it); open: is a game open
         /// (HouseYard.Locked: a toy of it bought); need: what a locked game's tap says (HouseYard.NeedText); hidden: a game
@@ -85,7 +84,6 @@ namespace SquishSquad.Games.Yard.View
             transform.localPosition = new Vector3(Off + _w / 2f, -_h / 2f, -5f);
             _cam.enabled = false;   // (what was up stays till the page is made: PageOpens)
             _root = new GameObject("yard world").transform; _root.SetParent(transform.parent, false); _root.localPosition = new Vector3(Off, 0, 0);
-            _au = gameObject.AddComponent<AudioSource>(); _au.playOnAwake = false;
             SvgText.Install();
             Load();
             // the loading cover's squishy frames, loading in the background as the page opens (the launch screen's:
@@ -95,7 +93,7 @@ namespace SquishSquad.Games.Yard.View
 
         void OnDestroy()
         {
-            _amb?.Stop(); _amb = null;
+            _amb?.Stop(); _amb = null; SquishSquad.Audio.Snd.Shut("yard/");
             if (_opening != null) { _opening = null; try { YardJs.Close(); } catch (Exception) { } }   // (a game half open: left)
             EndGame(); ClosePage(); DropCharacters();
             ClearCover();   // (the rig's clock is everyone's: never left held)
@@ -161,25 +159,10 @@ namespace SquishSquad.Games.Yard.View
         void Sfx(string n)
         {
             if (_muted || !SquishSquad.Audio.Sfx.EffectsOn) return;
-            if (!_clips.TryGetValue(n, out var c)) { c = Resources.Load<AudioClip>("Yard/sfx/" + n); _clips[n] = c; }
-            if (c != null) _au.PlayOneShot(c, 0.8f);
+            SquishSquad.Audio.Snd.Play("yard/" + n);
         }
-        // (2026-12-19) every sound read from its file while the loading cover is up, one a frame: read when first heard, one
-        // took 290 ms of the Galaxy A16 in the middle of a ride (its file waits behind whatever else is being read)
-        static readonly string[] SfxNames = { "boing", "clang", "miss", "pop", "score", "splash", "swish", "tap", "thud", "tick", "whoosh", "win" };
-        System.Collections.IEnumerator LoadSfx()
-        {
-            foreach (var n in SfxNames)
-            {
-                if (_clips.ContainsKey(n)) continue;
-                var r = Resources.LoadAsync<AudioClip>("Yard/sfx/" + n);
-                yield return r;
-                var c = r.asset as AudioClip; if (c == null) continue;
-                _clips[n] = c;
-                if (c.loadState == AudioDataLoadState.Unloaded) c.LoadAudioData();
-                yield return null;
-            }
-        }
+        // (2026-12-28: recordings, tools/sound-gen/game.mjs, for the 12 generated beeps of Resources/Yard/sfx. Loaded ahead, in the
+        // background, as the page opens (Snd.Open): one read when first heard took 290 ms of the Galaxy A16 in a ride)
 
         // ---------- pieces ----------
         UiPiece P(string id, int order)
@@ -269,7 +252,7 @@ namespace SquishSquad.Games.Yard.View
             catch (Exception e) { Debug.LogWarning("[YardScreen] " + id + ": " + e.Message); }
             if (!ok) { Debug.LogWarning("[YardScreen] the yard games can't run"); ClearCover(); OpenPage(); return; }
             _opening = id; _opened = 0;
-            StartCoroutine(LoadSfx());
+            SquishSquad.Audio.Snd.Open("yard/");   // (its own sounds, loaded ahead; let go when it closes)
             _amb?.Stop(); _amb = _muted ? null : SquishSquad.Audio.Snd.Loop("amb/yard");
             // the styles the player doesn't own: read here, on the main thread (PerfLab yardall=1: every style open too, the
             // best picked, so a tour measures the same game: Slide & Splash's Rainbow, the longest)

@@ -148,6 +148,50 @@ static class Emu
         Check(store.Read("squish.auth.keepSignedIn") == "1" && (await new FirebaseAuth(cfg, http, store).Start())?.Email == email, "ticked: the next start is still signed in");
         Check(AppStage.Of(true, true, fb.Auth.CurrentUser, false) == AppStage.Menu, "AppStage: straight to the menu");
 
+        // "Forgot password?" (2026-12-28)
+        Console.WriteLine("forgot password:");
+        int sentNow = http.Requests;
+        var fg = new AuthModel { Password = "old" };
+        await fg.SendLink(backend);
+        Check(http.Requests == sentNow && !fg.LinkSent, "the panel not open: nothing sent");
+        fg.OpenForgot();
+        Check(fg.Forgot && fg.ButtonLabel == "SEND THE LINK", "the link opens the panel");
+        await fg.SendLink(backend);
+        Check(fg.Error == "Type your email first." && http.Requests == sentNow && !fg.Submitting, "no email: " + fg.Error);
+        fg.Email = "not-an-email";
+        await fg.SendLink(backend);
+        Check(!fg.LinkSent && fg.Error.Length > 0 && !fg.Submitting, "a malformed email: " + fg.Error);
+        fg.Email = $"nobody-{run}@example.com";
+        await fg.SendLink(backend);
+        Check(fg.LinkSent ? fg.Error == "" : fg.Error == "No account found with that email.", "no such account: " + (fg.LinkSent ? "says \"if it has a squad\" (the project hides which emails exist)" : fg.Error));
+        fg.OpenForgot();
+        fg.Email = " " + email + " ";
+        await fg.SendLink(backend);
+        Check(fg.LinkSent && !fg.SentAgain && fg.SentTo == email && fg.Error == "" && !fg.Submitting && fg.ButtonLabel == "BACK TO LOG IN", "the link sent to " + fg.SentTo);
+        await fg.SendLink(backend);
+        Check(fg.LinkSent && fg.SentAgain, "Send it again: sent again");
+        codes = await OobCodes(http);
+        var resets = codes.Where(c => (string)c["email"] == email && (string)c["requestType"] == "PASSWORD_RESET").ToList();
+        Check(resets.Count == 2, "two mails with a link (" + resets.Count + ")");
+        var chosen = await http.Send(new HttpRequest
+        {
+            Method = "POST",
+            Url = $"http://{Host}:9099/identitytoolkit.googleapis.com/v1/accounts:resetPassword?key=fake-api-key",
+            Body = Json.Write(new Dictionary<string, object> { { "oobCode", resets.Last()["oobCode"] }, { "newPassword", "brand-new-1" } }),
+        });
+        Check(chosen.Ok, "a new password chosen on the link's page");
+        fg.CloseForgot();
+        Check(!fg.Forgot && !fg.LinkSent && fg.Password == "" && fg.Email.Trim() == email && fg.ButtonLabel == "LOG IN", "back to log in: the email is still there, the old password gone");
+        await fb.Auth.SignOut();
+        fg.Password = pwd;
+        await fg.Submit(backend);
+        Check(fg.Error.Length > 0 && fb.Auth.CurrentUser == null, "the old password no longer works: " + fg.Error);
+        fg.Password = "brand-new-1";
+        await fg.Submit(backend);
+        Check(fg.Error == "" && fb.Auth.CurrentUser?.Email == email, "the new password logs in");
+        var onReg = new AuthModel { Register = true }; onReg.OpenForgot();
+        Check(!onReg.Forgot, "not from the Register tab");
+
         // Google (App/WebSignIn opens the page; what it comes back with is given here by hand)
         Console.WriteLine("Google:");
         var ver = GoogleSignIn.NewVerifier();

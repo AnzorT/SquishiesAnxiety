@@ -1550,6 +1550,86 @@
    "kit/whoosh-medium-soft: SFX Kit by Wyzowl"
   ]
  },
+ "yard/tap": {
+  "what": "a button",
+  "from": [
+   "kit/click-tap-soft: SFX Kit by Wyzowl"
+  ]
+ },
+ "yard/pop": {
+  "what": "a game is picked, something pops",
+  "from": [
+   "kit/pop-medium-in: SFX Kit by Wyzowl"
+  ]
+ },
+ "yard/boing": {
+  "what": "off the trampoline",
+  "from": [
+   "oga/spring-3: an OpenGameArt author (game-sound-effects)",
+   "oga/squish-4: an OpenGameArt author (game-sound-effects)",
+   "oga/spring-2: an OpenGameArt author (game-sound-effects)"
+  ]
+ },
+ "yard/thud": {
+  "what": "a landing",
+  "from": [
+   "imp/footstep_grass_000: Kenney, Impact Sounds",
+   "imp/impactSoft_medium_000: Kenney, Impact Sounds",
+   "imp/footstep_grass_001: Kenney, Impact Sounds",
+   "imp/impactSoft_medium_001: Kenney, Impact Sounds",
+   "imp/footstep_grass_002: Kenney, Impact Sounds",
+   "imp/impactSoft_medium_002: Kenney, Impact Sounds"
+  ]
+ },
+ "yard/swish": {
+  "what": "a slide, a swing",
+  "from": [
+   "kit/swish-soft: SFX Kit by Wyzowl"
+  ]
+ },
+ "yard/whoosh": {
+  "what": "a fast move",
+  "from": [
+   "kit/whoosh-medium-medium: SFX Kit by Wyzowl"
+  ]
+ },
+ "yard/splash": {
+  "what": "into the pool",
+  "from": [
+   "oga/splash-2: an OpenGameArt author (game-sound-effects)",
+   "oga/bubbles-2: an OpenGameArt author (game-sound-effects)",
+   "oga/splash-5: an OpenGameArt author (game-sound-effects)",
+   "kit/props-splash: SFX Kit by Wyzowl"
+  ]
+ },
+ "yard/clang": {
+  "what": "metal is hit",
+  "from": [
+   "imp/impactMetal_medium_000: Kenney, Impact Sounds",
+   "imp/impactMetal_medium_001: Kenney, Impact Sounds",
+   "imp/impactMetal_medium_002: Kenney, Impact Sounds"
+  ]
+ },
+ "yard/score": {
+  "what": "a point",
+  "from": [
+   "kit/pop-small-in: SFX Kit by Wyzowl"
+  ]
+ },
+ "yard/miss": {
+  "what": "a miss",
+  "from": []
+ },
+ "yard/tick": {
+  "what": "the timer",
+  "from": [
+   "oga/clock_tick-2: an OpenGameArt author (game-sound-effects)"
+  ]
+ },
+ "yard/win": {
+  "what": "a game won",
+  "from": []
+ },
  "amb/park": {
   "what": "the Park games (birds, a breeze)",
   "from": [

@@ -113,7 +113,7 @@ S(HARD, 'slime.wav', 'the squish loop while a creature is pressed', () => {
   while (t < 8.2) { const d = rr(0.16, 0.38); parts.push([squelch(d, up), t, rr(0.6, 1)]); t += d * rr(0.75, 1.1); up = !up; }
   return loopify(sat(svf(mix(parts, 8.5).slice(0, Math.round(8.5 * SR)), 'lp', 6500), 1.6), 0.2, 0.55);
 }, { loop: true, old: 'slime.wav' });
-S(HARD, 'pop.mp3', 'finger lets go of a squish', () => finish(room(mix([
+S(HARD, 'pop.wav', 'finger lets go of a squish', () => finish(room(mix([
   [env(osc(0.12, glide(250, 1150, 0.028)), perc(0.001, 0.024)), 0, 1], [bubble(980, 0.012, 0.6), 0.004, 0.4],
   [env(svf(noise(0.03), 'lp', 2400), perc(0.0005, 0.006)), 0, 0.5]]), 0.08, 0.2), { peak: 0.7 }), { old: 'pop.mp3' });
 S(HARD, 'bath/splash.wav', 'a creature jumps into the water', () => finish(room(mix([

@@ -59,6 +59,7 @@ namespace SquishSquad.Backend
             { "INVALID_LOGIN_CREDENTIALS", "auth/invalid-credential" },
             { "USER_DISABLED", "auth/user-disabled" },
             { "TOO_MANY_ATTEMPTS_TRY_LATER", "auth/too-many-requests" },
+            { "RESET_PASSWORD_EXCEED_LIMIT", "auth/too-many-requests" },
             { "OPERATION_NOT_ALLOWED", "auth/operation-not-allowed" },
             { "PASSWORD_LOGIN_DISABLED", "auth/operation-not-allowed" },
             { "INVALID_CUSTOM_TOKEN", "auth/invalid-custom-token" },
