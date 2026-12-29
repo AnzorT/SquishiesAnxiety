@@ -6176,7 +6176,7 @@ Call(launch_862, V.Undef);
 }
 {
 V to_4314 = default;
-to_4314 = ((SEqS(GetC(st_850, "phase", ref _ic4300[1465]), "ride") || SEqS(GetC(st_850, "phase", ref _ic4300[1466]), "ramp")) ? Call(cl_18, V.Undef, ((V)((ToNum((GetC(st_850, "inv", ref _ic4300[1464]) is var _t4315 && Truthy(_t4315) ? _t4315 : ((V)(0D)))) / (TURBO_74 - 1D)))), ((V)(0D)), ((V)(1D))) : ((V)(0D)));
+to_4314 = ((SEqS(GetC(st_850, "phase", ref _ic4300[1465]), "ride") || SEqS(GetC(st_850, "phase", ref _ic4300[1466]), "ramp")) ? Call(cl_18, V.Undef, ((V)((ToNum((GetC(st_850, "inv", ref _ic4300[1464]) is var _t4315 && Truthy(_t4315) ? _t4315 : ((V)(0D)))) / (TURBO_74 - 0.5)))), ((V)(0D)), ((V)(1D))) : ((V)(0D)));
 SetC(st_850, "sur", Call(lerp_19, V.Undef, (GetC(st_850, "sur", ref _ic4300[1467]) is var _t4316 && Truthy(_t4316) ? _t4316 : ((V)(0D))), to_4314, ((V)((1D - FdLibm.Exp(((-ToNum(dt_4295)) * 8D)))))), ref _ic4300[1468]);
 if (LtN(GetC(st_850, "sur", ref _ic4300[1469]), 0.004)) {
 SetC(st_850, "sur", ((V)(0D)), ref _ic4300[1470]);

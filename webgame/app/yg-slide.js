@@ -358,8 +358,8 @@
             if (!st.toldPool && st.s > RS - 2140) { st.toldPool = 1; ctx.toast('Almost there! Go go go!', W / 2, 84, '#ffe36e'); }
             hits();
             if (st.s >= LEN) launch(); }
-          { // (its show: full for 1 s, then it fades till the turbo's end; nothing drawn round you, no glow, no tail: the user, 2026-12-28)
-            const to = st.phase === 'ride' || st.phase === 'ramp' ? cl((st.inv || 0) / (TURBO - 1), 0, 1) : 0; st.sur = lerp(st.sur || 0, to, 1 - Math.exp(-dt * 8)); if (st.sur < 0.004) st.sur = 0; }
+          { // (its show: full for half a second, then it fades till the turbo's end; nothing drawn round you, no glow, no tail: the user, 2026-12-28)
+            const to = st.phase === 'ride' || st.phase === 'ramp' ? cl((st.inv || 0) / (TURBO - 0.5), 0, 1) : 0; st.sur = lerp(st.sur || 0, to, 1 - Math.exp(-dt * 8)); if (st.sur < 0.004) st.sur = 0; }
           if (st.phase === 'fly') { st.s += st.vs * dt; st.vh -= GF * dt; st.h += st.vh * dt; const p = scr(st.s, st.l, st.h); if ((p[1] < -90 || t - st.tf > 1300) && !st.tr) transition(); }
           // pose: the faster you go, the further you lean back, arms swept back, eyes squinting into the wind
           const fast = cl((st.v - 55) / 50, 0, 1);
