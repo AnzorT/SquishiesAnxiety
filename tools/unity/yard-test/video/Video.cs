@@ -187,7 +187,7 @@ static class Program
             }
             DriveCover();
             if (f % 2 != 0) continue;
-            if (Dry) { if (howTo != null && howTo.Open) Clocked(() => howTo.AddPieces(new List<ScreenPiece>())); continue; }
+            if (Dry || now < Env("VFROM", 0) * 1000) { if (howTo != null && howTo.Open) Clocked(() => howTo.AddPieces(new List<ScreenPiece>())); continue; }
             File.WriteAllText(Path.Combine(dir, $"f{n++:00000}.svg"), Frame(page));
         }
         if (id == "soccer") Console.WriteLine("the keeper's sides " + Json(St("_sides")));
@@ -341,7 +341,7 @@ static class Program
     static bool low, air; static int bn;
     static void Tramp()
     {
-        var st = St(); double c = Num(st, "contact"); bool lo = c >= 0.08, ai = c < 0 && Num(st, "vy") > 3;
+        var st = St(); double c = Num(st, "contact"); bool lo = c >= 0.08, ai = c < 0 && Num(st, "vy") > (Env("VTWIRL", 0) > 0 ? 0 : 3) && Num(st, "vy") < Env("VTWIRL", 99);   // (VTWIRL=2: the twirl near the top, where it is in the picture)
         if (lo && !low) ThumbTap(70);
         if (ai && !air && ++bn % 3 == 0) ThumbTap(70);
         low = lo; air = ai;

@@ -180,6 +180,11 @@ static class Program
         if (!stage.Ready) { Console.WriteLine("the stage page never came up"); return 2; }
         var sortData = SortStuff(); var hopCast = HopCast(); SortHowTo.LoadProps = () => sortData.Props["fridge"];
         var profile = new Dictionary<string, object> { ["coins"] = 100.0, ["gems"] = 20.0, ["ownedIds"] = new List<object> { "1" } };
+        if (lv > 1 && !sort)   // (Hop: the levels before it marked as won, not played)
+        {
+            var best = new Dictionary<string, object>(); for (int i = 1; i < lv; i++) best[i.ToString(CultureInfo.InvariantCulture)] = 3.0;
+            profile["hop"] = new Dictionary<string, object> { ["seen"] = true, ["plays"] = (double)(lv - 1), ["wins"] = (double)(lv - 1), ["best"] = best, ["lv"] = (double)lv };
+        }
         if (lv > 1 && sort) { profile["sort"] = new Dictionary<string, object> { ["seen"] = true }; Earn(profile, lv, sortData, rng); }
         string hubBg = Text("Stack/bg.xml"), sortBg = Text("Sort/bg.xml");
 
@@ -233,7 +238,7 @@ static class Program
             return false;
         }
 
-        int mapLv = sort ? (int)SquishSquad.Games.Sort.Levels.Record(profile).Fridge.Lv : 1;
+        int mapLv = sort ? (int)SquishSquad.Games.Sort.Levels.Record(profile).Fridge.Lv : lv;
         int frames = (int)(seconds * 60);
         for (int f = 0; f < frames; f++)
         {
