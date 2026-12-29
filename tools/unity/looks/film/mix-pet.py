@@ -17,30 +17,37 @@ def whimper(at,g=.3,p=0,r=1,send=.35): d=.52; put(voice([(0,520*r),(.12,920*r),(
 def woof(at,g=1,r=1,big=1):
     d=.42; put(voice([(0,150*r),(.05,300*r),(.13,270*r),(.42,95*r)],d,180*r,2600,16,0,.35,2.6)*env(int(d*SR),[(0,0),(.012,1),(.12,.9),(.42,0)])[:,None]**1.0,at,.62*g,-.1,.5)
     if big: put(boom(2.2,150,36,3),at,1.15*g,0,.6); x=noise(1.6); put(lp(x,3800)*np.exp(-np.arange(len(x))/SR*4)[:,None],at,.42*g,0,.5)
-def thunder(at,g=1,p=0):
-    n=noise(3.6); k=len(n); r=np.tanh(lp(n,170,2)*9)*env(k,[(0,0),(.03,1),(.35,.55),(.6,.8),(1.3,.4),(2.0,.45),(3.6,0)])[:,None]; put(r,at,.55*g,p,.5); c=hp(noise(.35),900); put(c*np.exp(-np.arange(len(c))/SR*13)[:,None],at,.30*g,p,.5); put(boom(2.2,88,28,2.6),at,.8*g,p,.5)
+def snd(p): return load('../../../../tools/unity/looks/film/sounds/'+p)
+def _th(p):   # recordings; the very lowest is thinned and the rest brought up, or a phone plays only half of it
+    x=hp(snd(p),45); x=x+2.6*hp(x,260,1); return x/np.sqrt((x[:int(1.2*SR)]**2).mean())
+TH={k:_th('thunder-%s.mp3'%k) for k in ('big','massive')}; FAR=hp(snd('thunder-far.mp3')[int(.42*SR):],45); FAR/=np.sqrt((FAR[:int(1.2*SR)]**2).mean())
+def thunder(at,g=1,p=0,k='massive',r=1): x=TH[k]; put(rate(x,r) if r!=1 else x,at,.34*g,p,.14)
 purr=lambda d:lp(noise(d),420)*(.5+.5*np.sign(np.sin(2*np.pi*25*T(d))))[:,None]
 heart_=lambda at,g=.5:S('sleep/heart.wav',at,g,0,.3)
 # ---------- the rain: a real recording (sounds/rain.mp3), one long shower under every scene: open outside, dull behind the walls, and gone with the bark
-RAIN=load('../../../../tools/unity/looks/film/sounds/rain.mp3')[:,0]; RAIN=hp(RAIN[int(.3*SR):-int(.3*SR)],90); RAIN/=np.sqrt((RAIN**2).mean())
+RAIN=snd('rain.mp3')[:,0]; RAIN=hp(RAIN[int(.3*SR):-int(.3*SR)],90); RAIN/=np.sqrt((RAIN**2).mean())
 def shower(d,seed):   # pieces of it, laid over each other with long soft joins, so no loop is heard
     r=np.random.default_rng(seed); L=int(5*SR); f=int(1.6*SR); w=np.ones(L); w[:f]=np.sin(np.linspace(0,np.pi/2,f)); w[-f:]=w[:f][::-1]; y=np.zeros(int(d*SR)+2*L); p=0
     while p<len(y)-L: k=r.integers(0,len(RAIN)-L); y[p:p+L]+=RAIN[k:k+L]*w; p+=L-f
     return y[f:f+int(d*SR)]
 m_=shower(34,1); RN=np.stack([.5*m_+.866*shower(34,2),.5*m_+.866*shower(34,3)],1)
+def under(t):   # the rain steps back for a moment at every thunder
+    y=1.0
+    for at,k in ((.62,.45),(1.85,.6),(4.15,.45),(6.55,.6),(27.62,.5),(29.06,.4)): y=y*(1-k*np.clip((t-at+.04)/.04,0,1)*np.exp(-np.maximum(0,t-at-.5)*1.3))
+    return y
 def rainy(a,b,g,cut=None,fi=.05,fo=.05):
-    x=RN[int(a*SR):int(b*SR)] if b<=34 else RN[:int((b-a)*SR)]; x=lp(x,cut) if cut else x; d=len(x)/SR; put(x*env(len(x),[(0,0),(fi,1),(d-fo,1),(d,0)])[:,None],a,g,0,.06)
+    x=RN[int(a*SR):int(b*SR)] if b<=34 else RN[:int((b-a)*SR)]; x=lp(x,cut) if cut else x; d=len(x)/SR; x=x*under(a+O+np.arange(len(x))/SR)[:,None]; put(x*env(len(x),[(0,0),(fi,1),(d-fo,1),(d,0)])[:,None],a,g,0,.06)
 rainy(0,4.8,.115,fi=1.2); rainy(4.75,7.8,.10); rainy(7.75,11.25,.045,900); rainy(11.2,14.0,.095); rainy(13.95,17.0,.055,3500); rainy(17,26.0,.028,800); rainy(25.95,28.4,.10); rainy(28.35,32.7,.105,fo=.12)
 def drops(a,b,n,g):   # on cardboard
     for i in range(n): S('yard/tap.wav',rng.uniform(a,b),g*rng.uniform(.4,1),rng.uniform(-.5,.5),.05,rng.uniform(1.5,2.6))
 drops(4.85,7.7,46,.10); drops(14.1,16.9,22,.05)
 # ---------- the storm, the box
-thunder(.62,.45,-.6); thunder(1.85,1.15,.4); thunder(4.15,.6,-.5); put(pad([37,44,49,52],4.6,90,700,2.4,.6),.3,.5,0,.5)
+thunder(.62,.45,-.5,'big',.9); thunder(1.85,1.15,.3); put(FAR,3.0,.06,-.3,.2); thunder(4.15,.95,-.4,'big'); put(pad([37,44,49,52],4.6,90,700,2.4,.6),.3,.5,0,.5)
 for i in range(6): S('sleep/rustle_%d.wav'%(1+i%3),3.05+i*.09,.40,0,.1,1.3)
 whimper(3.35,.16,0,1.05); whimper(4.05,.13,0,1.15)
 S('chest/paper_hit_1.wav',5.22,.8); S('chest/wicker_hit_1.wav',5.24,.4); S('park/ss_creak_1.wav',5.25,.3,0,.1,1.5)
 S('yard/pop_1.wav',5.5,.35,-.2,.1,1.3); S('yard/pop_2.wav',5.62,.35,.2,.1,1.5); whimper(5.95,.24,-.15); S('sleep/meow_2.wav',6.25,.3,.2,.3,1.3)
-thunder(6.55,1.2,.1); S('chest/paper_hitHeavy_1.wav',6.64,1.0); S('bath/shiver.wav',6.72,.55); whimper(7.25,.2,-.1,1.12)
+thunder(6.55,1.2,.1,'massive',1.08); S('chest/paper_hitHeavy_1.wav',6.64,1.0); S('bath/shiver.wav',6.72,.55); whimper(7.25,.2,-.1,1.12)
 # ---------- by the fire
 def fire(a,b,g):
     d=b-a; n=bp(noise(d),80,500,1); put(n*env(len(n),[(0,0),(.2,1),(d-.1,1),(d,0)])[:,None],a,.12*g,0,.1)
@@ -48,7 +55,7 @@ def fire(a,b,g):
 fire(7.8,11.2,1); fire(17.0,25.9,.7)
 for i,at in enumerate((8.05,8.55,9.05)): S('hop/hp_jump_%d.wav'%(1+i%3),at,.22,.1); S('sleep/stepSoft_%d.wav'%(1+i%4),at+.45,.4,.1)
 C(5,8.3,.35,.2); C(12,9.0,.28,-.3); put(purr(1.5)*env(int(1.5*SR),[(0,0),(.3,1),(1.2,1),(1.5,0)])[:,None],8.2,.10,.4)
-n=lp(noise(2.4),240); put(n*env(len(n),[(0,0),(.05,1),(.6,.6),(2.4,0)])[:,None],9.0,.75,.4,.3); put(boom(1.4,70,30),9.0,.4,.4,.4)   # thunder behind the window
+put(lp(FAR,700),8.95,.20,.35,.25)   # thunder behind the window
 whimper(9.80,.17,.7,1.05,.8); whimper(10.35,.13,.7,1.15,.8); S('squish/happy.wav',9.86,.25,-.1); S('yard/boing_1.wav',9.88,.22,-.1,.2,1.5); C(10,10.55,.45,0,.9)
 # ---------- the lid opens, the faces
 S('sleep/doorOpen.wav',11.0,.5,0,.4); S('chest/paper_hitHeavy_2.wav',11.55,.9); S('chest/wicker_hit_2.wav',11.6,.45); put(whoosh(.7,300,3600,.6),11.5,.5,0,.3); put(pad([49,56,61,65],2.6,300,3000,.9,.8),11.6,.34,0,.6)
@@ -85,11 +92,11 @@ for i in range(9): S('sleep/thump_%d.wav'%(1+i%4),21.72+i*.10,.35,(-.5,.5)[i%2])
 # ---------- the house can hardly hold them
 r=np.tanh(lp(noise(3.1),120,2)*5)*env(int(3.1*SR),[(0,.3),(1.5,.5),(1.7,1),(2.4,.8),(3.0,1.25),(3.1,0)])[:,None]; put(r,22.55,.48,0,.2)
 S('bath/squeak_1.wav',23.03,.35,-.2,.3,.7); S('bath/squeak_2.wav',23.86,.35,.2,.3,.7); put(whoosh(.3,300,1500,.5),23.4,.35)
-thunder(24.22,1.0)
+thunder(24.22,1.0,-.1,'big',1.06)
 for i in range(16): S('chest/wood_hit_%d.wav'%(1+i%3),24.22+i*.085+rng.uniform(0,.02),.25+.018*i,(-.6,.6)[i%2],.15,rng.uniform(.8,1.2)); 
 for i in range(7): S('park/ss_creak_%d.wav'%(1+i%3),24.3+i*.18,.35,(-.5,.5)[i%2],.2,.8+.07*i)
 t=T(1.35); fr=np.geomspace(90,560,len(t)); put(sum(np.sin(2*np.pi*np.cumsum(fr*k)/SR)/k for k in (1,1.5,2))*env(len(t),[(0,0),(1.2,.9),(1.34,1),(1.35,0)])**1.5,24.27,.12,0,.3)
-put(boom(1.8,120,34,3),25.62,1.15,0,.5); S('chest/wood_burst.ogg',25.60,1.1,0,.3); S('chest/bam.ogg',25.62,.8,0,.3); thunder(25.66,.8); S('yard/boing_2.wav',25.72,.7,0,.2,.7); S('yard/boing_3.wav',25.98,.4,0,.2,.8)
+put(boom(1.8,120,34,3),25.62,1.15,0,.5); S('chest/wood_burst.ogg',25.60,1.1,0,.3); S('chest/bam.ogg',25.62,.8,0,.3); thunder(25.66,.8,.1,'massive',.94); S('yard/boing_2.wav',25.72,.7,0,.2,.7); S('yard/boing_3.wav',25.98,.4,0,.2,.8)
 for i in range(18): S('chest/%s_debris_%d.wav'%(('wood','stone')[i%2],1+i%3),25.8+i*.075,.40*(1-i/26),rng.uniform(-.8,.8),.15)
 t=T(1.0); fr=np.geomspace(1500,380,len(t)); put(np.sin(2*np.pi*np.cumsum(fr)/SR)*env(len(t),[(0,0),(.1,1),(1,0)]),25.72,.05,-.5,.4)
 # the shake: wet ears, left and right
