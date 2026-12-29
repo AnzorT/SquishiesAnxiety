@@ -13,6 +13,7 @@ using SquishSquad.Games.Stack;
 using SquishSquad.Ui;
 using SquishSquad.Audio;
 using UnityEngine;
+using IslandLook = SquishSquad.Screens.IslandLook;
 
 namespace SquishSquad.Menu
 {
@@ -32,12 +33,13 @@ namespace SquishSquad.Menu
         public void SetPlayer(HudValues v)
         {
             _player = v;
+            ReadLook();
             int lv = v != null ? Mathf.Clamp(v.Level, 1, 30) : 0;
             if (_view == null) { _playerLevel = lv; _creatureKey = MenuKey(ChosenKey()); return; }
             var key = MenuKey(ChosenKey());
             // (not while a page is open over the menu: Rebuild closed it, and Characters' CHOOSE, saved, came back here
             // and sent the player home; the user, 2026-12-12. TickPage calls this again once the page has closed.)
-            if ((lv != _playerLevel || key != _creatureKey) && _view.Where == MenuView.Place.Home && _game == null && _page == null) { _playerLevel = lv; _creatureKey = key; Rebuild(); return; }
+            if ((lv != _playerLevel || key != _creatureKey) && _view.Where == MenuView.Place.Home && _game == null && _page == null) { _playerLevel = lv; _creatureKey = key; RebuildSoon(); return; }
             _view.SetHud(v ?? OfflineHud(), NowMs);
         }
 
@@ -106,6 +108,9 @@ namespace SquishSquad.Menu
             // the daily challenges' events from anywhere (the house, a bonus video) and their pop-up over every screen
             // (2026-12-15: Screens/Daily/DailyProgress, DailyPopup)
             SquishSquad.App.DailyPopup.Ensure();
+            IslandLook.LocalGet = k => PlayerPrefs.GetString(k, "");
+            IslandLook.LocalSet = (k, val) => { PlayerPrefs.SetString(k, val); PlayerPrefs.Save(); };
+            ReadLook();
             SquishSquad.App.DailyProgress.Install();
             SquishSquad.App.DailyPopup.Fallback = ClaimFromAnywhere;   // (CLAIM! on the day's last banner, from any screen)
             SquishSquad.App.Tutorial.Ensure();   // (the first-run tutorial over every screen: App/Tutorial.cs)
@@ -159,21 +164,22 @@ namespace SquishSquad.Menu
         IEnumerator<bool> Opening()
         {
             float t0 = Time.unscaledTime;
-            int level = -1; string season = null, key = null;
+            int level = -1; string season = null, key = null, look = null;
             SquishSquad.Creatures.IRigFrames rig = null; bool mounted = false;
             while (Time.unscaledTime - t0 < 10)
             {
                 yield return true;
                 // (the pictures of the weather, the level: again when they change meanwhile; the weather's own doc waited for a little)
                 bool went = false, left = true;
-                if (season != null && (MenuState.Season != season || ViewLevel != level)) { MenuView.DropAhead(); season = null; }
+                if (season != null && (MenuState.Season != season || ViewLevel != level || IslandLook.Current != look)) { MenuView.DropAhead(); season = null; }
                 if (season == null && (!Weather.Loading || Time.unscaledTime - t0 > 1.5f))
                 {
-                    season = MenuState.Season; level = ViewLevel;
+                    season = MenuState.Season; level = ViewLevel; look = IslandLook.Current;
                     MenuView.AheadFor(_layout, season, level, !_introStarted);
                     went = true;
                 }
                 if (season != null) went = MenuView.TakeAhead(out left) || went;
+                if (season != null && !MenuView.HouseReady(_layout, look, season, level, Screen.width, Screen.height)) left = true;   // (their house design, drawn or read back)
                 // the creature, once the rig's scripts have run
                 bool up = mounted;
                 if (key == null && !SquishSquad.Creatures.NativeRig.Booting)
@@ -238,6 +244,93 @@ namespace SquishSquad.Menu
         }
 
         void Rebuild() => Rebuild(null);
+
+        // (2026-12-29) a menu whose house design isn't drawn yet for its level or weather waits for it, the one up standing as
+        // it is meanwhile (StepLook): the drawing in one go would be a stall
+        bool _rebuildDue;
+        void RebuildSoon()
+        {
+            if (!MenuView.HouseReady(_layout, IslandLook.Current, MenuState.Season, ViewLevel, _w, _h)) { _rebuildDue = true; return; }
+            Rebuild();
+        }
+
+        // ---- HOUSE DESIGN (2026-12-29: Screens/Common/IslandLook; the orb under the gear) ------------------------------------
+        string _lookDue;                 // a design just got and not shown yet
+        SquishSquad.Screens.UnlockScreen _lookUnlock;
+
+        void ReadLook()
+        {
+            // (signed in, the profile on its way: not this device's offline choice meanwhile)
+            var p = CharactersPageLink.Get();
+            if (p?.Profile == null && CharactersPageLink.Coming) return;
+            SquishSquad.Screens.ScreenViewHost.EnsureLoaders();
+            IslandLook.Refresh(p?.Profile);
+            _lookDue = IslandLook.Due(p?.Profile);
+        }
+        static System.Action<string> SaveLook(bool shown)
+        {
+            var p = CharactersPageLink.Get();
+            if (p?.Fb == null || string.IsNullOrEmpty(p.Uid)) return null;
+            var fb = p.Fb; var uid = p.Uid;
+            if (shown) return id => _ = fb.Data.MarkIslandLook(uid, id);
+            return id => _ = fb.Data.SetIslandLook(uid, id);
+        }
+
+        // each frame at home: the house changes to the design chosen as soon as that's drawn (also under HOUSE DESIGN)
+        void StepLook()
+        {
+            if (_view == null || _view.IntroOn || _view.Where != MenuView.Place.Home) return;
+            if (_rebuildDue)
+            {
+                if (!MenuView.HouseReady(_layout, IslandLook.Current, MenuState.Season, ViewLevel, _w, _h) || _game != null || _page != null || _levelUp != null || _lookUnlock != null) return;
+                _rebuildDue = false;
+                Rebuild();
+                return;
+            }
+            if (_view.Look != IslandLook.Current) _view.StepLook(IslandLook.Current);
+        }
+
+        void OpenDesigns()
+        {
+            BeforeGame();
+            _view.Shown = true;   // (still up, standing still, under its dim: the house changes behind it)
+            var p = CharactersPageLink.Get();
+            var s = SquishSquad.Screens.LookPickerScreen.Create(transform, p?.Profile);
+            s.Painted = () => _view.Look == IslandLook.Current && !_rebuildDue;
+            s.OnPick = id => IslandLook.Pick(id, SaveLook(false));
+            s.OnTry = DevTools ? id => { CloseScreen(s); OpenLookUnlock(id); } : (System.Action<string>)null;   // (developers: a locked one's unlock played)
+            s.OnExit = () => CloseScreen(s);
+            _game = s;
+        }
+
+        // "NEW DESIGN UNLOCKED!" (the reveal every unlock plays: Screens/Unlock) the first time the menu stands alone after the
+        // group's last character came; USE IT puts it on, LATER sends it into its orb
+        void CheckLook()
+        {
+            if (_lookDue == null || !_dailyChecked || _introRunning || _game != null || _page != null || _bones != null || _levelUp != null || _houseOpening || _lookUnlock != null) return;
+            if (_view == null || _view.IntroOn || _view.Where != MenuView.Place.Home || SquishSquad.App.Tutorial.Holding || SquishSquad.App.CoverRunner.Blocking || SquishSquad.Screens.AchievementUnlockHost.Showing || SquishSquad.App.DailyPopup.Playing) return;
+            var id = _lookDue; _lookDue = null;
+            OpenLookUnlock(id);
+        }
+
+        void OpenLookUnlock(string id)
+        {
+            UiPiece.PxPerDp = _h / _layout.reference.dp[1];   // (as BeforeGame sets it)
+            if (_down != null) { _down.SetPressed(false, UiPiece.PxPerDp); _down = null; }
+            if (_view.CreatureHeld) _view.CreatureUp();
+            IslandLook.MarkShown(id, SaveLook(true));
+            var orb = _view.RectOfPiece("orb-design");
+            var s = SquishSquad.Screens.UnlockScreen.Create(transform, orb.HasValue ? SquishSquad.Screens.LookUnlock.Info(id, orb.Value.center.x / UiPiece.PxPerDp, orb.Value.center.y / UiPiece.PxPerDp) : SquishSquad.Screens.LookUnlock.Info(id));
+            s.OnDone = use =>
+            {
+                _lookUnlock = null;
+                s.Remove();
+                if (use) IslandLook.Pick(id, SaveLook(false));
+                ReadLook();   // (another group finished too: its own turn)
+            };
+            _lookUnlock = s;
+        }
+
         void Rebuild(SquishSquad.Creatures.IRigFrames rig)
         {
             ClosePage();   // (the Characters page / Level Pass, if open)
@@ -635,7 +728,7 @@ namespace SquishSquad.Menu
         void OfferAdPermission()
         {
             var idle = SquishSquad.Ui.AdHook.MenuIdle;
-            if (idle == null || !_dailyChecked || _introRunning || _game != null || _page != null || _bones != null || _levelUp != null || _houseOpening) return;
+            if (idle == null || _lookDue != null || _lookUnlock != null || !_dailyChecked || _introRunning || _game != null || _page != null || _bones != null || _levelUp != null || _houseOpening) return;
             if (_view == null || _view.Where != MenuView.Place.Home || SquishSquad.App.Tutorial.Holding || SquishSquad.App.CoverRunner.Blocking) return;
             idle();
         }
@@ -657,7 +750,7 @@ namespace SquishSquad.Menu
         void OpenDailyIfAsked()
         {
             if (!SquishSquad.Screens.DailyNotice.ClaimAsked) return;
-            if (_introRunning || _game != null || _page != null || _bones != null || _levelUp != null || _view == null || _houseOpening) return;
+            if (_introRunning || _game != null || _page != null || _bones != null || _levelUp != null || _lookUnlock != null || _view == null || _houseOpening) return;
             var p = CharactersPageLink.Get();
             if (p?.Profile == null) return;
             SquishSquad.Screens.DailyNotice.ClaimAsked = false;
@@ -719,13 +812,13 @@ namespace SquishSquad.Menu
         public static void DevLevelSet(int level) => _levelShown = level;
         /// <summary>(2026-12-19) Another player signed in (App/AppFlow): the levels shown this launch were the last
         /// player's; this one's lvSeen decides (a level-10 player signing out held a new player's LEVEL UPs back to 11).</summary>
-        public static void NewPlayer() => _levelShown = 0;
+        public static void NewPlayer() { _levelShown = 0; IslandLook.NewPlayer(); }
 
         /// <summary>Whether it can come up now: not over the intro, the start of the day (spin, streak), a game being built
         /// under its stand-in, a screen's closing cover, or the menu on its way somewhere (it waits for those).</summary>
         bool LevelUpCanShow()
         {
-            if (_levelUp != null || _opening != null || !_introStarted || _introRunning || SquishSquad.App.Tutorial.Holding) return false;
+            if (_levelUp != null || _lookUnlock != null || _opening != null || !_introStarted || _introRunning || SquishSquad.App.Tutorial.Holding) return false;
             if (_bones != null || SquishSquad.App.CoverRunner.Blocking || _view == null || _view.IntroOn) return false;
             if (_game == null) return _view.Where == MenuView.Place.Home || _view.Where == MenuView.Place.Park;
             return !(_game is SquishSquad.Screens.SpinScreen || _game is SquishSquad.Screens.StreakScreen || _game is SquishSquad.Screens.DailySheetScreen);
@@ -1115,7 +1208,9 @@ namespace SquishSquad.Menu
             StepClaim();
             OpenDailyIfAsked();
             CheckLevelUp();
+            CheckLook();
             OfferAdPermission();
+            StepLook();
             TickBones();
             TickCover();
             FollowMusic();
@@ -1160,6 +1255,7 @@ namespace SquishSquad.Menu
         void HandleInput()
         {
             if (SquishSquad.App.CoverRunner.Blocking) return;   // (the Shop's storefront closing over the menu, 2026-11-30)
+            if (_lookUnlock != null) return;   // (NEW DESIGN UNLOCKED!: its own touches too)
             if (_levelUp != null) return;   // (the LEVEL UP screen over the menu reads its own touches and Android's back)
             // the first-run tutorial: a press off what it lights is its own; Android's back does nothing (App/Tutorial.cs)
             if (SquishSquad.App.Tutorial.Blocks) { if (_down != null) { _down.SetPressed(false, UiPiece.PxPerDp); _down = null; } return; }
@@ -1239,6 +1335,7 @@ namespace SquishSquad.Menu
             if (tap == "trophies") { OpenAchievements(); return; }
             if (tap == "daily") { OpenDaily(); return; }
             if (tap == "settings") { OpenSettings(); return; }
+            if (tap == "design") { OpenDesigns(); return; }
             if (tap == "shop") { OpenShop("daily"); return; }
             if (tap == "home" && _player != null && _player.HasXp && _player.Level < HouseLevel) { Snd.Play("sd_locked"); ShowToast("Cribfluf opens at level " + HouseLevel); return; }
             if (tap == "home") { if (!_view.GoHome(NowMs, ShowHouse, StartHouseLoad)) OpenHouse(); return; }   // (the walk, Heading home while the house loads, the flight in: MenuView.Home.cs)   // (the walk to the door and the flight in first: MenuView.Home.cs)

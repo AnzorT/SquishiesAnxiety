@@ -19,6 +19,44 @@ namespace SquishSquad.Menu
             public string Key; public BakedCache.Loading Kept; public SvgScene Scene; public BakePlan Plan; public BakeJob Bake;
             public RenderTexture Into;
             public volatile int State;   // 0 on the worker, 1 ready to step, 2 failed
+            VectorRenderer _vr;
+
+            /// <summary>A step of its making (a frame's worth, on the main thread); true: it's over, `rt` the picture (null:
+            /// it failed).</summary>
+            public bool Step(string name, out RenderTexture rt)
+            {
+                rt = null;
+                if (State == 0) return false;
+                if (State == 2) return true;
+                if (Kept != null)
+                {
+                    if (!Kept.Step(name, 1)) return false;
+                    rt = Kept.Rt; Kept = null;
+                    return true;
+                }
+                if (Into == null)
+                {
+                    Into = VectorRenderer.Plain(W, H, name);
+                    _vr = new VectorRenderer();
+                    if (Plan.Tiles != null) Bake = new BakeJob(Scene, Plan, Into);
+                    return false;
+                }
+                if (Bake != null) { if (!Bake.Step(_vr, PerfLab.SliceWork)) return false; }
+                else _vr.RenderBaked(Scene, Into, 4);
+                BakedCache.Save(Key, Into);
+                rt = Into; Into = null;
+                _vr.Dispose(); _vr = null;
+                return true;
+            }
+
+            /// <summary>Not wanted any more.</summary>
+            public void Drop()
+            {
+                lock (this) { _gone = true; if (State == 0) return; }
+                _vr?.Dispose(); _vr = null;
+                Kept?.Drop(); Kept = null;
+                if (Into != null) { Into.Release(); Kill(Into); Into = null; }
+            }
 
             public void Run()
             {
@@ -30,13 +68,16 @@ namespace SquishSquad.Menu
                     Zip = null;
                     svg = WithoutSeam(svg);
                     Key = ParkKey(svg, W, H, SW, SH, PadX, PadY);
-                    if (PerfLab.Baked) { Kept = BakedCache.Begin(Key, W, H); if (Kept.Read) { State = 1; return; } Kept = null; }
+                    if (PerfLab.Baked) { Kept = BakedCache.Begin(Key, W, H); if (Kept.Read) { Over(1); return; } Kept = null; }
                     Scene = SvgScene.Compile(SvgMarkup.Parse(svg), SW, SH, Affine.Translate(PadX, PadY));
                     Plan = BakePlan.Of(Scene, W, H);
-                    State = 1;
+                    Over(1);
                 }
-                catch (System.Exception) { State = 2; }
+                catch (System.Exception) { Over(2); }
             }
+            // (dropped while the worker still had it: what it read is let go here)
+            bool _gone;
+            void Over(int state) { lock (this) { if (_gone) { Kept?.Drop(); Kept = null; } State = state; } }
         }
 
         static string ParkKey(string svg, int tw, int th, float w, float h, int padX, int padY) => BakedCache.Key(svg, tw, th, "park|" + w + "|" + h + "|" + padX + "|" + padY);
@@ -62,7 +103,6 @@ namespace SquishSquad.Menu
         }
 
         ParkJob _park;
-        VectorRenderer _parkVr;
         float _parkFrom = -1;   // (ms at home without the intro)
         bool _parkHold;         // PLAY tapped before its picture was made
         const float ParkSoon = 900;
@@ -76,8 +116,8 @@ namespace SquishSquad.Menu
                 if (IntroOn) { _parkFrom = -1; if (!now) return false; }
                 if (_parkFrom < 0) _parkFrom = ms;
                 if (!now && ms - _parkFrom < ParkSoon) return false;
-                var st = _layout.ParkFor(Season, Level);
-                var asset = st == null ? null : Resources.Load<TextAsset>(MenuLayout.Root + st.res);
+                var res = ParkRes;
+                var asset = res == null ? null : Resources.Load<TextAsset>(res);
                 if (asset == null) return true;
                 var j = new ParkJob { Zip = asset.bytes, SW = _w, SH = _h };
                 Resources.UnloadAsset(asset);
@@ -87,47 +127,20 @@ namespace SquishSquad.Menu
                 SceneWorkers.Run(j.Run);
                 return false;
             }
-            var p = _park;
-            if (p.State == 0) return false;
-            if (p.State == 2) return true;   // (EnsurePark makes it the old way)
-            if (p.Kept != null)
-            {
-                if (!p.Kept.Step("park", 1)) return false;
-                ParkPut(p.Kept.Rt);
-                return true;
-            }
-            if (p.Into == null)
-            {
-                p.Into = VectorRenderer.Plain(p.W, p.H, "park");
-                _parkVr = new VectorRenderer();
-                if (p.Plan.Tiles != null) p.Bake = new BakeJob(p.Scene, p.Plan, p.Into);
-                return false;
-            }
-            if (p.Bake != null) { if (!p.Bake.Step(_parkVr, PerfLab.SliceWork)) return false; }
-            else _parkVr.RenderBaked(p.Scene, p.Into, 4);
-            BakedCache.Save(p.Key, p.Into);
-            var rt = p.Into; p.Into = null;
-            ParkPut(rt);
+            if (!_park.Step("park", out var rt)) return false;
+            if (rt != null) ParkPut(rt);   // (failed: EnsurePark makes it the old way)
             return true;
         }
 
         void ParkPut(RenderTexture rt)
         {
             _parkTex = rt;
-            _parkVr?.Dispose(); _parkVr = null;
             _park = null;
             ParkSize(out int padX, out int padY, out int tw, out int th);
             MakePark(padX, padY, tw, th);
             _parkGo.SetActive(false);
         }
 
-        void DropPark()
-        {
-            var p = _park; _park = null;
-            _parkVr?.Dispose(); _parkVr = null;
-            if (p == null) return;
-            p.Kept?.Drop();
-            if (p.Into != null) { p.Into.Release(); Kill(p.Into); }
-        }
+        void DropPark() { _park?.Drop(); _park = null; }
     }
 }

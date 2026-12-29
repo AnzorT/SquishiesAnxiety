@@ -169,6 +169,11 @@ namespace SquishSquad.Backend
             { "lobby.sel", id }, { "lobby.seen", FieldValue.ArrayUnion(id) },
         });
 
+        /// <summary>HOUSE DESIGN (Screens/Common/IslandLook): the look chosen for the house, the park and the map ("": the
+        /// classic one), and one shown as unlocked.</summary>
+        public Task SetIslandLook(string uid, string look) => QuietUpdate("setIslandLook", uid, new Dictionary<string, object> { { "lobby.look", look ?? "" } });
+        public Task MarkIslandLook(string uid, string look) => QuietUpdate("markIslandLook", uid, new Dictionary<string, object> { { "lobby.looks", FieldValue.ArrayUnion(look) } });
+
         public Task SetOfferSeen(string uid, string id, double atMs) =>
             QuietUpdate("setOfferSeen", uid, new Dictionary<string, object> { { "offerSeen." + id, atMs } });
 

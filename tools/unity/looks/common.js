@@ -97,9 +97,9 @@
     if (!dan) g += A('M451 170 C446 140 466 118 500 118 C534 118 554 140 549 170Z', DK, ' opacity="0.28"') + plank(462, 156, 538, 138, 6.5, 2) + plank(466, 138, 534, 160, 6.5, 3);
     g += K.ledge(st, 414, 186, 172) + '<rect x="418" y="198" width="164" height="102" fill="url(#mmWallC)" stroke="' + OL + '" stroke-width="1.4"/>' + RR(418, 198, 8, 102, 0, DK, ' opacity="0.12"') + RR(574, 198, 8, 102, 0, DK, ' opacity="0.08"');
     g += win(434, 218, 36, 40, { open: true, room: RDOT.living, shutters: true, curtain: '#fff3d8', box: true, tape: true }, st) + win(530, 218, 36, 40, { open: true, room: RDOT.living, shutters: true, curtain: '#fff3d8', box: true }, st);
-    g += K.porch(st, 500, 238) + A('M484 300 V258 A16 16 0 0 1 516 258 V300Z', P.trim, O1(1.3)) + K.doorArt(st, 500, 300);
+    g += K.porch(st, 500, 238) + A('M484 300 V258 A16 16 0 0 1 516 258 V300Z', P.trim, O1(1.3)) + (M.doorLeaf = K.doorArt(st, 500, 300));
     [476, 524].forEach(x => { g += RR(x - 2.5, 246, 5, 9, 1.5, '#fff0b0', O1(0.9)) + '<circle cx="' + x + '" cy="250" r="7" fill="#fff0b0" opacity="' + (t === 0 ? 0.15 : 0.35) + '" filter="url(#mmB2)"/>'; });
-    g += K.footC(st, 418, 292, 164) + RR(478, 300, 44, 5, 1.5, d(K.step[0]), O1(1)) + RR(472, 304, 56, 5.5, 1.5, d(K.step[1]), O1(1));
+    g += M.doorFront = K.footC(st, 418, 292, 164) + RR(478, 300, 44, 5, 1.5, d(K.step[0]), O1(1)) + RR(472, 304, 56, 5.5, 1.5, d(K.step[1]), O1(1));
     if (t >= 2) { g += LN('M418 202 Q500 214 582 202', '#7a5a3a', 0.8); for (let i = 0; i < 12; i++) { const u = (i + 0.5) / 12, x = 418 + 164 * u, y = 202 + 24 * u * (1 - u); g += A('M' + r1(x - 4.5) + ' ' + r1(y) + ' L' + r1(x + 4.5) + ' ' + r1(y) + ' L' + r1(x) + ' ' + r1(y + 8) + 'Z', K.flags[i % 3], ' stroke="' + OL + '" stroke-width="0.6"'); } }
     return g;
   };

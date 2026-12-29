@@ -38,6 +38,7 @@ static partial class Program
         if (mode == "frames") return Frames(args[1], args[2], args.Skip(3).ToArray());
         if (mode == "seq") return Seq(args[1], args[2], args[3], double.Parse(args[4], CultureInfo.InvariantCulture), double.Parse(args[5], CultureInfo.InvariantCulture), args.Skip(6).ToArray());
         if (mode == "serve") return Serve(args.Length > 1 ? int.Parse(args[1], CultureInfo.InvariantCulture) : 8091);
+        if (mode == "designs") return Designs(args[1]);
         if (mode == "alloc") return Alloc(args.Length > 1 ? args[1] : "hoop");
         Console.WriteLine("frames <dir> <case> <ms...> | serve [port] | alloc <case>");
         return 1;

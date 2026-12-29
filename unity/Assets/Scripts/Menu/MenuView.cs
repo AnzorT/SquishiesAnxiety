@@ -102,13 +102,12 @@ namespace SquishSquad.Menu
 
             long lap = SquishSquad.App.PerfLog.Mark();
             // 1. the house picture
-            var st = _layout.SceneFor(Season, Level);
-            if (st != null)
+            Look = SquishSquad.Screens.IslandLook.Current;
+            BuildScene();   // (MenuView.Looks.cs: the season's and level's picture, or the player's house design)
+            if (_scene != null)
             {
-                var tex = LoadJpeg(st.res);
                 float s = _k * _layout.scene.unitsPerPx;
                 var pos = new Vector2(_ox + _layout.scene.originUnits[0] * _k, _oy + _layout.scene.originUnits[1] * _k);
-                _sceneSr = Picture("scene", _world, tex, Snap(pos, s), s, SceneOrder);
                 // its vignette, faded out while the Game Park is beside the house (menu.js vignette(): opacity .45s ease)
                 if (!string.IsNullOrEmpty(_layout.scene.vignette))
                     _vignette = Picture("vignette", _world, Load(_layout.scene.vignette), Snap(pos, s), s, SceneOrder + 2);   // (over the door as it opens: MenuView.Home.cs)
@@ -367,9 +366,9 @@ namespace SquishSquad.Menu
         void EnsurePark()
         {
             if (_parkTex != null) { if (_parkGo != null) _parkGo.SetActive(true); return; }
-            var st = _layout.ParkFor(Season, Level);
-            if (st == null) return;
-            var asset = Resources.Load<TextAsset>(MenuLayout.Root + st.res);
+            var res = ParkRes;
+            if (res == null) return;
+            var asset = Resources.Load<TextAsset>(res);
             if (asset == null) return;
             string svg;
             using (var gz = new GZipStream(new MemoryStream(asset.bytes), CompressionMode.Decompress))
@@ -551,7 +550,7 @@ namespace SquishSquad.Menu
         /// <summary>The house's picture for a season and a level; the intro's, in a weather.</summary>
         public static void AheadFor(MenuLayout layout, string season, int level, bool intro)
         {
-            var st = layout.SceneFor(season, level);
+            var st = SquishSquad.Screens.IslandLook.Current == null ? layout.SceneFor(season, level) : null;   // (a house design is drawn: HouseAhead)
             if (st != null) Ahead(MenuLayout.Root + st.res);
             if (!intro) return;
             foreach (var res in IntroStates(season)) Ahead(res);
@@ -637,6 +636,7 @@ namespace SquishSquad.Menu
         public void Dispose()
         {
             DisposeHud();
+            GiveHouse();   // (its house design's picture, for the next menu)
             DropPark();
             Carousel?.Dispose();
             Carousel = null;

@@ -33,7 +33,7 @@ namespace SquishSquad.Menu
         internal bool CrestDrawn => _layout.hudText?.crest?.svg != null && _layout.hudText.crest.svg.Length == 4 && _layout.hudText.pills != null;
 
         // the drawn orbs (HudArt.Orb), each in its piece's press pivot: drawn once, faded with the HUD
-        UiPiece _gearOrb, _dailyOrb;
+        UiPiece _gearOrb, _dailyOrb, _designOrb;
 
         /// <summary>The HUD's pieces as the menu shows them: as exported, but with the daily challenges' orb (tap
         /// "daily") where the trophy was and the trophy one orb further left (the user, 2026-12-12: "just like the
@@ -67,20 +67,25 @@ namespace SquishSquad.Menu
                     yield return Moved(p, trophyX - p.hit[0], p.id, p.res, p.tap);
                     yield return Moved(p, dailyX - p.hit[0], "orb-daily", null, "daily");
                 }
-                else if (p.id == "orb-settings") yield return Moved(p, gearX - p.hit[0], p.id, null, p.tap);
+                else if (p.id == "orb-settings")
+                {
+                    yield return Moved(p, gearX - p.hit[0], p.id, null, p.tap);
+                    // (2026-12-29) HOUSE DESIGN under the gear: a roller painting a house (Screens/Looks)
+                    yield return Moved(p, gearX - p.hit[0], "orb-design", null, "design", pitch);
+                }
                 else if (p.id != null && tabDx.TryGetValue(p.id, out var dx)) yield return Moved(p, dx, p.id, p.res, p.tap);
                 else yield return p;
             }
         }
 
-        static MenuLayout.Piece Moved(MenuLayout.Piece p, float dx, string id, string res, string tap)
+        static MenuLayout.Piece Moved(MenuLayout.Piece p, float dx, string id, string res, string tap, float dy = 0)
         {
-            int ix = Mathf.RoundToInt(dx);
+            int ix = Mathf.RoundToInt(dx), iy = Mathf.RoundToInt(dy);
             var q = new MenuLayout.Piece
             {
                 id = id, res = res, tap = tap, world = p.world, press = p.press,
-                rect = new[] { p.rect[0] + ix, p.rect[1], p.rect[2], p.rect[3] },
-                hit = new[] { p.hit[0] + dx, p.hit[1], p.hit[2], p.hit[3] },
+                rect = new[] { p.rect[0] + ix, p.rect[1] + iy, p.rect[2], p.rect[3] },
+                hit = new[] { p.hit[0] + dx, p.hit[1] + dy, p.hit[2], p.hit[3] },
                 hasFlourish = res != null && p.hasFlourish,
             };
             if (q.hasFlourish && p.flourish != null)
@@ -99,12 +104,12 @@ namespace SquishSquad.Menu
             var ht = _layout.hudText;
             float K = ht != null && ht.k > 0 ? ht.k : HudArt.K, dpr = _layout.reference.dpr, ppd = UiPiece.PxPerDp;
             float scale = K * dpr * _f / ppd;   // dp per HUD px on this screen
-            foreach (var (id, which) in new[] { ("orb-settings", 0), ("orb-daily", 1) })
+            foreach (var (id, which) in new[] { ("orb-settings", 0), ("orb-daily", 1), ("orb-design", 2) })
             {
                 var piece = _pieces.Find(p => p.Data.id == id);
                 if (piece == null) continue;
                 var orb = UiPiece.Create(piece.Pivot, id + " drawn", piece.Order);
-                var svg = HudArt.Orb(which == 0 ? HudArt.OrbIcons.Gear("og") : HudArt.OrbIcons.Daily("od"), scale);
+                var svg = HudArt.Orb(which == 0 ? HudArt.OrbIcons.Gear("og") : which == 1 ? HudArt.OrbIcons.Daily("od") : HudArt.OrbIcons.Design("oh"), scale);
                 orb.SetSvg(svg.Markup, svg.W, svg.H, HudArt.OrbPad * scale);
                 // the orb's 40 x 40 box is the piece's tap box (as the exported orbs': .mm-orb's own box)
                 var at = Map(piece.Data, new Vector2(piece.Data.hit[0], piece.Data.hit[1])) / ppd;
@@ -112,7 +117,7 @@ namespace SquishSquad.Menu
                 orb.Transform = Affine.Translate(at.x - pivot.x, at.y - pivot.y);
                 orb.Opacity = _hudAlpha;
                 orb.Apply();
-                if (which == 0) _gearOrb = orb; else _dailyOrb = orb;
+                if (which == 0) _gearOrb = orb; else if (which == 1) _dailyOrb = orb; else _designOrb = orb;
             }
         }
 

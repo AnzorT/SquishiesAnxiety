@@ -133,7 +133,6 @@ namespace SquishSquad.Menu
             public double ChimeMs, DawnMs; public readonly double[] RestMs = new double[3];   // the lights' sounds' lengths
         }
         Intro _intro;
-        SpriteRenderer _sceneSr;
         public bool IntroOn => _intro != null;
 
         /// <summary>Plays the intro over the house (`weather`: today's), `awake` as the logo's first letter starts to drop
@@ -142,7 +141,7 @@ namespace SquishSquad.Menu
         {
             if (_intro != null) return;
             var data = Resources.Load<TextAsset>("Intro/intro");
-            if (data == null || _sceneSr == null) { done?.Invoke(); return; }
+            if (data == null || _scene == null) { done?.Invoke(); return; }
             var J = SquishSquad.Backend.Json.Parse(data.text) as IDictionary<string, object>;
             var wx = J["weathers"] as IDictionary<string, object>;
             if (!wx.ContainsKey(weather)) weather = "sunny";
@@ -195,7 +194,7 @@ namespace SquishSquad.Menu
                 it.Rest[i] = sr;
             }
             it.CanSkip = MenuState.IntroSeen;
-            _sceneSr.enabled = false;
+            _scene.enabled = false;
             if (_vignette != null) _vignette.enabled = false;
             foreach (var b in _birds) b.T.gameObject.SetActive(false);   // (the intro's own sky: the menu's weather layer is hidden, sq-intro)
             // the black it fades in from (#05060f, 1.4 s ease, from 60 ms)
@@ -365,7 +364,7 @@ namespace SquishSquad.Menu
             var it = _intro;
             if (it == null || it.Finished) return;
             it.Finished = true; it.FinishAt = nowMs - it.T0;
-            _sceneSr.enabled = true;
+            _scene.enabled = true;
             if (_vignette != null) _vignette.enabled = true;
             foreach (var b in _birds) b.T.gameObject.SetActive(true);
             _pieces.Find(x => x.Data.id == "creature")?.HideStill(false);
@@ -394,7 +393,7 @@ namespace SquishSquad.Menu
             {
                 // the intro's layers fade away over the menu (.7 s ease), then go
                 double f = 1 - CssEaseT((t - it.FinishAt) / 700);
-                SetAlpha(it.PicA, (float)f); SetAlpha(it.PicB, Mathf.Min(it.PicB.color.a, (float)f));
+                SetAlpha(it.PicA, Mathf.Min(it.PicA.color.a, (float)f)); SetAlpha(it.PicB, Mathf.Min(it.PicB.color.a, (float)f));
                 foreach (var r in it.Rest) SetAlpha(r, Mathf.Min(r.color.a, (float)f));
                 foreach (var p in new[] { it.BoxBack, it.BoxFront, it.Shadow, it.Ring, it.Ring2, it.Fx, it.DayBack, it.DayFront }) if (p != null) p.Opacity = Math.Min(p.Opacity, (float)f);
                 foreach (var p in it.Peeks) p.Opacity = (float)f;
@@ -587,6 +586,14 @@ namespace SquishSquad.Menu
             }
             if (it.PicA.sprite.texture != it.States[from]) it.PicA.sprite = MakeSprite(it.States[from]);
             if (it.PicB.sprite.texture != it.States[to]) it.PicB.sprite = MakeSprite(it.States[to]);
+            // (2026-12-29) with a house design on, the house wakes up in it: the last picture, the morning's, is the menu's own
+            // house, under these (the night's pictures, whose lights Unity can't draw, are the classic house's)
+            if (Look != null && to == 8)
+            {
+                if (!_scene.enabled) _scene.enabled = true;
+                SetAlpha(it.PicA, 1 - (float)k); SetAlpha(it.PicB, 0);
+                return;
+            }
             SetAlpha(it.PicB, from == to ? 0 : (float)k);
         }
 

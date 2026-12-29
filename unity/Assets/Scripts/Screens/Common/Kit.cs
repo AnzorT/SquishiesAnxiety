@@ -67,6 +67,30 @@ namespace SquishSquad.Screens
             s.Raw($"<svg x=\"{F(x)}\" y=\"{F(y)}\" width=\"{F(w)}\" height=\"{F(h)}\" viewBox=\"0 0 {F(w0)} {F(h0)}\" overflow=\"visible\" preserveAspectRatio=\"none\">{inner}</svg>");
         }
 
+        // ---- the padlock (NEW GAME UNLOCKED!'s, HOUSE DESIGN's) ------------------------------------------------------
+        // its shackle (a steel U) and its gold body with a keyhole, two pieces so the shackle can spring up
+        public const float LOCK_W = 46, LOCK_H = 38, SHACKLE = 34;
+        public static string LockShackle()
+        {
+            var s = new UiSvg(SHACKLE, SHACKLE);
+            const string d = "M7 34V16a10 10 0 0 1 20 0V34";
+            s.Raw($"<path d=\"{d}\" fill=\"none\" stroke=\"#5a3010\" stroke-width=\"10\" stroke-linecap=\"round\"/>");
+            s.Raw($"<path d=\"{d}\" fill=\"none\" stroke=\"#c9d3df\" stroke-width=\"5.6\" stroke-linecap=\"round\"/>");
+            s.Raw("<path d=\"M9.4 22V16a7.6 7.6 0 0 1 9-7.5\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"1.6\" stroke-linecap=\"round\" opacity=\"0.8\"/>");
+            return s.Markup;
+        }
+        public static string LockBody()
+        {
+            var s = new UiSvg(LOCK_W, LOCK_H);
+            s.Box(0, 2, LOCK_W, LOCK_H - 2, new BoxStyle { Background = "#5a3010", Radius = 10 });
+            s.Box(0, 0, LOCK_W, LOCK_H - 3, new BoxStyle { Background = "#5a3010", Radius = 10 });
+            s.Box(2.5f, 2.5f, LOCK_W - 5, LOCK_H - 8, new BoxStyle { Gradient = new[] { "#fff1b0", "#ffd650", "#f6a524", "#e08a12" }, GradientStops = new[] { 0f, 0.35f, 0.75f, 1 }, Radius = 8 });
+            s.Box(6, 4.5f, LOCK_W - 12, 6, new BoxStyle { Background = "rgba(255,255,255,0.55)", Radius = 3 });
+            float cx = LOCK_W / 2;
+            s.Raw($"<circle cx=\"{F(cx)}\" cy=\"16.5\" r=\"4.6\" fill=\"#5a3010\"/><path d=\"M{F(cx - 2.6f)} 18.5L{F(cx - 3.6f)} 27H{F(cx + 3.6f)}L{F(cx + 2.6f)} 18.5Z\" fill=\"#5a3010\"/>");
+            return s.Markup;
+        }
+
         // ---- royal/Lettering.js -------------------------------------------------------------------------------------
         sealed class LetterLook { public string[] F; public string O; public bool Wht; public bool H; }
         static readonly Dictionary<string, LetterLook> LETTERING = new Dictionary<string, LetterLook>

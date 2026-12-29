@@ -153,10 +153,11 @@ namespace SquishSquad.Menu
             var svg = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"" + F(w) + "\" height=\"" + F(h) + "\" viewBox=\"" + F(x0) + " " + F(y0) + " " + F(w) + " " + F(h) + "\">"
                 + "<defs><radialGradient id=\"mmDoorL\" cx=\"0.5\" cy=\"0.7\" r=\"0.8\"><stop offset=\"0\" stop-color=\"#fffbe6\"/><stop offset=\"0.55\" stop-color=\"#ffe39a\"/><stop offset=\"1\" stop-color=\"#ffb84a\"/></radialGradient></defs>"
                 + "<path d=\"" + arch + "\" fill=\"#3a2418\"/><path d=\"" + arch + "\" fill=\"url(#mmDoorL)\" opacity=\"" + F(t) + "\"/>"
+                // (a house design's own door, and what stands before it: Screens/Common/IslandLook)
                 + "<g transform=\"translate(488 273.5) scale(" + F(1 - 0.82f * t) + " 1) skewY(" + F(-6 * t) + ") translate(-488 -273.5)\">"
-                + "<path d=\"" + arch + "\" fill=\"" + door + "\" stroke=\"" + OL + "\" stroke-width=\"1.1\"/><path d=\"M494 298 V262 M500 298 V256 M506 298 V262\" stroke=\"" + seam + "\" stroke-width=\"0.8\"/>"
+                + (Look != null ? SquishSquad.Screens.IslandLook.Door(Look).leaf + "</g>" + SquishSquad.Screens.IslandLook.Door(Look).front : "<path d=\"" + arch + "\" fill=\"" + door + "\" stroke=\"" + OL + "\" stroke-width=\"1.1\"/><path d=\"M494 298 V262 M500 298 V256 M506 298 V262\" stroke=\"" + seam + "\" stroke-width=\"0.8\"/>"
                 + "<circle cx=\"500\" cy=\"263\" r=\"4.2\" fill=\"#fff4d0\" stroke=\"" + OL + "\" stroke-width=\"0.9\"/><circle cx=\"507\" cy=\"281\" r=\"1.6\" fill=\"#ffd66b\" stroke=\"#8a6a1a\" stroke-width=\"0.5\"/></g>"
-                + DoorFront(OL) + "</svg>";
+                + DoorFront(OL)) + "</svg>";
             // (one renderer kept for the door's frames, 2026-11-29: one was made and thrown away each frame it turned)
             _doorVr ??= new VectorRenderer();
             _doorVr.RenderBaked(SvgScene.Compile(SvgMarkup.Parse(svg), _doorRt.width, _doorRt.height, Affine.Identity, null), _doorRt);

@@ -274,6 +274,26 @@ namespace SquishSquad.Menu
                     + "<path d=\"M8.6 9.4 A9.6 9.6 0 0 1 12.2 6.8\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"1.4\" stroke-linecap=\"round\" opacity=\".75\"/>";
             }
 
+            /// <summary>HOUSE DESIGN: a little house (cream walls, a gold door) whose ruby roof a paint roller is turning gold.</summary>
+            public static string Design(string id)
+            {
+                const string ink = "stroke=\"#6b4426\" stroke-width=\"1.8\" stroke-linejoin=\"round\" stroke-linecap=\"round\"";
+                const string roof = "M3.6 16.6 L14 6.4 L24.4 16.6 Z", walls = "M6.4 16.4 H21.6 V27.4 H6.4 Z";
+                return $"<defs>{Gold(id)}"
+                    + $"<linearGradient id=\"{id}w\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#fffdf4\"/><stop offset=\"1\" stop-color=\"#f2cf96\"/></linearGradient>"
+                    + $"<linearGradient id=\"{id}r\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#ff9a72\"/><stop offset=\"1\" stop-color=\"#d23a20\"/></linearGradient></defs>"
+                    + $"<path d=\"{walls} {roof}\" fill=\"#6b4426\" {ink} transform=\"translate(0 1.4)\"/>"
+                    + $"<path d=\"{walls}\" fill=\"url(#{id}w)\" {ink}/><path d=\"{roof}\" fill=\"url(#{id}r)\" {ink}/>"
+                    // its painted side
+                    + $"<path d=\"M14 7.6 L23 16 H14 Z\" fill=\"url(#{id})\"/>"
+                    + $"<path d=\"M11.2 27 V22.4 A2.8 2.8 0 0 1 16.8 22.4 V27 Z\" fill=\"url(#{id})\" stroke=\"#6b4426\" stroke-width=\"1.4\"/>"
+                    // the roller: its handle, its arm, the roll
+                    + "<path d=\"M25.6 23.4 V28.2\" fill=\"none\" stroke=\"#6b4426\" stroke-width=\"4.6\" stroke-linecap=\"round\"/><path d=\"M25.6 23.6 V28\" fill=\"none\" stroke=\"#5ec8f2\" stroke-width=\"2.2\" stroke-linecap=\"round\"/>"
+                    + "<path d=\"M25.6 22.6 V19.4 H29.4 V13.2 H27.4\" fill=\"none\" stroke=\"#6b4426\" stroke-width=\"1.7\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>"
+                    + $"<rect x=\"16.6\" y=\"9.9\" width=\"11\" height=\"6.4\" rx=\"2.4\" fill=\"url(#{id})\" {ink} transform=\"rotate(0 22 13)\"/>"
+                    + "<path d=\"M19 12 H24.6\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"1.2\" stroke-linecap=\"round\" opacity=\".8\"/>";
+            }
+
             /// <summary>The daily challenges: a calendar page (cream, its ruby top with two gold rings) with the trophy's
             /// gold star on it.</summary>
             public static string Daily(string id)

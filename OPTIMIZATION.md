@@ -1209,3 +1209,26 @@ and lights out with six squishies (six pairs of hands drawn).
 
 PC (`shop-test chestsmash`): all 55 chests smashed through to COLLECT. **Not measured on the phone, nor run in Unity**: made
 without either. **To watch on the phone:** the first import of the sounds, and a Legendary chest's smash.
+
+## 14. HOUSE DESIGN: the house, the Game Park and the island map in a group's look (2026-12-29)
+
+The user: a group's rainbow character (all its characters, where it has none: Pet Shop) gives the player that group's design
+(Snack Shack, Fruit Patch, Pet Shop).
+Rules and saves: `Screens/Common/IslandLook`. Drawings: `tools/unity/looks/` (`export.mjs` writes them).
+
+- **3.2 MB for all three**, against ~50 MB for the classic house's JPEGs: gzip SVGs (~10 KB each), drawn on the device. A look
+  is always at its best and only its locked rooms change, so there are 8 drawings a weather, not 30.
+- **The house** (`MenuView.Looks.cs`) is made as the park's backdrop is, by the same `ParkJob`: read, parsed and planned on a
+  worker, drawn a few tiles a frame, kept on the device (`BakedCache`), read back a strip a frame after that. Never in one
+  frame: it's made behind the start-up screen, a new level's menu waits for it (`RebuildSoon`), and a design just chosen is made
+  while the old house stands (`StepLook`), then changed in place. A menu made again for something else keeps the picture. Made
+  at once only when the screen's size or the weather changes with the menu up.
+- **The park and the map** go the way the classic ones did; only their markup is another.
+- **HOUSE DESIGN** (`LookPickerView`) and the unlock (`UnlockView`): each piece drawn once, two brought in a frame, then only
+  moved and faded. The four pictures are decoded off the main thread and let go as the screen closes.
+- At rest the menu only compares two strings a frame; one more button is drawn once.
+- The intro's night is the classic house's pictures (their lights can't be drawn here); the house wakes up in its design at dawn.
+
+PC (`unlock-test designs`): 0 bytes a frame once up; every weather and level has its drawing. PC (`vector-test`): a look is
+1,300-2,500 meshes, compiled in ~14 ms. **Not measured on the phone, nor run in Unity**: made without either. **To watch on the
+phone:** the first start with a new design (drawn, not read back), USE, and the first time LEVEL UP opens a room with one on.

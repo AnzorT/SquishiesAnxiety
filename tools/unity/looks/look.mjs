@@ -32,12 +32,13 @@ export function load(look) {
   const w = { M: {} }, c = vm.createContext({ window: w, Math, Date });
   vm.runInContext('(function(){const M=window.M, r1=x=>(Math.round(x*10)/10).toString(), clamp=(x,a,b)=>Math.max(a,Math.min(b,x));\n' + m + '})()', c);
   vm.runInContext(s, c);
-  return w.MainMenuScene;
+  return Object.assign(w.MainMenuScene, { M: w.M });   // (M.doorLeaf, M.doorFront: the front door's parts, after an svg())
 }
 
 // a look is a prize: always at its best (the house's own run-down levels aren't in it); only the rooms still locked at a
 // level stay boarded up. So its pictures differ only when a room opens, not at every level.
-export const ROOM_LV = { living: 1, kitchen: 2, bathroom: 4, bedroom: 6, backyard: 8, dance: 11, movie: 12, beach: 30 };
+// (the levels the rooms open at: Resources/House/house-cat.json `rooms`)
+export const ROOM_LV = { living: 1, kitchen: 3, bathroom: 4, bedroom: 5, backyard: 8, dance: 11, movie: 12, beach: 30 };
 export const STEPS = [...new Set(Object.values(ROOM_LV))].sort((a, b) => a - b);
 export function lookState(Sc, look, level, season) {
   const st = Sc.state({ level: look ? 30 : level, season });
