@@ -1,11 +1,13 @@
 # the Pet Shop film's sound. The storm by itself, then the tune's quiet part by the fire, and its big moment on the bark
-DUR=51.4
+DUR=54.8
 from mixkit import *
-M='music/velvet_map_study.mp3'; DROP=29.12; AT=108.1; BEAT=.7144   # the tune's big moment lands on DROP
+M='music/velvet_map_study.mp3'; DROP=32.52; AT=108.1; BEAT=.7144   # the tune's big moment lands on DROP
+O=0; put0=put   # O: everything after the kiss is written as if it began at 17.0; it begins O later
+def put(x,at,*a,**k): put0(x,at+O,*a,**k)
 S=lambda p,at,g=1,pan=0,send=.15,r=1:put(rate(load(p),r) if r!=1 else load(p),at,g,pan,send)
 C=lambda n,at,g=.4,pan=0,r=1:S('creatures/%d.ogg'%n,at,g,pan,.2,r)
 # ---------- music
-q=load(M,AT-DROP+7.8,DROP-7.8); e=env(len(q),[(0,0),(1.6,.8),(3.4,.55),(6.2,.6),(9.2,.8),(14.6,.9),(15.2,.5),(20.2,.55),(20.7,0),(21.3,0)]); put(q*e[:,None],7.8,1.9,0,.25,mus)   # a breath of silence before the bark
+q=load(M,AT-DROP+7.8,DROP-7.8); e=env(len(q),[(0,0),(1.6,.8),(3.4,.55),(6.2,.6),(9.2,.85),(18.0,.95),(18.6,.5),(23.6,.55),(24.1,0),(24.7,0)]); put(q*e[:,None],7.8,1.9,0,.25,mus)   # a breath of silence before the bark
 cut=DROP+16*BEAT; skip=60*BEAT; f=int(.03*SR); x=load(M,AT,16*BEAT+.03); x[-f:]*=np.linspace(1,0,f)[:,None]; put(x,DROP,1.4,0,.02,mus)
 y=load(M,AT+16*BEAT+skip,DUR-cut+.1); y[:f]*=np.linspace(0,1,f)[:,None]; put(y,cut,1.4,0,.04,mus)
 # ---------- voices made here
@@ -22,8 +24,8 @@ heart_=lambda at,g=.5:S('sleep/heart.wav',at,g,0,.3)
 # ---------- the rain: outside, on the window, on the box, and gone
 def rainy(a,b,g,lo,hi,fi=.05,fo=.05):
     d=b-a; n=bp(noise(d),lo,hi,1)+.5*hp(noise(d),4500)*(hi>6000); n*=(.8+.2*np.sin(2*np.pi*.31*np.arange(len(n))/SR))[:,None]; put(n*env(len(n),[(0,0),(fi,1),(d-fo,1),(d,0)])[:,None],a,g,0,.1)
-rainy(0,4.8,.15,500,9000,1.2); rainy(4.75,7.8,.13,400,8000); rainy(7.75,11.25,.045,150,900); rainy(11.2,14.0,.12,400,9000); rainy(13.95,17.0,.075,400,7000); rainy(17,22.6,.03,150,800); rainy(22.55,25,.12,500,9000); rainy(24.95,29.3,.13,500,9000,.05,.12)
-wd=noise(29.2); w=bp(wd,180,520,2)*(.5+.5*np.sin(2*np.pi*.17*np.arange(len(wd))/SR+1))[:,None]; put(w*env(len(w),[(0,0),(1.5,1),(7.7,1),(7.9,.15),(11.1,.15),(11.3,.8),(14,.6),(17,.5),(17.1,.1),(22.5,.1),(22.7,1),(29.1,1.2),(29.2,0)])[:,None],0,.42)
+rainy(0,4.8,.15,500,9000,1.2); rainy(4.75,7.8,.13,400,8000); rainy(7.75,11.25,.045,150,900); rainy(11.2,14.0,.12,400,9000); rainy(13.95,17.0,.075,400,7000); rainy(17,26.0,.03,150,800); rainy(25.95,28.4,.12,500,9000); rainy(28.35,32.7,.13,500,9000,.05,.12)
+wd=noise(32.6); w=bp(wd,180,520,2)*(.5+.5*np.sin(2*np.pi*.17*np.arange(len(wd))/SR+1))[:,None]; put(w*env(len(w),[(0,0),(1.5,1),(7.7,1),(7.9,.15),(11.1,.15),(11.3,.8),(14,.6),(17,.5),(17.1,.1),(25.9,.1),(26.1,1),(32.5,1.2),(32.6,0)])[:,None],0,.42)
 def drops(a,b,n,g):   # on cardboard
     for i in range(n): S('yard/tap.wav',rng.uniform(a,b),g*rng.uniform(.4,1),rng.uniform(-.5,.5),.05,rng.uniform(1.5,2.6))
 drops(4.85,7.7,46,.10); drops(14.1,16.9,22,.05)
@@ -38,7 +40,7 @@ thunder(6.55,1.2,.1); S('chest/paper_hitHeavy_1.wav',6.64,1.0); S('bath/shiver.w
 def fire(a,b,g):
     d=b-a; n=bp(noise(d),80,500,1); put(n*env(len(n),[(0,0),(.2,1),(d-.1,1),(d,0)])[:,None],a,.12*g,0,.1)
     for i in range(int(d*11)): x=hp(noise(.03),1800); put(x*np.exp(-np.arange(len(x))/SR*220)[:,None],a+rng.uniform(0,d-.05),g*rng.uniform(.05,.28),rng.uniform(-.2,.2),.15)
-fire(7.8,11.2,1); fire(17.0,22.5,.7)
+fire(7.8,11.2,1); fire(17.0,25.9,.7)
 for i,at in enumerate((8.05,8.55,9.05)): S('hop/hp_jump_%d.wav'%(1+i%3),at,.22,.1); S('sleep/stepSoft_%d.wav'%(1+i%4),at+.45,.4,.1)
 C(5,8.3,.35,.2); C(12,9.0,.28,-.3); put(purr(1.5)*env(int(1.5*SR),[(0,0),(.3,1),(1.2,1),(1.5,0)])[:,None],8.2,.10,.4)
 n=lp(noise(2.4),240); put(n*env(len(n),[(0,0),(.05,1),(.6,.6),(2.4,0)])[:,None],9.0,.75,.4,.3); put(boom(1.4,70,30),9.0,.4,.4,.4)   # thunder behind the window
@@ -55,6 +57,15 @@ t=T(.34); x=hp(noise(.34),700)*(np.linspace(0,1,len(t))**2*np.where(t<.31,1,0))[
 S('bath/giggle_1.wav',16.15,.3,.2,.3,1.25)
 for i in range(3): S('yard/pop_%d.wav'%(1+i),16.36+i*.16,.4,-.2+.2*i,.2,1.2+.15*i); put(bell((85,89,92)[i],1.4),16.36+i*.16,.13,-.2+.2*i,.8)
 for c,at in ((10,16.45),): C(c,at,.4)
+# ---------- Duchess: soft steps over the rug, a kiss, a rainbow
+S('sleep/meow_1.wav',10.45,.16,.4,.4,1.5)
+for i in range(5): S('sleep/stepSoft_%d.wav'%(1+i%4),17.12+i*.19,.75,-.5+i*.08,.1,1.2)
+S('bath/shiver.wav',17.2,.45,.2); whimper(17.35,.18,.1,1.1); C(10,17.95,.22,.4,.95)
+put(whoosh(.5,400,2200,.8),18.18,.16,-.1); S('bath/plop_3.wav',18.60,.75,0,.3,1.5); S('sfx/popOpen.wav',18.61,.45,0,.3,1.35)   # mwah
+for i,m in enumerate((73,77,80,85,89,92)): put(bell(m,2.2),18.68+i*.075,.17,-.5+i*.2,.8)   # one note for each of her colours
+S('chest/shine2.ogg',18.68,.6,0,.4); S('sfx/sparkle.ogg',18.72,.4,0,.4); put(pad([49,56,61,65,68],2.0,400,4200,.15,1.0),18.66,.36,0,.6)
+S('yard/pop_1.wav',18.80,.4,0,.2,1.3); S('yard/pop_2.wav',19.06,.4,.3,.2,1.5); S('bath/giggle_1.wav',19.15,.4,.1,.3,1.25); S('sleep/meow_2.wav',19.6,.3,.35,.3,1.35); put(purr(1.6)*env(int(1.6*SR),[(0,0),(.3,1),(1.3,1),(1.6,0)])[:,None],18.9,.12)
+O=3.4
 # ---------- every hug: a squeeze, a pop, a step up the scale
 S('park/hg_hug.wav',17.15,.8); put(purr(3.8)*env(int(3.8*SR),[(0,0),(.5,.6),(3.5,1.4),(3.8,0)])[:,None],17.2,.13)
 GT=(.95,1.6,2.15,2.6,2.98,3.3,3.58)
@@ -87,6 +98,10 @@ woof(29.12,1.25,.82); put(whoosh(1.3,7000,300,.05),29.13,.75,0,.4); S('chest/ful
 for i,m in enumerate((73,77,80,85,89,92,97,101)): put(bell(m),29.5+i*.09,.11,-.7+i*.2,.8)
 woof(30.45,.62,1.35,0); S('yard/pop_1.wav',30.05,.6,-.2,.2,.8); S('chest/shine5.ogg',30.1,.5,.2,.3)
 for i,at in enumerate((29.75,30.7,31.2)): C((3,9,12)[i],at,.28,(.4,-.4,.2)[i])
+# Duchess draws the rainbow, then jumps over to the other roof
+t=T(1.0); fr=np.geomspace(500,1900,len(t)); put(np.sin(2*np.pi*np.cumsum(fr)/SR)*env(len(t),[(0,0),(.15,1),(.8,.8),(1,0)]),30.47,.05,-.2,.6)
+for i,m in enumerate((77,80,85,89,92,97)): put(bell(m,1.4),30.5+i*.07,.10,-.5+i*.2,.7)
+S('hop/hp_jump_1.wav',31.78,.5,-.2); S('chest/soft_hit_1.wav',32.06,.8,.2); S('hop/hp_jump_2.wav',33.14,.4,.1); S('chest/soft_hit_2.wav',33.57,.6,.1)
 # ---------- the kitten
 put(whoosh(.35,500,4200,.5),31.72,.45,.3); 
 for i in range(4): S('chest/wood_hit_%d.wav'%(1+i%3),31.85+i*.08,.4,.2)
@@ -96,7 +111,7 @@ put(whoosh(.7,500,2600,.4),33.12,.4,.5); S('yard/boing_3.wav',33.2,.45,.1,.2,1.3
 put(whoosh(.35,700,3000,.5),33.5,.3,.5); S('sleep/meow_1.wav',33.85,.95,.1,.4,.62); put(purr(1.1)*env(int(1.1*SR),[(0,0),(.2,1),(.8,1),(1.1,0)])[:,None],34.5,.20,.1)
 for i in range(3): S('yard/pop_%d.wav'%(1+i),34.62+i*.1,.35,-.1+.2*i,.2,1.3+.15*i)
 # ---------- the bowl
-put(whoosh(.4,3000,600,.5),34.95,.4,-.3); poof(35.22); put(boom(1.1,125,44),35.22,.8,0,.3); S('chest/fall.wav',35.3,.35); S('chest/glass_hitHeavy_1.ogg',35.55,.55); S('yard/thud_1.wav',35.52,.9); put(bell(85,2),35.55,.16,0,.6); put(boom(.8,130,50),35.52,.6)
+put(whoosh(.4,3000,600,.5),34.95,.4,-.3); S('bath/boing.wav',35.05,.25,.4,.2,1.3); poof(35.22); put(boom(1.1,125,44),35.22,.8,0,.3); S('chest/fall.wav',35.3,.35); S('chest/glass_hitHeavy_1.ogg',35.55,.55); S('yard/thud_1.wav',35.52,.9); put(bell(85,2),35.55,.16,0,.6); put(boom(.8,130,50),35.52,.6)
 S('bath/rinse_1.wav',35.62,.55); rainy(35.6,36.38,.06,800,9000,.08,.1); t=T(.8); fr=np.geomspace(260,900,len(t)); put(np.sin(2*np.pi*np.cumsum(fr)/SR)*env(len(t),[(0,0),(.1,1),(.7,1),(.8,0)]),35.62,.05); put(whoosh(.5,700,3500,.7),36.35,.22)
 S('yard/splash_3.wav',36.18,.35,-.3,.1,1.4); put(whoosh(.8,700,5200,.45),36.2,.42,-.2)
 for i,m in enumerate((80,85,89,92)): put(bell(m,1.2),36.3+i*.14,.10,-.3+i*.1,.6)

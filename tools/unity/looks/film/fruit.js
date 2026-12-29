@@ -15,11 +15,6 @@ const LEAF=['#58b83a','#8fdc5a','#3f9c32'].map(col=>{const c=cv(120,60),g=c.g;g.
 const blurOf=c=>{const b=cv(c.width+40,c.height+40);b.g.filter='blur(8px)';b.g.drawImage(c,20,20);return b};const CITB=CIT.map(blurOf),LEAFB=LEAF.map(blurOf);
 // a slice, a leaf or a drop of juice, by number
 function bit(g,x,y,r,a,i,blur){g.save();g.translate(x,y);g.rotate(a);const k=i%5;if(k<2){const c=(blur?CITB:CIT)[i%4];g.scale(1,.35+.65*Math.abs(Math.cos(a*1.3+i)));g.drawImage(c,-r,-r,r*2,r*2)}else{const c=(blur?LEAFB:LEAF)[i%3];g.scale(1,.4+.6*Math.abs(Math.sin(a*1.7+i)));g.drawImage(c,-r*1.2,-r*.6,r*2.4,r*1.2)}g.restore()}
-// a ribbon in rainbow colours along p(t), the last `len` seconds of it, w wide at its head
-const RBS=['#ff5a6e','#ff9f3a','#ffe04a','#6fdc6a','#4fb8ff','#a877ff'];
-function ribbon(g,p,t,len,w,o={}){const N=o.n||34,P=[];for(let i=0;i<=N;i++){const T=t-len*i/N;if(T<(o.from??0))break;P.push(p(T))}if(P.length<3)return;g.lineCap='butt';const nr=i=>{const a=P[Math.max(0,i-1)],b=P[Math.min(P.length-1,i+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1;return [-(b[1]-a[1])/l,(b[0]-a[0])/l]};
- for(let k=0;k<6;k++){g.fillStyle=RBS[k];g.globalAlpha=o.a??.92;g.beginPath();const E=(i,e)=>{const n=nr(i),q=w*(1-Math.pow(i/(P.length-1),1.4))*(1+.12*Math.sin(i*.5-t*14)),d=(k-3+e)/6*q;return [P[i][0]+n[0]*d,P[i][1]+n[1]*d]};for(let i=0;i<P.length;i++){const a=E(i,0);g[i?'lineTo':'moveTo'](a[0],a[1])}for(let i=P.length-1;i>=0;i--){const a=E(i,1.08);g.lineTo(a[0],a[1])}g.closePath();g.fill()}g.globalAlpha=1;
- for(let i=2;i<P.length;i+=2){const s=(1-i/N)*w*.13*(.4+rnd(i,Math.floor(t*12)));g.fillStyle='#fffdf0';g.save();g.translate(P[i][0]+(rnd(i,5)-.5)*w*1.7,P[i][1]+(rnd(i,6)-.5)*w*1.7);g.rotate(.785);g.fillRect(-s,-s,2*s,2*s);g.restore()}}
 // ---- the kitchen (1000 wide; the floor starts at 424)
 const kx=x=>x*1000/844,ky=y=>300+(y-195)*1000/844,GLASS=[kx(307.5),ky(103),kx(414)-kx(307.5),ky(189)-ky(103)];
 function kitchen(g,t,o={}){const lamp=o.lamp??1,sw=o.sw||0;view(g);lay(g,'k_room');view(g);g.globalCompositeOperation='multiply';g.fillStyle=o.glass||'#7a6ab0';g.fillRect(...GLASS);g.globalCompositeOperation='source-over';
