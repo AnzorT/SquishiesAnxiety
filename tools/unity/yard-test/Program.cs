@@ -97,6 +97,7 @@ static partial class Program
             "alloc" => AllocProf(args.Length > 1 ? args[1] : "pong", args.Length > 2 ? int.Parse(args[2]) : 300),
             "jsprof" => JsProfMode(args.Length > 1 ? args[1] : "pong", args.Length > 2 ? int.Parse(args[2]) : 300),
             "turbo" => Turbo(),
+            "turborides" => TurboRides(args.Length > 1 ? int.Parse(args[1]) : 4, args.Length > 2 ? double.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture) : 0),
             "slideend" => SlideEnd(args.Length > 1 ? double.Parse(args[1], System.Globalization.CultureInfo.InvariantCulture) : 105, args.Length > 2 ? args[2] : null),
             "sprites" => SpritesSim(args.Length > 1 ? double.Parse(args[1], System.Globalization.CultureInfo.InvariantCulture) : 85, args.Length > 2 ? int.Parse(args[2]) : 2400, args.Length <= 3 || args[3] != "0"),
             "god" => God(args.Length > 1 ? args[1..] : new[] { "hoop", "soccer", "hop" }),

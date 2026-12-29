@@ -950,10 +950,10 @@ The before landing showed fewer frames (491) because it ran so slowly, so compar
 - **Big creatures have jagged edges** when shown large: not looked into.
 
 **The four-arrow turbo (2026-12-28), not measured on the phone** (no phone or Unity in that session; `yard-test turbo`, `stills`):
-the gold plate is four arrows (`GOLDAT`), 3 s of rushing (up to 62 km/h over the speed shown, 172 at most, full for 0.5 s and then fading) in which
+the gold plate is four arrows (`GOLDAT`), 3 s of rushing (up to 62 km/h over the speed shown, 197 at most, full for 0.5 s and then fading) in which
 nothing slows you. Built to the stamps' rules: the four arrows are one look, each its own element, only faded (in steps of 0.05);
 nothing is drawn round you; the streaks (9 white, 7 gold in the turbo) are moved; what you run into stays as it is. No zoom. **What to watch on the phone:** the world goes by faster than before (136 at most till now), so its chunks and
-tiles are made up to 1.3x as often; ride `ride.sh` with the bot and look at the turbo's 3 s. Too dear: lower the 172 in `update`.
+tiles are made up to 1.45x as often; ride `ride.sh` with the bot and look at the turbo's 3 s. Too dear: cap the rush's 62 in `update` (`Math.min(62, 172 - st.v)`).
 
 ## 8. The creatures' moves packed (2026-12-21)
 

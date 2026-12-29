@@ -350,7 +350,7 @@
             if (st.mud > 0) { st.v = Math.max(VMIN, st.v - 24 * dt); st.mud -= dt; } st.v = Math.min(VMAX, st.v); st.top = Math.max(st.top, st.v);
             // the turbo (the four arrows): TURBO s of rushing down far faster than your speed says, eased in and out; nothing slows you while it lasts (hits)
             st.inv = Math.max(0, (st.inv || 0) - dt);
-            st.ps = st.s; st.s += (st.v + Math.max((st.nitro || 0) > 0 ? 26 * (st.nk || 1) * Math.pow(st.nitro, 1.5) : 0, Math.min(62, 172 - st.v) * (st.sur || 0))) * KV * dt; st.stun = Math.max(0, st.stun - dt); st.boostT = Math.max(0, st.boostT - dt); st.nitro = Math.max(0, (st.nitro || 0) - dt); st.punch = Math.max(0, st.punch - dt * 2.5);
+            st.ps = st.s; st.s += (st.v + Math.max((st.nitro || 0) > 0 ? 26 * (st.nk || 1) * Math.pow(st.nitro, 1.5) : 0, 62 * (st.sur || 0))) * KV * dt; st.stun = Math.max(0, st.stun - dt); st.boostT = Math.max(0, st.boostT - dt); st.nitro = Math.max(0, (st.nitro || 0) - dt); st.punch = Math.max(0, st.punch - dt * 2.5);
             // hops off the wooden bumps (ha = height over the chute)
             if (st.phase === 'ride' && (st.ha > 0 || st.vh > 0)) { st.vh -= GA * dt; st.ha += st.vh * dt; if (st.ha <= 0) { st.ha = 0; st.vh = 0; st.v += 2; ctx.burst(...scr(st.s, st.l, HS(st.s)), 'drop', 6, { col: '#ffffff', v: 70 }); SFX.tap(); } }
             if (st.s >= RS && st.phase === 'ride') { padOn(0); st.phase = 'ramp'; st.ha = 0; st.vh = 0; }
@@ -388,7 +388,8 @@
           const p = scr(st.s, st.l, st.h);
           if (q.k === 'ramp') { if (st.ha < 8) { q.hit = 1; st.vh = 470; st.ha = Math.max(st.ha, 1); SFX.boing(); ctx.toast('Hop!', p[0], p[1] - 70, '#ffffff'); } continue; }
           q.hit = 1;
-          if (q.k === 'boost' || q.k === 'gold') { const dv = (q.k === 'gold' ? 12 : 6) * L.boost * cl(1.2 - st.v / 125, 0.6, 1); st.v += dv; st.boostT = 1; st.punch = 1; st.nitro = 1; st.nk = q.k === 'gold' ? 1 : 0.65; st.shake = Math.max(st.shake, q.k === 'gold' ? 4 : 2.5); st.boosts++; SFX.whoosh(); if (q.k === 'gold') { SFX.pop(); st.inv = TURBO; st.mud = 0; st.stun = 0; st.shake = 7; }
+          if (q.k === 'boost' || q.k === 'gold') { const dv = (q.k === 'gold' ? 12 : 6) * L.boost;   // (the same however fast you go: it was down to 0.6 of it from 75 km/h; the user, 2026-12-29)
+            st.v += dv; st.boostT = 1; st.punch = 1; st.nitro = 1; st.nk = q.k === 'gold' ? 1 : 0.65; st.shake = Math.max(st.shake, q.k === 'gold' ? 4 : 2.5); st.boosts++; SFX.whoosh(); if (q.k === 'gold') { SFX.pop(); st.inv = TURBO; st.mud = 0; st.stun = 0; st.shake = 7; }
             ctx.toast((q.k === 'gold' ? 'Turbo! +' : 'Splash! +') + Math.round(dv), p[0] + 20, p[1] - 80, q.k === 'gold' ? '#ffe36e' : '#bfe8ff', q.k === 'gold'); ctx.burst(p[0], p[1] - 10, q.k === 'gold' ? 'star' : 'drop', 14, { v: 160, spread: 2.4 }); if (q.el) q.el.style.opacity = 0.45; continue; }
           // the turbo: nothing slows you, stuns you or pushes you: you go straight through, and what stands there stays (the user, 2026-12-28)
           if (st.inv > 0) continue;
