@@ -1,5 +1,5 @@
-import {rig} from './rig.mjs'; import {CLIPS,ext} from './clips.mjs'; import fs from 'node:fs';
-const [,,part,of,only]=process.argv; const names=Object.keys(CLIPS).filter(n=>!only||only.split(',').includes(n)); const w=n=>CLIPS[n].dur*(CLIPS[n].px>600?2:1);
+import {rig} from './rig.mjs'; import {ext} from './clips.mjs'; import fs from 'node:fs';
+const {CLIPS}=await import('./clips-'+(process.env.FILM||'snack')+'.mjs'); const [,,part,of,only]=process.argv; const names=Object.keys(CLIPS).filter(n=>!only||only.split(',').includes(n)); const w=n=>CLIPS[n].dur*(CLIPS[n].px>600?2:1);
 const bins=Array.from({length:+of},()=>({s:0,n:[]})); names.sort((a,b)=>w(b)-w(a)).forEach(n=>{const x=bins.reduce((a,b)=>a.s<=b.s?a:b);x.s+=w(n);x.n.push(n);});
 const {b,p}=await rig({width:400,height:300}); const T0=Date.now();
 for(const n of bins[+part].n){ const c=CLIPS[n],N=Math.ceil(c.dur*30),E=[]; for(let i=0;i<N*2;i++)E.push(ext(c.ext||{},i/60)); fs.mkdirSync('web/clips/'+n,{recursive:true});

@@ -1,17 +1,9 @@
 // ================= the shots =================
 const SHOTS=[['play',0,3.8],['kick',3.8,6.9],['sun',6.9,8.9],['boba',8.9,13.1],['still',13.1,14.7],['shake',14.7,16.7],['crack',16.7,17.7],['huddle',17.7,19.2],['burst',19.2,22.8],['bun',22.8,24.3],['pop',24.3,25.9],['ice',25.9,28.0],['wave',28.0,29.8],['map',29.8,32.9],['end',32.9,39.9]];
-const DUR=39.9, main=cv(W,H), back=cv(W,H), front=cv(W,H), aux=cv(W,H), acc=cv(W,H);
-const clr=c=>{c.g.setTransform(1,0,0,1,0,0);c.g.clearRect(0,0,W,H);c.g.globalAlpha=1;c.g.globalCompositeOperation='source-over';c.g.filter='none'};
-const put=(g,c,blur=0,a=1)=>{g.setTransform(1,0,0,1,0,0);g.globalAlpha=a;if(blur>.3){g.filter=`blur(${blur}px)`;const m=blur*2;g.drawImage(c,-m,-m,W+2*m,H+2*m);g.filter='none'}else g.drawImage(c,0,0);g.globalAlpha=1};
-const bgd=(g,blur=0)=>{put(g,back,blur);grade(g)};const fgd=(g,blur=0)=>{const f=front.g;f.setTransform(1,0,0,1,0,0);f.globalCompositeOperation='source-atop';f.globalAlpha=LT.mulA*.6;f.fillStyle=LT.mul;f.globalCompositeOperation='source-atop';f.globalAlpha=.0;f.globalAlpha=1;f.globalCompositeOperation='source-over';put(g,front,blur)};
-const grade=g=>{g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='multiply';g.globalAlpha=LT.mulA;g.fillStyle=LT.mul;g.fillRect(0,0,W,H);g.globalAlpha=1;g.globalCompositeOperation='source-over'};
-const cam=(x,y,z,r=0)=>{CAM={x,y,z,r,sx:0,sy:0}};
-// the classic scene without people. o.house: a function drawing the house instead of the picture
-function classic(g,t,o={}){sky(g,t,o.sky);lay(g,'classic_ground');lay(g,'classic_beach');lay(g,'classic_tb');lay(g,'classic_yard');lay(g,'classic_path');(o.house||(g=>lay(g,'classic_house')))(g);lay(g,'classic_bushes');lay(g,'classic_ft1');}
+const DUR=39.9,FIN={dark:11.5,turn:20.6,day:22.8,open:20.5},BLUR=['kick','sun','shake','crack','huddle','burst','bun','pop','ice','wave'];
 function snack(g,t,o={}){sky(g,t,o.sky);lay(g,'snack_ground');lay(g,'snack_beach');lay(g,'snack_tb');lay(g,'snack_yard');lay(g,'snack_path');(o.house||(g=>snackHouse(g,FULL)))(g);lay(g,'snack_bushes');lay(g,'snack_ft1');}
 // the snack house in parts, each with its own drop / squash
 const FULL={fries:1,lw:1,bun:0,bunS:0,straw:1,rw:1,pop:1,ice:0,iceS:0,fudge:1,cherry:0,mid:1};
-const about=(x,y,sx,sy,r=0)=>g=>{g.translate(x,y);g.rotate(r);g.scale(sx,sy);g.translate(-x,-y)};
 function snackHouse(g,h){const P=n=>'snack_h_'+n;lay(g,P('base'));
  if(h.fries>0)lay(g,P('fries'),1,g=>{g.translate(0,-(1-Math.min(1,h.fries))*160);about(268,130,1,1,(h.friesR||0))(g)});
  if(h.lw>0)lay(g,P('lwall'),1,about(340,300,1+(1-h.lw)*.25,h.lw));
@@ -25,16 +17,8 @@ function snackHouse(g,h){const P=n=>'snack_h_'+n;lay(g,P('base'));
   if(h.cherry>-300)lay(g,P('cherry'),1,g=>{g.translate(0,h.cherry);about(500,118,1,1,h.cherryR||0)(g)});}
  if(h.mid>0){lay(g,P('mid'),1,about(500,300,1+(1-h.mid)*.2,h.mid));}
  if(h.lw>0&&h.rw>0&&h.mid>0)lay(g,P('feet'));}
-const REG={l:[[200,0],[432,0],[432,160],[418,175],[418,340],[200,340]],m:[[432,90],[572,90],[572,172],[582,175],[582,340],[418,340],[418,175],[432,160]],r:[[572,0],[800,0],[800,340],[582,340],[582,175],[572,160]]};
-function classicWing(g,k,o){lay(g,'classic_house',1,g=>{if(o)o(g);g.beginPath();REG[k].forEach((p,i)=>g[i?'lineTo':'moveTo'](p[0],p[1]));g.closePath();g.clip()});}
-// round soft smoke thrown out of a spot: n puffs, age in s
-function burst(g,x,y,age,o={}){const n=o.n||26,D=o.d||1.1;if(age<0||age>D)return;view(g);for(let i=0;i<n;i++){const a=rnd(i,o.seed||1)*6.283,v=(o.v||90)*(.45+.55*rnd(i,2)),k=eo(age/D),X=x+Math.cos(a)*v*k*(o.wide||1),Y=y+Math.sin(a)*v*k*(o.tall||.45)-(o.up||12)*k,r=(o.r||20)*(.5+.7*rnd(i,4))*(.5+k);puff(g,X,Y,r,(o.a||.8)*(1-age/D)*(1-age/D),o.c)}}
 // kernels and sprinkles thrown up, falling back
 function shower(g,x,y,age,o={}){if(age<0)return;view(g,o.p||1);for(let i=0;i<(o.n||30);i++){const a=-1.57+(rnd(i,o.seed||3)-.5)*(o.spread||1.8),v=(o.v||170)*(.4+.6*rnd(i,5)),T=age*(o.speed||1),X=x+(rnd(i,8)-.5)*(o.w||10)+Math.cos(a)*v*T,Y=y+Math.sin(a)*v*T+.5*(o.gr||240)*T*T;if(Y>(o.floor||999))continue;if(o.spr&&i%o.spr===0)sprinkle(g,X,Y,(o.r||5)*.8,i+T*7,SPR[i%6]);else kernel(g,X,Y,(o.r||5)*(.6+.6*rnd(i,6)),i+T*(4*rnd(i,7)-2),i,o.blur)}}
-function motes(g,t,n=26,a=.5,up=8){g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='lighter';for(let i=0;i<n;i++){const x=(rnd(i,1)*W+t*(6+14*rnd(i,2))+20*Math.sin(t*.7+i))%W,y=(rnd(i,3)*H-t*up*(1+rnd(i,4))+H*9)%H,r=2+7*rnd(i,5)*rnd(i,6);puff(g,x,y,r*2,a*(.35+.65*Math.abs(Math.sin(t*1.3+i))),GLOW)}g.globalCompositeOperation='source-over'}
-function rays(g,x,y,t,a,o={}){g.setTransform(1,0,0,1,0,0);g.save();g.globalCompositeOperation='lighter';g.translate(x,y);const n=o.n||14,R=o.R||1300;for(let i=0;i<n;i++){const b=(o.from??0)+(i+rnd(i,2)*.7)/n*(o.arc??6.283)+t*(o.w??.05)*(i%2?1:-.6),w=.05+.09*rnd(i,4),k=a*(.5+.5*Math.sin(t*(1.1+rnd(i,6))+i*2));const q=g.createRadialGradient(0,0,10,0,0,R);const c=o.col?o.col(i):'255,222,150';q.addColorStop(0,`rgba(${c},${k})`);q.addColorStop(1,`rgba(${c},0)`);g.fillStyle=q;g.beginPath();g.moveTo(0,0);g.lineTo(Math.cos(b-w)*R,Math.sin(b-w)*R);g.lineTo(Math.cos(b+w)*R,Math.sin(b+w)*R);g.fill()}g.restore();g.globalCompositeOperation='source-over'}
-const RB=['255,120,130','255,190,90','255,240,130','140,235,160','120,205,255','200,150,255'];
-function bird(g,x,y,s,t){g.save();g.translate(x,y);g.scale(s,s);const f=Math.sin(t*22);g.strokeStyle='#2c1f3a';g.lineWidth=2;g.lineCap='round';g.beginPath();g.moveTo(-9,-5*f);g.quadraticCurveTo(-4,-4+2*f,0,0);g.quadraticCurveTo(4,-4+2*f,9,-5*f);g.stroke();g.restore()}
 // the crack that runs from the door to us, k = how far it has got, w = how wide open
 const CR=(()=>{const p=[];for(let i=0;i<=16;i++){const u=i/16,y=314+u*u*190+u*4;p.push([500+(rnd(i,31)-.5)*(8+u*46),y,u])}return p})();
 function crack(g,k,w,glow=1){view(g);const n=CR.filter(p=>p[2]<=k);if(n.length<2)return;const side=(q,s,m)=>[q[0]+s*(1.2+q[2]*q[2]*15)*w*m*(1-.85*ss(k-.18,k+.001,q[2]))*(.7+.6*rnd(q[1],s)),q[1]];const poly=(m)=>{g.beginPath();n.forEach((q,i)=>{const a=side(q,-1,m);g[i?'lineTo':'moveTo'](a[0],a[1])});[...n].reverse().forEach(q=>{const a=side(q,1,m);g.lineTo(a[0],a[1])});g.closePath()};
@@ -48,10 +32,7 @@ function crack(g,k,w,glow=1){view(g);const n=CR.filter(p=>p[2]<=k);if(n.length<2
 function rubble(g,t,n,a){view(g);for(let i=0;i<n;i++){const u=(t*1.6+rnd(i,1))%1,x=440+rnd(i,2)*130+(rnd(i,6)-.5)*90*u,y0=330+rnd(i,3)*130,h=(16+40*rnd(i,4))*a*4*u*(1-u),r=1.3+3*rnd(i,5)*(y0-300)/100;g.save();g.translate(x,y0-h);g.rotate(t*6+i);g.fillStyle=i%3?'#8a5c3a':'#c79a62';g.strokeStyle='#4a2a20';g.lineWidth=.5;g.beginPath();g.moveTo(-r,-r*.4);g.lineTo(r*.2,-r);g.lineTo(r,r*.3);g.lineTo(-r*.3,r*.8);g.closePath();g.fill();g.stroke();g.restore()}}
 // the squad's places on the lawn while they play
 const bao=(g,t,h,dip,s=66)=>{tramp(g,296,392,60,dip);person(g,'bao_up',t,296,391+dip,s,{lift:h,noCast:h>2,shadow:.5,sx:1-Math.min(.12,h/1500)+(h<3?.08:0),sy:1+Math.min(.1,h/1500)-(h<3?.12:0)})};
-const jump=(t,T,A)=>{const u=((t%T)+T)%T/T;return u<.86?[A*4*(u/.86)*(1-u/.86),0]:[0,11*Math.sin((u-.86)/.14*3.1416)]};
 function saw(g,t){const a=.20*Math.sin(t*3.1),x=432,y=372,w=112,c=Math.cos(a),s=Math.sin(a);person(g,'sunny_see',t,x-w*.42*c,y-24-w*.42*s,44,{rot:a*.6,shadow:0});person(g,'churro_see',t,x+w*.42*c,y-24+w*.42*s,48,{rot:a*.6,shadow:0});seesaw(g,x,y,w,a);}
-const grass=(g,t,col='#2c5a2a')=>{g.setTransform(1,0,0,1,0,0);for(let i=0;i<46;i++){const x=(i/45)*W,e=Math.abs(x/W-.5)*2,h=(40+150*Math.pow(e,2.2))*(.6+.6*rnd(i,3)),b=18*Math.sin(t*1.4+i*.7)+(rnd(i,4)-.5)*70;g.fillStyle=mixc(col,'#0f2418',rnd(i,5)*.6);g.beginPath();g.moveTo(x-15,H+10);g.quadraticCurveTo(x-6+b*.3,H-h*.6,x+b,H-h);g.quadraticCurveTo(x+12+b*.3,H-h*.5,x+17,H+10);g.fill()}};
-const R={};
 // 1 ---- playtime, wide: past the big tree, over the lawn
 R.play=(g,t,d)=>{LT=LIGHTS.gold;const u=ss(0,1,t/d);cam(lerp(360,520,u),lerp(200,283,u),lerp(1.34,1.15,u));hand(t,.8);clr(back);classic(back.g,t);lay(back.g,'classic_fb');bgd(g,.9);
  person(g,'toco_cheer',t,640,352,42);person(g,'flossie_cheer',t+.4,704,346,50);person(g,'scoop_cheer',t,752,348,48);
@@ -113,11 +94,6 @@ R.burst=(g,t,d)=>{const op=1.38,m=ss(op-.1,op+.55,t);LT=mixL('storm','candy',m);
  motes(g,t,30,.6);const fl=Math.max(1-ss(0,.42,t),.55*Math.exp(-Math.max(0,t-op)*7)*(t>op?1:0));if(fl>.01){g.setTransform(1,0,0,1,0,0);g.fillStyle=`rgba(255,250,232,${fl})`;g.fillRect(0,0,W,H)}
  };
 // 8 ---- the house changes, part by part
-const drop=(t,at,from,dur=.26)=>t<at-dur?-999:t<at?from*(1-Math.pow(seg(at-dur,at,t),2.2)):0;
-const squash=(t,at,a=.34)=>t<at?0:a*Math.exp(-(t-at)*6.5)*Math.cos((t-at)*21);
-const shadowOn=(g,x,y,rx,a)=>{view(g);g.save();g.translate(x,y);g.scale(1,.2);puff(g,0,0,rx,a,DARK);g.restore()};
-function zap(g,t,at,x,y,rx){const a=t-at;if(a<-.12||a>.5)return;g.setTransform(1,0,0,1,0,0);const [X,Y,s]=toS(x,y),k=a<0?1+a/.12:Math.exp(-a*8);g.globalCompositeOperation='lighter';puff(g,X,Y,rx*s*(1+.4*(1-k)),.95*k,WHITE);puff(g,X,Y,rx*s*1.7,.6*k,PINK);g.globalCompositeOperation='source-over'}
-const crushed=(t,at,x)=>about(x,300,1+.3*ei(seg(at-.16,at,t)),1-.9*ei(seg(at-.16,at,t)));
 R.bun=(g,t,d)=>{LT=LIGHTS.candy;const w=.30,b=.80,f=1.05;const out=ei(seg(d-.2,d,t));cam(lerp(334,346,t/d)+out*230,196-14*ss(.4,.78,t)+8*ss(b,b+.2,t),2.32+.10*ss(0,b,t)-.05*ss(b,b+.1,t));hand(t,.5);quake(t,4*(1-ss(w,w+.1,t))*ss(0,.3,t));hit(t,b,34);hit(t,f,10);const lw=t<w?0:.12+.88*spring(t-w,2.6,8);
  clr(back);classic(back.g,t+40,{house:g=>{const sh=t<w?1.2:0;classicWing(g,'r');classicWing(g,'m');if(t<w)classicWing(g,'l',g=>{crushed(t,w,330)(g);about(330,300,1,1+.03*Math.sin(t*60),.02*Math.sin(t*47))(g)});const wk=lw*(1-.10*(t>b?Math.exp(-(t-b)*8)*Math.cos((t-b)*24):0));let B=drop(t,b,-250,.3);if(t>=b)B+=(1-wk)*140;snackHouse(g,{fries:t<f-.2?0:seg(f-.2,f,t),friesR:t>f?.3*Math.exp(-(t-f)*6)*Math.sin((t-f)*34):0,lw:lw*(1-.10*(t>b?Math.exp(-(t-b)*8)*Math.cos((t-b)*24):0)),bun:B,bunS:squash(t,b),bunR:t<b?.10*(1-seg(b-.3,b,t)):0,straw:0,rw:0,pop:0,ice:-999,mid:0});if(t>w+.05&&t<b)shadowOn(g,340,158,40+70*seg(w,b,t),.55*seg(w,b,t))}});bgd(g);
  burst(g,340,292,t-w,{n:30,v:150,r:30,d:.8,tall:.35,a:.9});burst(g,340,158,t-b,{n:34,v:170,r:24,d:.7,tall:.12,a:.95,c:WHITE});zap(g,t,w,340,230,60);
@@ -168,21 +144,4 @@ R.end=(g,t,d)=>{LT=LIGHTS.candy;const back1=ss(1.25,2.7,t);cam(500+4*Math.sin(t*
  // sprinkles come down
  g.setTransform(1,0,0,1,0,0);for(let i=0;i<120;i++){const v=150+170*rnd(i,2),a=t-rnd(i,4)*.8;if(a<0)continue;const y=-40+((a*v+rnd(i,3)*60)%(H+80)),x=rnd(i,1)*W+30*Math.sin(t*1.6+i),r=5+7*rnd(i,5);i%3?sprinkle(g,x,y,r,i+t*3*(rnd(i,6)-.5),SPR[i%6]):kernel(g,x,y,r*1.2,i+t*2,i)}
  clr(front);lay(front.g,'snack_ft2',1.08);lay(front.g,'snack_ft3',1.08);lay(front.g,'snack_fb',1.08);put(g,front,lerp(6,1.5,back1));
- title(g,t-2.7);const w=1-ss(0,.45,t);if(w>0){g.setTransform(1,0,0,1,0,0);g.fillStyle=`rgba(255,255,255,${w})`;g.fillRect(0,0,W,H)}};
-let FONT={};const GL={};const glyph=c=>GL[c]||(GL[c]=new Path2D(FONT[c].d));const TS=.129;function title(g,t){if(t<0)return;const T='SNACK SHACK HOUSE',c=aux;clr(c);const q=c.g;const ws=[...T].map(x=>FONT[x].adv*TS+3),tot=ws.reduce((a,b)=>a+b,0);let x=(W-tot)/2;const base=122;q.lineJoin='round';const at=(i,f)=>{const a=t-i*.035;if(a<=0)return;const k=spring(a,2.4,7),z=lerp(2.6,1,Math.min(1.08,k));q.save();q.translate(X[i]+ws[i]/2,base-40);q.scale(z,z);q.globalAlpha=clamp(a*9);f(q);q.restore()};const pt=(ch,y,f)=>{q.save();q.translate(-FONT[ch].adv*TS/2,y);q.scale(TS,-TS);const lw=q.lineWidth;q.lineWidth=lw/TS;f(glyph(ch));q.restore()},st=(c,x,y)=>pt(c,y,p=>q.stroke(p)),fl=(c,x,y)=>pt(c,y,p=>q.fill(p));const X=[];for(const w of ws){X.push(x);x+=w}
- [...T].forEach((ch,i)=>at(i,q=>{q.textAlign='center';q.fillStyle=q.strokeStyle='#4a1c10';q.lineWidth=26;st(ch,0,47);fl(ch,0,47)}));[...T].forEach((ch,i)=>at(i,q=>{q.textAlign='center';q.strokeStyle='#8a3a16';q.lineWidth=17;st(ch,0,40);const l=q.createLinearGradient(0,635,0,0);l.addColorStop(0,'#fffbe0');l.addColorStop(.42,'#ffd84e');l.addColorStop(.55,'#ffb21e');l.addColorStop(1,'#e67a0a');q.fillStyle=l;fl(ch,0,40);q.save();q.globalAlpha*=.75;q.beginPath();q.rect(-80,-70,160,60);q.clip();q.strokeStyle='#fffdf0';q.lineWidth=2.2;st(ch,0,41.5);q.restore()}));
- const sh=((t-1.0)%2.6)/.8;if(t>1&&sh<1){q.setTransform(1,0,0,1,0,0);q.globalCompositeOperation='source-atop';const xx=lerp(-200,W+200,sh),l=q.createLinearGradient(xx-90,0,xx+90,40);l.addColorStop(0,'rgba(255,255,255,0)');l.addColorStop(.5,'rgba(255,255,255,.85)');l.addColorStop(1,'rgba(255,255,255,0)');q.fillStyle=l;q.fillRect(0,0,W,H)}put(g,c)}
-// ================= the picture as a whole =================
-const small=cv(W/4,H/4),BARS=[[0,1],[20.5,1],[21.2,0],[99,0]];
-const mkV=col=>{const c=cv(W,H),q=c.g.createRadialGradient(W/2,H*.48,H*.5,W/2,H*.5,W*.62);q.addColorStop(0,'rgba(255,255,255,1)');q.addColorStop(1,col);c.g.fillStyle=q;c.g.fillRect(0,0,W,H);return c};const VG=mkV('rgb(150,84,60)'),VS=mkV('rgb(84,56,130)');
-function finish(g,t,id){g.setTransform(1,0,0,1,0,0);
- // bloom
- const s=small.g;s.globalCompositeOperation='copy';s.filter='blur(7px) contrast(1.5) brightness(.92)';s.drawImage(main,0,0,W/4,H/4);s.filter='none';g.globalCompositeOperation='screen';g.globalAlpha=t>22.8?.13:.26;g.imageSmoothingQuality='high';g.drawImage(small,0,0,W,H);
- g.globalCompositeOperation='multiply';g.globalAlpha=t>22.8?.2:t>20.6?lerp(.85,.2,ss(20.6,22,t)):.85;{const A=g.globalAlpha,k=ss(11.5,15,t);g.globalAlpha=A*(1-k);if(k<1)g.drawImage(VG,0,0);g.globalAlpha=A*k;if(k>0)g.drawImage(VS,0,0);}g.globalAlpha=1;g.globalCompositeOperation='source-over';
- // bars; they open when the magic starts
- const b=41*(1-ss(20.5,21.1,t));if(b>0){g.fillStyle='#000';g.fillRect(0,0,W,b);g.fillRect(0,H-b,W,b)}
- const f=1-ss(0,.7,t);if(f>0){g.fillStyle=`rgba(0,0,0,${f})`;g.fillRect(0,0,W,H)}}
-const Q=+(new URLSearchParams(location.search).get('mb')||1);const MB=Object.fromEntries(['kick','sun','shake','crack','huddle','burst','bun','pop','ice','wave'].map(k=>[k,Q]));
-function draw(t){t=Math.min(t,DUR-.001);const sh=SHOTS.find(s=>t>=s[1]&&t<s[2]),lt=t-sh[1],d=sh[2]-sh[1],n=MB[sh[0]]||1;clr(main);if(n===1)R[sh[0]](main.g,lt,d);else{clr(acc);for(let i=0;i<n;i++){clr(main);R[sh[0]](main.g,Math.min(d-.001,lt+i/n/60),d);acc.g.globalAlpha=1/(i+1);acc.g.drawImage(main,0,0);}clr(main);main.g.drawImage(acc,0,0)}finish(main.g,t,sh[0]);}
-window.frame=async t=>{for(let i=0;i<4;i++){miss.clear();draw(t);if(!miss.size)break;await loadMissing()}const b=await new Promise(r=>main.toBlob(r,'image/jpeg',.97));return b};
-window.ready=(async()=>{LAY=await(await fetch('L.json')).json();for(const n of await(await fetch('clips.json')).json())CI[n]=await(await fetch(`clips/${n}/i.json`)).json();FONT=await(await fetch('font.json')).json();for(const n in LAY)miss.add('L/'+n+'.png');await loadMissing();})();
+ title(g,t-2.7,'SNACK SHACK HOUSE');const w=1-ss(0,.45,t);if(w>0){g.setTransform(1,0,0,1,0,0);g.fillStyle=`rgba(255,255,255,${w})`;g.fillRect(0,0,W,H)}};
