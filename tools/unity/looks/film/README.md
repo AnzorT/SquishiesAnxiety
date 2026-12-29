@@ -17,6 +17,6 @@ Run in an empty folder outside the repo (T = this folder; FILM = snack, fruit or
     RIG=... node $T/prepC.mjs 0 3      (and 1 3, 2 3, at the same time; then once more with one small clip, so web/clips.json lists them all)
     MB=6 node $T/render.mjs F 0 3      (and 1 3, 2 3; MB = pictures blended for motion blur; a last argument "14.7-16.7" does only those seconds)
     python3 $T/mix-$FILM.py
-    ffmpeg -framerate 30 -i F/%04d.jpg -i mix.wav -af "alimiter=limit=0.76:level=false" -ar 44100 -vf scale=1300:600 -c:v libx264 -preset slow -crf 26 -pix_fmt yuv420p -c:a aac -b:a 112k -movflags +faststart film.mp4      (9 to 11 MB)
+    ffmpeg -framerate 30 -i F/%04d.jpg -i mix.wav -af "volume=-1dB,alimiter=limit=0.66:level=false" -ar 44100 -vf scale=1300:600 -c:v libx264 -preset slow -crf 26 -pix_fmt yuv420p -c:a aac -b:a 160k -movflags +faststart film.mp4      (9 to 11 MB)
 
 A new film: its own `<name>.js`, `clips-<name>.mjs` and `mix-<name>.py`; nothing in the shared files changes.
