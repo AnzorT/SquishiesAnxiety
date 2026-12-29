@@ -1,0 +1,1 @@
+window.__miss=[];window.fetch=async u=>{let k=decodeURIComponent(String(u).split('?')[0]);const i=k.indexOf('export/');if(i>0)k=k.slice(i);const t=__files[k];if(t==null)__miss.push(k);return {ok:t!=null,status:t!=null?200:404,text:async()=>t,json:async()=>JSON.parse(t)}};
