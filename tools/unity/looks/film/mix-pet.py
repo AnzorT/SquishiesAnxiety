@@ -21,11 +21,16 @@ def thunder(at,g=1,p=0):
     n=noise(3.6); k=len(n); r=np.tanh(lp(n,170,2)*9)*env(k,[(0,0),(.03,1),(.35,.55),(.6,.8),(1.3,.4),(2.0,.45),(3.6,0)])[:,None]; put(r,at,.55*g,p,.5); c=hp(noise(.35),900); put(c*np.exp(-np.arange(len(c))/SR*13)[:,None],at,.30*g,p,.5); put(boom(2.2,88,28,2.6),at,.8*g,p,.5)
 purr=lambda d:lp(noise(d),420)*(.5+.5*np.sign(np.sin(2*np.pi*25*T(d))))[:,None]
 heart_=lambda at,g=.5:S('sleep/heart.wav',at,g,0,.3)
-# ---------- the rain: outside, on the window, on the box, and gone
-def rainy(a,b,g,lo,hi,fi=.05,fo=.05):
-    d=b-a; n=bp(noise(d),lo,hi,1)+.5*hp(noise(d),4500)*(hi>6000); n*=(.8+.2*np.sin(2*np.pi*.31*np.arange(len(n))/SR))[:,None]; put(n*env(len(n),[(0,0),(fi,1),(d-fo,1),(d,0)])[:,None],a,g,0,.1)
-rainy(0,4.8,.15,500,9000,1.2); rainy(4.75,7.8,.13,400,8000); rainy(7.75,11.25,.045,150,900); rainy(11.2,14.0,.12,400,9000); rainy(13.95,17.0,.075,400,7000); rainy(17,26.0,.03,150,800); rainy(25.95,28.4,.12,500,9000); rainy(28.35,32.7,.13,500,9000,.05,.12)
-wd=noise(32.6); w=bp(wd,180,520,2)*(.5+.5*np.sin(2*np.pi*.17*np.arange(len(wd))/SR+1))[:,None]; put(w*env(len(w),[(0,0),(1.5,1),(7.7,1),(7.9,.15),(11.1,.15),(11.3,.8),(14,.6),(17,.5),(17.1,.1),(25.9,.1),(26.1,1),(32.5,1.2),(32.6,0)])[:,None],0,.42)
+# ---------- the rain: a real recording (sounds/rain.mp3), one long shower under every scene: open outside, dull behind the walls, and gone with the bark
+RAIN=load('../../../../tools/unity/looks/film/sounds/rain.mp3')[:,0]; RAIN=hp(RAIN[int(.3*SR):-int(.3*SR)],90); RAIN/=np.sqrt((RAIN**2).mean())
+def shower(d,seed):   # pieces of it, laid over each other with long soft joins, so no loop is heard
+    r=np.random.default_rng(seed); L=int(5*SR); f=int(1.6*SR); w=np.ones(L); w[:f]=np.sin(np.linspace(0,np.pi/2,f)); w[-f:]=w[:f][::-1]; y=np.zeros(int(d*SR)+2*L); p=0
+    while p<len(y)-L: k=r.integers(0,len(RAIN)-L); y[p:p+L]+=RAIN[k:k+L]*w; p+=L-f
+    return y[f:f+int(d*SR)]
+m_=shower(34,1); RN=np.stack([.5*m_+.866*shower(34,2),.5*m_+.866*shower(34,3)],1)
+def rainy(a,b,g,cut=None,fi=.05,fo=.05):
+    x=RN[int(a*SR):int(b*SR)] if b<=34 else RN[:int((b-a)*SR)]; x=lp(x,cut) if cut else x; d=len(x)/SR; put(x*env(len(x),[(0,0),(fi,1),(d-fo,1),(d,0)])[:,None],a,g,0,.06)
+rainy(0,4.8,.115,fi=1.2); rainy(4.75,7.8,.10); rainy(7.75,11.25,.045,900); rainy(11.2,14.0,.095); rainy(13.95,17.0,.055,3500); rainy(17,26.0,.028,800); rainy(25.95,28.4,.10); rainy(28.35,32.7,.105,fo=.12)
 def drops(a,b,n,g):   # on cardboard
     for i in range(n): S('yard/tap.wav',rng.uniform(a,b),g*rng.uniform(.4,1),rng.uniform(-.5,.5),.05,rng.uniform(1.5,2.6))
 drops(4.85,7.7,46,.10); drops(14.1,16.9,22,.05)
@@ -112,7 +117,7 @@ put(whoosh(.35,700,3000,.5),33.5,.3,.5); S('sleep/meow_1.wav',33.85,.95,.1,.4,.6
 for i in range(3): S('yard/pop_%d.wav'%(1+i),34.62+i*.1,.35,-.1+.2*i,.2,1.3+.15*i)
 # ---------- the bowl
 put(whoosh(.4,3000,600,.5),34.95,.4,-.3); S('bath/boing.wav',35.05,.25,.4,.2,1.3); poof(35.22); put(boom(1.1,125,44),35.22,.8,0,.3); S('chest/fall.wav',35.3,.35); S('chest/glass_hitHeavy_1.ogg',35.55,.55); S('yard/thud_1.wav',35.52,.9); put(bell(85,2),35.55,.16,0,.6); put(boom(.8,130,50),35.52,.6)
-S('bath/rinse_1.wav',35.62,.55); rainy(35.6,36.38,.06,800,9000,.08,.1); t=T(.8); fr=np.geomspace(260,900,len(t)); put(np.sin(2*np.pi*np.cumsum(fr)/SR)*env(len(t),[(0,0),(.1,1),(.7,1),(.8,0)]),35.62,.05); put(whoosh(.5,700,3500,.7),36.35,.22)
+S('bath/rinse_1.wav',35.62,.55); rainy(35.6,36.38,.05,fi=.08,fo=.1); t=T(.8); fr=np.geomspace(260,900,len(t)); put(np.sin(2*np.pi*np.cumsum(fr)/SR)*env(len(t),[(0,0),(.1,1),(.7,1),(.8,0)]),35.62,.05); put(whoosh(.5,700,3500,.7),36.35,.22)
 S('yard/splash_3.wav',36.18,.35,-.3,.1,1.4); put(whoosh(.8,700,5200,.45),36.2,.42,-.2)
 for i,m in enumerate((80,85,89,92)): put(bell(m,1.2),36.3+i*.14,.10,-.3+i*.1,.6)
 S('yard/splash_1.wav',37.02,.95); S('bath/plop_2.wav',37.02,.8); S('sfx/sparkle.ogg',37.05,.6,0,.3); put(bell(97,2),37.03,.2,0,.7); S('bath/fizz_1.wav',37.2,.3); C(9,37.25,.35,-.5)

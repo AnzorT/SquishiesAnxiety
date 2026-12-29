@@ -1,0 +1,1 @@
+`rain.mp3`: a recording of real rain, CC0 1.0 (free for commercial use, no credit needed). `opengameart/rain-2` of the npm package `game-sound-effects` 0.2.6, whose README gives all its sounds as CC0. Used by `mix-pet.py`.
