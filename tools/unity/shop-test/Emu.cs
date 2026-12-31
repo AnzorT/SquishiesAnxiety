@@ -18,7 +18,7 @@ using SquishSquad.Screens;
 
 static class Emu
 {
-    sealed class LocalOnly : IHttp
+    internal sealed class LocalOnly : IHttp
     {
         readonly IHttp inner = new HttpClientHttp(TimeSpan.FromSeconds(60));
         public Task<HttpResult> Send(HttpRequest r, CancellationToken cancel = default)

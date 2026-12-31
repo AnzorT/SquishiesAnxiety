@@ -51,6 +51,7 @@ static partial class Program
         Roster.ReadText = n => File.Exists(Res(n + ".json")) ? File.ReadAllText(Res(n + ".json")) : File.Exists(Res(n + ".xml")) ? File.ReadAllText(Res(n + ".xml")) : null;
         string mode = args.Length > 0 ? args[0] : "shots";
         if (mode == "emu") return await Emu.Run();
+        if (mode == "inviteemu") return await InviteEmu.Run(new Emu.LocalOnly());
         if (mode == "vaultwalk") return VaultWalk(args.Length > 1 ? args[1] : null, args.Length > 2 ? double.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture) : 250);
         if (mode == "render") return Render(args.Length > 1 ? args[1] : "shop-render", args.Skip(2).ToArray());
         if (mode == "card") return Card(args[1], args[2], args[3], args[4]);

@@ -1,0 +1,33 @@
+# Invite friends (the gift orb under the gear) from the menu and back, and Characters with its filters (the A15's taps)
+start
+wait 16
+step menu open=3
+wait 6
+step invite open=3
+tap 2252 228
+wait 6
+shot invite
+step invite-back open=3
+tap 98 97
+wait 5
+step characters open=3
+tap 591 82
+wait 6
+shot characters
+swipe 1600 940 700 940 400
+wait 2
+step filter-epic open=1
+tap 220 424
+wait 3
+step filter-group open=1
+tap 220 614
+wait 3
+shot filtered
+step filter-all open=1
+tap 400 236
+wait 3
+swipe 1600 940 300 940 250
+wait 3
+step menu-back open=3
+tap 98 97
+wait 5

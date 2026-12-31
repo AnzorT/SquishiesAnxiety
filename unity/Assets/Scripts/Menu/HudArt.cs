@@ -274,6 +274,23 @@ namespace SquishSquad.Menu
                     + "<path d=\"M8.6 9.4 A9.6 9.6 0 0 1 12.2 6.8\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"1.4\" stroke-linecap=\"round\" opacity=\".75\"/>";
             }
 
+            /// <summary>Invite friends: a present (the calendar's cream box and ruby lid, the trophy's gold ribbon and
+            /// bow).</summary>
+            public static string Gift(string id) =>
+                $"<defs>{Gold(id)}"
+                + $"<linearGradient id=\"{id}p\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#fffdf4\"/><stop offset=\".55\" stop-color=\"#fff0cf\"/><stop offset=\"1\" stop-color=\"#f2cf96\"/></linearGradient>"
+                + $"<linearGradient id=\"{id}r\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#ff9a72\"/><stop offset=\".6\" stop-color=\"#e2482a\"/><stop offset=\"1\" stop-color=\"#b02c14\"/></linearGradient></defs>"
+                // the box (its ink drop under it), its ribbon
+                + "<rect x=\"6\" y=\"15\" width=\"20\" height=\"13\" rx=\"2.6\" fill=\"#6b4426\" transform=\"translate(0 1.4)\"/>"
+                + $"<rect x=\"6\" y=\"15\" width=\"20\" height=\"13\" rx=\"2.6\" fill=\"url(#{id}p)\" stroke=\"#6b4426\" stroke-width=\"1.8\"/>"
+                + $"<rect x=\"13.6\" y=\"15\" width=\"4.8\" height=\"13\" fill=\"url(#{id})\" stroke=\"#6b4426\" stroke-width=\"1.2\"/>"
+                // the lid and its ribbon
+                + $"<rect x=\"4\" y=\"10.6\" width=\"24\" height=\"6.2\" rx=\"2.2\" fill=\"url(#{id}r)\" stroke=\"#6b4426\" stroke-width=\"1.8\"/>"
+                + $"<rect x=\"13.2\" y=\"10.6\" width=\"5.6\" height=\"6.2\" fill=\"url(#{id})\" stroke=\"#6b4426\" stroke-width=\"1.2\"/>"
+                // the bow
+                + $"<path d=\"M16 10.4C12.4 10.6 8.4 9.2 8.8 6.2C9.2 3.4 14 3.8 16 10.4Z M16 10.4C19.6 10.6 23.6 9.2 23.2 6.2C22.8 3.4 18 3.8 16 10.4Z\" fill=\"url(#{id})\" stroke=\"#6b4426\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/>"
+                + "<path d=\"M6.6 12.8H11\" stroke=\"#ffffff\" stroke-width=\"1.3\" stroke-linecap=\"round\" opacity=\".65\"/>";
+
             /// <summary>The daily challenges: a calendar page (cream, its ruby top with two gold rings) with the trophy's
             /// gold star on it.</summary>
             public static string Daily(string id)

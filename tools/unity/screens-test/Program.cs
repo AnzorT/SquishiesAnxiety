@@ -58,6 +58,21 @@ static partial class Program
             return 0;
         }
         if (mode == "movie") return Movie(args[1], args[2], double.Parse(args[3], System.Globalization.CultureInfo.InvariantCulture), args.Length > 4 ? double.Parse(args[4], System.Globalization.CultureInfo.InvariantCulture) : 33.3, args.Length > 5 ? double.Parse(args[5], System.Globalization.CultureInfo.InvariantCulture) : 1);
+        if (mode == "alloc")
+        {
+            // a still screen's garbage a frame (OPTIMIZATION.md: ~0), after its first 10 s:  -- alloc scr-invite-friends scr-settings
+            foreach (var name in args.Skip(1))
+            {
+                var t = new Ticker(0);
+                Ticker.Default = t;
+                var v = Make(name, new Dictionary<string, object>(), t);
+                for (int f = 0; f < 600; f++) { t.Tick(t.Now + 1000 / 60.0); v.Pieces(); }
+                long before = GC.GetAllocatedBytesForCurrentThread();
+                for (int f = 0; f < 300; f++) { t.Tick(t.Now + 1000 / 60.0); v.Pieces(); }
+                Console.WriteLine($"{name}: {(GC.GetAllocatedBytesForCurrentThread() - before) / 300.0:0} bytes a frame over 300 frames");
+            }
+            return 0;
+        }
         if (mode == "render") return Render(args[1], args[2], args.Length > 3 ? double.Parse(args[3], System.Globalization.CultureInfo.InvariantCulture) : 1000, args.Skip(4).ToArray());
         return Shots(args.Length > 1 ? args[1] : "screens-shots", args.Skip(2).ToArray());
     }

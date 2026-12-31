@@ -26,16 +26,18 @@ service cloud.firestore {
       // and chests are written only by the `squad` Cloud Function (gems
       // also by verifyPurchase) — functions/squad.js. So are `copies`, the
       // copies found of creatures not unlocked yet, and `levelGot`, the
-      // level road's prizes claimed (the XP itself, `pxp`, is the app's).
+      // level road's prizes claimed (the XP itself, `pxp`, is the app's), and
+      // `invite`, the player's invite code, whose code they came with and the
+      // invite prizes claimed (functions/invites.js).
       allow update: if request.auth != null && request.auth.uid == userId
-        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['generationCredits', 'paidCredits', 'creationDiscountPct', 'lastSpinDay', 'adSpins', 'spins', 'wheelJackpot', 'adsFree', 'gems', 'col', 'pity', 'epic', 'chestBag', 'chestVideos', 'dealDay', 'giftDay', 'gemFirst', 'chestOpens', 'tierPulls', 'freeAt', 'adChests', 'passXp', 'passGot', 'passPrem', 'levelGot', 'shopStreak', 'jarBase', 'gemJar', 'offersBought', 'copies']);
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['generationCredits', 'paidCredits', 'creationDiscountPct', 'lastSpinDay', 'adSpins', 'spins', 'wheelJackpot', 'adsFree', 'gems', 'col', 'pity', 'epic', 'chestBag', 'chestVideos', 'dealDay', 'giftDay', 'gemFirst', 'chestOpens', 'tierPulls', 'freeAt', 'adChests', 'passXp', 'passGot', 'passPrem', 'levelGot', 'shopStreak', 'jarBase', 'gemJar', 'offersBought', 'copies', 'invite']);
       // A fresh profile may only ever start with its one free generation
       // (or none set, which the Cloud Function also treats as 1) — never a
       // self-granted stack of them.
       allow create: if request.auth != null && request.auth.uid == userId
         && (!('generationCredits' in request.resource.data) || request.resource.data.generationCredits == 1)
         && (!('adsFree' in request.resource.data) || request.resource.data.adsFree == false)
-        && !request.resource.data.keys().hasAny(['paidCredits', 'creationDiscountPct', 'lastSpinDay', 'adSpins', 'spins', 'wheelJackpot', 'gems', 'col', 'pity', 'epic', 'chestBag', 'chestVideos', 'dealDay', 'giftDay', 'gemFirst', 'chestOpens', 'tierPulls', 'freeAt', 'adChests', 'passXp', 'passGot', 'passPrem', 'levelGot', 'shopStreak', 'jarBase', 'gemJar', 'offersBought', 'copies']);
+        && !request.resource.data.keys().hasAny(['paidCredits', 'creationDiscountPct', 'lastSpinDay', 'adSpins', 'spins', 'wheelJackpot', 'gems', 'col', 'pity', 'epic', 'chestBag', 'chestVideos', 'dealDay', 'giftDay', 'gemFirst', 'chestOpens', 'tierPulls', 'freeAt', 'adChests', 'passXp', 'passGot', 'passPrem', 'levelGot', 'shopStreak', 'jarBase', 'gemJar', 'offersBought', 'copies', 'invite']);
 
       // Player-made creatures (image-to-3D via the creator flow). Fully
       // owned by that user — nobody else reads or writes them.
@@ -81,6 +83,12 @@ service cloud.firestore {
       allow read, write: if false;
     }
     match /gameItems/{itemId} {
+      allow read, write: if false;
+    }
+
+    // Whose invite code is whose (functions/invites.js, the `invite` function):
+    // server only, so nobody can look a player up by a code.
+    match /inviteCodes/{code} {
       allow read, write: if false;
     }
 

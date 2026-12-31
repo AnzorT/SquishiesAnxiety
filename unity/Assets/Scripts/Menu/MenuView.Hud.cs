@@ -33,7 +33,7 @@ namespace SquishSquad.Menu
         internal bool CrestDrawn => _layout.hudText?.crest?.svg != null && _layout.hudText.crest.svg.Length == 4 && _layout.hudText.pills != null;
 
         // the drawn orbs (HudArt.Orb), each in its piece's press pivot: drawn once, faded with the HUD
-        UiPiece _gearOrb, _dailyOrb;
+        UiPiece _gearOrb, _dailyOrb, _inviteOrb;
 
         /// <summary>The HUD's pieces as the menu shows them: as exported, but with the daily challenges' orb (tap
         /// "daily") where the trophy was and the trophy one orb further left (the user, 2026-12-12: "just like the
@@ -67,44 +67,50 @@ namespace SquishSquad.Menu
                     yield return Moved(p, trophyX - p.hit[0], p.id, p.res, p.tap);
                     yield return Moved(p, dailyX - p.hit[0], "orb-daily", null, "daily");
                 }
-                else if (p.id == "orb-settings") yield return Moved(p, gearX - p.hit[0], p.id, null, p.tap);
+                else if (p.id == "orb-settings")
+                {
+                    yield return Moved(p, gearX - p.hit[0], p.id, null, p.tap);
+                    // (2026-12-31) Invite friends, under the gear: the top row has no room left for a fourth orb once the
+                    // coins are in the hundred thousands
+                    yield return Moved(p, gearX - p.hit[0], "orb-invite", null, "invite", pitch);
+                }
                 else if (p.id != null && tabDx.TryGetValue(p.id, out var dx)) yield return Moved(p, dx, p.id, p.res, p.tap);
                 else yield return p;
             }
         }
 
-        static MenuLayout.Piece Moved(MenuLayout.Piece p, float dx, string id, string res, string tap)
+        static MenuLayout.Piece Moved(MenuLayout.Piece p, float dx, string id, string res, string tap, float dy = 0)
         {
-            int ix = Mathf.RoundToInt(dx);
+            int ix = Mathf.RoundToInt(dx), iy = Mathf.RoundToInt(dy);
             var q = new MenuLayout.Piece
             {
                 id = id, res = res, tap = tap, world = p.world, press = p.press,
-                rect = new[] { p.rect[0] + ix, p.rect[1], p.rect[2], p.rect[3] },
-                hit = new[] { p.hit[0] + dx, p.hit[1], p.hit[2], p.hit[3] },
+                rect = new[] { p.rect[0] + ix, p.rect[1] + iy, p.rect[2], p.rect[3] },
+                hit = new[] { p.hit[0] + dx, p.hit[1] + dy, p.hit[2], p.hit[3] },
                 hasFlourish = res != null && p.hasFlourish,
             };
             if (q.hasFlourish && p.flourish != null)
             {
                 var f = p.flourish;
                 q.flourish = new MenuLayout.Flourish { ms = f.ms, every = f.every, delay = f.delay, frames = f.frames,
-                    rect = f.rect != null && f.rect.Length == 4 ? new[] { f.rect[0] + ix, f.rect[1], f.rect[2], f.rect[3] } : f.rect };
+                    rect = f.rect != null && f.rect.Length == 4 ? new[] { f.rect[0] + ix, f.rect[1] + iy, f.rect[2], f.rect[3] } : f.rect };
             }
             return q;
         }
 
-        // the gear's and the daily challenges' orbs: drawn once (their markup never changes), in their pieces' press
+        // the gear's, the daily challenges' and Invite friends' orbs: drawn once (their markup never changes), in their pieces' press
         // pivots so they shrink with a press as the pictures do
         void BuildOrbs()
         {
             var ht = _layout.hudText;
             float K = ht != null && ht.k > 0 ? ht.k : HudArt.K, dpr = _layout.reference.dpr, ppd = UiPiece.PxPerDp;
             float scale = K * dpr * _f / ppd;   // dp per HUD px on this screen
-            foreach (var (id, which) in new[] { ("orb-settings", 0), ("orb-daily", 1) })
+            foreach (var (id, which) in new[] { ("orb-settings", 0), ("orb-daily", 1), ("orb-invite", 2) })
             {
                 var piece = _pieces.Find(p => p.Data.id == id);
                 if (piece == null) continue;
                 var orb = UiPiece.Create(piece.Pivot, id + " drawn", piece.Order);
-                var svg = HudArt.Orb(which == 0 ? HudArt.OrbIcons.Gear("og") : HudArt.OrbIcons.Daily("od"), scale);
+                var svg = HudArt.Orb(which == 0 ? HudArt.OrbIcons.Gear("og") : which == 1 ? HudArt.OrbIcons.Daily("od") : HudArt.OrbIcons.Gift("oi"), scale);
                 orb.SetSvg(svg.Markup, svg.W, svg.H, HudArt.OrbPad * scale);
                 // the orb's 40 x 40 box is the piece's tap box (as the exported orbs': .mm-orb's own box)
                 var at = Map(piece.Data, new Vector2(piece.Data.hit[0], piece.Data.hit[1])) / ppd;
@@ -112,7 +118,7 @@ namespace SquishSquad.Menu
                 orb.Transform = Affine.Translate(at.x - pivot.x, at.y - pivot.y);
                 orb.Opacity = _hudAlpha;
                 orb.Apply();
-                if (which == 0) _gearOrb = orb; else _dailyOrb = orb;
+                if (which == 0) _gearOrb = orb; else if (which == 1) _dailyOrb = orb; else _inviteOrb = orb;
             }
         }
 
@@ -190,6 +196,7 @@ namespace SquishSquad.Menu
         {
             if (_gearOrb != null) { _gearOrb.Opacity = _hudAlpha; _gearOrb.Apply(); }
             if (_dailyOrb != null) { _dailyOrb.Opacity = _hudAlpha; _dailyOrb.Apply(); }
+            if (_inviteOrb != null) { _inviteOrb.Opacity = _hudAlpha; _inviteOrb.Apply(); }
             if (_coinsPill == null) return;
             _coinsPill.Transform = Held(_coinsIcon) * Affine.Translate(_coinsAt.x, _coinsAt.y);
             _gemsPill.Transform = Held(_gemsIcon) * Affine.Translate(_gemsAt.x, _gemsAt.y);
@@ -252,8 +259,8 @@ namespace SquishSquad.Menu
 
         void DisposeHud()
         {
-            foreach (var p in new[] { _coinsPill, _gemsPill, _crestText, _crestArt, _gearOrb, _dailyOrb }) if (p != null) Kill(p.gameObject);
-            _coinsPill = _gemsPill = _crestText = _crestArt = _gearOrb = _dailyOrb = null;
+            foreach (var p in new[] { _coinsPill, _gemsPill, _crestText, _crestArt, _gearOrb, _dailyOrb, _inviteOrb }) if (p != null) Kill(p.gameObject);
+            _coinsPill = _gemsPill = _crestText = _crestArt = _gearOrb = _dailyOrb = _inviteOrb = null;
         }
     }
 }

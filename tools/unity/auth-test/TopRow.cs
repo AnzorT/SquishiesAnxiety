@@ -79,6 +79,15 @@ static class TopRow
                 var hit = hud[from].hit;
                 pieces.Add(new ScreenPiece { Id = id, Svg = orb.Markup, W = orb.W, H = orb.H, Margin = HudArt.OrbPad * k }.At((hit[0] + dx[id]) / Dpr, hit[1] / Dpr));
             }
+            // (2026-12-31) Invite friends' orb, one pitch under the gear
+            if (after)
+            {
+                var orb = HudArt.Orb(HudArt.OrbIcons.Gift("oi"), k);
+                var hit = hud["orb-settings"].hit;
+                float ox = hit[0] + dx["orb-settings"], oy = hit[1] + HudArt.OrbPitch * u;
+                pieces.Add(new ScreenPiece { Id = "orb-invite", Svg = orb.Markup, W = orb.W, H = orb.H, Margin = HudArt.OrbPad * k }.At(ox / Dpr, oy / Dpr));
+                Console.WriteLine($"orb-invite: centre {F(ox + hit[2] / 2)}, {F(oy + hit[3] / 2)} (reference px)");
+            }
             foreach (var (id, text, x) in new[] { ("pill-coins", coins, cx), ("pill-gems", gems, gx) })
             {
                 var pill = HudArt.Pill(text);

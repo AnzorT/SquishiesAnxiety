@@ -1064,6 +1064,7 @@ module.exports = {
   jarOf,
   DEFAULT_LEVELS,
   levelsOf,
+  giveReward,
   prizeGroup,
   xpToNext,
   xpToReach,

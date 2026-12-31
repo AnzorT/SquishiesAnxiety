@@ -75,6 +75,20 @@ static partial class Program
             case "scr-settings": return new SettingsView("Mia", false, W, H, t) { Version = "1.0" };
             // a debug build's (the DEVELOPER section: FPS counter, Test wallet; 2026-11-28)
             case "scr-settings-tester": case "scr-settings-dev": return new SettingsView("Mia", true, W, H, t) { Version = "1.0", Wallet = new TestWalletView(t, 2450, 85, 4) };
+            // (render only, 2026-12-31) Invite friends: as it opens (no answer yet), a new player (the code field), one with
+            // friends (a prize to claim, one claimed), no connection
+            case "scr-invite": case "scr-invite-new": case "scr-invite-friends": case "scr-invite-offline":
+            {
+                var v = new InviteView(W, H, t, "pet");
+                v.OnShare = m => { Console.WriteLine("share: " + m); return true; };
+                v.OnCopy = c => Console.WriteLine("copy: " + c);
+                v.OnClaim = n => Console.WriteLine("claim: " + n);
+                v.OnUse = c => { Console.WriteLine("use: " + c); v.Say(InviteView.Words("invite_bad_code")); };
+                if (preview == "scr-invite-offline") v.Failed();
+                else if (preview != "scr-invite") v.SetStatus(InviteStatus(preview == "scr-invite-new"));
+                if (preview == "scr-invite-new") v.SetText("mnp-qrs");
+                return v;
+            }
             // (2026-12-17) Developer mode, full screen: a tester's (God mode on), and an account without the claim
             case "scr-dev": return new DevDashboardView(W, H, t, true, 2450, 85, 4, false, true, false);
             case "scr-dev-guest": return new DevDashboardView(W, H, t, false, 2450, 85, 4, false, false, false);
@@ -97,6 +111,18 @@ static partial class Program
             }
         }
         return null;
+    }
+
+    static Dictionary<string, object> InviteStatus(bool fresh)
+    {
+        Dictionary<string, object> St(double n, string k, string size, double x, bool got) => new Dictionary<string, object> { ["n"] = n, ["k"] = k, ["t"] = size, ["x"] = x, ["got"] = got };
+        return new Dictionary<string, object>
+        {
+            ["on"] = true, ["code"] = "BKT4WM", ["link"] = "https://play.google.com/store/apps/details?id=com.plushcrush.unity", ["level"] = 5.0,
+            ["joined"] = fresh ? 0.0 : 6.0, ["ready"] = fresh ? 0.0 : 4.0, ["invited"] = false, ["canEnter"] = fresh,
+            ["gift"] = new Dictionary<string, object> { ["k"] = "chest", ["t"] = "rare" },
+            ["steps"] = new List<object> { St(1, "chest", "epic", 0, !fresh), St(3, "gems", null, 500, false), St(5, "chest", "legendary", 0, false), St(10, "gems", null, 1500, false) },
+        };
     }
 
     /// <summary>A made-up player for the daily sheet when no shot gives one (render): 12,450 coins; today's first game

@@ -579,6 +579,16 @@ namespace SquishSquad.Menu
             _game = s;
         }
 
+        // Invite friends (2026-12-31): the gift orb under the gear
+        void OpenInvite()
+        {
+            BeforeGame();
+            var p = CharactersPageLink.Get();
+            var s = SquishSquad.Screens.InviteScreen.Create(transform, ProfileOrEmpty(p), p?.Fb);
+            s.OnExit = () => CloseScreen(s);
+            _game = s;
+        }
+
         // App.js: the daily spin (stage 'wheel') when it's due, then the streak's intro (stage 'streak'), then the menu;
         // the streak's DAILY CHALLENGES opens the daily sheet. Checked once, when the signed-in player's profile is in.
         bool _dailyChecked;
@@ -1240,6 +1250,7 @@ namespace SquishSquad.Menu
             if (tap == "trophies") { OpenAchievements(); return; }
             if (tap == "daily") { OpenDaily(); return; }
             if (tap == "settings") { OpenSettings(); return; }
+            if (tap == "invite") { OpenInvite(); return; }
             if (tap == "shop") { OpenShop("daily"); return; }
             if (tap == "home" && _player != null && _player.HasXp && _player.Level < HouseLevel) { Snd.Play("sd_locked"); ShowToast("Cribfluf opens at level " + HouseLevel); return; }
             if (tap == "home") { if (!_view.GoHome(NowMs, ShowHouse, StartHouseLoad)) OpenHouse(); return; }   // (the walk, Heading home while the house loads, the flight in: MenuView.Home.cs)   // (the walk to the door and the flight in first: MenuView.Home.cs)

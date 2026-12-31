@@ -475,6 +475,95 @@ exports.squad = onCall(async (request) => {
   });
 });
 
+// --- Invite friends (invites.js: the rules and what can be set in config/invite) ---
+//
+// `move`: 'status' (the player's code, made the first time; how many friends came with it), 'use' { code } (a new
+// player types a friend's code: their gift) and 'claim' { n } (the prize for n friends). Every answer has `status`; a
+// prize given has `prize` ({ kind: 'coins' | 'gems', n } or { kind: 'chest', chest }), a rule that says no { error }.
+const invites = require('./invites');
+const { randomInt } = require('crypto');
+
+exports.invite = onCall(async (request) => {
+  const uid = request.auth && request.auth.uid;
+  if (!uid) throw new HttpsError('unauthenticated', 'Sign in first.');
+  const data = request.data || {};
+  const move = String(data.move || '');
+  if (!['status', 'use', 'claim'].includes(move)) throw new HttpsError('invalid-argument', 'Unknown move.');
+  const db = admin.firestore();
+  const users = db.collection('users');
+  const codes = db.collection('inviteCodes');
+  const userRef = users.doc(uid);
+  const tester = !!(request.auth.token && request.auth.token.tester === true);
+  const conf = db.collection('config');
+  const pays = move !== 'status';
+  const [cfgSnap, levelsSnap, artSnap, rosterSnap] = await Promise.all([
+    conf.doc('invite').get(), conf.doc('levels').get(),
+    pays ? db.collection('creatures').select().get() : null, pays ? conf.doc('roster').get() : null,
+  ]);
+  const cfg = cfgSnap.exists ? cfgSnap.data() : null;
+  const levels = levelsSnap.exists ? levelsSnap.data() : null;
+  const rosterCfg = rosterSnap && rosterSnap.exists ? rosterSnap.data() : null;
+  const hidden = squad.hiddenOf(rosterCfg);
+  const now = Date.now();
+  const args = {
+    now,
+    day: dayKey(now, data.tzOffsetMinutes),
+    artIds: artSnap ? squad.outIds(artSnap.docs.map((d) => d.id).filter((id) => /^\d+$/.test(id)), hidden) : [],
+    hidden,
+    setRewards: squad.setRewardsOf(rosterCfg),
+    need: squad.copiesOf(rosterCfg),
+    rainbow: squad.rainbowOf(rosterCfg),
+  };
+  const code = move === 'use' ? invites.cleanCode(data.code) : null;
+
+  return db.runTransaction(async (tx) => {
+    // (a transaction reads everything before it writes)
+    const snap = await tx.get(userRef);
+    if (!snap.exists) throw new HttpsError('failed-precondition', 'No profile.');
+    const begun = squad.withStart(snap.data());
+    let p = begun.p;
+    const set = { ...begun.set };
+    const createdMs = snap.createTime ? snap.createTime.toMillis() : null;
+    let fresh = null;
+    if (!(p.invite && p.invite.code)) {
+      for (let i = 0; i < 5 && !fresh; i++) {
+        const c = invites.newCode(randomInt);
+        if (!(await tx.get(codes.doc(c))).exists) fresh = c;
+      }
+      if (!fresh) throw new HttpsError('aborted', 'Try again.');
+      p = { ...p, invite: { ...(p.invite || {}), code: fresh } };
+      set.invite = p.invite;
+    }
+    // (a new code has no friends yet)
+    const came = fresh ? [] : (await tx.get(users.where('invite.from', '==', p.invite.code).select('pxp').limit(500))).docs.map((d) => d.data());
+    const friends = invites.countFriends(came, cfg, levels);
+
+    let out = null;
+    if (move === 'use') {
+      const codeSnap = code ? await tx.get(codes.doc(code)) : null;
+      const ownerSnap = codeSnap && codeSnap.exists ? await tx.get(users.doc(codeSnap.data().uid)) : null;
+      out = invites.useCode(p, { cfg, code, owner: ownerSnap && ownerSnap.exists ? ownerSnap.data() : null, now, createdMs, tester });
+    } else if (move === 'claim') out = invites.claimStep(p, { cfg, n: data.n, ready: friends.ready });
+
+    let prize = null;
+    if (out && !out.error) {
+      set.invite = out.invite;
+      if (out.prize) {
+        const r = { ...out.prize, n: out.prize.x };
+        const g = squad.giveReward(p, r, squad.prizeGroup(r, args.day, hidden), args);
+        if (!g) throw new HttpsError('internal', 'No such prize.');
+        Object.assign(set, g.set);
+        prize = g.result;
+      }
+      p = { ...p, invite: out.invite };
+    }
+    if (fresh) tx.create(codes.doc(fresh), { uid, at: FieldValue.serverTimestamp() });
+    if (Object.keys(set).length) tx.update(userRef, set);
+    if (move !== 'status') logger.info(`[${uid}] invite ${move}`, out && out.error ? { error: out.error } : { prize: prize && prize.kind });
+    return { ...(out && out.error ? { error: out.error } : {}), prize, status: invites.statusOf(p, { cfg, friends, now, createdMs, tester }) };
+  });
+});
+
 // --- In-app purchases -------------------------------------------------------
 //
 // The app sends every Google Play / App Store purchase to verifyPurchase
@@ -696,6 +785,8 @@ exports.testWallet = onCall(async (request) => {
     const fresh = newProfile(keep);
     // (paid for: kept as they are)
     for (const k of ['adsFree', 'generationCredits', 'paidCredits']) if (p[k] !== undefined) fresh[k] = p[k];
+    // (the invite code stays theirs: inviteCodes still points here)
+    if (p.invite && p.invite.code) fresh.invite = { code: p.invite.code };
     await admin.firestore().recursiveDelete(userRef.collection('crib'));
     await userRef.set(fresh);
     logger.info(`[${uid}] test wallet: reset everything`);
