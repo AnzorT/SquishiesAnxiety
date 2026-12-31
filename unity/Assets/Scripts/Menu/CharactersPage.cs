@@ -53,7 +53,7 @@ namespace SquishSquad.Menu
             _order = order;
             // the row's first cards decoded while the loading screen plays (the app holds it until they've loaded)
             _warm = new Queue<string>();
-            foreach (var g in l.groups) foreach (var id in g.ids) { var c = Array.Find(l.roster, x => x.id == id); if (c != null) _warm.Enqueue(c.key); }
+            foreach (var c in _m.Filter.All) _warm.Enqueue(c.Who.key);
         }
 
         void MakeModel(CharactersLayout l, float w, float h, float nowMs, int tip)
@@ -294,7 +294,10 @@ namespace SquishSquad.Menu
             // a button (not a card or a move: those are in the row / the list, dragged with it) shrinks while the finger
             // stays on it
             if (_pressing && (down || held) && !inRowHit && _downHit != CharactersModel.HitKind.None)
-                _m.Held = _m.HitTest(px.x, px.y, out _) == _downHit && !dragged ? _downHit : CharactersModel.HitKind.None;
+            {
+                _m.Held = _m.HitTest(px.x, px.y, out string on) == _downHit && on == _downKey && !dragged ? _downHit : CharactersModel.HitKind.None;
+                _m.HeldChip = _downHit == CharactersModel.HitKind.Filter ? _downKey : null;
+            }
             else if (held && _pressing && row != null)
             {
                 row.Move(_dragY ? uy : ux, nowMs);
@@ -320,6 +323,7 @@ namespace SquishSquad.Menu
                 case CharactersModel.HitKind.Next: _m.Jump(1, nowMs); break;
                 case CharactersModel.HitKind.Act: _m.Act(nowMs); break;
                 case CharactersModel.HitKind.Card: _m.Choose(key, nowMs); break;
+                case CharactersModel.HitKind.Filter: _m.TapFilter(key, nowMs); break;
                 case CharactersModel.HitKind.Moves: if (_m.Moves != null) CloseMoves(); else OpenMoves(nowMs); break;
                 case CharactersModel.HitKind.Move:
                     if (_m.Moves == null || _liveRig == null) break;
