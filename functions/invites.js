@@ -5,7 +5,7 @@
 // → { uid }). A new player types a friend's code within `days` of starting and gets `gift`. Once that new player is
 // `level`, they count for the friend who invited them, and the friend claims the `steps`: the prizes for 1, 3, 5 and 10
 // friends, once each. Nothing is paid for a tap on SHARE (nobody can tell whether a message was really sent), and only
-// numbers go back to the app, no names.
+// numbers and the character each friend plays go back to the app, no names.
 //
 // The player's own part is the profile's `invite` field, written by the server only (firestore.rules):
 //   { code: their code, from: the code they typed (none: not invited), at: when (ms), got: { [step n]: true } }
@@ -17,7 +17,7 @@
 //   on       false switches the whole feature off
 //   gift     null: nothing for the new player (Apple may ask for that on iOS)
 
-const { playerLevel } = require('./squad');
+const { playerLevel, owns } = require('./squad');
 
 const DEFAULT_INVITE = {
   on: true,
@@ -76,11 +76,22 @@ function cleanCode(s) {
   return c.length === CODE_LEN && [...c].every((x) => LETTERS.includes(x)) ? c : null;
 }
 
-// The friends who came with a player's code: all of them, and those who are far enough to count.
+// The character a player has picked on the Characters page (the profile's `lobby.sel`), or Mittens when it isn't theirs.
+function pickOf(p) {
+  const sel = p.lobby && typeof p.lobby === 'object' ? p.lobby.sel : null;
+  const id = typeof sel === 'string' || typeof sel === 'number' ? String(sel) : '';
+  return /^\d{1,4}$/.test(id) && owns(p, id) ? id : '1';
+}
+
+// The friends who came with a player's code: how many, how many are far enough to count, and the first PALS of them as
+// the screen's party shows them ({ c: their character's id, lv: their level }): those who count first, then as they came.
+const PALS = 10;
 function countFriends(profiles, cfg, levels) {
   const need = inviteOf(cfg).level;
-  const ready = profiles.filter((p) => playerLevel(p.pxp, levels).level >= need).length;
-  return { joined: profiles.length, ready };
+  const all = profiles.map((p) => ({ c: pickOf(p), lv: playerLevel(p.pxp, levels).level, at: num((p.invite || {}).at) }));
+  const ready = all.filter((f) => f.lv >= need).length;
+  const pals = all.sort((a, b) => (b.lv >= need) - (a.lv >= need) || a.at - b.at).slice(0, PALS).map(({ c, lv }) => ({ c, lv }));
+  return { joined: all.length, ready, pals };
 }
 
 // Whether a player may still type a friend's code: `createdMs` is when their profile was made (the server's own
@@ -132,6 +143,7 @@ function statusOf(p, { cfg, friends, now, createdMs, tester }) {
     level: c.level,
     joined: friends.joined,
     ready: friends.ready,
+    pals: friends.pals,
     gift: c.gift,
     invited: !!mine.from,
     canEnter: canEnter(p, cfg, now, createdMs, tester),
@@ -139,4 +151,4 @@ function statusOf(p, { cfg, friends, now, createdMs, tester }) {
   };
 }
 
-module.exports = { DEFAULT_INVITE, inviteOf, prizeOf, newCode, cleanCode, countFriends, canEnter, useCode, claimStep, statusOf, LETTERS, CODE_LEN };
+module.exports = { PALS, pickOf, DEFAULT_INVITE, inviteOf, prizeOf, newCode, cleanCode, countFriends, canEnter, useCode, claimStep, statusOf, LETTERS, CODE_LEN };

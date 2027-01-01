@@ -75,18 +75,19 @@ static partial class Program
             case "scr-settings": return new SettingsView("Mia", false, W, H, t) { Version = "1.0" };
             // a debug build's (the DEVELOPER section: FPS counter, Test wallet; 2026-11-28)
             case "scr-settings-tester": case "scr-settings-dev": return new SettingsView("Mia", true, W, H, t) { Version = "1.0", Wallet = new TestWalletView(t, 2450, 85, 4) };
-            // (render only, 2026-12-31) Invite friends: as it opens (no answer yet), a new player (the code field), one with
-            // friends (a prize to claim, one claimed), no connection
-            case "scr-invite": case "scr-invite-new": case "scr-invite-friends": case "scr-invite-offline":
+            // (render only, 2026-12-31) Invite friends: as it opens (no answer yet), a new player (GOT A CODE?, and its sheet),
+            // one with friends (a prize to claim, one claimed), all ten here (every prize claimed), how it works, no connection
+            case "scr-invite": case "scr-invite-new": case "scr-invite-friends": case "scr-invite-offline": case "scr-invite-code": case "scr-invite-help": case "scr-invite-full":
             {
-                var v = new InviteView(W, H, t, "pet");
+                var v = new InviteView(W, H, t, "pet", Environment.GetEnvironmentVariable("SEASON") ?? "sunny") { Me = "biscuit" };
                 v.OnShare = m => { Console.WriteLine("share: " + m); return true; };
                 v.OnCopy = c => Console.WriteLine("copy: " + c);
                 v.OnClaim = n => Console.WriteLine("claim: " + n);
                 v.OnUse = c => { Console.WriteLine("use: " + c); v.Say(InviteView.Words("invite_bad_code")); };
                 if (preview == "scr-invite-offline") v.Failed();
-                else if (preview != "scr-invite") v.SetStatus(InviteStatus(preview == "scr-invite-new"));
-                if (preview == "scr-invite-new") v.SetText("mnp-qrs");
+                else if (preview != "scr-invite") v.SetStatus(InviteStatus(preview == "scr-invite-new" || preview == "scr-invite-code", preview == "scr-invite-full"));
+                if (preview == "scr-invite-code") { v.Open("code"); v.SetText("mnp-qrs"); }
+                if (preview == "scr-invite-help") v.Open("help");
                 return v;
             }
             // (2026-12-17) Developer mode, full screen: a tester's (God mode on), and an account without the claim
@@ -113,13 +114,25 @@ static partial class Program
         return null;
     }
 
-    static Dictionary<string, object> InviteStatus(bool fresh)
+    static Dictionary<string, object> InviteStatus(bool fresh, bool full = false)
     {
         Dictionary<string, object> St(double n, string k, string size, double x, bool got) => new Dictionary<string, object> { ["n"] = n, ["k"] = k, ["t"] = size, ["x"] = x, ["got"] = got };
+        Dictionary<string, object> Pal(string id, double lv) => new Dictionary<string, object> { ["c"] = id, ["lv"] = lv };
+        if (full)
+        {
+            var ten = new List<object>();
+            foreach (var id in new[] { "28", "9", "1", "86", "26", "108", "12", "3", "51", "29" }) ten.Add(Pal(id, 8));
+            return new Dictionary<string, object>
+            {
+                ["on"] = true, ["code"] = "BKT4WM", ["link"] = "", ["level"] = 5.0, ["joined"] = 12.0, ["ready"] = 11.0, ["pals"] = ten,
+                ["steps"] = new List<object> { St(1, "chest", "epic", 0, true), St(3, "gems", null, 500, true), St(5, "chest", "legendary", 0, true), St(10, "gems", null, 1500, true) },
+            };
+        }
         return new Dictionary<string, object>
         {
             ["on"] = true, ["code"] = "BKT4WM", ["link"] = "https://play.google.com/store/apps/details?id=com.plushcrush.unity", ["level"] = 5.0,
             ["joined"] = fresh ? 0.0 : 6.0, ["ready"] = fresh ? 0.0 : 4.0, ["invited"] = false, ["canEnter"] = fresh,
+            ["pals"] = fresh ? new List<object>() : new List<object> { Pal("28", 9), Pal("9", 7), Pal("1", 6), Pal("86", 5), Pal("26", 3), Pal("108", 2) },
             ["gift"] = new Dictionary<string, object> { ["k"] = "chest", ["t"] = "rare" },
             ["steps"] = new List<object> { St(1, "chest", "epic", 0, !fresh), St(3, "gems", null, 500, false), St(5, "chest", "legendary", 0, false), St(10, "gems", null, 1500, false) },
         };

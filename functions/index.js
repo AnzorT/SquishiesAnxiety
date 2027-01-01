@@ -535,7 +535,7 @@ exports.invite = onCall(async (request) => {
       set.invite = p.invite;
     }
     // (a new code has no friends yet)
-    const came = fresh ? [] : (await tx.get(users.where('invite.from', '==', p.invite.code).select('pxp').limit(500))).docs.map((d) => d.data());
+    const came = fresh ? [] : (await tx.get(users.where('invite.from', '==', p.invite.code).select('pxp', 'lobby', 'col', 'ownedIds', 'invite.at').limit(500))).docs.map((d) => d.data());
     const friends = invites.countFriends(came, cfg, levels);
 
     let out = null;

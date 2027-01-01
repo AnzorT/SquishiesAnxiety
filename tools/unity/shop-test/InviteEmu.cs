@@ -61,6 +61,16 @@ static partial class InviteEmu
         sa = await InviteWrites.Status(a.fb.Functions, now);
         Check(Prof.Num(St(sa, "joined")) == 1 && Prof.Num(St(sa, "ready")) == 0, "Ana: 1 joined, 0 at level 5");
         Check(Er(await InviteWrites.Claim(a.fb.Functions, 1, now)) == "need_friends", "  no prize yet");
+        // who stands at Ana's party: Ben as the character they've picked on the Characters page, one they own only
+        string Pal() => Prof.Str(Prof.Get(Prof.Map(Prof.List(St(sa, "pals"))?.FirstOrDefault()), "c"));
+        Check(Pal() == "1" && Prof.List(St(sa, "pals")).Count == 1, "Ben stands at Ana's party as Mittens");
+        await b.fb.Data.UpdateProfile(b.uid, new Dictionary<string, object> { ["ownedIds"] = new List<object> { "1", "28" } });
+        await b.fb.Data.SetLobbySelected(b.uid, "28");
+        sa = await InviteWrites.Status(a.fb.Functions, now);
+        Check(Pal() == "28", "  they pick Boba: Boba stands there");
+        await b.fb.Data.SetLobbySelected(b.uid, "29");
+        sa = await InviteWrites.Status(a.fb.Functions, now);
+        Check(Pal() == "1", "  one they don't have: Mittens");
         await b.fb.Data.UpdateProfile(b.uid, new Dictionary<string, object> { ["pxp"] = 1400.0 });
         sa = await InviteWrites.Status(a.fb.Functions, now);
         Check(Prof.Num(St(sa, "ready")) == 1, "Ben at level 5: 1 counts");

@@ -29,7 +29,14 @@ I.DEFAULT_INVITE.steps.forEach((s) => assert.ok(I.prizeOf(s), JSON.stringify(s))
 
 // a friend counts from the level on
 const f = I.countFriends([at(1), at(4), at(5), at(9), {}], null, null);
-assert.deepStrictEqual(f, { joined: 5, ready: 2 });
+assert.strictEqual(f.joined, 5);
+assert.strictEqual(f.ready, 2);
+assert.deepStrictEqual(f.pals.map((x) => x.lv), [5, 9, 1, 4, 1]);
+// each friend as the character they've picked, when it's theirs (Mittens else); ten at most, in the order they came
+const pal = (lobby, when, rest = {}) => ({ ...at(6), lobby, invite: { at: when }, ...rest });
+const party = I.countFriends([pal({ sel: '12' }, 3, { ownedIds: ['12'] }), pal({ sel: 9 }, 1, { col: { 9: { st: 1 } } }), pal({ sel: '30' }, 2), pal({ sel: { x: 1 } }, 4), pal(null, 5)], null, null);
+assert.deepStrictEqual(party.pals, [{ c: '9', lv: 6 }, { c: '1', lv: 6 }, { c: '12', lv: 6 }, { c: '1', lv: 6 }, { c: '1', lv: 6 }]);
+assert.strictEqual(I.countFriends(Array.from({ length: 14 }, () => at(5)), null, null).pals.length, I.PALS);
 
 // a new player types a friend's code: the gift, once
 const owner = { invite: { code: 'BCDFGH' } };

@@ -7,6 +7,7 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using SquishSquad.App;
 using SquishSquad.Backend;
+using SquishSquad.Menu;
 using UnityEngine;
 
 namespace SquishSquad.Screens
@@ -30,8 +31,9 @@ namespace SquishSquad.Screens
         protected override IScreenView Build(float w, float h)
         {
             var hot = ShopData.Lineup(Prof.DayKey(DateTime.Now));
-            _v = new InviteView(w, h, Clock, hot.Count > 0 ? hot[0] : "pet")
+            _v = new InviteView(w, h, Clock, hot.Count > 0 ? hot[0] : "pet", MenuState.Season)
             {
+                Me = ShopScreen.BuddyKey(_profile) ?? "mittens",
                 OnBack = Exit,
                 OnShare = m => NativeShare.Text(m, "Invite friends"),
                 OnCopy = NativeShare.Copy,
@@ -44,7 +46,7 @@ namespace SquishSquad.Screens
             return _stack;
         }
 
-        protected override SquishSquad.Ui.Screens.ILoadingCover MakeCover(float w, float h) => new InviteCover(w, h);
+        protected override SquishSquad.Ui.Screens.ILoadingCover MakeCover(float w, float h) => new InviteCover(_v);
 
         // one call at a time (null: what there is); the answer shown, its prize opened
         async void Ask(Func<FirebaseFunctions, Task<IDictionary<string, object>>> move)
@@ -96,10 +98,13 @@ namespace SquishSquad.Screens
             else if (_entry.Field != null) _entry.Blur();
         }
 
+        // (the lawn freed with it, OPTIMIZATION.md)
+        void OnDisable() => ScreenHost.ForgetPictures(InviteView.LawnDir);
+
         protected override bool Covered => _entry.Covered;
 
-        protected override void Back() { if (_stack?.Opening == null) Exit(); }
+        protected override void Back() { if (_stack?.Opening == null && !_v.CloseSheet()) Exit(); }
 
-        protected override void ProfileChanged(IDictionary<string, object> profile) => _profile = profile;
+        protected override void ProfileChanged(IDictionary<string, object> profile) { _profile = profile; _v.Me = ShopScreen.BuddyKey(profile) ?? "mittens"; }
     }
 }

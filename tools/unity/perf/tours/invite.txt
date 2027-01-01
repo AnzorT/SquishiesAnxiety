@@ -7,6 +7,12 @@ step invite open=3
 tap 2252 228
 wait 6
 shot invite
+step invite-help open=1
+tap 2242 96
+wait 3
+shot invite-help
+tap 1690 231
+wait 2
 step invite-back open=3
 tap 98 97
 wait 5
