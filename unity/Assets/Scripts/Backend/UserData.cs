@@ -92,15 +92,18 @@ namespace SquishSquad.Backend
             if (x.IsFaulted) Log?.Invoke(what + " failed: " + x.Exception?.GetBaseException().Message);
         }, TaskScheduler.Default);
 
+        // a small one that can wait for the others (Later)
+        Task Waits(string uid, IDictionary<string, object> fields) { Later(uid, fields); return Task.CompletedTask; }
+
         Task QuietUpdate(string what, string uid, IDictionary<string, object> fields) => Quiet(what, UpdateProfile(uid, fields));
 
         // --- progression -----------------------------------------------------------------------------------------
 
         public Task SetTutorialStep(string uid, string step) => QuietUpdate("setTutorialStep", uid, new Dictionary<string, object> { { "tut", step } });
 
-        public Task MarkLevelSeen(string uid, double level) => QuietUpdate("markLevelSeen", uid, new Dictionary<string, object> { { "lvSeen", level } });
+        public Task MarkLevelSeen(string uid, double level) => Waits(uid, new Dictionary<string, object> { { "lvSeen", level } });
 
-        public Task MarkStreakSeen(string uid, string date) => QuietUpdate("markStreakSeen", uid, new Dictionary<string, object> { { "streakSeen", date } });
+        public Task MarkStreakSeen(string uid, string date) => Waits(uid, new Dictionary<string, object> { { "streakSeen", date } });
 
         // xpFields: the fields that add `xp` (already rounded: the game's AddXp result) — an increment, or the whole
         // total for a profile not moved over yet — and the new level when it rose (levelAfter: outcome.After.Level
@@ -165,19 +168,19 @@ namespace SquishSquad.Backend
 
         // --- the lobby, offers ------------------------------------------------------------------------------------
 
-        public Task SetLobbySelected(string uid, string id) => QuietUpdate("setLobbySelected", uid, new Dictionary<string, object>
+        public Task SetLobbySelected(string uid, string id) => Waits(uid, new Dictionary<string, object>
         {
             { "lobby.sel", id }, { "lobby.seen", FieldValue.ArrayUnion(id) },
         });
 
         public Task SetOfferSeen(string uid, string id, double atMs) =>
-            QuietUpdate("setOfferSeen", uid, new Dictionary<string, object> { { "offerSeen." + id, atMs } });
+            Waits(uid, new Dictionary<string, object> { { "offerSeen." + id, atMs } });
 
         public Task MarkSquadSeen(string uid, IEnumerable<string> ids)
         {
             var list = ids.Cast<object>().ToArray();
             if (list.Length == 0) return Task.CompletedTask;
-            return QuietUpdate("markSquadSeen", uid, new Dictionary<string, object> { { "lobby.seen", FieldValue.ArrayUnion(list) } });
+            return Waits(uid, new Dictionary<string, object> { { "lobby.seen", FieldValue.ArrayUnion(list) } });
         }
 
         // --- coins and the rest --------------------------------------------------------------------------------------
@@ -193,12 +196,13 @@ namespace SquishSquad.Backend
             if (n == 0) return Task.CompletedTask;
             var u = new Dictionary<string, object> { { "coins", Inc(n) } };
             if (n > 0) u["totalEarned"] = Inc(n);
-            return QuietUpdate("cribCoins", uid, u);
+            // (won: saved with the next ones. Spent: now, with the house that has what it bought)
+            return n > 0 ? Waits(uid, u) : QuietUpdate("cribCoins", uid, u);
         }
 
-        public Task NoteCribBuy(string uid) => QuietUpdate("noteCribBuy", uid, new Dictionary<string, object> { { "cribBuys", Inc(1) } });
+        public Task NoteCribBuy(string uid) => Waits(uid, new Dictionary<string, object> { { "cribBuys", Inc(1) } });
 
-        public Task SetCribSize(string uid, double n) => QuietUpdate("setCribSize", uid, new Dictionary<string, object> { { "cribSize", n } });
+        public Task SetCribSize(string uid, double n) => Waits(uid, new Dictionary<string, object> { { "cribSize", n } });
 
         public Task UpdateNickname(string uid, string nickname)
         {
@@ -208,14 +212,14 @@ namespace SquishSquad.Backend
         }
 
         public Task MarkAchievement(string uid, string key) =>
-            UpdateProfile(uid, new Dictionary<string, object> { { "achievements." + key, true } });
+            Waits(uid, new Dictionary<string, object> { { "achievements." + key, true } });
 
         public Task RecordAdWatched(string uid, double multiplier, double currentMaxMult = 0, bool watched = true)
         {
             var u = new Dictionary<string, object>();
             if (watched) u["adsWatched"] = Inc(1);
             if (multiplier > currentMaxMult) u["maxMult"] = multiplier;
-            return u.Count > 0 ? UpdateProfile(uid, u) : Task.CompletedTask;
+            return u.Count > 0 ? Waits(uid, u) : Task.CompletedTask;
         }
 
         public Task EnsureStarterCreaturesOwned(string uid, IList<object> ownedIds)
@@ -326,9 +330,40 @@ namespace SquishSquad.Backend
 
         // --- shared, read-only data -----------------------------------------------------------------------------
 
-        // config/offers, config/levels, config/roster, config/pricing… (null until it exists)
-        public async Task<IDictionary<string, object>> ReadConfig(string name) =>
-            (await fs.Get("config/" + name).ConfigureAwait(false))?.Data;
+        // config/offers, config/levels, config/roster, config/pricing… (null until it exists).
+        // (2027-01-01) Kept on the phone (Kept), so a start reads one small document, config/rev { n }, not seven: `n`
+        // moves whenever one of them changes (functions/index.js configWritten), and then each is read again. No
+        // config/rev, or nowhere to keep them: read every time, as before. Call it on the main thread (PlayerPrefs).
+        public async Task<IDictionary<string, object>> ReadConfig(string name)
+        {
+            async Task<IDictionary<string, object>> Read() => (await fs.Get("config/" + name).ConfigureAwait(false))?.Data;
+            if (Kept == null || KeptName == null || name == AppVersion.ConfigDoc) return await Read();
+            double rev;
+            try { rev = await (configRev ??= ReadRev()); }
+            catch (Exception) { configRev = null; return await Read(); }
+            if (rev <= 0) return await Read();
+            string key = "config." + KeptName + "." + name, head = rev.ToString("R", System.Globalization.CultureInfo.InvariantCulture) + "\n";
+            var old = Kept.Read(key);
+            if (old != null && old.StartsWith(head, StringComparison.Ordinal))
+            {
+                var body = old.Substring(head.Length);
+                if (body.Length == 0) return null;
+                if (Json.TryParse(body) is Dictionary<string, object> m) return FirestoreValues.DecodeFields(m);
+            }
+            var d = await Read();
+            Kept.Write(key, head + (d == null ? "" : Json.Write(FirestoreValues.EncodeFields(d, ""))));
+            return d;
+        }
+
+        /// <summary>Where the config is kept between starts (the sign-in's store), and whose it is (the project).</summary>
+        public IAuthStore Kept;
+        public string KeptName;
+        Task<double> configRev;
+        async Task<double> ReadRev()
+        {
+            var d = (await fs.Get("config/rev").ConfigureAwait(false))?.Data;
+            return d != null && d.TryGetValue("n", out var n) && n is double x ? x : 0;
+        }
 
         // one creature of the catalog (null: none such), for a screen that needs only that one: a read, not the ~120 of
         // the whole catalog

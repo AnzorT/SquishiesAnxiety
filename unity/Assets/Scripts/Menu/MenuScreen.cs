@@ -524,7 +524,7 @@ namespace SquishSquad.Menu
                 if (xp <= 0 || prof == null) return;
                 var gain = SquishSquad.Games.Hop.PlayerXp.AddXp(prof, xp);
                 double? after = gain.LevelUps.Count > 0 ? gain.After.Level : (double?)null;
-                if (q.Fb != null && !string.IsNullOrEmpty(q.Uid)) _ = q.Fb.Data.UpdateProfile(q.Uid, q.Fb.Data.XpFields(prof, gain.Xp, after));
+                if (q.Fb != null && !string.IsNullOrEmpty(q.Uid)) q.Fb.Data.Later(q.Uid, q.Fb.Data.XpFields(prof, gain.Xp, after));
                 prof["pxp"] = SquishSquad.Games.Hop.PlayerXp.PxpOf(prof) + gain.Xp;
                 if (after.HasValue) prof["level"] = after.Value;
             };
@@ -938,7 +938,7 @@ namespace SquishSquad.Menu
                 if (xp <= 0 || prof == null) return;
                 var gain = SquishSquad.Games.Hop.PlayerXp.AddXp(prof, xp);
                 double? after = gain.LevelUps.Count > 0 ? gain.After.Level : (double?)null;
-                if (q.Fb != null && !string.IsNullOrEmpty(q.Uid)) _ = q.Fb.Data.UpdateProfile(q.Uid, q.Fb.Data.XpFields(prof, gain.Xp, after));
+                if (q.Fb != null && !string.IsNullOrEmpty(q.Uid)) q.Fb.Data.Later(q.Uid, q.Fb.Data.XpFields(prof, gain.Xp, after));
                 prof["pxp"] = SquishSquad.Games.Hop.PlayerXp.PxpOf(prof) + gain.Xp;
                 if (after.HasValue) prof["level"] = after.Value;
             };

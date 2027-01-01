@@ -35,6 +35,10 @@ namespace SquishSquad.Backend
         /// server works from the coins and XP the player sees.</summary>
         public Func<Task> Before;
 
+        /// <summary>After every call that reached the server: it may have changed the profile (the feed looks a little
+        /// later, if the caller hasn't by then: IProfileFeed.Soon).</summary>
+        public Action After;
+
         public FirebaseFunctions(FirebaseConfig config, IHttp http, FirebaseAuth auth)
         {
             cfg = config;
@@ -68,6 +72,7 @@ namespace SquishSquad.Backend
             {
                 throw new FunctionsException(0, "unavailable", "Network error: " + e.Message, null, e);
             }
+            finally { After?.Invoke(); }   // (an answer that got lost too: the server may have done it)
             var body = Json.TryParse(res.Body) as Dictionary<string, object> ?? new Dictionary<string, object>();
             var err = Json.Get(body, "error");
             if (!res.Ok || err != null)

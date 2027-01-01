@@ -1238,7 +1238,7 @@ namespace SquishSquad.Games.Squish
         {
             double earned = _earner.Stop();
             if (earned <= 0) return;
-            if (Online) _fb.Data.AddCoinsLater(_uid, earned);   // (saved every ~25 s and on leaving, not each squish: Backend/UserDataLater.cs)
+            if (Online) _fb.Data.AddCoinsLater(_uid, earned);   // (saved once a minute and on leaving, not each squish: Backend/UserDataLater.cs)
             else SquishSquad.Backend.OfflineWallet.Paid(earned);   // (the dev menu offline: Backend/OfflineWallet.cs)
             NoteDaily("earn", earned);
         }
@@ -1418,7 +1418,7 @@ namespace SquishSquad.Games.Squish
             if (!Online) return;
             if (_fb.Data.Feed != null && _fb.Data.Feed.Uid == _uid && _fb.Data.Feed.Current != null) _profile = new Dictionary<string, object>(_fb.Data.Feed.Current);
             // (written, and a challenge it finishes popped up over the game: Screens/Daily/DailyProgress, DailyPopup)
-            var bump = SquishSquad.App.DailyProgress.Note(_fb, _uid, _profile, ev, n, later: true);
+            var bump = SquishSquad.App.DailyProgress.Note(_fb, _uid, _profile, ev, n);
             if (bump == null) return;
             // (the profile snapshot brings this back; until then the next bump builds on it)
             _profile["daily"] = bump.Daily;

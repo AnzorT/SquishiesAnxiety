@@ -312,8 +312,10 @@ came from that.
   fps text), no LINQ, no `new GUIStyle` in `OnGUI`. A buffer used every frame is a field, reused (the renderer's
   gradient table was 256 KB of garbage a frame).
 - [ ] **A save per tap is a bill per tap** (2027-01-01; Firestore charges every read and write). What a game saves again
-  and again goes through `UserData.Later` (`Backend/UserDataLater.cs`): shown at once, sent as one write every ~25 s, on
-  leaving, when the app goes to the background and before any Cloud Function call. Squish Time made ~3 writes a squish.
+  and again goes through `UserData.Later` (`Backend/UserDataLater.cs`): shown at once, sent as one write a minute, on
+  leaving, with any other write, when the app goes to the background and before any Cloud Function call. Squish Time made
+  ~3 writes a squish. The profile is read only when the server may know more (`ProfileFeed.cs`'s top), never on a short
+  timer; a config document the app reads at its start goes through `ReadConfig` and into `APP_CONFIG` (functions/index.js).
   No transaction to keep a best (`FieldValue.Maximum`), and no whole `creatures` list for one creature (`GetCreature`).
   Coins are added only by `FieldValue.Increment` through `UserData` (`UpdateProfile`, `SaveGame`, `AddCoins`…): it keeps
   the day's count `firestore.rules` checks (`coinsOk`). A game that can pay more than 100,000 coins a day needs

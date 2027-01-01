@@ -37,7 +37,8 @@ static class LaterEmu
         SynchronizationContext.SetSynchronizationContext(null);
         string run = DateTime.UtcNow.Ticks.ToString("x");
         var wire = new Wire { To = http };
-        var fb = new FirebaseClient(FirebaseConfig.Emulator("demo-squish", "127.0.0.1"), new MemoryAuthStore(), wire);
+        var store = new MemoryAuthStore();
+        var fb = new FirebaseClient(FirebaseConfig.Emulator("demo-squish", "127.0.0.1"), store, wire);
         fb.Data.Log = s => Console.WriteLine("       log: " + s);
         await fb.Auth.Start();
         var u = await fb.Auth.RegisterWithEmail($"unity-later-{run}@example.com", "secret12");
@@ -48,7 +49,7 @@ static class LaterEmu
         async Task<IDictionary<string, object>> Server() => await fb.Data.GetProfile(uid);
         double N(IDictionary<string, object> p, params string[] ks) { object o = p; foreach (var k in ks) o = Prof.Get(Prof.Map(o), k); return Prof.Num(o); }
         // (the server's own hand: what the rules don't let the app write)
-        async Task Admin(string json, string mask) => await http.Send(new HttpRequest { Method = "PATCH", Url = $"http://127.0.0.1:8080/v1/projects/demo-squish/databases/(default)/documents/{path}?updateMask.fieldPaths={mask}", Headers = { ["Authorization"] = "Bearer owner" }, Body = json });
+        async Task Admin(string json, string mask, string doc = null) => await http.Send(new HttpRequest { Method = "PATCH", Url = $"http://127.0.0.1:8080/v1/projects/demo-squish/databases/(default)/documents/{doc ?? path}?updateMask.fieldPaths={mask}", Headers = { ["Authorization"] = "Bearer owner" }, Body = json });
         Task Counted(DateTime at, double n) => Admin("{\"fields\":{\"earn\":{\"mapValue\":{\"fields\":{\"at\":{\"timestampValue\":\"" + at.ToString("yyyy-MM-ddTHH:mm:ssZ") + "\"},\"n\":{\"doubleValue\":" + n + "}}}}}}", "earn");
 
         Console.WriteLine("  -- squishing");
@@ -70,7 +71,7 @@ static class LaterEmu
         Check(N(p, "daily", "squish") == 200 && N(p, "pxp") == 200, "  the daily goals and the player's XP");
         Check(N(p, "earn", "n") == 500, "  counted toward the day");
         await Task.Delay(400);
-        Check(N(feed.Current, "coins") == 500 && feed.Current.ContainsKey("earn"), "  the profile re-read after it");
+        Check(N(feed.Current, "coins") == 500 && wire.Reads == 2, $"  the profile not read again: the server's answer agrees ({wire.Reads - 2} reads)");
 
         Console.WriteLine("  -- when it's sent");
         fb.Data.LaterMs = 600;
@@ -86,6 +87,78 @@ static class LaterEmu
         fb.Data.AddCoinsLater(uid, 7);
         try { await fb.Functions.Call("squad", F(("move", "nothing"))); } catch (FunctionsException) { }
         Check(N(await Server(), "coins") == 507, "before a call to the server (a chest bought with coins just earned)");
+
+        feed.Paused = true;
+        fb.Data.AddCoinsLater(uid, 1);
+        await Task.Delay(500);
+        Check(N(await Server(), "coins") == 508, "the app in the background: at once");
+        feed.Paused = false;
+        await fb.Data.UpdateProfile(uid, F(("coins", Inc(-1))));
+
+        Console.WriteLine("  -- fewer reads");
+        await Task.Delay(300);
+        await feed.Refresh();
+        wire.Writes = wire.Reads = 0;
+        fb.Data.AddCoinsLater(uid, 3); _ = fb.Data.MarkSquadSeen(uid, new[] { "1" }); _ = fb.Data.MarkSquadSeen(uid, new[] { "2" }); _ = fb.Data.SetLobbySelected(uid, "1");
+        await fb.Data.SaveStack(uid, F(("stack.lv", 1.0)), 90, 20, feed.Current);
+        await Task.Delay(300);
+        Check(wire.Writes == 1 && wire.Reads == 0, $"a level won takes what waits with it: {wire.Writes} write, {wire.Reads} reads");
+        p = await Server();
+        Check(N(p, "coins") == 600 && N(feed.Current, "coins") == 600 && N(p, "stack", "lv") == 1 && Prof.List(Prof.At(p, "lobby.seen")).Count == 2 && Prof.Str(Prof.At(p, "lobby.sel")) == "1", "  all of it there");
+        // another device's 1,000 coins: the next write's answer doesn't agree, so the profile is read
+        await Admin("{\"fields\":{\"coins\":{\"doubleValue\":1600}}}", "coins");
+        await fb.Data.AddCoins(uid, 10);
+        await Task.Delay(300);
+        Check(N(feed.Current, "coins") == 1610, "another device played too: seen with the next write");
+        // the server changes something by a call nobody reads after
+        ((PollingProfileFeed)feed).SoonMs = 300;
+        await Admin("{\"fields\":{\"gems\":{\"integerValue\":\"77\"}}}", "gems");
+        wire.Reads = 0;
+        try { await fb.Functions.Call("squad", F(("move", "nothing"))); } catch (FunctionsException) { }
+        try { await fb.Functions.Call("squad", F(("move", "nothing"))); } catch (FunctionsException) { }
+        await Task.Delay(900);
+        Check(N(feed.Current, "gems") == 77 && wire.Reads == 1, $"a prize from the server: seen a little after, in {wire.Reads} read");
+        wire.Reads = 0;
+        try { await fb.Data.CallAndRefresh("squad", F(("move", "nothing"))); } catch (FunctionsException) { }
+        await Task.Delay(700);
+        Check(wire.Reads == 1, "  read at once by the caller: not a second time");
+        // a call while coins wait: read once they're saved
+        await Admin("{\"fields\":{\"gems\":{\"integerValue\":\"78\"}}}", "gems");
+        fb.Data.AddCoinsLater(uid, 1);
+        await feed.Refresh();
+        Check(N(feed.Current, "gems") == 77 && N(feed.Current, "coins") == 1611, "coins waiting: an older copy isn't shown over them");
+        await fb.Data.SendLater(); await Task.Delay(400);
+        Check(N(feed.Current, "gems") == 78 && N(feed.Current, "coins") == 1611, "  saved: then it's read");
+        // a write refused together with what waits: what waits still goes
+        fb.Data.AddCoinsLater(uid, 5);
+        Check(await Refused(() => fb.Data.UpdateProfile(uid, F(("gems", 9999.0)))), "a refused write says so");
+        await fb.Data.SendLater(); await Task.Delay(400);
+        p = await Server();
+        Check(N(p, "coins") == 1616 && N(p, "gems") == 78 && N(feed.Current, "gems") == 78, "  the coins that waited are saved, the phone shows the real gems");
+        await fb.Data.UpdateProfile(uid, F(("coins", Inc(-1109)))); await Task.Delay(300);
+
+        Console.WriteLine("  -- the config kept on the phone");
+        string[] names = { "foods", "hiddenGames", "levels", "offers", "pricing", "roster", "weather" };
+        await Admin("{\"fields\":{\"n\":{\"integerValue\":\"1\"}}}", "n", "config/rev");
+        await Admin("{\"fields\":{\"hidden\":{\"arrayValue\":{\"values\":[{\"stringValue\":\"pet\"}]}},\"at\":{\"timestampValue\":\"2027-01-01T00:00:00Z\"},\"x\":{\"doubleValue\":1.5}}}", "hidden", "config/roster");
+        await Task.Delay(2500);   // (the function that moves config/rev)
+        async Task<(int reads, IDictionary<string, object> roster)> Start()
+        {
+            var next = new FirebaseClient(FirebaseConfig.Emulator("demo-squish", "127.0.0.1"), store, wire);
+            await next.Auth.Start();
+            wire.Reads = 0;
+            var all = await Task.WhenAll(names.Select(n => next.Data.ReadConfig(n)));
+            return (wire.Reads, all[5]);
+        }
+        var s1 = await Start(); var s2 = await Start();
+        Check(s1.reads == 8 && s2.reads == 1, $"the first start reads {s1.reads}, the next {s2.reads}");
+        Check(Prof.Str(Prof.List(Prof.Get(s2.roster, "hidden"))[0]) == "pet", "  the same config");
+        await Admin("{\"fields\":{\"hidden\":{\"arrayValue\":{\"values\":[{\"stringValue\":\"fruit\"}]}}}}", "hidden", "config/roster");
+        await Task.Delay(2500);
+        var s3 = await Start();
+        Check(s3.reads == 8 && Prof.Str(Prof.List(Prof.Get(s3.roster, "hidden"))[0]) == "fruit", "changed in the console: the next start has it");
+        // (as it was: the other emulator tests open chests)
+        foreach (var d in new[] { "roster", "rev" }) await http.Send(new HttpRequest { Method = "DELETE", Url = "http://127.0.0.1:8080/v1/projects/demo-squish/databases/(default)/documents/config/" + d, Headers = { ["Authorization"] = "Bearer owner" } });
 
         Console.WriteLine("  -- no network");
         wire.Off = true;

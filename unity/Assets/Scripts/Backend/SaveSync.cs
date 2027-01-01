@@ -6,7 +6,7 @@
 // reinstall, RESET's device half or another phone counted them from nothing and showed them again), and the house's
 // and the park's game records. They're kept in users/{uid}/crib/saves = { data: { <name>: "<the device's text>" }, t }
 // (crib/: the player's own, client-written, firestore.rules; RESET EVERYTHING deletes it with the rest of crib).
-// A pass (App/SaveSyncHost: at sign-in, then when something changed, at most once a minute, and as the app goes to the
+// A pass (App/SaveSyncHost: at sign-in, then when something changed, at most every five minutes, and as the app goes to the
 // background) reads that document, merges each item with the device's, writes back to the device what it lacked and
 // to the account what it lacked:
 //   Counters  "key=n;..." (the achievements' counters): each counter's larger number

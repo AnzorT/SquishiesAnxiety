@@ -34,7 +34,10 @@ namespace SquishSquad.Backend
             Firestore = new Firestore(Config, Http, Auth);
             Functions = new FirebaseFunctions(Config, Http, Auth);
             Data = new UserData(Firestore, Functions);
+            Data.Kept = store;   // (the config, between starts: UserData.ReadConfig)
+            Data.KeptName = Config.ProjectId;
             Functions.Before = Data.SendLater;
+            Functions.After = () => Data.Feed?.Soon();
             // a profile feed belongs to one signed-in user
             Auth.AuthStateChanged += u =>
             {

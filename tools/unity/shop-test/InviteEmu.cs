@@ -66,9 +66,10 @@ static partial class InviteEmu
         Check(Pal() == "1" && Prof.List(St(sa, "pals")).Count == 1, "Ben stands at Ana's party as Mittens");
         await b.fb.Data.UpdateProfile(b.uid, new Dictionary<string, object> { ["ownedIds"] = new List<object> { "1", "28" } });
         await b.fb.Data.SetLobbySelected(b.uid, "28");
+        await b.fb.Data.SendLater();   // (as Ben's phone does within a minute, or as they leave the app)
         sa = await InviteWrites.Status(a.fb.Functions, now);
         Check(Pal() == "28", "  they pick Boba: Boba stands there");
-        await b.fb.Data.SetLobbySelected(b.uid, "29");
+        await b.fb.Data.SetLobbySelected(b.uid, "29"); await b.fb.Data.SendLater();
         sa = await InviteWrites.Status(a.fb.Functions, now);
         Check(Pal() == "1", "  one they don't have: Mittens");
         await b.fb.Data.UpdateProfile(b.uid, new Dictionary<string, object> { ["pxp"] = 1400.0 });

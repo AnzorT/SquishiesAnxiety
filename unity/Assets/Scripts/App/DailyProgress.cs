@@ -7,7 +7,6 @@
 // of the day's asks the menu to open Daily Challenges (DailyNotice.ClaimAsked).
 using System;
 using System.Collections.Generic;
-using System.Threading.Tasks;
 using SquishSquad.Backend;
 using SquishSquad.Games.Squish;
 using SquishSquad.Menu;
@@ -36,9 +35,8 @@ namespace SquishSquad.App
         }
 
         /// <summary>`n` more of event `ev` today for this player: the profile feed's copy if it has one (it holds this
-        /// client's own writes at once, so bumps close together build on each other), else `profile`.
-        /// `later`: saved with the others a little after (Squish Time's, one a squish: UserData.Later).</summary>
-        public static SquishRules.Bump Note(FirebaseClient fb, string uid, IDictionary<string, object> profile, string ev, double n = 1, bool later = false)
+        /// client's own writes at once, so bumps close together build on each other), else `profile`.</summary>
+        public static SquishRules.Bump Note(FirebaseClient fb, string uid, IDictionary<string, object> profile, string ev, double n = 1)
         {
             if (fb == null || string.IsNullOrEmpty(uid) || string.IsNullOrEmpty(ev) || !(n > 0)) return null;
             var feed = fb.Data.Feed;
@@ -49,8 +47,7 @@ namespace SquishSquad.App
             var update = new Dictionary<string, object> { ["daily"] = bump.Daily };
             if (bump.CribCare) update["cribCare"] = FieldValue.Increment(n);
             if (bump.Xp > 0) foreach (var kv in fb.Data.XpFields(cur, bump.Xp, SquishRules.LevelAfter(cur, bump.Xp))) update[kv.Key] = kv.Value;
-            if (later) fb.Data.Later(uid, update);
-            else Fire(fb.Data.UpdateProfile(uid, update), "bumpDaily " + ev);
+            fb.Data.Later(uid, update);   // (saved with the others, a little after)
             if (bump.Completed.Count > 0)
             {
                 // (how many are done now: the rows with this bump in them)
@@ -64,8 +61,5 @@ namespace SquishSquad.App
             }
             return bump;
         }
-
-        static void Fire(Task t, string what) =>
-            t?.ContinueWith(x => Debug.LogWarning($"[DailyProgress] {what} failed: {x.Exception?.GetBaseException().Message}"), TaskContinuationOptions.OnlyOnFaulted);
     }
 }

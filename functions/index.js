@@ -374,6 +374,8 @@ const { rollWheel, isChest, dayKey, spinOutcome, spinAllowed } = require('./dail
 const { runReminders } = require('./reminders-run');
 // (the creatures with art, kept a few minutes: artIds.js)
 const artIdsNow = require('./artIds').makeArtIds({ db: () => admin.firestore() });
+// (config/roster, offers, levels, invite: kept a minute, configNow.js)
+const configNow = require('./configNow').makeConfigNow({ db: () => admin.firestore() });
 const { withStart, hiddenOf, outIds, setRewardsOf, copiesOf, rainbowOf } = require('./squad');
 
 exports.spinWheel = onCall(async (request) => {
@@ -387,8 +389,7 @@ exports.spinWheel = onCall(async (request) => {
   // art that are out, and config/roster)
   let chestArgs = {};
   if (isChest(index)) {
-    const [art, rosterSnap] = await Promise.all([artIdsNow(), db.collection('config').doc('roster').get()]);
-    const rosterCfg = rosterSnap.exists ? rosterSnap.data() : null;
+    const [art, rosterCfg] = await Promise.all([artIdsNow(), configNow('roster')]);
     const hidden = hiddenOf(rosterCfg);
     chestArgs = {
       hidden,
@@ -443,11 +444,11 @@ exports.squad = onCall(async (request) => {
   // the season pass, the 7-day streak and the gem jar read what config/offers sets, the
   // level road what config/levels does
   const needsOffers = ['passClaim', 'streakClaim', 'jarVideo', 'jarClaim'].includes(data.move);
-  const offersSnap = needsOffers ? await db.collection('config').doc('offers').get() : null;
   const needsLevels = ['levelClaim', 'levelClaimAll'].includes(data.move);
-  const levelsSnap = needsLevels ? await db.collection('config').doc('levels').get() : null;
-  const [art, rosterSnap] = needsArt ? await Promise.all([artIdsNow(), db.collection('config').doc('roster').get()]) : [null, null];
-  const rosterCfg = rosterSnap && rosterSnap.exists ? rosterSnap.data() : null;
+  const [offersCfg, levelsCfg, art, rosterCfg] = await Promise.all([
+    needsOffers ? configNow('offers') : null, needsLevels ? configNow('levels') : null,
+    needsArt ? artIdsNow() : null, needsArt ? configNow('roster') : null,
+  ]);
   const hidden = squad.hiddenOf(rosterCfg);
   const artIds = art ? squad.outIds(art, hidden) : [];
   const args = {
@@ -461,8 +462,8 @@ exports.squad = onCall(async (request) => {
     group: String(data.group || ''),
     size: String(data.size || ''),
     now: Date.now(),
-    offers: offersSnap && offersSnap.exists ? offersSnap.data() : null,
-    levels: levelsSnap && levelsSnap.exists ? levelsSnap.data() : null,
+    offers: offersCfg,
+    levels: levelsCfg,
     day,
     artIds,
     hidden,
@@ -509,15 +510,11 @@ exports.invite = onCall(async (request) => {
   const codes = db.collection('inviteCodes');
   const userRef = users.doc(uid);
   const tester = !!(request.auth.token && request.auth.token.tester === true);
-  const conf = db.collection('config');
   const pays = move !== 'status';
-  const [cfgSnap, levelsSnap, art, rosterSnap] = await Promise.all([
-    conf.doc('invite').get(), conf.doc('levels').get(),
-    pays ? artIdsNow() : null, pays ? conf.doc('roster').get() : null,
+  const [cfg, levels, art, rosterCfg] = await Promise.all([
+    configNow('invite'), configNow('levels'),
+    pays ? artIdsNow() : null, pays ? configNow('roster') : null,
   ]);
-  const cfg = cfgSnap.exists ? cfgSnap.data() : null;
-  const levels = levelsSnap.exists ? levelsSnap.data() : null;
-  const rosterCfg = rosterSnap && rosterSnap.exists ? rosterSnap.data() : null;
   const hidden = squad.hiddenOf(rosterCfg);
   const now = Date.now();
   const args = {
@@ -640,8 +637,21 @@ const markGameDirty = () => admin.firestore().doc('config/gameDirty').set({ at: 
 exports.gameCreatureWritten = onDocumentWritten('gameCreatures/{key}', markGameDirty);
 exports.gameItemWritten = onDocumentWritten('gameItems/{itemId}', markGameDirty);
 exports.gameAnimationsWritten = onDocumentWritten('config/animations', markGameDirty);
+// config/rev { n }: moved whenever a config document the app reads at its start changes. The app keeps those on the phone
+// and reads only this one while it stands still (unity UserData.ReadConfig): one read a start, not seven. Made by the
+// first rebuild below; taken away by hand, the app reads them all every time.
+const APP_CONFIG = ['foods', 'hiddenGames', 'levels', 'offers', 'pricing', 'roster', 'weather'];
+const moveConfigRev = () => admin.firestore().doc('config/rev').set({ n: FieldValue.increment(1) }, { merge: true });
+exports.configWritten = onDocumentWritten('config/{doc}', async (event) => {
+  if (APP_CONFIG.includes(event.params.doc)) await moveConfigRev();
+});
+let revThere = false;
 exports.rebuildGameConfig = onSchedule('every 1 minutes', async () => {
   const db = admin.firestore();
+  if (!revThere) {
+    if (!(await db.doc('config/rev').get()).exists) await moveConfigRev();
+    revThere = true;
+  }
   const dirty = await db.doc('config/gameDirty').get();
   if (!dirty.exists) return;
   const at = dirty.data().at;

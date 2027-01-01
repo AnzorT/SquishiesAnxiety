@@ -3,7 +3,8 @@
 //   - at sign-in (AppFlow tells it the player): the first pass of the launch, which also takes the account's copy of a
 //     record the device didn't change. The "achievement unlocked!" moment waits for it (Waiting: at most FirstWaitS),
 //     so one already shown on another phone, or before a reinstall, isn't shown again.
-//   - then once a minute, only if one of the items changed on the device since the last pass (18 PlayerPrefs reads)
+//   - then every five minutes (2027-01-01; a minute before: the device has them, and they go as the app leaves),
+//     only if one of the items changed on the device since the last pass (18 PlayerPrefs reads)
 //   - as the app goes to the background: the account's half only (read, merge, write, off the main thread; the
 //     device's half waits for the next pass).
 // A pass is a read of users/{uid}/crib/saves, the merge (on the main thread: PlayerPrefs), and one write of what the
@@ -20,7 +21,7 @@ namespace SquishSquad.App
 {
     public sealed class SaveSyncHost : MonoBehaviour
     {
-        const float FirstWaitS = 12, EveryS = 60, RetryS = 20;
+        const float FirstWaitS = 12, EveryS = 300, RetryS = 20;
         const string BaseKey = "sync.base.";
 
         static SaveSyncHost _it;

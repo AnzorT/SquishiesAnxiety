@@ -1,7 +1,7 @@
 // The creatures that have art (the catalog's numbered docs, creatures/{number}), as every chest move needs them
 // (2027-01-01). The whole list used to be read on every chest: ~120 billed reads each time, nearly all of a chest's
 // cost. Now each running copy of a function keeps it for TTL_MS: a creature added to the catalog can come out of chests
-// that much later at most. What's hidden (config/roster) isn't kept: it's read every time, as before.
+// that much later at most. What's hidden (config/roster) is kept a minute: configNow.js.
 
 const TTL_MS = 5 * 60 * 1000;
 

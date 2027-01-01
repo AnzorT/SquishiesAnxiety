@@ -43,6 +43,14 @@ namespace SquishSquad.Backend
         }
     }
 
+    /// <summary>What the server answered to an Update: the document's new time, and what its increments, maximums… came
+    /// to (the field's path, as written; null for the ones the server doesn't tell).</summary>
+    public sealed class Written
+    {
+        public DateTime? At;
+        public readonly List<KeyValuePair<string, object>> Values = new List<KeyValuePair<string, object>>();
+    }
+
     public sealed class Firestore
     {
         readonly FirebaseConfig cfg;
@@ -125,8 +133,18 @@ namespace SquishSquad.Backend
 
         // doc.update({ 'stack.best.3': 2, coins: FieldValue.Increment(5) }): each key a dotted field path; fails with
         // "not-found" if the document doesn't exist.
-        public Task Update(string path, IDictionary<string, object> fields, CancellationToken cancel = default) =>
-            Commit(new[] { UpdateWrite(path, fields) }, null, cancel);
+        public async Task<Written> Update(string path, IDictionary<string, object> fields, CancellationToken cancel = default)
+        {
+            var w = UpdateWrite(path, fields);
+            var res = await Commit(new[] { w }, null, cancel).ConfigureAwait(false);
+            var made = new Written();
+            if (!(Json.Get(res, "writeResults") is List<object> l) || l.Count != 1) return made;
+            if (Json.Str(l[0], "updateTime") is string at && FirestoreValues.Decode(new Dictionary<string, object> { { "timestampValue", at } }) is DateTime t) made.At = t;
+            if (w.TryGetValue("updateTransforms", out var tr) && tr is List<object> asked && Json.Get(l[0], "transformResults") is List<object> got && got.Count == asked.Count)
+                for (int i = 0; i < got.Count; i++)
+                    made.Values.Add(new KeyValuePair<string, object>(Json.Str(asked[i], "fieldPath"), FirestoreValues.Decode(got[i])));
+            return made;
+        }
 
         public Task Delete(string path, CancellationToken cancel = default) =>
             Commit(new[] { DeleteWrite(path) }, null, cancel);
@@ -401,13 +419,13 @@ namespace SquishSquad.Backend
             return new Dictionary<string, object> { { "values", vals } };
         }
 
-        internal async Task Commit(IEnumerable<Dictionary<string, object>> writes, string transaction, CancellationToken cancel)
+        internal async Task<object> Commit(IEnumerable<Dictionary<string, object>> writes, string transaction, CancellationToken cancel)
         {
             var list = new List<object>();
             foreach (var w in writes) list.Add(w);
             var body = new Dictionary<string, object> { { "writes", list } };
             if (transaction != null) body["transaction"] = transaction;
-            await Send("POST", Url(Root + ":commit"), Json.Write(body), cancel).ConfigureAwait(false);
+            return await Send("POST", Url(Root + ":commit"), Json.Write(body), cancel).ConfigureAwait(false);
         }
 
         // --- plumbing -------------------------------------------------------------------------------------------

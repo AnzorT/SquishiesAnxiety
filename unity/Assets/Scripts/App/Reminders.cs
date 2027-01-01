@@ -119,12 +119,7 @@ namespace SquishSquad.App
             if (!PushFields.NeedChanged(n.Kind, n.Key, when, _needKind, _needKey, _needAt)) return;
             if (Time.realtimeSinceStartup - _needWritten < NeedEvery && n.Kind == _needKind && n.Key == _needKey) return;
             _needKind = n.Kind; _needKey = n.Key; _needAt = when; _needWritten = Time.realtimeSinceStartup;
-            _fb.Data.UpdateProfile(_uid, fields).ContinueWith(t =>
-            {
-                if (!t.IsFaulted) return;
-                Debug.LogWarning("[Reminders] need: " + t.Exception?.GetBaseException().Message);
-                MainThread.Run(() => { _needKind = null; _needKey = null; });   // (written again on the next save)
-            });
+            _fb.Data.Later(_uid, fields);   // (with the others, and as the app goes to the background)
 #endif
         }
 
@@ -199,10 +194,7 @@ namespace SquishSquad.App
         {
             if (Time.realtimeSinceStartup - _openedAt < OpenEvery) return;
             _openedAt = Time.realtimeSinceStartup;
-            _fb.Data.UpdateProfile(uid, PushFields.Opened(PushFields.NowMs())).ContinueWith(t =>
-            {
-                if (t.IsFaulted) Debug.LogWarning("[Reminders] open: " + t.Exception?.GetBaseException().Message);
-            });
+            _fb.Data.Later(uid, PushFields.Opened(PushFields.NowMs()));
         }
 #endif
     }

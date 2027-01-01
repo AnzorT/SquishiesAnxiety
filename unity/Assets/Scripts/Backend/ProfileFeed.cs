@@ -1,18 +1,15 @@
 // The live users/{uid} profile, standing in for subscribeToUserProfile (onSnapshot) in src/firebase/firestore.js.
 //
 // The REST API has no listener: a real one needs Firestore's gRPC Listen stream (or the WebChannel the JS SDK
-// uses), which plain HttpClient can't speak. So for now the feed POLLS the document and also re-reads it right after
-// every write this client makes, and applies each write to its copy at once (as the SDK's latency compensation does),
-// behind IProfileFeed so a real listener can replace it without touching the app code.
-//
-// Trade-offs of polling:
-//   + no extra dependency, works everywhere HttpClient does, and our own writes show at once (local apply) and are
-//     confirmed a round trip later (refresh-after-write);
-//   - changes made elsewhere (the Cloud Functions' transactions: spinWheel, squad, verifyPurchase; another device; the
-//     console) show up only at the next poll, up to Interval late, unless the caller refreshes after the call (the
-//     UserData helpers do for the calls they make);
-//   - each poll is a billed document read: one per Interval per open app (15 s ≈ 240 reads an hour), so pause it
-//     when the app is in the background (Paused) and keep the interval generous.
+// uses), which plain HttpClient can't speak. So the feed applies each write this client makes to its copy at once (as
+// the SDK's latency compensation does) and READS the document (a billed read, and the whole profile sent: ~17 KB) only
+// when the server may know something it doesn't (2027-01-01; before, every 15 s and after every write):
+//   - after a Cloud Function call: at once by CallAndRefresh, else SoonMs later (Soon, by FirebaseFunctions.After);
+//   - back from the background (Paused);
+//   - after a write that failed, or whose answer isn't what this copy holds (the server answers each write with what the
+//     increments came to and the document's new time: Written), e.g. another device played meanwhile;
+//   - every Interval, for what changes elsewhere (another device, the console).
+// It sits behind IProfileFeed so a real listener can replace it without touching the app code.
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -44,8 +41,12 @@ namespace SquishSquad.Backend
         // Re-read now.
         Task Refresh();
 
-        // A write this client is making to the profile: applied to Current at once, then the document is re-read
-        // once `write` finishes (and polls in between are ignored, so they can't show the old value).
+        // Re-read a little later: the server may have changed it (a Refresh meanwhile does instead).
+        void Soon();
+
+        // A write this client is making to the profile: applied to Current at once (reads meanwhile are ignored, so they
+        // can't show the old value). `write` a Task<Written>: its answer confirms the copy, and the document is re-read
+        // only if it doesn't; any other task: re-read once it finishes.
         Task Track(IDictionary<string, object> update, Task write);
 
         // A change applied to Current at once and written later (UserData.Later, which holds a Track open till then).
@@ -65,14 +66,20 @@ namespace SquishSquad.Backend
         bool loaded;
         int pendingWrites;
         int localVersion; // bumped by every local apply, so a read that started before it doesn't overwrite it
+        bool doubt;        // the server's copy may not be this one: read it once nothing is being written
+        DateTime? wroteAt; // the document's time after the last of this client's writes
+        int soon;
         TimeSpan interval;
+
+        /// <summary>How long after a Cloud Function call the profile is read, if nobody has by then.</summary>
+        public int SoonMs = 15000;
 
         public PollingProfileFeed(Firestore firestore, string uid, TimeSpan? interval = null, bool start = true)
         {
             fs = firestore;
             Uid = uid;
             path = "users/" + uid;
-            this.interval = interval ?? TimeSpan.FromSeconds(15);
+            this.interval = interval ?? TimeSpan.FromMinutes(5);
             if (start) _ = Loop();
         }
 
@@ -103,6 +110,8 @@ namespace SquishSquad.Backend
 
         volatile bool paused;
 
+        static readonly TimeSpan MissingEvery = TimeSpan.FromSeconds(15);
+
         async Task Loop()
         {
             try
@@ -110,7 +119,9 @@ namespace SquishSquad.Backend
                 await Refresh().ConfigureAwait(false);
                 while (!stop.IsCancellationRequested)
                 {
-                    await Task.Delay(interval, stop.Token).ConfigureAwait(false);
+                    // (no profile yet, or the first read failed: looked for sooner)
+                    var wait = current == null && interval > MissingEvery ? MissingEvery : interval;
+                    await Task.Delay(wait, stop.Token).ConfigureAwait(false);
                     if (!paused && Volatile.Read(ref pendingWrites) == 0) await Refresh().ConfigureAwait(false);
                 }
             }
@@ -120,10 +131,27 @@ namespace SquishSquad.Backend
             }
         }
 
+        public void Soon()
+        {
+            int n = Interlocked.Increment(ref soon);
+            _ = Later();
+            async Task Later()
+            {
+                try { await Task.Delay(SoonMs, stop.Token).ConfigureAwait(false); }
+                catch (OperationCanceledException) { return; }
+                if (n == Volatile.Read(ref soon) && !paused) await Refresh().ConfigureAwait(false);
+            }
+        }
+
         public async Task Refresh()
         {
             int version;
-            lock (gate) version = localVersion;
+            Interlocked.Increment(ref soon);
+            lock (gate)
+            {
+                if (pendingWrites > 0) { doubt = true; return; }   // (read when the writes are done: Track)
+                version = localVersion;
+            }
             FirestoreDocument doc;
             try
             {
@@ -155,7 +183,7 @@ namespace SquishSquad.Backend
             {
                 if (stop.IsCancellationRequested) return;
                 // a write of ours is in flight, or landed locally after this read began: its own refresh will tell
-                if (!force && (pendingWrites > 0 || version != localVersion)) return;
+                if (!force && (pendingWrites > 0 || version != localVersion)) { doubt = true; return; }
                 bool same = loaded && exists == seenExists && updated == seenUpdate && !force;
                 loaded = true;
                 seenExists = exists;
@@ -201,20 +229,47 @@ namespace SquishSquad.Backend
         public async Task Track(IDictionary<string, object> update, Task write)
         {
             Apply(update, true);
+            Written made = null;
             try
             {
                 await write.ConfigureAwait(false);
+                made = (write as Task<Written>)?.Result;
             }
             finally
             {
+                bool read = false;
                 lock (gate)
                 {
                     pendingWrites--;
-                    seenUpdate = null; // whatever the server says next is news
+                    if (made?.At == null) doubt = true;
+                    else if (wroteAt == null || made.At > wroteAt) wroteAt = made.At;
+                    if (pendingWrites == 0)
+                    {
+                        read = doubt || current == null || !Agrees(made);
+                        doubt = false;
+                        // (read: whatever the server says next is news. Else this copy is the document as of that write)
+                        seenUpdate = read ? null : wroteAt;
+                        wroteAt = null;
+                    }
                 }
-                // the server's copy: confirms the write (or, if it failed, puts the old value back)
-                if (Volatile.Read(ref pendingWrites) == 0) await Refresh().ConfigureAwait(false);
+                // the server's copy (after a failed write: puts the old value back)
+                if (read) await Refresh().ConfigureAwait(false);
             }
+        }
+
+        // the server's increments came to what this copy holds
+        bool Agrees(Written made)
+        {
+            foreach (var kv in made.Values)
+            {
+                if (!(kv.Value is double v)) continue;
+                object o = current;
+                foreach (var k in FirestoreValues.SplitPath(kv.Key)) o = o is IDictionary<string, object> m && m.TryGetValue(k, out var x) ? x : null;
+                // (`earn`, the coins' daily count: UserDataLater adds it to the write, this copy doesn't have it)
+                if (kv.Key.StartsWith("earn", StringComparison.Ordinal)) continue;
+                if (!(o is double d) || Math.Abs(d - v) > 1e-6 * Math.Max(1, Math.Abs(v))) return false;
+            }
+            return true;
         }
 
         public void Dispose()
