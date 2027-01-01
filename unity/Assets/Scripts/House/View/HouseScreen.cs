@@ -908,7 +908,7 @@ namespace SquishSquad.House.View
             _back.Visible = BackOn;
             _back.Transform = Frame * HeldShrink("back", b[0] + b[2] / 2, b[1] + b[3] / 2) * Affine.Translate(b[0], b[1]) * Affine.ScaleBy(dk, dk) * Affine.Translate(o.Snap[0], o.Snap[1]);
         }
-        void Leave() { Save(); OnExit?.Invoke(); Destroy(gameObject); }
+        void Leave() { SaveNow(); OnExit?.Invoke(); Destroy(gameObject); }
 
         // ---- the first-run tutorial's (App/Tutorial.cs, step 4): where the house is, and where what it lights is
         /// <summary>In, still and taking taps: built and shown, its trip in over, no room being entered.</summary>
@@ -1583,6 +1583,9 @@ namespace SquishSquad.House.View
             _sim.SyncSave();
             OnSave?.Invoke(_room.Save.ToJsonKeepingUnknown());
         }
+        /// <summary>True while OnSave is a save not to put off: leaving the house, the app going to the background.</summary>
+        public bool SavingNow { get; private set; }
+        void SaveNow() { SavingNow = true; try { Save(); } finally { SavingNow = false; } }
 
         // (2026-12-08) the app left with the house open: its squad's needs drop at the away rates for that time when it
         // comes back (HouseCreatures.Away), as the phone's own reminders (App/LocalReminders) count them; the next save
@@ -1591,7 +1594,7 @@ namespace SquishSquad.House.View
         void OnApplicationPause(bool paused)
         {
             double now = HouseNeeds.NowMs();
-            if (paused) { _pausedAt = now; return; }
+            if (paused) { if (_revealed && !_entering && _room != null && !_room.Busy) SaveNow(); _pausedAt = now; return; }
             double ms = HouseNeeds.AwayMs(_pausedAt, now);
             _pausedAt = 0;
             if (ms > 0) _sim?.Away(ms);

@@ -296,8 +296,9 @@ static class Program
             await fb.Data.EnsureStarterCreaturesOwned(uidA, new List<object> { "7" });
             await fb.Firestore.Update("users/" + uidA, new Dictionary<string, object> { { "ownedIds", FieldValue.ArrayUnion("7", "8") } });
             await fb.Firestore.Update("users/" + uidA, new Dictionary<string, object> { { "ownedIds", FieldValue.ArrayRemove("8") } });
-            await fb.Data.RecordPress(uidA, "12", 800);
-            await fb.Data.RecordPress(uidA, "12", 300);
+            fb.Data.RecordPress(uidA, "12", 800);
+            fb.Data.RecordPress(uidA, "12", 300);
+            await fb.Data.SendLater();
             var p = await fb.Data.GetProfile(uidA);
             Assert(D(p["coins"]) == 25 && D(p["totalEarned"]) == 25, "coins 0 + 25");
             var lobby = M(p["lobby"]);
@@ -306,7 +307,7 @@ static class Program
             Assert((bool)M(p["achievements"])["speedTap"] && (bool)M(p["achievements"])["watchAd"] == false, "achievements.speedTap only");
             Assert(string.Join(",", (List<object>)p["ownedIds"]) == "0,7", "ownedIds ∪ {7,8} − {8}");
             var stats = M(p["stats"]);
-            Assert(D(stats["presses"]) == 2 && D(stats["longestHoldMs"]) == 800 && D(M(stats["playTime"])["12"]) == 1100, "recordPress transaction");
+            Assert(D(stats["presses"]) == 2 && D(stats["longestHoldMs"]) == 800 && D(M(stats["playTime"])["12"]) == 1100, "recordPress, two in one write");
             Assert(D(M(p["xp"])["12"]) == 2, "xp.`12` (a numeric path segment)");
             Assert((string)p["tut"] == "lobby", "tut");
             // the feed saw all of it without waiting for a poll

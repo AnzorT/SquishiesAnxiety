@@ -16,7 +16,7 @@ using System.Threading.Tasks;
 
 namespace SquishSquad.Backend
 {
-    public sealed class UserData
+    public sealed partial class UserData
     {
         readonly Firestore fs;
         readonly FirebaseFunctions functions;
@@ -71,6 +71,7 @@ namespace SquishSquad.Backend
         public IProfileFeed SubscribeToUserProfile(string uid, TimeSpan? pollInterval = null)
         {
             feed?.Dispose();
+            LetGo();
             feed = new PollingProfileFeed(fs, uid, pollInterval);
             return feed;
         }
@@ -82,7 +83,7 @@ namespace SquishSquad.Backend
         // users/{uid}.update(fields): the one door every profile write goes through.
         public Task UpdateProfile(string uid, IDictionary<string, object> fields)
         {
-            var write = fs.Update(UserPath(uid), fields);
+            var write = Write(uid, fields);
             return feed != null && feed.Uid == uid ? feed.Track(fields, write) : write;
         }
 
@@ -224,30 +225,24 @@ namespace SquishSquad.Backend
             return UpdateProfile(uid, new Dictionary<string, object> { { "ownedIds", FieldValue.ArrayUnion(missing) } });
         }
 
-        // recordPress: one squish-and-release (the longest hold needs a read, so it's a transaction).
-        public async Task RecordPress(string uid, string creatureId, double holdMs)
+        // recordPress: one squish-and-release. (2027-01-01: saved with the others, Later; the longest hold is Firestore's
+        // own `maximum`, where the app's recordPress reads the profile in a transaction for every squish.)
+        public void RecordPress(string uid, string creatureId, double holdMs)
         {
-            string path = UserPath(uid);
-            Dictionary<string, object> update = null;
-            await fs.RunTransaction<bool>(async tx =>
+            var update = new Dictionary<string, object>
             {
-                var snap = await tx.Get(path).ConfigureAwait(false);
-                var data = snap?.Data ?? new Dictionary<string, object>();
-                var stats = data.TryGetValue("stats", out var s) && s is IDictionary<string, object> sm ? sm : new Dictionary<string, object>();
-                double longest = Math.Max(stats.TryGetValue("longestHoldMs", out var lh) && lh is double lhd ? lhd : 0, holdMs);
-                var play = stats.TryGetValue("playTime", out var pt) && pt is IDictionary<string, object> ptm ? ptm : new Dictionary<string, object>();
-                double prior = play.TryGetValue(creatureId, out var pr) && pr is double prd ? prd : 0;
-                update = new Dictionary<string, object>
-                {
-                    { "stats.presses", Inc(1) },
-                    { "stats.longestHoldMs", longest },
-                    { "stats.playTime." + creatureId, prior + holdMs },
-                };
-                if (Regex.IsMatch(creatureId, "^[0-9]+$")) update["xp." + creatureId] = Inc(1);
-                tx.Update(path, update);
-                return true;
-            }).ConfigureAwait(false);
-            if (feed != null && feed.Uid == uid) await feed.Track(null, Task.CompletedTask).ConfigureAwait(false);
+                { "stats.presses", Inc(1) },
+                { "stats.longestHoldMs", FieldValue.Maximum(holdMs) },
+                { "stats.playTime." + creatureId, Inc(holdMs) },
+            };
+            if (Regex.IsMatch(creatureId, "^[0-9]+$")) update["xp." + creatureId] = Inc(1);
+            Later(uid, update);
+        }
+
+        /// <summary>Coins earned a few at a time (Squish Time): saved with the others, Later.</summary>
+        public void AddCoinsLater(string uid, double amount)
+        {
+            if (amount != 0) Later(uid, new Dictionary<string, object> { { "coins", Inc(amount) }, { "totalEarned", Inc(amount) } });
         }
 
         public Task SubmitFeedback(string uid, string text)
@@ -334,6 +329,11 @@ namespace SquishSquad.Backend
         // config/offers, config/levels, config/roster, config/pricing… (null until it exists)
         public async Task<IDictionary<string, object>> ReadConfig(string name) =>
             (await fs.Get("config/" + name).ConfigureAwait(false))?.Data;
+
+        // one creature of the catalog (null: none such), for a screen that needs only that one: a read, not the ~120 of
+        // the whole catalog
+        public async Task<IDictionary<string, object>> GetCreature(string id) =>
+            (await fs.Get("creatures/" + id).ConfigureAwait(false))?.Data;
 
         // the creature catalog, ordered (subscribeToCreatures, read once)
         public async Task<List<IDictionary<string, object>>> ListCreatures()

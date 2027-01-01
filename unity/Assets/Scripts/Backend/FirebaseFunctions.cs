@@ -31,6 +31,10 @@ namespace SquishSquad.Backend
         readonly IHttp http;
         readonly FirebaseAuth auth;
 
+        /// <summary>Done before every call: the saves still waiting on the phone go out first (UserData.SendLater), so the
+        /// server works from the coins and XP the player sees.</summary>
+        public Func<Task> Before;
+
         public FirebaseFunctions(FirebaseConfig config, IHttp http, FirebaseAuth auth)
         {
             cfg = config;
@@ -41,6 +45,8 @@ namespace SquishSquad.Backend
         public async Task<object> Call(string name, IDictionary<string, object> data = null, CancellationToken cancel = default)
         {
             if (auth.CurrentUser == null) throw new FunctionsException(0, "unauthenticated", "Not signed in");
+            var before = Before;
+            if (before != null) await before().ConfigureAwait(false);
             string token = await auth.GetIdToken(false, cancel).ConfigureAwait(false);
             var req = new HttpRequest
             {

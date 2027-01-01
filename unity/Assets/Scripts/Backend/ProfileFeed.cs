@@ -23,6 +23,9 @@ namespace SquishSquad.Backend
 {
     public interface IProfileFeed : IDisposable
     {
+        // True while the app is in the background: no polls (App/AppFlow sets it); back in front, it re-reads at once.
+        bool Paused { get; set; }
+
         string Uid { get; }
 
         // The profile as last seen (null: not read yet, or there's no profile doc). Treat it as read-only: every
@@ -44,6 +47,9 @@ namespace SquishSquad.Backend
         // A write this client is making to the profile: applied to Current at once, then the document is re-read
         // once `write` finishes (and polls in between are ignored, so they can't show the old value).
         Task Track(IDictionary<string, object> update, Task write);
+
+        // A change applied to Current at once and written later (UserData.Later, which holds a Track open till then).
+        void Show(IDictionary<string, object> update);
     }
 
     public sealed class PollingProfileFeed : IProfileFeed
@@ -105,7 +111,7 @@ namespace SquishSquad.Backend
                 while (!stop.IsCancellationRequested)
                 {
                     await Task.Delay(interval, stop.Token).ConfigureAwait(false);
-                    if (!paused) await Refresh().ConfigureAwait(false);
+                    if (!paused && Volatile.Read(ref pendingWrites) == 0) await Refresh().ConfigureAwait(false);
                 }
             }
             catch (OperationCanceledException)
@@ -168,12 +174,14 @@ namespace SquishSquad.Backend
             if (h != null) dispatcher.Post(() => h(e));
         }
 
-        public async Task Track(IDictionary<string, object> update, Task write)
+        public void Show(IDictionary<string, object> update) => Apply(update, false);
+
+        void Apply(IDictionary<string, object> update, bool writing)
         {
             IDictionary<string, object> emit = null;
             lock (gate)
             {
-                pendingWrites++;
+                if (writing) pendingWrites++;
                 localVersion++;
                 if (current != null && update != null)
                 {
@@ -188,6 +196,11 @@ namespace SquishSquad.Backend
                 var h = Changed;
                 if (h != null) dispatcher.Post(() => h(emit));
             }
+        }
+
+        public async Task Track(IDictionary<string, object> update, Task write)
+        {
+            Apply(update, true);
             try
             {
                 await write.ConfigureAwait(false);
@@ -280,6 +293,8 @@ namespace SquishSquad.Backend
             {
                 case FieldValue.Op.Increment:
                     return (IsNumber(old) ? Convert.ToDouble(old) : 0) + fv.Amount;
+                case FieldValue.Op.Maximum:
+                    return IsNumber(old) ? Math.Max(Convert.ToDouble(old), fv.Amount) : fv.Amount;
                 case FieldValue.Op.ArrayUnion:
                 {
                     var list = old is IList l ? new List<object>((IEnumerable<object>)CopyValue(l)) : new List<object>();

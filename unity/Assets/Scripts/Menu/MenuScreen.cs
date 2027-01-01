@@ -494,6 +494,7 @@ namespace SquishSquad.Menu
             // (offline, the dev menu: the offline wallet's coins; before, 0, so every BUY in the Catalog was refused)
             // (signed in: the profile's coins as they are now: the feed may bring new ones while the house is open)
             double Live() { var q = CharactersPageLink.Get()?.Profile; return q != null && q.TryGetValue("coins", out var v) && v != null ? System.Convert.ToDouble(v) : coins; }
+            bool bought = false;   // (coins spent: the house with what they bought is saved at once)
             s.Coins = () => online ? Live() : SquishSquad.Backend.OfflineWallet.Coins(SquishSquad.Backend.OfflineWallet.Start);
             s.Spend = n =>
             {
@@ -501,6 +502,7 @@ namespace SquishSquad.Menu
                 coins = Live();
                 if (coins < n) return false;
                 coins -= n;
+                bought = true;
                 if (p?.Fb != null && p.Uid != null) _ = p.Fb.Data.CribCoins(p.Uid, -n);   // (gameData.js gameCoins: the difference, as the bridge sends it)
                 if (p?.Profile != null) p.Profile["coins"] = coins;
                 return true;
@@ -529,6 +531,10 @@ namespace SquishSquad.Menu
             string last = json;
             bool unread = _houseReadFailed;   // (the account's house wasn't read: not written over till it's known there's none)
             bool asking = false, keptTheirs = false;
+            // (2027-01-01: the account's copy once a minute, not every 5 s, as Firestore bills every write; at once when
+            // something was bought, on leaving and when the app goes to the background. A new house: at once)
+            const float SaveEvery = 60;
+            float sentAt = string.IsNullOrEmpty(json) ? -SaveEvery : Time.unscaledTime;
             s.OnSave = data =>
             {
                 if (data == last) return;
@@ -548,7 +554,8 @@ namespace SquishSquad.Menu
                     _ = AskThenSave(q, data);
                     return;
                 }
-                last = data;
+                if (!bought && !s.SavingNow && Time.unscaledTime - sentAt < SaveEvery) return;   // (the next save asks again)
+                last = data; bought = false; sentAt = Time.unscaledTime;
                 _ = q.Fb.Data.SaveHouse(q.Uid, data);
             };
             async System.Threading.Tasks.Task AskThenSave(CharactersPageLink.Player q, string data)
@@ -557,7 +564,7 @@ namespace SquishSquad.Menu
                 asking = false;
                 if (!r.ok) return;   // (still unread: the next save asks again)
                 if (r.json != null) { keptTheirs = true; Debug.LogWarning("[House] the account's house couldn't be read when this one opened: not saved over it"); return; }
-                unread = false; last = data;
+                unread = false; last = data; sentAt = Time.unscaledTime;
                 _ = q.Fb.Data.SaveHouse(q.Uid, data);
             }
             s.OnExit = () =>

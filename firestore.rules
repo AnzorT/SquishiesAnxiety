@@ -5,10 +5,44 @@ rules_version = '2';
 // nothing in this repo has credentials to push it for you.
 service cloud.firestore {
   match /databases/{database}/documents {
+    // The coins' limit (2027-01-01). The app adds the coins its games pay
+    // itself, so these rules cap them: `earn` = { at, n } counts what was
+    // added since `at`, and every write that adds coins must move it
+    // (unity/Assets/Scripts/Backend/UserDataLater.cs). Cloud Functions
+    // aren't held to it.
+    //
+    // coinLimitOn: OFF until everyone plays a version that keeps the count
+    // (an older one's coins would be refused, and the level's stars with
+    // them: same write). Until then one save adds oneSave() at most. To
+    // turn it on: `return true`, then deploy the rules.
+    function coinLimitOn() { return false; }
+    // Squish Time pays ~19,000 coins an hour of rubbing without a pause
+    // (5 each 1.5 s, the best streak's x1.5), up to x4 that under a video's
+    // boost; the other games less.
+    function dayCoins() { return 100000; }
+    function oneSave() { return 20000; }
+    function coinsOk(was, now) {
+      let gain = now.get('coins', 0) - was.get('coins', 0);
+      let o = was.get('earn', null);
+      let e = now.get('earn', null);
+      return e == o
+        ? gain <= 0 || (!coinLimitOn() && gain <= oneSave())
+        : e != null && e.keys().hasOnly(['at', 'n']) && e.n is number && e.n >= 0 && e.n <= dayCoins()
+          && (sameDay(o, e, gain) || newDay(o, e, gain));
+    }
+    // (0.01: sums of fractions)
+    function sameDay(o, e, gain) {
+      return o != null && e.at == o.at && e.n >= o.n && e.n - o.n >= gain - 0.01;
+    }
+    function newDay(o, e, gain) {
+      return e.at == request.time && e.n >= gain - 0.01
+        && (o == null || request.time >= o.at + duration.value(24, 'h'));
+    }
+
     // Each user can only ever read/write their own profile document.
-    // NOTE: coins/ownedIds are written straight from the client — there's
-    // no Cloud Function validating *how much* a client credits itself, so
-    // treat this as prototype-grade trust, not a cheat-proof economy.
+    // NOTE: coins/ownedIds are written straight from the client. Coins are
+    // capped (coinsOk above, once it's on), not checked against what was
+    // played: a cheat can still take a day's worth, not a million.
     match /users/{userId} {
       allow read: if request.auth != null && request.auth.uid == userId;
       // generationCredits pays for real Tripo API spend, so — unlike
@@ -30,14 +64,16 @@ service cloud.firestore {
       // `invite`, the player's invite code, whose code they came with and the
       // invite prizes claimed (functions/invites.js).
       allow update: if request.auth != null && request.auth.uid == userId
-        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['generationCredits', 'paidCredits', 'creationDiscountPct', 'lastSpinDay', 'adSpins', 'spins', 'wheelJackpot', 'adsFree', 'gems', 'col', 'pity', 'epic', 'chestBag', 'chestVideos', 'dealDay', 'giftDay', 'gemFirst', 'chestOpens', 'tierPulls', 'freeAt', 'adChests', 'passXp', 'passGot', 'passPrem', 'levelGot', 'shopStreak', 'jarBase', 'gemJar', 'offersBought', 'copies', 'invite']);
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['generationCredits', 'paidCredits', 'creationDiscountPct', 'lastSpinDay', 'adSpins', 'spins', 'wheelJackpot', 'adsFree', 'gems', 'col', 'pity', 'epic', 'chestBag', 'chestVideos', 'dealDay', 'giftDay', 'gemFirst', 'chestOpens', 'tierPulls', 'freeAt', 'adChests', 'passXp', 'passGot', 'passPrem', 'levelGot', 'shopStreak', 'jarBase', 'gemJar', 'offersBought', 'copies', 'invite'])
+        && coinsOk(resource.data, request.resource.data);
       // A fresh profile may only ever start with its one free generation
       // (or none set, which the Cloud Function also treats as 1) — never a
       // self-granted stack of them.
       allow create: if request.auth != null && request.auth.uid == userId
         && (!('generationCredits' in request.resource.data) || request.resource.data.generationCredits == 1)
         && (!('adsFree' in request.resource.data) || request.resource.data.adsFree == false)
-        && !request.resource.data.keys().hasAny(['paidCredits', 'creationDiscountPct', 'lastSpinDay', 'adSpins', 'spins', 'wheelJackpot', 'gems', 'col', 'pity', 'epic', 'chestBag', 'chestVideos', 'dealDay', 'giftDay', 'gemFirst', 'chestOpens', 'tierPulls', 'freeAt', 'adChests', 'passXp', 'passGot', 'passPrem', 'levelGot', 'shopStreak', 'jarBase', 'gemJar', 'offersBought', 'copies', 'invite']);
+        && request.resource.data.get('coins', 0) <= 250
+        && !request.resource.data.keys().hasAny(['paidCredits', 'creationDiscountPct', 'lastSpinDay', 'adSpins', 'spins', 'wheelJackpot', 'gems', 'col', 'pity', 'epic', 'chestBag', 'chestVideos', 'dealDay', 'giftDay', 'gemFirst', 'chestOpens', 'tierPulls', 'freeAt', 'adChests', 'passXp', 'passGot', 'passPrem', 'levelGot', 'shopStreak', 'jarBase', 'gemJar', 'offersBought', 'copies', 'invite', 'earn']);
 
       // Player-made creatures (image-to-3D via the creator flow). Fully
       // owned by that user — nobody else reads or writes them. None can be

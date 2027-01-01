@@ -376,6 +376,9 @@ namespace SquishSquad.Backend
                 case FieldValue.Op.Increment:
                     t["increment"] = FirestoreValues.Encode(fv.Amount, DbPrefix);
                     break;
+                case FieldValue.Op.Maximum:
+                    t["maximum"] = FirestoreValues.Encode(fv.Amount, DbPrefix);
+                    break;
                 case FieldValue.Op.ArrayUnion:
                     t["appendMissingElements"] = ArrayOf(fv.Elements);
                     break;

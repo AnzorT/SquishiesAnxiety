@@ -445,8 +445,7 @@ namespace SquishSquad.Games.Squish
             if (!Online) { Debug.LogWarning($"[SquishTime] no card for '{_key}' offline: showing Mittens'"); return; }
             try
             {
-                var list = await _fb.Data.ListCreatures();
-                var me = list.FirstOrDefault(c => c.TryGetValue("id", out var x) && (x as string) == id);
+                var me = await _fb.Data.GetCreature(id);
                 var url = me != null && me.TryGetValue("card", out var card) && card is IDictionary<string, object> cm && cm.TryGetValue("url", out var u) ? u as string : null;
                 if (string.IsNullOrEmpty(url)) { Debug.LogWarning($"[SquishTime] '{_key}' has no published card: showing Mittens'"); return; }
                 using var req = UnityEngine.Networking.UnityWebRequest.Get(url);
@@ -1023,7 +1022,7 @@ namespace SquishSquad.Games.Squish
                 if (_cutTotal > 0) { _balance = Math.Max(0, _balance - _cutTotal); _cutTotal = 0; }
                 _earned -= take;
                 _cutTotal = take; _cutAt = now;
-                if (Online) Fire(_fb.Data.AddCoins(_uid, -take), "addCoins (angry)");
+                if (Online) _fb.Data.AddCoinsLater(_uid, -take);
                 else SquishSquad.Backend.OfflineWallet.Spend(take, SquishSquad.Backend.OfflineWallet.Start);
             }
             string share = cut >= 1 ? "ALL" : Math.Round(cut * 100).ToString(System.Globalization.CultureInfo.InvariantCulture) + "%";
@@ -1239,7 +1238,7 @@ namespace SquishSquad.Games.Squish
         {
             double earned = _earner.Stop();
             if (earned <= 0) return;
-            if (Online) Fire(_fb.Data.AddCoins(_uid, earned), "addCoins");
+            if (Online) _fb.Data.AddCoinsLater(_uid, earned);   // (saved every ~25 s and on leaving, not each squish: Backend/UserDataLater.cs)
             else SquishSquad.Backend.OfflineWallet.Paid(earned);   // (the dev menu offline: Backend/OfflineWallet.cs)
             NoteDaily("earn", earned);
         }
@@ -1385,6 +1384,7 @@ namespace SquishSquad.Games.Squish
         {
             if (Current == this) Current = null;
             _gone = true;
+            if (Online) _ = _fb.Data.SendLater();   // (the visit's squishes and coins: saved now)
             _touch.Drop();
             if (_live != null) { Destroy(_live.gameObject); _live = null; }   // (its rig leaves with it: CreatureView.OnDestroy)
             _stage?.Dispose(); _stage = null; _snd?.Close(); _snd = null; _texts.Clear();
@@ -1408,7 +1408,7 @@ namespace SquishSquad.Games.Squish
         void RecordPress(double holdMs)
         {
             if (!Online) return;
-            Fire(_fb.Data.RecordPress(_uid, _creatureId, holdMs), "recordPress");
+            _fb.Data.RecordPress(_uid, _creatureId, holdMs);
             NoteDaily("squish", 1);
         }
 
@@ -1418,7 +1418,7 @@ namespace SquishSquad.Games.Squish
             if (!Online) return;
             if (_fb.Data.Feed != null && _fb.Data.Feed.Uid == _uid && _fb.Data.Feed.Current != null) _profile = new Dictionary<string, object>(_fb.Data.Feed.Current);
             // (written, and a challenge it finishes popped up over the game: Screens/Daily/DailyProgress, DailyPopup)
-            var bump = SquishSquad.App.DailyProgress.Note(_fb, _uid, _profile, ev, n);
+            var bump = SquishSquad.App.DailyProgress.Note(_fb, _uid, _profile, ev, n, later: true);
             if (bump == null) return;
             // (the profile snapshot brings this back; until then the next bump builds on it)
             _profile["daily"] = bump.Daily;

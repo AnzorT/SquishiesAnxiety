@@ -311,6 +311,13 @@ came from that.
   dictionaries, no strings built each frame (cache them; rebuild only when the value changes, as `MenuScreen.OnGUI`'s
   fps text), no LINQ, no `new GUIStyle` in `OnGUI`. A buffer used every frame is a field, reused (the renderer's
   gradient table was 256 KB of garbage a frame).
+- [ ] **A save per tap is a bill per tap** (2027-01-01; Firestore charges every read and write). What a game saves again
+  and again goes through `UserData.Later` (`Backend/UserDataLater.cs`): shown at once, sent as one write every ~25 s, on
+  leaving, when the app goes to the background and before any Cloud Function call. Squish Time made ~3 writes a squish.
+  No transaction to keep a best (`FieldValue.Maximum`), and no whole `creatures` list for one creature (`GetCreature`).
+  Coins are added only by `FieldValue.Increment` through `UserData` (`UpdateProfile`, `SaveGame`, `AddCoins`…): it keeps
+  the day's count `firestore.rules` checks (`coinsOk`). A game that can pay more than 100,000 coins a day needs
+  `dayCoins` raised. Check: `shop-test lateremu` on the emulators.
 - [ ] **A screen view's `Pieces()` runs every frame** (`ScreenViewHost` → `ScreenHost.Show`): keep each piece's
   markup in a field and remake it only when what it shows changes, and stage with `Kit.Staged(list, k, cache)` (the
   plain `Staged` copies every piece's markup again each frame). The old Settings built all its SVG every frame:

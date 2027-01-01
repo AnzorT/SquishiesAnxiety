@@ -255,7 +255,9 @@ namespace SquishSquad.App
         // phone itself (LocalReminders): armed as the app goes to the background, all taken back when it comes back
         void OnApplicationPause(bool paused)
         {
-            if (paused) { LocalReminders.Paused(); return; }
+            // (2027-01-01: what waits to be saved goes out now, and the profile isn't read while nobody looks)
+            if (_feed != null) _feed.Paused = paused;
+            if (paused) { _ = _fb?.Data.SendLater(); LocalReminders.Paused(); return; }
             Reminders.Resumed();
             LocalReminders.Resumed();
         }
