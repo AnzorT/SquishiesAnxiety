@@ -95,13 +95,13 @@ namespace SquishSquad.Games.Yard.View
 
         // ---- the posters (Resources/Yard/page/posters/<id>(-lock).png.bytes: the picture 1508 x 946 px cut at the
         // reference's px a unit, its top-left PosterCard.PicX, PicY px from the card's box) ----
-        sealed class Card { public PagePic Open, Locked; public string KeyOpen, KeyLocked, KeyLock; }
+        sealed class Card { public PagePic Open, Locked; public string KeyOpen, KeyLocked, KeyLock, KeyCover; }
         static readonly Dictionary<string, Card> Cards = new Dictionary<string, Card>();
         /// <summary>A game's poster pictures and its draws' keys, made once (a frame builds no strings).</summary>
         static Card CardOf(string game)
         {
             if (Cards.TryGetValue(game, out var c)) return c;
-            return Cards[game] = new Card { Open = Poster(game, false), Locked = Poster(game, true), KeyOpen = "card:" + game + ":o", KeyLocked = "card:" + game + ":l", KeyLock = "lock:" + game };
+            return Cards[game] = new Card { Open = Poster(game, false), Locked = Poster(game, true), KeyOpen = "card:" + game + ":o", KeyLocked = "card:" + game + ":l", KeyLock = "lock:" + game, KeyCover = "cover:" + game };
         }
         /// <summary>A game's poster picture (its locked one with `locked`), as the page's pictures are named.</summary>
         public static PagePic Poster(string game, bool locked) => new PagePic
@@ -137,6 +137,14 @@ namespace SquishSquad.Games.Yard.View
                 var c = CardOf(g.id);
                 int c0 = d.Count;
                 d.Add(G.Pic(op ? c.KeyOpen : c.KeyLocked, op ? c.Open : c.Locked, cx, cy));
+                int lv = Screens.Unlocks.YardLevel(g.id);
+                if (!op && !Screens.Unlocks.Open(lv))
+                {
+                    // its level isn't reached: dark and boarded up, no best score
+                    d.Add(Cover(c, lv, cx, cy));
+                    if (Held == Hit.Card && HeldGame == g.id) G.Shrink(d, c0, cx + PosterCard.W / 2, cy + PosterCard.H / 2);
+                    continue;
+                }
                 if (!op || LowWord != null) d.Add(G.Pic(c.KeyLock, L.padlock, cx + PosterCard.W - 66, cy + 22));
                 if (op && LowWord != null) d.Add(LowPill(g.id, cx, cy));
                 if (HasSign(g.id)) d.Add(Sign(g.id, cx, cy, Best(g.id)));
@@ -146,6 +154,12 @@ namespace SquishSquad.Games.Yard.View
             if (now - ToastAt < 2400 && ToastText != null) d.Add(Toast(now));
             return PageMotion.Layer(G, d, now);
         }
+
+        PageDraw Cover(Card c, int level, double cx, double cy) => new PageDraw
+        {
+            Key = c.KeyCover, Svg = PosterCard.Cover(level), SvgScale = G.Pu, M = Affine.Translate((cx + PosterCard.CoverX) * G.Pu, (cy + PosterCard.CoverY) * G.Pu),
+            W = (int)Math.Ceiling(PosterCard.CoverW * G.Pu), H = (int)Math.Ceiling(PosterCard.CoverH * G.Pu), U0 = 0, V0 = 0, U1 = 1, V1 = 1, Opacity = 1,
+        };
 
         // ---- the best-score sign on top of a card (the user, 2026-12-21: as the Game Park's cards, Menu/ParkPlaque; not
         // on Slide & Splash's): drawn once per text (its markup doesn't change as the row moves: only its place does) ----

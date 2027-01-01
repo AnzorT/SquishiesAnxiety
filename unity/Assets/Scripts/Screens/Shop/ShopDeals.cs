@@ -198,6 +198,9 @@ namespace SquishSquad.Screens
         }
 
         // ---- Deals ---------------------------------------------------------------------------------------------------------
+        // (the gem jar and the special offers each from their level: Unlocks)
+        static bool OfferOpen(string kind) => Unlocks.Open(kind == "jar" ? Unlocks.Jar : kind == "bundle" ? Unlocks.Offers : 1);
+
         /// <summary>DealsTab: every offer shown and the streak, in one row (with the bundles, Special offers' row until
         /// 2026-12-08: DealsTab's two parts in one).</summary>
         void Deals(List<ScreenPiece> list)
@@ -213,6 +216,7 @@ namespace SquishSquad.Screens
                 .Where(o => !(Prof.Truthy(Prof.Get(o, "once")) && Prof.Truthy(Prof.Get(bought, Prof.Str(o["id"])))))
                 .Where(o => !(Prof.Truthy(Prof.Get(o, "once")) && Prof.Truthy(Prof.Get(o, "windowHours")) && Prof.Truthy(Prof.Get(seen, Prof.Str(o["id"]))) && now > Prof.Num(Prof.Get(seen, Prof.Str(o["id"]))) + Prof.Num(Prof.Get(o, "windowHours")) * 3600e3))
                 .Where(o => !(Prof.Str(o["kind"]) == "pass" && passEnds > 0 && now > passEnds))
+                .Where(o => OfferOpen(Prof.Str(o["kind"])))
                 .OrderBy(o => Prof.Num(Prof.Get(o, "order"))).ToList();
             // (a one-time bundle's window starts here now: the first time Deals shows, as before Special offers)
             foreach (var o in shown.Where(o => Prof.Truthy(Prof.Get(o, "once")) && Prof.Truthy(Prof.Get(o, "windowHours")) && !Prof.Truthy(Prof.Get(seen, Prof.Str(o["id"])))))
@@ -225,10 +229,11 @@ namespace SquishSquad.Screens
             var parts = new List<(string kind, IDictionary<string, object> o, int i)>();
             int nb = 0;
             foreach (var o in first) parts.Add(("offer", o, Prof.Str(o["kind"]) == "bundle" ? nb++ : 0));
-            parts.Add(("streak", null, 0));
+            bool gifts = Unlocks.Open(Unlocks.Streak);
+            if (gifts) parts.Add(("streak", null, 0));
             foreach (var o in rest) parts.Add(("offer", o, Prof.Str(o["kind"]) == "bundle" ? nb++ : 0));
             if (adsFree && shown.Any(o => Prof.Str(o["kind"]) == "noads")) parts.Add(("owned", null, 0));
-            int total = first.Count + 1 + rest.Count;
+            int total = first.Count + (gifts ? 1 : 0) + rest.Count;
             int builtN = Math.Min(_shown, total);
             // widths: a column 330; gap 18; padding 24 each side
             var widths = new List<float>();

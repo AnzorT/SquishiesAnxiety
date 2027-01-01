@@ -34,7 +34,7 @@ namespace SquishSquad.Menu
                 if (row?.unlocks != null) keys.AddRange(row.unlocks);
                 foreach (var k in keys)
                 {
-                    var c = Find(l, k);
+                    var c = l.CardOf(k);
                     if (c == null) continue;
                     list.Add(new LevelUpView.Card
                     {
@@ -89,12 +89,5 @@ namespace SquishSquad.Menu
             };
         }
 
-        // the card for a key: its own, or the one cut for a row of several ("-w3")
-        static LevelPassLayout.Card Find(LevelPassLayout l, string key)
-        {
-            if (l.cards == null) return null;
-            var c = Array.Find(l.cards, x => x.key == key);
-            return c ?? Array.Find(l.cards, x => x.key.StartsWith(key + "-w", StringComparison.Ordinal));
-        }
     }
 }

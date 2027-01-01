@@ -13,6 +13,8 @@
     <InvariantGlobalization>true</InvariantGlobalization>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../../../unity/Assets/Scripts/Screens/Common/Unlocks.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Menu/ParkLock.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Games/Club/ClubGamesView.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Games/Shared/PosterCard.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Games/Bath/BathSounds.cs" />

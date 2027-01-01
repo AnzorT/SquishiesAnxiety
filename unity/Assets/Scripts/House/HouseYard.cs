@@ -183,6 +183,8 @@ namespace SquishSquad.House
         /// <summary>The cheapest toy that opens a game (yardToy) and the words for buying it (yardNeedText).</summary>
         public static string NeedText(string game, HouseData d)
         {
+            int lv = Screens.Unlocks.YardLevel(game);
+            if (!Screens.Unlocks.Open(lv)) return Screens.Unlocks.Words("This game", lv);
             JObj best = null;
             foreach (var i in Ids(game, d)) { var r = d?.Row(i); if (r != null && (best == null || r.Num("cost") < best.Num("cost"))) best = r; }
             if (best == null) return "Buy it in the Backyard catalog to play";

@@ -14,6 +14,8 @@
     <InvariantGlobalization>true</InvariantGlobalization>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../../../unity/Assets/Scripts/Screens/Common/Unlocks.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Menu/ParkLock.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Games/Bath/*.cs" Exclude="../../../unity/Assets/Scripts/Games/Bath/BathScreen.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Games/Sleep/SleepArt.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Games/Shared/PosterCard.cs" />

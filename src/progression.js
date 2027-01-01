@@ -23,9 +23,9 @@ import { xpRules, xpView } from './playerXp.js';
 //              `streakDiscount`); the track starts over after day 10.
 //              bestStreak is the longest one, chests the chests opened.
 //
-// Daily Challenges open at level DAILY_LEVEL (the design's "LV 3").
+// Daily Challenges open at level DAILY_LEVEL (the design's "LV 3" until 2027-01-01).
 
-export const DAILY_LEVEL = 3;
+export const DAILY_LEVEL = 5;
 // the daily chest, opened once every challenge is done: the day's big reward (2026-12-15: 500 coins)
 export const CHEST_COINS = 500;
 // what every daily challenge pays when it's claimed (2026-12-15: 100 coins each)
@@ -68,12 +68,12 @@ const GAME = [
   { id: 'g_ad', ev: 'ad', goals: [1], title: () => 'Watch 1 bonus video', reward: CHALLENGE_COINS },
 ];
 const CRIB = [
-  { id: 'c_bath', ev: 'bath', goals: [2, 3], title: (n) => `Give ${n} friends a bath`, reward: CHALLENGE_COINS },
-  { id: 'c_feed', ev: 'feed', goals: [2, 3], title: (n) => `Feed ${n} friends a snack`, reward: CHALLENGE_COINS },
-  { id: 'c_sleep', ev: 'sleep', goals: [1, 2], title: (n) => `Tuck ${n} ${n > 1 ? 'friends' : 'friend'} into bed`, reward: CHALLENGE_COINS },
+  { id: 'c_bath', lv: 5, ev: 'bath', goals: [2, 3], title: (n) => `Give ${n} friends a bath`, reward: CHALLENGE_COINS },
+  { id: 'c_feed', lv: 3, ev: 'feed', goals: [2, 3], title: (n) => `Feed ${n} friends a snack`, reward: CHALLENGE_COINS },
+  { id: 'c_sleep', lv: 7, ev: 'sleep', goals: [1, 2], title: (n) => `Tuck ${n} ${n > 1 ? 'friends' : 'friend'} into bed`, reward: CHALLENGE_COINS },
   { id: 'c_dance', ev: 'dance', goals: [2, 3], title: (n) => `Send ${n} friends to dance`, reward: CHALLENGE_COINS },
   { id: 'c_tv', ev: 'tv', goals: [2], title: (n) => `Watch TV with ${n} friends`, reward: CHALLENGE_COINS },
-  { id: 'c_play', ev: 'play', goals: [2, 3], title: (n) => `Send ${n} friends out to play`, reward: CHALLENGE_COINS },
+  { id: 'c_play', lv: 11, ev: 'play', goals: [2, 3], title: (n) => `Send ${n} friends out to play`, reward: CHALLENGE_COINS },
 ];
 const byId = Object.fromEntries([...GAME, ...CRIB].map((c) => [c.id, c]));
 
@@ -81,8 +81,9 @@ const byId = Object.fromEntries([...GAME, ...CRIB].map((c) => [c.id, c]));
 const rng = (seed) => () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
 const seedOf = (date) => date.split('-').reduce((a, b) => a * 31 + +b, 7) % 233280;
 
-// Today's six challenges: [{ id, ev, side: 'game' | 'crib', goal }].
-export function challengesFor(date = todayKey()) {
+// Today's six challenges: [{ id, ev, side: 'game' | 'crib', goal }]; the house ones only from rooms open at `lvl`
+// (the app's Screens/Common/Unlocks.cs).
+export function challengesFor(date = todayKey(), lvl = Infinity) {
   const r = rng(seedOf(date));
   const crib = CRIB.slice();
   for (let i = crib.length - 1; i > 0; i--) {
@@ -90,7 +91,7 @@ export function challengesFor(date = todayKey()) {
     [crib[i], crib[j]] = [crib[j], crib[i]];
   }
   const pick = (c, side) => ({ id: c.id, ev: c.ev, side, goal: c.goals[Math.floor(r() * c.goals.length)] });
-  return GAME.map((c) => pick(c, 'game')).concat(crib.slice(0, 3).map((c) => pick(c, 'crib')));
+  return GAME.map((c) => pick(c, 'game')).concat(crib.filter((c) => lvl >= (c.lv ?? 1)).slice(0, 3).map((c) => pick(c, 'crib')));
 }
 
 const EMPTY_DAY = { prog: {}, claimed: {}, chest: false };
@@ -105,7 +106,7 @@ export function dailyState(profile, date = todayKey()) {
 // shows them.
 export function dailyRows(profile, date = todayKey()) {
   const s = dailyState(profile, date);
-  return challengesFor(date).map((c) => {
+  return challengesFor(date, level(profile)).map((c) => {
     const def = byId[c.id];
     const prog = Math.min(c.goal, s.prog[c.ev] || 0);
     const claimed = !!s.claimed[c.id];

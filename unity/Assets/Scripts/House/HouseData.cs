@@ -60,7 +60,24 @@ namespace SquishSquad.House
                         if (a[3] is string note) a[3] = NoNeedLine(note);
                     }
             foreach (var r in d.Rows) if (r["note"] is string note) r["note"] = NoNeedLine(note);
+            if (!PageLevels) d.AppLevels();
             return d;
+        }
+
+        /// <summary>A test against the page's own rooms: the exported levels are left as they are.</summary>
+        public static bool PageLevels;
+
+        // (2027-01-01) the levels the app opens things at (Screens/Common/Unlocks.cs, the one table) over the exported ones:
+        // the rooms', and the yard's and the club's games' (the level their toys are sold from)
+        void AppLevels()
+        {
+            foreach (var rk in RKeys) if (Room(rk) is JObj R) R["unlock"] = (double)Screens.Unlocks.RoomLevel(rk);
+            foreach (var r in Rows)
+            {
+                string yard = r.Str("room") == "YRD" ? HouseYard.GameKey(r.Str("id"), r) : null, club = HouseClub.GameOf(r);
+                int at = yard != null ? Screens.Unlocks.YardLevel(yard) : club != null ? Screens.Unlocks.ClubLevel(club) : 0;
+                if (at > 0 && r.Num("lv") < at) r["lv"] = (double)at;
+            }
         }
 
         // the Catalog's sentences about a need a piece restores (export-catalog.mjs / needs-text.mjs)

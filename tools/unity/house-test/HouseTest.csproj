@@ -12,6 +12,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../../unity/Assets/Scripts/House/**/*.cs" Exclude="../../../unity/Assets/Scripts/House/View/**;../../../unity/Assets/Scripts/House/PatternTex.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Screens/Common/Unlocks.cs" />
     <!-- (the unlock reveal's data: House/HouseUnlocks.cs makes it) -->
     <Compile Include="../../../unity/Assets/Scripts/Screens/Unlock/UnlockInfo.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Anim/DevTools.cs" />

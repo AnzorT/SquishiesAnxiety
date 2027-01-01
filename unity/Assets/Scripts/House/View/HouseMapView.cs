@@ -41,6 +41,19 @@ namespace SquishSquad.House.View
         // (under the level chip, at the frame's right)
         const float GW = 96, GH = 30;
         static double[] GatherBox => new[] { 852 + HouseFrame.MX - 16 - GW, 50 - HouseFrame.MY, GW, GH };
+        // the button's two looks, each drawn once (kept functions: nothing made a frame)
+        static readonly Func<(string, float, float)> GatherOn = () =>
+        {
+            var gst = new TextStyle { Font = "Fredoka_700Bold", Size = 14, Color = "#6b3b12", LineHeight = 17, LetterSpacing = 0.8f };
+            var u = new UiSvg(GW, GH).Box(0, 0, GW, GH, new BoxStyle { Gradient = new[] { "#fff1b0", "#ffd650", "#f6a524", "#ffc84a" }, GradientStops = new[] { 0f, 0.4f, 0.76f, 1f }, Radius = 999, BorderWidth = 2.5f, BorderColor = "#8a4a06", Shadows = new[] { new Shadow("rgba(138,74,6,0.45)", 0, 3, 5) } });
+            u.Text("GATHER", 0, (GH - 17) / 2, gst, GW, 0.5f); return (u.Markup, GW, GH);
+        }, GatherOff = () =>
+        {
+            var st = new TextStyle { Font = "Fredoka_700Bold", Size = 12, Color = "#5a4a3a", LineHeight = 15 };
+            var u = new UiSvg(GW, GH).Box(0, 0, GW, GH, new BoxStyle { Gradient = HouseShopLook.GREYB, Radius = 999, BorderWidth = 2.5f, BorderColor = "#7a6a58", Shadows = new[] { new Shadow("rgba(74,46,26,0.35)", 0, 3, 5) } });
+            u.Text("Gather \u00b7 " + Screens.Unlocks.Label(Screens.Unlocks.Gather), 0, (GH - 15) / 2, st, GW, 0.5f); return (u.Markup, GW, GH);
+        };
+        bool GatherOpen => _sim.S.Level >= Screens.Unlocks.Gather;
         static bool OnGatherBtn(double fx, double fy) { var b = GatherBox; return fx >= b[0] && fx <= b[0] + b[2] && fy >= b[1] - 4 && fy <= b[1] + b[3] + 6; }
 
         public HouseMapView(Transform parent, HouseCreatures sim, float screenK, string mapJson, string bitsJson, string template)
@@ -249,12 +262,9 @@ namespace SquishSquad.House.View
                 u.Text(lt, 2 + 6 + 16 + 5, (28 - UiSvg.LineBox(lst)) / 2, lst); return (u.Markup, lw, 28);
             }, O + 50);
             lp.Transform = Frame * Affine.Translate(852 + HouseFrame.MX - 16 - lw, 12 - HouseFrame.MY);
-            var gp = Drawn("gather", "g", () =>
-            {
-                var gst = new TextStyle { Font = "Fredoka_700Bold", Size = 14, Color = "#6b3b12", LineHeight = 17, LetterSpacing = 0.8f };
-                var u = new UiSvg(GW, GH).Box(0, 0, GW, GH, new BoxStyle { Gradient = new[] { "#fff1b0", "#ffd650", "#f6a524", "#ffc84a" }, GradientStops = new[] { 0f, 0.4f, 0.76f, 1f }, Radius = 999, BorderWidth = 2.5f, BorderColor = "#8a4a06", Shadows = new[] { new Shadow("rgba(138,74,6,0.45)", 0, 3, 5) } });
-                u.Text("GATHER", 0, (GH - 17) / 2, gst, GW, 0.5f); return (u.Markup, GW, GH);
-            }, O + 50, 12);
+            // (2027-01-01: grey with the level it opens at, till then)
+            bool gOpen = GatherOpen;
+            var gp = Drawn("gather", gOpen ? "g" : "lock", gOpen ? GatherOn : GatherOff, O + 50, 12);
             var gb = GatherBox; double gs = Held == "gather" ? 0.92 : 1;
             gp.Transform = Frame * Affine.Translate(gb[0] + GW / 2, gb[1] + GH / 2) * Affine.ScaleBy(gs, gs) * Affine.Translate(-GW / 2, -GH / 2);
             foreach (var kv in _p) if (!_used.Contains(kv.Key)) kv.Value.Visible = false;
@@ -382,7 +392,7 @@ namespace SquishSquad.House.View
         {
             var b = R("back"); if (b != null && fx >= b[0] && fx <= b[0] + b[2] && fy >= b[1] && fy <= b[1] + b[3]) { _sim.CloseMap(); return; }
             if (_sim.MapGo != null || !_up) return;
-            if (OnGatherBtn(fx, fy)) { OnGather?.Invoke(); return; }
+            if (OnGatherBtn(fx, fy)) { if (GatherOpen) OnGather?.Invoke(); else Toast?.Invoke(Screens.Unlocks.Words("Gathering the squad", Screens.Unlocks.Gather)); return; }
             // the map's point under the tap (its zoom undone)
             double s = Sc(now), mx = _ox + (fx - _ox) / s, my = _oy + (fy - _oy) / s;
             var rk = RoomAt(mx, my);

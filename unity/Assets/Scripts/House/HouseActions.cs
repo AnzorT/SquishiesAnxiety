@@ -448,7 +448,7 @@ namespace SquishSquad.House
         {
             var c = SelC; if (c == null) return false;
             if (q.Room == null) { Act("dance", null, now); return true; }
-            if (!S.IsOpen(q.Room)) { Toast("The " + HouseFrame.RLAB[q.Room] + " opens at level " + HouseJson.JsString(S.D.Room(q.Room)?["unlock"])); Say(c, "Locked...", now); return true; }
+            if (!S.IsOpen(q.Room)) { Toast(Screens.Unlocks.Words("The " + HouseFrame.RLAB[q.Room], (int)S.D.Room(q.Room).Num("unlock"))); Say(c, "Locked...", now); return true; }
             void Then()
             {
                 if (SelC != c) return;

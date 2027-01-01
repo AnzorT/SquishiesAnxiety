@@ -88,6 +88,12 @@ static class ShotsTest
         S.Tap(SdHub_Rules(S).x, SdHub_Rules(S).y); Run(1500);
         Draw("rules", S.Layers());
         S.Press("GOT IT"); Run(800);
+        // the hub before Blitz opens (Screens/Common/Unlocks: level 9)
+        SquishSquad.Screens.Unlocks.Level = () => 4;
+        var S0 = new SdScreen(832, 384, cast, cast[0], xml, ScreenTest.HeadOf, tk) { AdsFree = true, Save = false };
+        Run(1500);
+        Draw("hub-blitz-locked", S0.Layers());
+        SquishSquad.Screens.Unlocks.Level = () => 50;
         // the map, a player at a gate (level 21, few stars)
         var sdk = (IDictionary<string, object>)SdLevel.Profile["sdk"];
         sdk["lv"] = 21.0;

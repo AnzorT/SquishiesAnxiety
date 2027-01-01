@@ -297,6 +297,7 @@ namespace SquishSquad.Screens
 
         void OpenRainbow(string gk)
         {
+            if (!Unlocks.Rainbow) return;
             var r = ShopData.RainbowProgress(_profile, gk, _artIds);
             if (r.reward == null || !_artIds.Contains(r.reward)) { Flash($"{ShopData.GroupName(gk)} has no Rainbow chest"); return; }
             if (Prof.Owns(_profile, r.reward)) { Flash($"{ShopData.ById[r.reward].Name} is already in your squad"); return; }
@@ -319,6 +320,7 @@ namespace SquishSquad.Screens
 
         async void AdChest()
         {
+            if (!Unlocks.Open(Unlocks.AdChest)) { Flash(Unlocks.Words("This chest", Unlocks.AdChest)); return; }
             if (AdsUsed >= ShopData.AdChests) { Flash("No more ad chests today. Back tomorrow!"); return; }
             void Claim() => OpenGroup("adChest", null, null, ShopData.Lineup(_day, _hidden)[1], "rare");
             if (Prof.Truthy(Prof.Get(_profile, "adsFree"))) { Claim(); return; }
@@ -445,8 +447,8 @@ namespace SquishSquad.Screens
         Dictionary<string, string> Badges()
         {
             int ads = AdsUsed;
-            int chest = (Prof.Num(Prof.Get(_profile, "freeAt")) <= NowMs ? 1 : 0) + (ads < ShopData.AdChests ? 1 : 0);
-            bool streakWaiting = Prof.Str(Prof.Get(Prof.Map(Prof.Get(_profile, "shopStreak")), "last")) != _day;
+            int chest = (Prof.Num(Prof.Get(_profile, "freeAt")) <= NowMs ? 1 : 0) + (ads < ShopData.AdChests && Unlocks.Open(Unlocks.AdChest) ? 1 : 0);
+            bool streakWaiting = Unlocks.Open(Unlocks.Streak) && Prof.Str(Prof.Get(Prof.Map(Prof.Get(_profile, "shopStreak")), "last")) != _day;
             var first = Prof.Map(Prof.Get(_profile, "gemFirst"));
             bool doubleLeft = _offers == null || ShopData.Packs(_offers).Any(p => !Prof.Truthy(Prof.Get(first, Prof.Str(Prof.Get(p, "product")))));
             return new Dictionary<string, string> { ["daily"] = chest > 0 ? chest.ToString() : "", ["chests"] = "", ["deals"] = streakWaiting ? "1" : "", ["gems"] = doubleLeft ? "2X" : "", ["coins"] = "" };
@@ -573,7 +575,9 @@ namespace SquishSquad.Screens
             // Rare chest for a video
             Tile(list, "ad", x, y, "Rare chest", "Watch and open", Chest(hot[1], "rare-tile"), _bob[1]);
             string adLabel = adsLeft > 0 ? $"{(Prof.Truthy(Prof.Get(_profile, "adsFree")) ? "FREE" : "WATCH")} · {adsLeft}" : "TOMORROW";
-            GoldBtn(list, adsLeft > 0 ? "ad" : "ad-off", adLabel, x + 10, TileBtnY(y, 38), 136, 38, 15, false, adsLeft > 0 ? "gold" : "vel", adsLeft > 0 ? 1 : 0.55f);
+            bool adOpen = Unlocks.Open(Unlocks.AdChest);
+            if (!adOpen) adLabel = "LEVEL " + Unlocks.AdChest;
+            GoldBtn(list, adsLeft > 0 ? "ad" : "ad-off", adLabel, x + 10, TileBtnY(y, 38), 136, 38, 15, false, adsLeft > 0 && adOpen ? "gold" : "vel", adsLeft > 0 && adOpen ? 1 : 0.55f);
             x += 156 + 12;
             Deal(list, hot[0], Prof.Str(Prof.Get(_profile, "dealDay")) == _day, x, y, now);
         }
@@ -861,7 +865,8 @@ namespace SquishSquad.Screens
 
         void RainbowLine(List<ScreenPiece> list, string gk, float ox)
         {
-            if (ShopData.RainbowMode != "chest") return;
+            // (2027-01-01, the user: the Rainbow squishies can't be had yet, so nothing in the Shop says how)
+            if (!Unlocks.Rainbow || ShopData.RainbowMode != "chest") return;
             var C = ShopData.Chest(gk, "set", _profile, _artIds);
             var rb = C.Earned;
             float y = CARDS_Y - 3 + 212;

@@ -457,6 +457,9 @@ namespace SquishSquad.Menu
 
         /// <summary>Each card's best-score sign: a picture ParkCarousel makes ("plaque:" + its text), or null for none.</summary>
         public string[] Plaques;
+        /// <summary>Each card's locked sign (ParkLock.SignOf), or null: open. Locked: the boards and the sign over its
+        /// window, its clip not played, no best-score sign.</summary>
+        public string[] Locks;
 
         void AddCard(List<Draw> o, int i, double now)
         {
@@ -468,7 +471,8 @@ namespace SquishSquad.Menu
             if (!double.IsNaN(_cen[i]) && now - _cen[i] < 500) br = 1.35 + (1 - 1.35) * Ease(Math.Max(0, (now - _cen[i]) / 500));
             string k = "card" + i;
             // (the layer reaches higher than the card for its best-score sign, when it has one: ParkPlaque)
-            string plaque = Plaques != null && i < Plaques.Length ? Plaques[i] : null;
+            string shut = Locks != null && i < Locks.Length ? Locks[i] : null;
+            string plaque = shut == null && Plaques != null && i < Plaques.Length ? Plaques[i] : null;
             double top = plaque != null ? Math.Max(GroupPad, Math.Ceiling(ParkPlaque.Above + c.card.at[1]) + 4) : GroupPad;
             double gx = c.card.at[0] - GroupPad, gy = c.card.at[1] - top;
             var group = new Draw { Key = k, Res = "card", M = SnapM(CardMatrix(i, now) * Affine.Translate(gx, gy)), W = c.card.size[0] + 2 * GroupPad, H = (int)(c.card.size[1] + GroupPad + top), U0 = 0, V0 = 0, U1 = 1, V1 = 1, Opacity = op, Bright = br, Children = new List<Draw>() };
@@ -478,7 +482,7 @@ namespace SquishSquad.Menu
             double wx = c.win[0], wy = c.win[1];
             var mask = c.mask;
             var maskM = SnapM(m * Affine.Translate(wx + mask.at[0], wy + mask.at[1]));
-            if (c.hasClip && c.clip != null && c.clip.size != null && c.clip.size.Length == 2 && i == Cur && !Leaving)
+            if (shut == null && c.hasClip && c.clip != null && c.clip.size != null && c.clip.size.Length == 2 && i == Cur && !Leaving)
             {
                 // the clip, object-fit: cover in the window (Unity shows it once it has a frame; the card shows its
                 // first frame until then, as the app's poster does)
@@ -505,7 +509,15 @@ namespace SquishSquad.Menu
                         ch.Add(dl);
                     }
             }
+            if (shut != null)
+            {
+                // the boards over the whole window (cut to its shape), the level's sign in their middle
+                double bw = c.win[2] / ParkLock.W, bh = c.win[3] / ParkLock.H;
+                ch.Add(new Draw { Key = k + "boards", Res = ParkLock.Boards, M = SnapM(m * Affine.Translate(wx, wy) * Affine.ScaleBy(bw, bh)), W = ParkLock.W, H = ParkLock.H, U0 = 0, V0 = 0, U1 = 1, V1 = 1, Opacity = 1, Bright = 1, Mask = mask.res, MaskM = maskM, MaskW = mask.size[0], MaskH = mask.size[1] });
+            }
             ch.Add(OnCard(k + "over", c.over, m, wx, wy, 1, 1));
+            if (shut != null)
+                ch.Add(new Draw { Key = k + "sign", Res = shut, M = SnapM(m * Affine.Translate(Math.Round(wx + (c.win[2] - ParkLock.SignW) / 2), Math.Round(wy + (c.win[3] - ParkLock.SignH) / 2))), W = ParkLock.SignW, H = ParkLock.SignH, U0 = 0, V0 = 0, U1 = 1, V1 = 1, Opacity = 1, Bright = 1 });
             if (plaque != null)
             {
                 // the sign: centred over the window, its bottom `Into` px down into the frame's top edge

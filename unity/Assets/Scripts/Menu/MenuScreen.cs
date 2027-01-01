@@ -95,6 +95,7 @@ namespace SquishSquad.Menu
         void Awake()
         {
             Instance = this;
+            SquishSquad.Screens.Unlocks.Level = PlayerLevel;   // (what's open everywhere: the games, the house, the Shop)
             // (a release build's OnGUI has only the toast, drawn with GUI.*: no layout pass; 2026-11-29)
             if (!DevTools) useGUILayout = false;
             _cam = CreateCamera(transform);
@@ -110,6 +111,16 @@ namespace SquishSquad.Menu
             SquishSquad.App.DailyPopup.Fallback = ClaimFromAnywhere;   // (CLAIM! on the day's last banner, from any screen)
             SquishSquad.App.Tutorial.Ensure();   // (the first-run tutorial over every screen: App/Tutorial.cs)
         }
+
+        // the signed-in player's level (offline, no account: everything open)
+        static int PlayerLevel()
+        {
+            if (_lvFrame == Time.frameCount) return _lvNow;   // (pages ask for each card, every frame)
+            _lvFrame = Time.frameCount;
+            var p = CharactersPageLink.Get()?.Profile;
+            return _lvNow = SquishSquad.App.PerfLab.Lv > 0 ? SquishSquad.App.PerfLab.Lv : p == null ? SquishSquad.Screens.Unlocks.Soon - 1 : SquishSquad.Screens.Progression.Level(p);
+        }
+        static int _lvFrame = -1, _lvNow;
 
         // ---- what the first-run tutorial reads (App/Tutorial.cs) ------------------------------------------------------
         /// <summary>A step can start: the menu up at home, the intro over, nothing open over it.</summary>
@@ -751,7 +762,7 @@ namespace SquishSquad.Menu
             int perf = SquishSquad.App.PerfLab.LevelUp;
             bool perfDue = perf >= 2 && !_perfLevelUpShown;
             // (every frame: nothing more, nothing made, till the level is past the one shown)
-            if (!perfDue && (!_dailyChecked || _player == null || !_player.HasXp || _player.Level <= System.Math.Max(3, _levelShown))) return;
+            if (!perfDue && (!_dailyChecked || _player == null || !_player.HasXp || _player.Level <= System.Math.Max(2, _levelShown))) return;
             if (!LevelUpCanShow()) return;
             if (perfDue)
             {
@@ -764,7 +775,7 @@ namespace SquishSquad.Menu
             var p = CharactersPageLink.Get();
             if (p?.Profile == null) return;
             double seenRaw = p.Profile.TryGetValue("lvSeen", out var o) && o is System.IConvertible ? System.Convert.ToDouble(o, System.Globalization.CultureInfo.InvariantCulture) : 0;
-            int seen = System.Math.Max(System.Math.Max(3, (int)System.Math.Floor(seenRaw)), _levelShown);
+            int seen = System.Math.Max(System.Math.Max(2, (int)System.Math.Floor(seenRaw)), _levelShown);
             _levelShown = seen;   // (seen before: not looked at again till the level goes past it)
             if (level <= seen) return;
             _levelShown = level;
@@ -1108,7 +1119,9 @@ namespace SquishSquad.Menu
                 case ParkModel.Hit.Next: Snd.Play("swoosh"); m.Go(m.Cur + 1, NowMs); break;
                 case ParkModel.Hit.Dot: Snd.Play("swoosh"); m.Go(dot, NowMs); break;
                 case ParkModel.Hit.Play:
-                    if (!c.Game(m.Cur).open) { Snd.Play("sd_locked"); ShowToast(c.Game(m.Cur).name + " isn't open yet"); }
+                    int opens = SquishSquad.Screens.Unlocks.ParkLevel(c.Game(m.Cur).id);
+                    if (!SquishSquad.Screens.Unlocks.Open(opens)) { Snd.Play("sd_locked"); ShowToast(SquishSquad.Screens.Unlocks.Words("This game", opens)); }
+                    else if (!c.Game(m.Cur).open) { Snd.Play("sd_locked"); ShowToast(c.Game(m.Cur).name + " isn't open yet"); }
                     else { Snd.Play("sd_select"); m.Play(NowMs); }
                     break;
             }
@@ -1267,7 +1280,7 @@ namespace SquishSquad.Menu
 
         /// <summary>The level Cribfluf opens at (TUTORIAL_PLAN, 2026-12-16: the tutorial's level 2 opens it; LEVEL UP's
         /// card: levelpass.json `room-cribfluf`).</summary>
-        public const int HouseLevel = 2;
+        public const int HouseLevel = SquishSquad.Screens.Unlocks.House;
 
         // ---- the Characters page and the Level Pass (CHARACTERS and the level crest; CharactersPage.cs, LevelPassPage.cs) ----
         IMenuPage _page;

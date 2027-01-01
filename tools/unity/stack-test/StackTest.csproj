@@ -7,6 +7,8 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../../unity/Assets/Scripts/Ui/UiFont.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Screens/Common/Unlocks.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Menu/ParkLock.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Ui/UiSvg.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Ui/Cards/*.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Ui/Blitz/*.cs" />

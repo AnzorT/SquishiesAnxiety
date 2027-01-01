@@ -49,6 +49,8 @@ static partial class Program
         UiFont.ReadJson = n => File.ReadAllText(Res("Fonts/" + n + ".json"));
         UiFont.ParseJson = j => JsonSerializer.Deserialize<UiFontData>(j, opts);
         Roster.ReadText = n => File.Exists(Res(n + ".json")) ? File.ReadAllText(Res(n + ".json")) : File.Exists(Res(n + ".xml")) ? File.ReadAllText(Res(n + ".xml")) : null;
+        // (LV=N: what's open as at level N, Screens/Common/Unlocks; else everything)
+        if (int.TryParse(Environment.GetEnvironmentVariable("LV"), out int lvNow)) Unlocks.Level = () => lvNow;
         string mode = args.Length > 0 ? args[0] : "shots";
         if (mode == "emu") return await Emu.Run();
         if (mode == "lateremu") return await LaterEmu.Run(new Emu.LocalOnly(), args.Length > 1 && args[1] == "on");

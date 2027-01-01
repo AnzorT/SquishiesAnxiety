@@ -4,8 +4,9 @@
 // 2D, earn 100 coins, back out), step 2 (home from the park, the Shop: the groups' chests and their rarities, a Snack
 // Shack Common bought with the 500 coins, its card and copies' bar, COLLECT, home: Characters) and step 3 (the XP for
 // level 2 given, LEVEL UP with Cribfluf's card and the level's 300 coins, the level crest, the games collage: where XP
-// and coins come from, the gems and the Shop's Gems page, CRIBFLUF lit). The steps after
-// are TUTORIAL_PLAN's next phases: a profile at a step this build doesn't have yet runs nothing (the app as before).
+// and coins come from, the gems and the Shop's Gems page, CRIBFLUF lit). It ends
+// there (2027-01-01): steps 4 to 8 (the house, kitchen, bath, bedroom, daily challenges) were taken out of a new player's
+// way, each of those is shown by its LEVEL UP card when it opens; they still run in the lab (PerfLab tut=4..8).
 //   Who: a new account (UserData.CreateUserProfile and the server's sign-in with a provider write `tut: "0"`); an old
 //   profile has no `tut` and never gets it. Settings' Replay (developer mode) writes "start": step 0 again, the gift not
 //   paid twice. The step is saved on the profile as it's reached (`tut`), so closing the app goes on from that step's
@@ -176,7 +177,7 @@ namespace SquishSquad.App
             if (Time.frameCount < _quietUntil) return -1;
             var m = MenuScreen.Instance;
             if (m == null || !m.TutorialCanStart) return -1;
-            if (PerfLab.Tut >= 0) return _labDone ? -1 : Math.Min(PerfLab.Tut, LastBuilt);
+            if (PerfLab.Tut >= 0) return _labDone ? -1 : Math.Min(PerfLab.Tut, 8);   // (4..8: the old house steps, the lab's only)
             return ProfileStep;
         }
 
@@ -471,11 +472,8 @@ namespace SquishSquad.App
                     _allow = Nothing;
                     v.Dim(true); v.Light(null); v.Hand(null, null); v.ShowGuide(true, true);
                     v.Collage(true);
-                    v.Say("Earn *XP* and *coins* by playing games!", true, true);
+                    v.Say("Level 2 opened *3 new games*! Play them in the *Game Park* for *XP* and *coins*.", true, true);
                     ScreenHost.DecodeAhead(new[] { TutorialView.GemsShopPic });
-                    break;
-                case "games2":
-                    v.Say("There are over *12 games* to explore in *Squish Squad*!", true, true);
                     break;
                 // the gems (the user, 2026-12-16: "talk about the gems currency and show ... they can purchase them via the
                 // shop with the image of their screen in the shop"): the menu's gems pill, then the Shop's Gems page
@@ -498,7 +496,7 @@ namespace SquishSquad.App
                     var b = MenuBox("home");
                     v.Dim(true); v.Light(b); v.ShowGuide(true, b.HasValue && b.Value.Cx < _w / 2);
                     if (b.HasValue) v.Hand(b.Value.Cx, b.Value.Cy); else v.Hand(null, null);
-                    v.Say("And level 2 opened *Cribfluf*: your very own house!");
+                    v.Say("And this is new: *Cribfluf*, your very own house! Tap it whenever you like. Have fun!");
                     break;
                 }
 
@@ -1243,11 +1241,10 @@ namespace SquishSquad.App
                     if (m != null && !m.LevelUpOpen && !LevelUpScreen.Up && Since > 400 && m.TutorialCanStart) Go("level");
                     break;
                 case "level": if (tap) Go("games"); break;
-                case "games": if (tap && Since > 500) Go("games2"); break;
-                case "games2": if (tap) Go("gems"); break;
+                case "games": if (tap && Since > 500) Go("gems"); break;
                 case "gems": if (tap) Go("gems-shop"); break;
                 case "gems-shop": if (tap && Since > 500) Go("house"); break;
-                case "house": if (tap && Since > 400) { _step = 4; Save(4, null); Go("crib"); } break;
+                case "house": if (tap && Since > 400) Go("done"); break;   // (2027-01-01: over at level 2, was step 4, the house)
 
                 // step 4
                 case "crib":

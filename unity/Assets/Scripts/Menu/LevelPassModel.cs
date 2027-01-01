@@ -269,7 +269,7 @@ namespace SquishSquad.Menu
             double cw = n == 0 ? 0 : Math.Min(196, (areaW - 12 * (n - 1)) / n);
             double total = n * cw + 12 * Math.Max(0, n - 1), x = areaX + (areaW - total) / 2;
             var list = new List<(string, double, double)>();
-            foreach (var k in keys) { list.Add((n >= 3 ? k + "-w" + n.ToString(CultureInfo.InvariantCulture) : k, x, cw)); x += cw + 12; }
+            foreach (var k in keys) { list.Add((k, x, cw)); x += cw + 12; }
             return list;
         }
 
@@ -393,9 +393,11 @@ namespace SquishSquad.Menu
             }
             foreach (var (key, x, w) in CardBoxes())
             {
-                var c = Array.Find(L.cards, q => q.key == key);
+                var c = L.CardOf(key);
                 if (c == null) continue;
-                d.Add(g.Pic("card-" + key, c, x, 197));
+                // (a row of four or more: each card made smaller to its place, its top where a whole one's is)
+                double s = Math.Min(1, (w + 1) / 196);
+                d.Add(g.Pic("card-" + key, c, x, 197, 1, s < 1 ? Affine.ScaleBy(s, s) : (Affine?)null));
             }
 
             // the flying coins (.sq-fly: transform .75s cubic-bezier(.5,-.2,.7,1), opacity .2s ease after .62s; gone at 1.3 s)

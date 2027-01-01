@@ -1,0 +1,31 @@
+# What's locked by level (Screens/Common/Unlocks.cs), run with PerfLab lv=3: the Game Park's row going past its boarded
+# cards, a tap on one, and Blitz's boards on Squish Sort's hub (the A15's taps). Compare with the same tour without lv
+# (everything open offline). squish, sort, stack, hug open; squishdoku, hop, guess, seesaw, lift, squeeze dark
+start
+wait 18
+step park open=3
+tap 2197 82
+wait 6
+tap 339 942
+wait 5
+shot park-open
+step park-locked open=3
+taps 1.2 2250,615 2250,615 2250,615 2250,615 2250,615
+wait 2
+shot park-locked
+step locked-tap open=1
+tap 1500 615
+wait 3
+step park-back open=3
+taps 1.2 759,615 759,615 759,615 759,615
+wait 2
+step sort-hub open=3
+tap 1935 894
+wait 5
+shot sort-hub
+step blitz-locked open=1
+tap 1600 480
+wait 3
+step sort-back open=3
+tap 96 73
+wait 5

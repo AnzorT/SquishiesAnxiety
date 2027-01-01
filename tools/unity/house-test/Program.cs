@@ -47,8 +47,10 @@ static partial class Program
     {
         var cmd = args.Length > 0 ? args[0] : "save";
         var only = args.Length > 1 ? args[1] : null;
+        HouseData.PageLevels = true;   // (the page's own levels: the fixtures are its answers; `levels` checks the app's)
         switch (cmd)
         {
+            case "levels": return LevelsCheck.Run();
             case "save": return Save(only);
             case "markup": return Markup(only);
             case "starters": return Starters();

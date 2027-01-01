@@ -40,7 +40,7 @@ namespace SquishSquad.House
 
         void PickRoom(string r)
         {
-            if (!S.IsOpen(r)) { Toast("The " + (HouseFrame.RLAB.TryGetValue(r, out var n) ? n : r) + " opens at level " + HouseJson.JsString(S.D.Room(r)?["unlock"])); return; }
+            if (!S.IsOpen(r)) { Toast(Screens.Unlocks.Words("The " + (HouseFrame.RLAB.TryGetValue(r, out var n) ? n : r), (int)(S.D.Room(r)?.Num("unlock") ?? 1))); return; }
             var c = Carry; Carry = null;
             // (the tutorial's squishy comes along when none is picked: it walks in with the player, not picked)
             bool quiet = false;
@@ -137,6 +137,9 @@ namespace SquishSquad.House
             // touched or picked (no glow, its label not grown, its pill cream); a mouse hovering still lights it
             if (HoverNone && vals?.Arr("mapTiles") is List<object> tl)
                 foreach (var o in tl) if (o is JObj t) { t["glow"] = 0.0; t["sc"] = 1.0; t["sbg"] = "#fff6e2"; }
+            // (2027-01-01) a locked room's label says the app's level, or "Coming soon" (the page's script has its own levels)
+            if (!HouseData.PageLevels && vals?.Arr("mapTiles") is List<object> tls)
+                foreach (var o in tls) if (o is JObj t && t.Truthy("locked") && S.D.Room(t.Str("id")) is JObj R) t["lockTxt"] = Screens.Unlocks.Label((int)R.Num("unlock"));
             return vals;
         }
         /// <summary>The screen has no hover (a phone: CSS (hover: none)); set by the house screen.</summary>

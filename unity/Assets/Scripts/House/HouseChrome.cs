@@ -113,14 +113,14 @@ namespace SquishSquad.House
         public static string LockedText(JObj door)
         {
             string to = door.Str("to");
-            return "Boarded up! The " + (HouseFrame.RLAB.TryGetValue(to ?? "", out var n) ? n : to) + " opens at level " + HouseJson.JsString(door["lock"]);
+            return "Boarded up! " + Screens.Unlocks.Words("The " + (HouseFrame.RLAB.TryGetValue(to ?? "", out var n) ? n : to), (int)door.Num("lock"));
         }
 
         public static string Tap(HouseSave s, JObj door)
         {
             double lk = door.Num("lock");
             string to = door.Str("to");
-            if (lk != 0) return "Boarded up! The " + (HouseFrame.RLAB.TryGetValue(to ?? "", out var n) ? n : to) + " opens at level " + HouseJson.JsString(door["lock"]);
+            if (lk != 0) return LockedText(door);
             s.EnterRoom(to);
             return null;
         }

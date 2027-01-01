@@ -210,7 +210,7 @@ namespace SquishSquad.Games.Squish
         // --- the daily challenges (src/progression.js) -------------------------------------------------------------------
         /// <summary>What every daily challenge pays (Screens/Common/Progression.CHALLENGE_COINS).</summary>
         const int CHALLENGE_COINS = 100;
-        sealed class Def { public string Id, Ev; public int[] Goals; public Func<int, string> Title; public int Reward; }
+        sealed class Def { public string Room, Id, Ev; public int[] Goals; public Func<int, string> Title; public int Reward; }
         static readonly Def[] Game =
         {
             new Def { Id = "g_squish", Ev = "squish", Goals = new[] { 50, 80, 120 }, Title = n => $"Squish {n} times", Reward = CHALLENGE_COINS },
@@ -219,20 +219,21 @@ namespace SquishSquad.Games.Squish
         };
         static readonly Def[] Crib =
         {
-            new Def { Id = "c_bath", Ev = "bath", Goals = new[] { 2, 3 }, Title = n => $"Give {n} friends a bath", Reward = CHALLENGE_COINS },
-            new Def { Id = "c_feed", Ev = "feed", Goals = new[] { 2, 3 }, Title = n => $"Feed {n} friends a snack", Reward = CHALLENGE_COINS },
-            new Def { Id = "c_sleep", Ev = "sleep", Goals = new[] { 1, 2 }, Title = n => $"Tuck {n} {(n > 1 ? "friends" : "friend")} into bed", Reward = CHALLENGE_COINS },
+            new Def { Id = "c_bath", Room = "bathroom", Ev = "bath", Goals = new[] { 2, 3 }, Title = n => $"Give {n} friends a bath", Reward = CHALLENGE_COINS },
+            new Def { Id = "c_feed", Room = "kitchen", Ev = "feed", Goals = new[] { 2, 3 }, Title = n => $"Feed {n} friends a snack", Reward = CHALLENGE_COINS },
+            new Def { Id = "c_sleep", Room = "bedroom", Ev = "sleep", Goals = new[] { 1, 2 }, Title = n => $"Tuck {n} {(n > 1 ? "friends" : "friend")} into bed", Reward = CHALLENGE_COINS },
             new Def { Id = "c_dance", Ev = "dance", Goals = new[] { 2, 3 }, Title = n => $"Send {n} friends to dance", Reward = CHALLENGE_COINS },
             new Def { Id = "c_tv", Ev = "tv", Goals = new[] { 2 }, Title = n => $"Watch TV with {n} friends", Reward = CHALLENGE_COINS },
-            new Def { Id = "c_play", Ev = "play", Goals = new[] { 2, 3 }, Title = n => $"Send {n} friends out to play", Reward = CHALLENGE_COINS },
+            new Def { Id = "c_play", Room = "backyard", Ev = "play", Goals = new[] { 2, 3 }, Title = n => $"Send {n} friends out to play", Reward = CHALLENGE_COINS },
         };
         static readonly string[] CribEvents = { "bath", "feed", "sleep", "dance", "tv", "play" };
 
         public sealed class Challenge { public string Id, Ev, Side; public int Goal; }
         public sealed class Row { public string Id, Ev, Title; public int Goal; public double Prog; public bool Claimable, Claimed; }
 
-        /// <summary>challengesFor(date): today's six, from the design's seeded generator.</summary>
-        public static List<Challenge> ChallengesFor(string date)
+        /// <summary>challengesFor(date): today's six, from the design's seeded generator.
+        /// (2027-01-01) Only the house ones whose room is open at `level` are picked from.</summary>
+        public static List<Challenge> ChallengesFor(string date, int level = int.MaxValue)
         {
             double seed = date.Split('-').Aggregate(7.0, (a, b) => a * 31 + double.Parse(b, CultureInfo.InvariantCulture)) % 233280;
             double R() { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; }
@@ -244,7 +245,7 @@ namespace SquishSquad.Games.Squish
             }
             Challenge Pick(Def c, string side) => new Challenge { Id = c.Id, Ev = c.Ev, Side = side, Goal = c.Goals[(int)Math.Floor(R() * c.Goals.Length)] };
             var list = Game.Select(c => Pick(c, "game")).ToList();
-            list.AddRange(crib.Take(3).Select(c => Pick(c, "crib")));
+            list.AddRange(crib.Where(c => c.Room == null || level >= SquishSquad.Screens.Unlocks.RoomLevel(c.Room)).Take(3).Select(c => Pick(c, "crib")));
             return list;
         }
 
@@ -269,7 +270,7 @@ namespace SquishSquad.Games.Squish
         {
             var s = DailyState(profile, date);
             var byId = Game.Concat(Crib).ToDictionary(c => c.Id);
-            return ChallengesFor(date).Select(c =>
+            return ChallengesFor(date, (int)LevelOf(PxpOf(profile))).Select(c =>
             {
                 var def = byId[c.Id];
                 double prog = Math.Min(c.Goal, Num(Get(s.Prog, c.Ev)));

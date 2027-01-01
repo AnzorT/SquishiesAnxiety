@@ -18,8 +18,18 @@ assert.equal(a.length, 6);
 assert.deepEqual(a.map((c) => c.side), ['game', 'game', 'game', 'crib', 'crib', 'crib']);
 assert.notDeepEqual(challengesFor('2026-10-04'), a, 'another day picks another set');
 
+// a house challenge comes only once its room is open (kitchen 3, bathroom 5, bedroom 7, backyard 11); three there still are
+for (let d = 1; d <= 28; d++) {
+  const date = `2027-01-${String(d).padStart(2, '0')}`;
+  const at = (lv) => challengesFor(date, lv).filter((c) => c.side === 'crib').map((c) => c.id);
+  assert.equal(at(DAILY_LEVEL).length, 3);
+  assert.ok(!at(DAILY_LEVEL).some((id) => id === 'c_sleep' || id === 'c_play'));
+  assert.ok(!at(7).includes('c_play'));
+  assert.deepEqual(at(11), challengesFor(date).slice(3).map((c) => c.id));
+}
+
 // a fresh profile: nothing done
-let profile = { coins: 0 };
+let profile = { coins: 0, level: 11 };   // (every house room with a challenge open)
 let rows = dailyRows(profile, DAY);
 assert.ok(rows.every((r) => r.prog === 0 && r.open && !r.claimable && !r.claimed));
 
@@ -70,7 +80,7 @@ assert.equal(streakOf({ streak: 4, lastFull: '2026-10-01' }, new Date(`${DAY}T09
 const NEXT = '2026-10-04';
 profile = { ...profile, level: DAILY_LEVEL };
 assert.ok(dailyRows(profile, NEXT).every((x) => x.prog === 0 && !x.claimed));
-for (const ch of challengesFor(NEXT)) {
+for (const ch of challengesFor(NEXT, level(profile))) {
   profile = { ...profile, ...bumpDaily(profile, ch.ev, ch.goal, NEXT).update };
   profile = { ...profile, ...claimDaily(profile, ch.id, NEXT).update };
 }
@@ -81,7 +91,7 @@ assert.equal(level(profile), DAILY_LEVEL, 'the chest leaves the level to the XP'
 
 // a missed day: the streak starts over at 1
 profile = { ...profile, lastFull: '2026-10-01', streak: 9 };
-for (const ch of challengesFor('2026-10-05')) {
+for (const ch of challengesFor('2026-10-05', level(profile))) {
   profile = { ...profile, ...bumpDaily(profile, ch.ev, ch.goal, '2026-10-05').update };
   profile = { ...profile, ...claimDaily(profile, ch.id, '2026-10-05').update };
 }
@@ -111,18 +121,18 @@ assert.deepEqual(streakTrack({}, morning).map((d) => d.done), Array(10).fill(fal
 // the coin bonus stops growing after ten days
 assert.equal(streakMultiplier({ streak: 14, lastFull: DAY }, morning), 1.5);
 
-// the gates: the Crib from level 2, Daily Challenges from level 3 (the level alone: an old profile's `tut`, the
+// the gates: the Crib from level 2, Daily Challenges from level 5 (the level alone: an old profile's `tut`, the
 // retired guided tutorial's step, doesn't hold them back)
 assert.equal(cribUnlocked({ level: 1 }), false);
 assert.equal(cribUnlocked({ level: 2 }), true);
-assert.equal(dailyUnlocked({ level: 3 }), true);
-assert.equal(dailyUnlocked({ level: 2 }), false);
-assert.equal(dailyUnlocked({ level: 3, tut: 'box1' }), true, 'an old tutorial step changes nothing');
-// …by the XP once a profile has it (200 reaches level 2, 500 level 3)
+assert.equal(dailyUnlocked({ level: 5 }), true);
+assert.equal(dailyUnlocked({ level: 4 }), false);
+assert.equal(dailyUnlocked({ level: 5, tut: 'box1' }), true, 'an old tutorial step changes nothing');
+// …by the XP once a profile has it (200 reaches level 2, 1400 level 5)
 assert.equal(cribUnlocked({ pxp: 199, level: 5 }), false, 'pxp wins over the old level');
 assert.equal(cribUnlocked({ pxp: 200 }), true);
-assert.equal(dailyUnlocked({ pxp: 499 }), false);
-assert.equal(dailyUnlocked({ pxp: 500 }), true);
+assert.equal(dailyUnlocked({ pxp: 1399 }), false);
+assert.equal(dailyUnlocked({ pxp: 1400 }), true);
 
 // a claim pays its XP with its coins
 {

@@ -75,6 +75,8 @@ namespace SquishSquad.House
         /// or the level it opens at.</summary>
         public static string NeedText(HouseSave s, string game, int level)
         {
+            int opens = Screens.Unlocks.ClubLevel(game);
+            if (level < opens && !Screens.Unlocks.Open(opens)) return Screens.Unlocks.Words("This game", opens);
             JObj best = null, any = null;
             foreach (var r in RowsOf(s?.D, game))
             {

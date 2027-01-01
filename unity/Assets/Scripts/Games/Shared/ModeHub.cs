@@ -32,6 +32,7 @@ namespace SquishSquad.Games.Shared
         readonly Rock _rock = new Rock(2, 3400);
         readonly SlideIn _slideR = new SlideIn(300, 50), _slideB = new SlideIn(420, 50), _slideQ = new SlideIn(600, 30);
         HubButton _regular, _blitz, _rules;
+        bool _shut;
         (string svg, float w, float h) _letR, _letB;
 
         /// <summary>`picDir`: the Resources folder holding the game's mode-regular / mode-blitz pictures ("Stack").
@@ -58,6 +59,9 @@ namespace SquishSquad.Games.Shared
             _w = w; _top0 = top; _h = h;
             _regular = HubButton.Area("hub regular", CardW, CardH, () => { Snd.Play("sd_select"); _onRegular?.Invoke(); });
             _blitz = HubButton.Area("hub blitz", CardW, CardH, () => { Snd.Play("sd_select"); _onBlitz?.Invoke(); });
+            // (2027-01-01) Blitz isn't open yet: boarded up, the level on it; a tap only sounds locked
+            _shut = !Screens.Unlocks.Open(Screens.Unlocks.Blitz);
+            if (_shut) _blitz = HubButton.Area("hub blitz", CardW, CardH, () => Snd.Play("sd_locked"));
             _letR = RoyalLettering.Draw("Regular Mode", 22);
             _letB = RoyalLettering.Draw("Blitz Mode", 22);
             _rules = HubButton.FromXml("hub rules", "Squishdoku/rules-lip", "Squishdoku/rules-face", RulesW, RulesRingH, () => { Snd.Play("sd_mode"); _onRules?.Invoke(); });
@@ -95,6 +99,12 @@ namespace SquishSquad.Games.Shared
         // Hub.js BestLine: BEST: n, centred
         string BestLine() => new UiSvg(InfoW, InfoH).Text($"BEST: {_top}", 4, (InfoH - UiSvg.LineBox(InfoCenter)) / 2, InfoCenter, InfoW - 8, 0.5f).Markup;
 
+        /// <summary>The locked Blitz panel's line, and where its picture's window is on the panel (Squishdoku's panel-blitz.xml).</summary>
+        public static string OpensText => "Opens at level " + Screens.Unlocks.Blitz;
+        public const float WinX = 17, WinY = 51, WinW = 338, WinH = 134, WinR = 13.5f;
+        static string OpensLine() => new UiSvg(InfoW, InfoH).Text(OpensText, 4, (InfoH - UiSvg.LineBox(InfoCenter)) / 2, InfoCenter, InfoW - 8, 0.5f).Markup;
+        static readonly Func<string> LockArt = () => Menu.ParkLock.Over(WinW, WinH, WinR, Screens.Unlocks.Blitz);
+
         // Squishdoku's plaque with this game's picture in its window
         string Panel(string kind) => HubsData.LoadXml("Squishdoku/panel-" + kind).Replace("href=\"Squishdoku/mode-" + kind + "\"", "href=\"" + _picDir + "/mode-" + kind + "\"");
 
@@ -107,7 +117,7 @@ namespace SquishSquad.Games.Shared
             t.Transform = view * tb * _pop.Local(_t.W, _t.H) * _rock.Local(_t.W, _t.H);
             t.Opacity = opacity * _pop.Opacity;
             DrawPanel(f, "regular", _letR, _regular, CardsX, _slideR, LevelsLine, $"{_lv}|{_done}|{_total}", view, opacity);
-            DrawPanel(f, "blitz", _letB, _blitz, CardsX + CardW + CardGap, _slideB, BestLine, _top.ToString(), view, opacity);
+            DrawPanel(f, "blitz", _letB, _blitz, CardsX + CardW + CardGap, _slideB, _shut ? OpensLine : (Func<string>)BestLine, _shut ? "shut" : _top.ToString(), view, opacity);
             _rules.Draw(f, view * Affine.Translate(RulesX, RulesY) * _slideQ.Local, opacity * _slideQ.Opacity);
         }
 
@@ -122,6 +132,12 @@ namespace SquishSquad.Games.Shared
             var p = f.L("hub panel " + kind);
             p.Set(_picDir + kind, () => Panel(kind), CardW, CardH, 6);
             p.Transform = m; p.Opacity = op;
+            if (_shut && kind == "blitz")
+            {
+                var k = f.L("hub lock");
+                k.Set("lock", LockArt, WinW, WinH, 3);
+                k.Transform = m * Affine.Translate(WinX, WinY); k.Opacity = op;
+            }
             var (lsvg, lw, lh) = name;
             var l = f.L("hub name " + kind);
             l.Set(lsvg, lw, lh, 6);

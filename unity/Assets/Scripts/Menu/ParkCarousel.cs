@@ -41,6 +41,7 @@ namespace SquishSquad.Menu
             if (text == null) return null;   // not exported: tools/unity/export-park.mjs
             var l = JsonUtility.FromJson<ParkLayout>(text.text);
             Resources.UnloadAsset(text);
+            l.ByLevel();
             return l;
         }
 
@@ -54,12 +55,19 @@ namespace SquishSquad.Menu
             _mat = new Material(Resources.Load<Shader>("MenuShaders/ParkPiece")) { hideFlags = HideFlags.HideAndDontSave };
             var id = startId ?? PlayerPrefs.GetString(LastGameKey, "");
             int cur = Math.Max(0, Array.FindIndex(layout.games, g => g.id == id));
+            if (startId == null && !Screens.Unlocks.Open(Screens.Unlocks.ParkLevel(layout.games[cur].id))) cur = 0;   // (chosen on another account)
             Model = new ParkModel(layout, w, h, cur, now, instant) { OnSelect = i => Remember(i) };
             // each card's best-score sign (ParkPlaque), read once as the park opens (it's made again back from a game); not on
             // the level games (the user, 2026-12-21: Squishdoku, Squish Hop, Squish Stack, Squish Sort have none)
             Model.Plaques = new string[layout.cards.Length];
+            Model.Locks = new string[layout.cards.Length];
             for (int i = 0; i < layout.cards.Length; i++)
+            {
                 Model.Plaques[i] = HasSign(layout.cards[i].id) ? "plaque:" + (ParkPlaque.Text(BestOf(layout.cards[i].id)) ?? "") : null;
+                // (2027-01-01) not open at the player's level yet: boarded up, with the level on it
+                int at = Screens.Unlocks.ParkLevel(layout.cards[i].id);
+                if (!Screens.Unlocks.Open(at)) Model.Locks[i] = ParkLock.SignOf(at);
+            }
         }
 
         static readonly string[] NoSign = { "squishdoku", "hop", "stack", "sort" };
@@ -143,7 +151,7 @@ namespace SquishSquad.Menu
                     if (clip == null || !clip.HasFrame) continue;   // the first frame (in the card) until the clip plays
                     tex = clip.Target; opaque = true;
                 }
-                else if (c.Res.StartsWith("plaque:")) { tex = Plaque(c.Res); straight = false; }   // (drawn here: premultiplied)
+                else if (c.Res.StartsWith("plaque:") || c.Res.StartsWith("lock:")) { tex = Plaque(c.Res); straight = false; }   // (drawn here: premultiplied)
                 else tex = Picture(c.Res);
                 if (tex == null) continue;
                 var mesh = LayerMesh(c.Key);
@@ -236,11 +244,12 @@ namespace SquishSquad.Menu
         RenderTexture Plaque(string res)
         {
             if (_plaques.TryGetValue(res, out var rt)) return rt;
-            rt = VectorRenderer.Plain(ParkPlaque.W, ParkPlaque.H, "park plaque");
+            int w = ParkPlaque.W, h = ParkPlaque.H;
+            string markup = res.StartsWith("lock:") ? ParkLock.Markup(res, out w, out h) : ParkPlaque.Markup(res.Substring(7));
+            rt = VectorRenderer.Plain(w, h, "park plaque");
             try
             {
-                var markup = ParkPlaque.Markup(res.Substring(7));
-                (_plaqueVr ??= new VectorRenderer()).RenderBaked(SvgScene.Compile(SvgMarkup.Parse(markup), ParkPlaque.W, ParkPlaque.H, Affine.Identity, null), rt);
+                (_plaqueVr ??= new VectorRenderer()).RenderBaked(SvgScene.Compile(SvgMarkup.Parse(markup), w, h, Affine.Identity, null), rt);
             }
             catch (Exception e) { Debug.LogWarning("[Park] sign " + res + ": " + e.Message); rt.Release(); Kill(rt); rt = null; }
             _plaques[res] = rt;

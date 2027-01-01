@@ -54,18 +54,22 @@ namespace SquishSquad.Menu
             float gearX = (hudW - HudArt.RowEdge - HudArt.OrbD) * u, dailyX = gearX - pitch, trophyX = dailyX - pitch;
             // the tabs, left to right
             var tabs = new List<MenuLayout.Piece>();
-            foreach (var p in _layout.hud) if (!p.world && p.id != null && p.id.StartsWith("tab-")) tabs.Add(p);
+            // (2027-01-01, the user: CRIBFLUF is hidden till it opens, the daily challenges till theirs; the menu is built
+            // again at a new level, MenuScreen.SetPlayer)
+            bool house = Screens.Unlocks.Open(Screens.Unlocks.House), daily = Screens.Unlocks.Open(Screens.Unlocks.Daily);
+            if (!daily) trophyX = dailyX;
+            foreach (var p in _layout.hud) if (!p.world && p.id != null && p.id.StartsWith("tab-") && (house || p.tap != "home")) tabs.Add(p);
             tabs.Sort((a, b) => a.hit[0].CompareTo(b.hit[0]));
             var tabDx = new Dictionary<string, float>();
             float x = HudArt.RowEdge * u;
             foreach (var t in tabs) { tabDx[t.id] = x - t.hit[0]; x += t.hit[2] + HudArt.RowGap * u; }
             foreach (var p in _layout.hud)
             {
-                if (p.world) continue;
+                if (p.world || (!house && p.tap == "home")) continue;
                 if (p.id == "orb-trophy")
                 {
                     yield return Moved(p, trophyX - p.hit[0], p.id, p.res, p.tap);
-                    yield return Moved(p, dailyX - p.hit[0], "orb-daily", null, "daily");
+                    if (daily) yield return Moved(p, dailyX - p.hit[0], "orb-daily", null, "daily");
                 }
                 else if (p.id == "orb-settings")
                 {

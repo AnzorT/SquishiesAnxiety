@@ -88,7 +88,7 @@ namespace SquishSquad.Screens
         public static bool SpinDue(IDictionary<string, object> profile, DateTime now)
         {
             var last = Prof.Str(Prof.Get(profile, "lastSpinDay"));
-            return profile != null && !(last != null && string.CompareOrdinal(last, Prof.DayKey(now)) >= 0);
+            return profile != null && Progression.Level(profile) >= Unlocks.Spin && !(last != null && string.CompareOrdinal(last, Prof.DayKey(now)) >= 0);
         }
 
         /// <summary>adSpinsLeft: the bonus spins left today.</summary>

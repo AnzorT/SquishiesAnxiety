@@ -19,6 +19,14 @@ namespace SquishSquad.Menu
         public Sub[] subs;
         public Act[] acts;
         public Card[] cards;
+        /// <summary>The card for an unlock's key: its own, or the one cut for a row of several ("-w3"); null: none.</summary>
+        public Card CardOf(string key)
+        {
+            if (cards == null) return null;
+            foreach (var c in cards) if (c.key == key) return c;
+            foreach (var c in cards) if (c.key != null && c.key.Length > key.Length + 2 && c.key.StartsWith(key, StringComparison.Ordinal) && string.CompareOrdinal(c.key, key.Length, "-w", 0, 2) == 0) return c;
+            return null;
+        }
         public Row[] rows;
         public Group[] groups;
         public string[] allGroupKeys;

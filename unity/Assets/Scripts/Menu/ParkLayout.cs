@@ -106,5 +106,16 @@ namespace SquishSquad.Menu
         }
 
         public const string Root = "Park/";
+
+        /// <summary>(2027-01-01) The cards in the order their games open (Screens/Common/Unlocks; the exported order among
+        /// equals): the open ones first, the next one to open right after them.</summary>
+        public void ByLevel()
+        {
+            var at = new int[games.Length];
+            for (int i = 0; i < at.Length; i++) at[i] = i;
+            Array.Sort(at, (a, b) => { int d = Screens.Unlocks.ParkLevel(games[a].id).CompareTo(Screens.Unlocks.ParkLevel(games[b].id)); return d != 0 ? d : a.CompareTo(b); });
+            games = Array.ConvertAll(at, i => games[i]);
+            cards = Array.ConvertAll(at, i => cards[i]);
+        }
     }
 }

@@ -148,8 +148,8 @@ namespace SquishSquad.Screens
             A("squad", "epic1", "Epic Pal", "Own an Epic squishy", OwnedOf("Epic"));
             A("squad", "legend1", "Legend Found", "Own a Legendary squishy", OwnedOf("Legendary"));
             A("squad", "legend5", "Legendary Lineup", "Own 5 Legendary squishies", OwnedOf("Legendary"), 5, 4, "5");
-            A("squad", "rainbow1", "Over the Rainbow", "Own a Rainbow squishy (a set's reward)", OwnedOf("Set reward"));
-            A("squad", "rainbow3", "Rainbow Royalty", "Own 3 Rainbow squishies", OwnedOf("Set reward"), 3, 5, "3");
+            if (Unlocks.Rainbow) A("squad", "rainbow1", "Over the Rainbow", "Own a Rainbow squishy (a set's reward)", OwnedOf("Set reward"));
+            if (Unlocks.Rainbow) A("squad", "rainbow3", "Rainbow Royalty", "Own 3 Rainbow squishies", OwnedOf("Set reward"), 3, 5, "3");
             foreach (var k in sets)
             {
                 var (title, name) = SetTitles.TryGetValue(k, out var t) ? t : (char.ToUpperInvariant(k[0]) + k.Substring(1) + " Set", k);
@@ -165,7 +165,7 @@ namespace SquishSquad.Screens
             A("treasure", "chest200", "Treasure Tycoon", "Open 200 chests", chests, 200, 5, "200");
             A("treasure", "pullEpic", "Epic Luck", "Pull an Epic squishy from a chest", Prof.Num(Prof.Get(pulls, "Epic")));
             A("treasure", "pullLegend", "Legendary Pull", "Pull a Legendary squishy from a chest", Prof.Num(Prof.Get(pulls, "Legendary")));
-            A("treasure", "pullRainbow", "Rainbow Pull", "Get a Rainbow squishy from a chest", Prof.Num(Prof.Get(pulls, "Set reward")));
+            if (Unlocks.Rainbow) A("treasure", "pullRainbow", "Rainbow Pull", "Get a Rainbow squishy from a chest", Prof.Num(Prof.Get(pulls, "Set reward")));
             A("treasure", "coins1k", "Coin Sprout", "Earn 1,000 coins in total", earned, 1000, 1, "1K");
             A("treasure", "coins10k", "Pocket Change", "Earn 10,000 coins in total", earned, 10000, 2, "10K");
             A("treasure", "coins100k", "Gold Rush", "Earn 100,000 coins in total", earned, 100000, 3, "100K");

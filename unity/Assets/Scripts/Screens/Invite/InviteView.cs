@@ -565,7 +565,7 @@ namespace SquishSquad.Screens
             }
             s.Raw($"<ellipse cx=\"{F(x)}\" cy=\"{F(y)}\" rx=\"22\" ry=\"6.5\" fill=\"{INK}\" fill-opacity=\"0.25\"/>");
             Stand(s, _pal[i], x, y + 2, 0.27f);
-            if (_tag[i] != null) Pill(s, _tag[i], x, y + 9, TagT);
+            if (_tag[i] != null) Pill(s, _tag[i], x, y + (i == 0 ? -7 : 9), TagT);   // (the first one: higher, clear of the player's own squishy in front of it)
             return s;
         }
 

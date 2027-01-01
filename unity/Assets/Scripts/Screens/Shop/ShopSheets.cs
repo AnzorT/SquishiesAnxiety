@@ -147,6 +147,7 @@ namespace SquishSquad.Screens
             for (int i = 0; i < ShopData.Sizes.Count; i++)
             {
                 var T0 = ShopData.Sizes[i];
+                if (T0.K == "set" && !Unlocks.Rainbow) continue;
                 string odds = earned && T0.K == "set" ? "Not sold: earned once by unlocking a group, with its Rainbow pal" : $"100% {ShopData.SIZE_NAME[T0.I]} pals";
                 var flow = new TextFlow(odds, OddsOdds);
                 float fw = vw - 24 - 80 - 8, fh = flow.Measure(fw).h;

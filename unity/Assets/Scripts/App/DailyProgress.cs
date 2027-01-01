@@ -48,7 +48,7 @@ namespace SquishSquad.App
             if (bump.CribCare) update["cribCare"] = FieldValue.Increment(n);
             if (bump.Xp > 0) foreach (var kv in fb.Data.XpFields(cur, bump.Xp, SquishRules.LevelAfter(cur, bump.Xp))) update[kv.Key] = kv.Value;
             fb.Data.Later(uid, update);   // (saved with the others, a little after)
-            if (bump.Completed.Count > 0)
+            if (bump.Completed.Count > 0 && Unlocks.Open(Unlocks.Daily))
             {
                 // (how many are done now: the rows with this bump in them)
                 var next = new Dictionary<string, object>(cur) { ["daily"] = bump.Daily };

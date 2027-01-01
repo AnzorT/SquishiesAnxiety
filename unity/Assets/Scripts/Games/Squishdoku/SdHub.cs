@@ -27,6 +27,8 @@ namespace SquishSquad.Games.Squishdoku
         readonly Func<string, string> _xml;
         readonly SdLayer _letR, _letB;
         readonly SdLayer _title, _panelR, _panelB, _infoR, _infoB, _head, _togOff, _togOn, _knob, _rulesLip, _rulesFace;
+        readonly SdLayer _lock;
+        readonly bool _shut;
         readonly PopIn _pop = new PopIn(60, 0.3, -10);
         readonly Rock _rock = new Rock(2, 3400);
         readonly SlideIn _slideR = new SlideIn(300, 50), _slideB = new SlideIn(420, 50), _slideH = new SlideIn(520, 40), _slideQ = new SlideIn(600, 30);
@@ -49,6 +51,9 @@ namespace SquishSquad.Games.Squishdoku
             _letR = new SdLayer("regular mode").Set(lr, lrw, lrh, 6);
             var (lb, lbw, lbh) = SdArt.Lettering("Blitz Mode", 22);
             _letB = new SdLayer("blitz mode").Set(lb, lbw, lbh, 6);
+            // (2027-01-01) Blitz isn't open yet: boarded up, the level on it; a tap only sounds locked
+            _shut = !Screens.Unlocks.Open(Screens.Unlocks.Blitz);
+            if (_shut) _lock = new SdLayer("blitz lock").Set(Menu.ParkLock.Over(Shared.ModeHub.WinW, Shared.ModeHub.WinH, Shared.ModeHub.WinR, Screens.Unlocks.Blitz), Shared.ModeHub.WinW, Shared.ModeHub.WinH, 3);
             _head = new SdLayer("head start").Set(xml("headstart"), HeadW, HeadH, 6);
             _togOff = new SdLayer("switch off").Set(xml("toggle-off"), ToggleW, ToggleH, 3);
             _togOn = new SdLayer("switch on").Set(xml("toggle-on"), ToggleW, ToggleH, 3);
@@ -112,7 +117,7 @@ namespace SquishSquad.Games.Squishdoku
             s.Close();
             s.Text(text, 4 + trackW + 10, (InfoH - th) / 2, Info);
             _infoR.Set(s.Markup, InfoW, InfoH, 3);
-            var best = $"BEST: {top}";
+            var best = _shut ? Shared.ModeHub.OpensText : $"BEST: {top}";
             var sb = new UiSvg(InfoW, InfoH).Text(best, 4, (InfoH - UiSvg.LineBox(InfoCenter)) / 2, InfoCenter, InfoW - 8, 0.5f);
             _infoB.Set(sb.Markup, InfoW, InfoH, 3);
         }
@@ -130,6 +135,7 @@ namespace SquishSquad.Games.Squishdoku
             o.Add(_title);
             Panel(_panelR, _infoR, _letR, Regular, _slideR, _downOn == 1, view, opacity, o);
             Panel(_panelB, _infoB, _letB, Blitz, _slideB, _downOn == 2, view, opacity, o);
+            if (_shut) { _lock.Transform = _panelB.Transform * Affine.Translate(Shared.ModeHub.WinX, Shared.ModeHub.WinY); _lock.Opacity = _panelB.Opacity; o.Add(_lock); }
             // HEAD START
             var hm = view * Affine.Translate(HeadX, BottomY) * _slideH.Local;
             float ho = opacity * _slideH.Opacity;
@@ -181,7 +187,7 @@ namespace SquishSquad.Games.Squishdoku
             if (was == 4) _press.Up();
             if (was == 0 || Hit(x, y) != was) return;
             if (was == 1) OnRegular?.Invoke();
-            else if (was == 2) OnBlitz?.Invoke();
+            else if (was == 2) { if (_shut) Audio.Snd.Play("sd_locked"); else OnBlitz?.Invoke(); }
             else if (was == 3) OnToggleHead?.Invoke();
             else OnRules?.Invoke();
         }

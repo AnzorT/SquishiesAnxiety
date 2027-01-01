@@ -61,6 +61,10 @@ static partial class Program
         }
         Shot("1-new-club", Cards(false, false, false));
         Shot("2-beat-new", Cards(true, false, false, "beat"));
+        // (2027-01-01) two games whose level isn't reached: dark, boarded up (Screens/Common/Unlocks)
+        SquishSquad.Screens.Unlocks.Level = () => 30;
+        Shot("2b-level-locked", Cards(false, false, true));
+        SquishSquad.Screens.Unlocks.Level = () => 50;
         Shot("3-all-open", Cards(true, true, true));
         Shot("4-two-shown", new List<ClubCard>(Cards(true, false, true)).GetRange(0, 2), v => v.TestToast("Buy the Dance-Mat Arcade at level 15"));
         // the banner ad's room (2026-12-16): the cards above it, and the page asks for the ad (the ad drawn as a grey box)

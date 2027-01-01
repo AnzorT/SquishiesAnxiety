@@ -44,6 +44,18 @@ namespace SquishSquad.Games.Shared
         /// <summary>Is (px, py) on the card whose box is at x, y (dp)?</summary>
         public static bool In(float px, float py, float x, float y, float pu) => px >= x && px <= x + W * pu && py >= y && py <= y + H * pu;
 
+        // ---- a game whose level isn't reached (2027-01-01, the user: "show them in dark so people wont see the games"): the
+        // poster's window dark behind the park's boards, the level on them. One the level opens but isn't bought yet keeps
+        // its greyed poster (that's what there is to buy).
+        /// <summary>The cover's size (page units), its markup drawn once a level.</summary>
+        public const float CoverW = WinW / PxPerUnit, CoverH = WinH / PxPerUnit;
+        static readonly System.Collections.Generic.Dictionary<int, string> Covers = new System.Collections.Generic.Dictionary<int, string>();
+        public static string Cover(int level) => Covers.TryGetValue(level, out var m) ? m : Covers[level] = Menu.ParkLock.Over(CoverW, CoverH, 44 / PxPerUnit, level);
+        /// <summary>Where the cover goes from the card's box (page units).</summary>
+        public const float CoverX = (PicX + WinX) / PxPerUnit, CoverY = (PicY + WinY) / PxPerUnit;
+        /// <summary>The cover's place for the card's box at x, y (dp), its markup in page units.</summary>
+        public static Affine CoverAt(float x, float y, float pu, bool held) => Press(x, y, pu, held) * Affine.Translate(x + CoverX * pu, y + CoverY * pu) * Affine.ScaleBy(pu, pu);
+
         /// <summary>A locked card's padlock (the old cards' gold-ringed one), `pu` dp a unit: its markup and size.</summary>
         public static (string svg, float w, float h) Padlock(float pu)
         {

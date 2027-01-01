@@ -36,8 +36,12 @@ static partial class Program
         string mode = args.Length > 0 ? args[0] : "crests";
         if (mode == "crests") return Crests(args.Length > 1 ? args[1] : "crests.png", args.Contains("muted"));
         if (mode == "frames") return Frames(args[1], int.Parse(args[2], CultureInfo.InvariantCulture), int.Parse(args[3], CultureInfo.InvariantCulture), args.Skip(4).ToArray());
+        if (mode == "cards") return Cards();
+        if (mode == "check") return Check();
+        if (mode == "parkrow") return ParkRow(args[1], int.Parse(args[2]), args[3]);
+        if (mode == "parklock") return ParkLocks(args[1]);
         if (mode == "serve") return Serve(args.Length > 1 ? int.Parse(args[1], CultureInfo.InvariantCulture) : 8090);
-        Console.WriteLine("crests <out.png> [muted] | frames <dir> <from> <to> <ms...> | serve [port]");
+        Console.WriteLine("crests <out.png> [muted] | frames <dir> <from> <to> <ms...> | serve [port] | cards | check | parklock <out.png>");
         return 1;
     }
 

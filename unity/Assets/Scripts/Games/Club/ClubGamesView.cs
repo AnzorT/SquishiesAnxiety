@@ -63,6 +63,7 @@ namespace SquishSquad.Games.Club
 
         ScreenPiece _wood, _back, _title, _sub, _toast;
         ScreenPiece[] _poster, _lock;
+        bool[] _shut;   // (its level isn't reached: dark and boarded up)
         string _toastText; double _toastAt = -1e9;
 
         void Build()
@@ -81,12 +82,17 @@ namespace SquishSquad.Games.Club
             int n = _cards.Count;
             float pw = _w / _pu;
             if (n > 0) _k = Math.Min(1f, Math.Min((pw - 2 * Pad - (n - 1) * Gap) / (n * PosterCard.W), (393 - Top - Foot) / PosterCard.H));
-            _poster = new ScreenPiece[n]; _lock = new ScreenPiece[n];
+            _poster = new ScreenPiece[n]; _lock = new ScreenPiece[n]; _shut = new bool[n];
             for (int i = 0; i < n; i++)
             {
                 var c = _cards[i];
                 _poster[i] = PosterCard.Piece("club poster " + c.Game, PictureOf(c), Cu);
-                if (!c.Open)
+                if (!c.Open && !Screens.Unlocks.Open(Screens.Unlocks.ClubLevel(c.Game)))
+                {
+                    _shut[i] = true;
+                    _lock[i] = new ScreenPiece { Id = "club cover " + c.Game, Svg = PosterCard.Cover(Screens.Unlocks.ClubLevel(c.Game)), W = PosterCard.CoverW, H = PosterCard.CoverH, Margin = 0 };
+                }
+                else if (!c.Open)
                 {
                     var (ls, lw, lh) = PosterCard.Padlock(Cu);
                     _lock[i] = new ScreenPiece { Id = "club lock " + c.Game, Svg = ls, W = lw, H = lh, Margin = 2 };
@@ -119,7 +125,7 @@ namespace SquishSquad.Games.Club
             {
                 float x = CardX(i), y = CardY; bool held = _press == i;
                 _poster[i].Transform = PosterCard.Place(x, y, Cu, held); _list.Add(_poster[i]);
-                if (_lock[i] != null) { _lock[i].Transform = PosterCard.PadlockAt(x, y, Cu, held); _list.Add(_lock[i]); }
+                if (_lock[i] != null) { _lock[i].Transform = _shut[i] ? PosterCard.CoverAt(x, y, Cu, held) : PosterCard.PadlockAt(x, y, Cu, held); _list.Add(_lock[i]); }
             }
             AddToast();
             return _list;

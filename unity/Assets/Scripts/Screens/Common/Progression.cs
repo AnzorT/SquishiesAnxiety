@@ -35,7 +35,7 @@ namespace SquishSquad.Screens
 
     public static class Progression
     {
-        public const int DAILY_LEVEL = 3;
+        public const int DAILY_LEVEL = Unlocks.Daily;
         /// <summary>The daily chest, opened once every challenge is done and claimed: the day's big reward (the user,
         /// 2026-12-15: 500 coins once all the challenges are done).</summary>
         public const double CHEST_COINS = 500;
@@ -62,7 +62,7 @@ namespace SquishSquad.Screens
             return "half price on your next creation";
         }
 
-        sealed class Def { public string Id, Ev; public int[] Goals; public Func<int, string> Title; public double Reward; }
+        sealed class Def { public string Room, Id, Ev; public int[] Goals; public Func<int, string> Title; public double Reward; }
         static readonly Def[] GAME =
         {
             new Def { Id = "g_squish", Ev = "squish", Goals = new[] { 50, 80, 120 }, Title = n => $"Squish {n} times", Reward = CHALLENGE_COINS },
@@ -71,19 +71,20 @@ namespace SquishSquad.Screens
         };
         static readonly Def[] CRIB =
         {
-            new Def { Id = "c_bath", Ev = "bath", Goals = new[] { 2, 3 }, Title = n => $"Give {n} friends a bath", Reward = CHALLENGE_COINS },
-            new Def { Id = "c_feed", Ev = "feed", Goals = new[] { 2, 3 }, Title = n => $"Feed {n} friends a snack", Reward = CHALLENGE_COINS },
-            new Def { Id = "c_sleep", Ev = "sleep", Goals = new[] { 1, 2 }, Title = n => $"Tuck {n} {(n > 1 ? "friends" : "friend")} into bed", Reward = CHALLENGE_COINS },
+            new Def { Id = "c_bath", Room = "bathroom", Ev = "bath", Goals = new[] { 2, 3 }, Title = n => $"Give {n} friends a bath", Reward = CHALLENGE_COINS },
+            new Def { Id = "c_feed", Room = "kitchen", Ev = "feed", Goals = new[] { 2, 3 }, Title = n => $"Feed {n} friends a snack", Reward = CHALLENGE_COINS },
+            new Def { Id = "c_sleep", Room = "bedroom", Ev = "sleep", Goals = new[] { 1, 2 }, Title = n => $"Tuck {n} {(n > 1 ? "friends" : "friend")} into bed", Reward = CHALLENGE_COINS },
             new Def { Id = "c_dance", Ev = "dance", Goals = new[] { 2, 3 }, Title = n => $"Send {n} friends to dance", Reward = CHALLENGE_COINS },
             new Def { Id = "c_tv", Ev = "tv", Goals = new[] { 2 }, Title = n => $"Watch TV with {n} friends", Reward = CHALLENGE_COINS },
-            new Def { Id = "c_play", Ev = "play", Goals = new[] { 2, 3 }, Title = n => $"Send {n} friends out to play", Reward = CHALLENGE_COINS },
+            new Def { Id = "c_play", Room = "backyard", Ev = "play", Goals = new[] { 2, 3 }, Title = n => $"Send {n} friends out to play", Reward = CHALLENGE_COINS },
         };
         static Def ById(string id) => GAME.Concat(CRIB).First(d => d.Id == id);
 
         public struct Challenge { public string Id, Ev, Side; public int Goal; }
 
         /// <summary>challengesFor(date): the design's seeded generator from the date.</summary>
-        public static List<Challenge> ChallengesFor(string date)
+        /// (2027-01-01) Only the house ones whose room is open at `level` are picked from.
+        public static List<Challenge> ChallengesFor(string date, int level = int.MaxValue)
         {
             double seed = 7;
             foreach (var part in date.Split('-')) seed = seed * 31 + double.Parse(part, System.Globalization.CultureInfo.InvariantCulture);
@@ -97,7 +98,7 @@ namespace SquishSquad.Screens
             }
             Challenge Pick(Def c, string side) => new Challenge { Id = c.Id, Ev = c.Ev, Side = side, Goal = c.Goals[(int)Math.Floor(R() * c.Goals.Length)] };
             var list = GAME.Select(c => Pick(c, "game")).ToList();
-            list.AddRange(crib.Take(3).Select(c => Pick(c, "crib")).ToList());
+            list.AddRange(crib.Where(c => c.Room == null || level >= Unlocks.RoomLevel(c.Room)).Take(3).Select(c => Pick(c, "crib")).ToList());
             return list;
         }
 
@@ -114,7 +115,7 @@ namespace SquishSquad.Screens
         public static List<DailyRow> DailyRows(IDictionary<string, object> profile, string date)
         {
             var s = DailyState(profile, date);
-            return ChallengesFor(date).Select(c =>
+            return ChallengesFor(date, Level(profile)).Select(c =>
             {
                 var def = ById(c.Id);
                 double prog = Math.Min(c.Goal, Prof.Num(Prof.Get(s.Prog, c.Ev)) is double v && v != 0 ? v : 0);

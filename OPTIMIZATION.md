@@ -986,3 +986,24 @@ Checked:
 garbage a frame is the same. Moves added after the boot (a game's own) stay as they were. Not done: making a creature's
 moves only when it first appears (the other half of the idea: most of the 114 creatures' moves are never used in a session).
 
+## 9. What's locked by level (2027-01-01)
+
+Branch: claude/cool-meitner-uin3pc. **Not measured on the phone yet, and not built in Unity yet** (neither is available in
+that session): no before/after numbers here. Checked on the PC only (the type check and the test programs below).
+
+What opens at which level is one table, `Screens/Common/Unlocks.cs`. A new feature with a level gets its row there, its
+card in `Resources/LevelPass/levelpass.json`, and a run of `levelup-test check`.
+
+How a locked card is drawn, and why it should cost nothing while it's up:
+- **The boards, the dark and the sign are drawn once each** (`Menu/ParkLock.cs`) and then only move with their card. The
+  Game Park's boards are one picture shared by every locked card; a sign is one picture a level (`lock:` keys, freed with the
+  carousel).
+- **A locked card's clip isn't played**, so the row plays fewer videos than before, never more.
+- The dark is opaque (`#0c0812`), no `opacity` group: no layer.
+- `MenuScreen.PlayerLevel()` is worked out at most once a frame, and `Unlocks.Open` allocates nothing.
+
+**To measure:** `tour.sh tours/locks.txt <name> lv=3` against the same tour without `lv`, then `maps`, `games`, `screens`
+(the park's order changed: their taps were moved). `lv=N` plays as at level N whatever the profile says.
+
+Checked on the PC: `levelup-test check` (the table, the level road and the park's order agree), `house-test levels`,
+`squishdoku-test shots` (`hub-blitz-locked`), `club-page-test` (`2b-level-locked`), `shop-test render` with `LV=N`.

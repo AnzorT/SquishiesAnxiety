@@ -40,7 +40,8 @@
     <Compile Include="../../../unity/Assets/Scripts/Backend/**/*.cs" Exclude="../../../unity/Assets/Scripts/Backend/Unity/**" />
     <Compile Include="../vector-test/ReferenceRaster.cs" />
     <Compile Include="../vector-test/Png.cs" />
-    <Compile Include="../../../unity/Assets/Scripts/Menu/ParkLayout.cs;../../../unity/Assets/Scripts/Menu/ParkModel.cs;../../../unity/Assets/Scripts/Menu/ParkPlaque.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Menu/ParkLayout.cs;../../../unity/Assets/Scripts/Menu/ParkModel.cs;../../../unity/Assets/Scripts/Menu/ParkPlaque.cs;../../../unity/Assets/Scripts/Menu/ParkLock.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Screens/Common/Unlocks.cs;../../../unity/Assets/Scripts/Menu/ParkModel.cs;../../../unity/Assets/Scripts/Menu/ParkPlaque.cs;../../../unity/Assets/Scripts/Menu/ParkLock.cs" />
     <Compile Include="*.cs" />
   </ItemGroup>
 </Project>

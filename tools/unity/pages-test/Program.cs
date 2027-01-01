@@ -113,6 +113,8 @@ static partial class Program
         var prof = new Dictionary<string, object> { ["pxp"] = 2930.0, ["coins"] = 12345.0, ["levelGot"] = new Dictionary<string, object> { ["1"] = true, ["2"] = true } };
         var m = new LevelPassModel(L, W, H, LevelPassData.FromProfile(prof, "2026-11-13", "mittens"), 0);
         yield return Scene($"shape-lp-{W}x{H}", null, null, "LevelPass", m.Draw(5000), new[] { W, H });
+        // (2027-01-01) the levels that open the most (Screens/Common/Unlocks.cs): three cards in the panel
+        foreach (int sel in new[] { 2, 5, 30 }) { m.TapLevel(sel, 5000); yield return Scene($"shape-lp-level{sel}-{W}x{H}", null, null, "LevelPass", m.Draw(9000), new[] { W, H }); }
         var C = JsonSerializer.Deserialize<CharactersLayout>(File.ReadAllText(Res("Characters/characters.json")), Opts);
         var c = new CharactersModel(C, W, H, C.demo.owned, C.demo.sel, 0);
         yield return Scene($"shape-ch-{W}x{H}", null, null, "Characters", c.Draw(9000), new[] { W, H });

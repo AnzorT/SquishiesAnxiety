@@ -448,6 +448,10 @@ namespace SquishSquad.App
         /// (the save isn't changed). clubplay=beat|machine|hockey: that game opens by itself 2 s after the club is in
         /// (with houseroom=dance), as its card's PLAY does.</summary>
         public static bool ClubOpen;
+        /// <summary>lv=N (measuring, testing, 2027-01-01): what's open as if the player were level N (Screens/Common/Unlocks:
+        /// the Game Park's boarded cards, Blitz, the yard's and club's dark ones, the Shop, the HUD); the save isn't
+        /// changed. 0: the player's own.</summary>
+        public static int Lv;
         public static string ClubPlay;
         /// <summary>machinebot=1 (measuring only, 2026-12-11): Dance Machine's songs are played by the sketch's test bot (the
         /// presses, PERFECTs, specials and FEVER a good player makes), so a tour measures a song with every effect.</summary>
@@ -814,6 +818,7 @@ namespace SquishSquad.App
                         case "slidekmh": SlideKmh = x; break;
                         case "sleepopen": SleepOpen = x != 0; break;
                         case "clubopen": ClubOpen = x != 0; break;
+                        case "lv": Lv = (int)x; break;
                         case "housesel": HouseSel = x != 0; break;
                         case "hidegames": HideGames = v.Trim(); break;
                         case "rwho": RWho = v.Split(','); break;

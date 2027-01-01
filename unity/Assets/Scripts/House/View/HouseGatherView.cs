@@ -192,7 +192,7 @@ namespace SquishSquad.House.View
                 s.Box(0, 3 * u, b.w, b.h - 3 * u, new BoxStyle { Background = on ? "#a5540c" : "#4a2a18", Radius = 10 * u });
                 s.Box(0, 0, b.w, b.h - 3 * u, new BoxStyle { Gradient = on ? new[] { "#ffe36e", "#ffb01f" } : pl.Open ? new[] { "#fffaf0", "#f3e0c2" } : new[] { "#cfc3b4", "#b3a592" }, Radius = 10 * u, BorderWidth = 2 * u, BorderColor = on ? "#a5540c" : SleepArt.BR2 });
                 var st = new TextStyle { Font = SleepArt.Display, Size = 11.5f * u, Color = pl.Open ? "#5b3418" : "#6f6253" };
-                Fit(s, pl.Open ? n > 0 ? pl.Name + " · " + n : pl.Name : pl.Name + " · Lv " + pl.Level.ToString(CultureInfo.InvariantCulture), 5 * u, (b.h - 3 * u - UiSvg.LineBox(st)) / 2, b.w - 10 * u, st);
+                Fit(s, pl.Open ? n > 0 ? pl.Name + " · " + n : pl.Name : pl.Name + " · " + Screens.Unlocks.Label(pl.Level), 5 * u, (b.h - 3 * u - UiSvg.LineBox(st)) / 2, b.w - 10 * u, st);
                 Set(p, s);
             }
             p.Transform = Held(_press == "place:" + i, b) * Affine.Translate(b.x, b.y); _list.Add(p);
@@ -263,7 +263,7 @@ namespace SquishSquad.House.View
             if (pr.StartsWith("place:", StringComparison.Ordinal))
             {
                 var pl = _places[int.Parse(pr.Substring(6), CultureInfo.InvariantCulture)];
-                if (!pl.Open) { Toast("The " + pl.Name + " opens at level " + pl.Level); Snd(SleepSounds.Safe); return; }
+                if (!pl.Open) { Toast(Screens.Unlocks.Words("The " + pl.Name, pl.Level)); Snd(SleepSounds.Safe); return; }
                 To = pl.Id; Snd(SleepSounds.Tap); return;
             }
             switch (pr)
