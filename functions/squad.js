@@ -165,13 +165,13 @@ const OFF = ['ocean', 'forest', 'sky', 'dream', 'bakery', 'spooky'];
 // Creatures out of the design (Prickle, id 15: the Nov 13 design put Truffle in his place). Never out again;
 // a player who owns one keeps him.
 const RETIRED = ['15'];
-// The launch's 30 (user, 2027-01-01): Snack Shack, Fruit Patch and Pet Shop with 10 creatures each, 10 Common, 10 Rare,
-// 5 Epic and 5 Legendary (Bunbun is a Common since then, for Sunny). The three groups' other 29 come later: they aren't
+// The launch's 30 (user, 2027-01-01): Snack Shack, Fruit Patch and Pet Shop with 10 creatures each: 3 Common, 3 Rare,
+// 2 Epic and 2 Legendary (Bunbun is a Common since then, for Sunny). The three groups' other 29 come later: they aren't
 // out until config/roster { shown: [creature id] } lists them (tools/admin/roster.mjs --show 92), whatever its groups
 // and its hidden list say. Their Rainbows (Tutti, Corny) are among them: no Rainbow creature for now.
 const LATER = [
-  '2', '14', '29', '31', '32', '33', '34', '36', '44', '87', '89', '90', '91', '92', '95',
-  '96', '97', '98', '99', '101', '102', '103', '104', '105', '107', '110', '111', '114', '116',
+  '2', '29', '31', '32', '34', '36', '44', '87', '89', '90', '91', '92', '94', '95', '96',
+  '97', '98', '99', '101', '102', '103', '104', '105', '107', '110', '111', '114', '116', '118',
 ];
 // config/roster { groups: { snack: true, ... } }: the admin's switch per group. Only the groups switched on
 // (true) are out; a group not listed isn't. Its `hidden` list can still hide single creatures (ids).

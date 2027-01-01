@@ -258,18 +258,17 @@ assert.notDeepStrictEqual(S.lineup('2026-10-21'), L20);
 assert.deepStrictEqual(S.hiddenOf(null), ['heroes', 'elemental', ...S.OFF, '15', ...S.LATER]);
 assert.deepStrictEqual(S.hiddenOf({ hidden: [] }), ['15', ...S.LATER]);
 assert.deepStrictEqual(S.hiddenOf({ hidden: 'x' }), S.HIDDEN.concat(S.OFF, S.RETIRED, S.LATER));
-// the launch's 30: 10 of each of the three groups, 10 Common, 10 Rare, 5 Epic, 5 Legendary, no Rainbow; every chest of a
+// the launch's 30: 3 Common, 3 Rare, 2 Epic and 2 Legendary (no Rainbow) of each of the three groups; every chest of a
 // group has something in it; config/roster's `shown` brings one of the others out
 {
   const launch = { groups: { snack: true, fruit: true, pet: true } };
   const out = S.ROSTER.filter((c) => S.isOut(c, S.hiddenOf(launch)));
   assert.strictEqual(out.length, 30);
   for (const k of ['snack', 'fruit', 'pet']) {
-    assert.strictEqual(out.filter((c) => c.set === k).length, 10, k);
+    assert.deepStrictEqual([0, 1, 2, 3, 4].map((r) => out.filter((c) => c.set === k && c.rar === r).length), [3, 3, 2, 2, 0], k);
     for (const size of ['common', 'rare', 'epic', 'legendary']) assert.ok(S.chestPool(k, size, out.map((c) => c.id)).length, k + ' ' + size);
   }
-  assert.deepStrictEqual([0, 1, 2, 3, 4].map((r) => out.filter((c) => c.rar === r).length), [10, 10, 5, 5, 0]);
-  assert.ok(['bunbun', 'pitaya'].every((k) => out.some((c) => c.key === k)) && !out.some((c) => ['sunny', 'noodle', 'avo', 'corny', 'tutti'].includes(c.key)));
+  assert.ok(['bunbun', 'pitaya', 'choco', 'melo'].every((k) => out.some((c) => c.key === k)) && !out.some((c) => ['sunny', 'noodle', 'avo', 'corny', 'tutti', 'churro', 'razzy'].includes(c.key)));
   assert.ok(!S.hiddenOf({ ...launch, shown: ['92'] }).includes('92') && S.hiddenOf({ ...launch, shown: ['92'] }).includes('97'));
 }
 assert.ok(!S.groupOut('elemental') && S.groupOut('elemental', []) && S.groupOut('ocean'));
