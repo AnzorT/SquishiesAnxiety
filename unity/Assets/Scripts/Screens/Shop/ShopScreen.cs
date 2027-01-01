@@ -22,6 +22,7 @@ namespace SquishSquad.Screens
         FirebaseClient _fb;
         string _tab, _uid;
         WithChests _stack;
+        Func<string, string, Task<bool>> _asking;
         public ShopView Shop { get; private set; }
         /// <summary>A real-money purchase (null: not possible in Unity yet).</summary>
         public Func<string, Task<IDictionary<string, object>>> OnBuyProduct;
@@ -82,6 +83,14 @@ namespace SquishSquad.Screens
             v.PreloadDeals();
             Shop = v;
             _stack = new WithChests(v);
+            // under 13: a parent, before Google Play (Backend/Billing asks; one at a time)
+            Billing.AskParent = _asking = (key, price) =>
+            {
+                if (_stack.Over != null) return Task.FromResult(false);
+                var said = new TaskCompletionSource<bool>();
+                _stack.Over = new GrownUpFlow(BuddyKey(_profile) ?? "mittens", ShopData.NameOf(key, _offers), price, w, h, Clock) { OnDone = yes => { _stack.Over = null; said.TrySetResult(yes); } };
+                return said.Task;
+            };
             v.OnOpenChest = req =>
             {
                 var o = new ChestOpening(req, w, h, Clock, BuddyKey(_profile));
@@ -135,9 +144,13 @@ namespace SquishSquad.Screens
             _fillFrom = -1;
         }
 
-        protected override void Gone() => SquishSquad.App.ScreenHost.ForgetPictures(ShopView.DealsDir);
+        protected override void Gone()
+        {
+            if (Billing.AskParent == _asking) Billing.AskParent = null;
+            SquishSquad.App.ScreenHost.ForgetPictures(ShopView.DealsDir);
+        }
 
-        protected override void Back() { if (_stack?.Opening == null) Exit(); }
+        protected override void Back() { if (_stack?.Over is GrownUpFlow ask) { ask.Back(); return; } if (_stack?.Opening == null) Exit(); }
 
         protected override void ProfileChanged(IDictionary<string, object> profile)
         {

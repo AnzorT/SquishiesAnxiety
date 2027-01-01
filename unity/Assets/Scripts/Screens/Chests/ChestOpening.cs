@@ -147,9 +147,12 @@ namespace SquishSquad.Screens
     {
         public readonly IScreenView Under;
         public ChestOpening Opening;
+        /// <summary>A page over all of it, opaque (GrownUpFlow; null: none): only it is drawn and touched while it's up.</summary>
+        public IScreenView Over;
         public WithChests(IScreenView under) { Under = under; }
         public List<ScreenPiece> Pieces()
         {
+            if (Over != null) return Over.Pieces();
             // (a finished opening's pieces leave this frame's list, so its cards' pictures can go now; one opened as a
             // screen of its own keeps its last card till the next chest starts: ChestSmashView.Start)
             if (Opening != null && Opening.Finished) { Opening = null; ChestSmashView.ForgetCards(); }
@@ -160,9 +163,9 @@ namespace SquishSquad.Screens
             if (Opening != null) l.AddRange(Opening.Pieces());
             return l;
         }
-        public void Down(float x, float y) { if (Opening != null) Opening.Down(x, y); else Under.Down(x, y); }
-        public void Move(float x, float y) { if (Opening != null) Opening.Move(x, y); else Under.Move(x, y); }
-        public void Up(float x, float y) { if (Opening != null) Opening.Up(x, y); else Under.Up(x, y); }
-        public void Wheel(float x, float y, float dy) { if (Opening == null && Under is IWheel w) w.Wheel(x, y, dy); }
+        public void Down(float x, float y) { if (Over != null) Over.Down(x, y); else if (Opening != null) Opening.Down(x, y); else Under.Down(x, y); }
+        public void Move(float x, float y) { if (Over != null) Over.Move(x, y); else if (Opening != null) Opening.Move(x, y); else Under.Move(x, y); }
+        public void Up(float x, float y) { if (Over != null) Over.Up(x, y); else if (Opening != null) Opening.Up(x, y); else Under.Up(x, y); }
+        public void Wheel(float x, float y, float dy) { if (Over == null && Opening == null && Under is IWheel w) w.Wheel(x, y, dy); }
     }
 }

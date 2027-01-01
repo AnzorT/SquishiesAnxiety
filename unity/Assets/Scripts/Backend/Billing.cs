@@ -33,7 +33,7 @@ namespace SquishSquad.Backend
             "unavailable" => "Google Play purchases aren't available here",
             "network" => "No connection to Google Play",
             "busy" => "Another purchase is still going",
-            "age" => "Real money is for 13 and up!",
+            "age" => "Ask a grown-up to buy this",
             "verify" => "Paid! It'll be added as soon as the server confirms it",
             _ => "The purchase didn't go through",
         };
@@ -162,15 +162,23 @@ namespace SquishSquad.Backend
         public static event Action PricesChanged;
         static FirebaseClient _fb;
 
-        /// <summary>The player's profile (App/AppFlow): under 13 nothing is sold for real money, and the birthday's half price.</summary>
+        /// <summary>The player's profile (App/AppFlow): under 13 a parent buys (AskParent), and the birthday's half price.</summary>
         public static Func<IDictionary<string, object>> Profile = () => null;
-        /// <summary>Whether real money is locked for this player (under 13).</summary>
-        public static bool Locked => Birthday.Child(Profile());
+        /// <summary>Under 13: a parent or guardian is asked before each purchase.</summary>
+        public static bool NeedsParent => Birthday.Child(Profile());
+        /// <summary>Asks for the parent (the product's key, its price): whether they said yes. The Shop sets it while it's open
+        /// (Screens/Shop/GrownUpView); null: nothing is sold to a player under 13.</summary>
+        public static Func<string, string, Task<bool>> AskParent;
+        static async Task Parent(string key)
+        {
+            if (!NeedsParent) return;
+            if (AskParent == null) throw new BillingException("age");
+            if (!await AskParent(key, PriceLabel(key))) throw new BillingException("cancelled");
+        }
         public static bool OnSale => Birthday.OnSale(Profile());
 
-        /// <summary>Whether the store has the half-price products (read while the birthday's half price is on), for a player who
-        /// may buy.</summary>
-        public static bool HalfSold => !Locked && Products.ShopKeys().Any(k => Products.HalfId(k) is string id && Prices.ContainsKey(id));
+        /// <summary>Whether the store has the half-price products (read while the birthday's half price is on).</summary>
+        public static bool HalfSold => Products.ShopKeys().Any(k => Products.HalfId(k) is string id && Prices.ContainsKey(id));
 
         /// <summary>The product to sell for `key` now: the half-price one during the birthday's week, if the store has it.</summary>
         static string Selling(string key)
@@ -301,7 +309,6 @@ namespace SquishSquad.Backend
         /// <summary>The store's price for the product sold for `key` right now, or the set price until it has loaded.</summary>
         public static string PriceLabel(string key)
         {
-            if (Locked) return "13+";
             if (DevTools.FreeBuys) return "FREE";
             var id = Selling(key);
             return id != null && Prices.TryGetValue(id, out var p) ? p : Products.FallbackPriceLabel(key);
@@ -334,13 +341,13 @@ namespace SquishSquad.Backend
         public static async Task<IDictionary<string, object>> Buy(FirebaseClient fb, string uid, string key, string creatureId = "", bool retried = false)
         {
             _fb = fb ?? _fb;
-            if (Locked) throw new BillingException("age");
             var id = Selling(key);
             if (id == null) throw new BillingException("failed", "Unknown product " + key);
-            if (DevTools.FreeBuys) return await FreeBuy(id);
+            if (DevTools.FreeBuys) { await Parent(key); return await FreeBuy(id); }
             if (!await Connect()) throw new BillingException("unavailable");
             if (!Prices.ContainsKey(id)) { await LoadProducts(); id = Selling(key); }
             if (!Prices.ContainsKey(id)) throw new BillingException("unavailable");
+            if (!retried) await Parent(key);
             string json;
             try { json = await NativePurchase(id, uid, creatureId); }
             catch (Exception e)

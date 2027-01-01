@@ -70,6 +70,31 @@ static partial class Program
         return v;
     }
 
+    // the parent's form of the Shop: scr-grown (the friend's card), -form, -filled, -wrong, -wait; -film for `movie`
+    static IScreenView GrownUpPreview(string at, Ticker t)
+    {
+        GrownUpFlow.Now = () => at == "-wait" ? DateTime.UtcNow : DateTime.UtcNow.AddDays(1);
+        if (at == "-wait") { var w = new GrownUpFlow("biscuit", "", "", W, H, t); w.Pieces(); Refuse(w, t); }
+        var v = new GrownUpFlow("biscuit", "Pouch of gems", "$4.99", W, H, t);
+        if (at == "" || at == "-wait") return v;
+        bool film = at == "-film";
+        double ms = film ? 2600 : 400;
+        void Do(double wait, string id) { t.SetTimeout(() => TapPiece(v, id), ms); ms += wait; }
+        Do(film ? 1800 : 400, "gold");
+        if (at == "-form") return v;
+        foreach (var k in at == "-wrong" ? new[] { 1, 10, 0, 4 } : new[] { 0, 8, 7, 7 }) Do(film ? 350 : 20, "gu-key-" + k);
+        if (film) ms += 400;
+        Do(film ? 700 : 20, "gu-tick-0"); Do(film ? 1000 : 20, "gu-tick-1");
+        if (at == "-wrong") Do(0, "gu-go");
+        return v;
+    }
+    static void Refuse(GrownUpFlow v, Ticker t)
+    {
+        void Wait(double ms) { for (double to = t.Now + ms; t.Now < to;) { t.Tick(t.Now + 16); v.Pieces(); } }
+        Wait(400); TapPiece(v, "gold"); Wait(400); TapPiece(v, "gu-tick-0"); TapPiece(v, "gu-tick-1");
+        for (int n = 0; n < 2; n++) { foreach (var k in new[] { 1, 10, 0, 4 }) TapPiece(v, "gu-key-" + k); TapPiece(v, "gu-go"); }
+    }
+
     static int StartCheck()
     {
         int bad = 0;
@@ -154,6 +179,44 @@ static partial class Program
         Check(c.Now == next && !Shows(c, "pearl"), "then the next page");
         TapPiece(c, "gold"); c.Back(); Check(closed == 1 && no == 0, "closed, once");
 
+        Console.WriteLine("A parent, before a purchase:");
+        bool? said = null; int saidN = 0;
+        var clock = new DateTime(2027, 1, 3, 12, 0, 0, DateTimeKind.Utc);
+        GrownUpFlow.Now = () => clock;
+        GrownUpFlow Ask() { said = null; saidN = 0; var f = new GrownUpFlow("biscuit", "Pouch of gems", "$4.99", W, H, t) { OnDone = y => { said = y; saidN++; } }; Wait(f, 400); return f; }
+        void Year(GrownUpFlow f, string y) { foreach (var ch in y) TapPiece(f, "gu-key-" + (ch == '0' ? 10 : ch - '1')); }
+        var g = Ask(); TapPiece(g, "pearl"); Check(said == false && saidN == 1, "NOT NOW: nothing bought");
+        g = Ask(); g.Back(); Check(said == false && saidN == 1, "back: nothing bought");
+        g = Ask(); TapPiece(g, "gold"); Wait(g, 400); Check(g.Form != null && said == null, "THEY'RE HERE!: the form");
+        TapPiece(g, "gu-go"); Check(said == null, "nothing filled in: it stays");
+        Year(g, "1988"); TapPiece(g, "gu-go"); Check(said == null, "a year, no ticks: it stays");
+        TapPiece(g, "gu-tick-0"); TapPiece(g, "gu-go"); Check(said == null, "one tick: it stays");
+        TapPiece(g, "gu-tick-1"); TapPiece(g, "gu-tick-0"); TapPiece(g, "gu-go"); Check(said == null, "a tick taken off: it stays");
+        TapPiece(g, "gu-tick-0"); TapPiece(g, "gu-go"); Check(said == true && saidN == 1, "all of it: on to Google Play, once");
+        g = Ask(); TapPiece(g, "gold"); Wait(g, 400); g.Back(); Check(said == false && saidN == 1, "back on the form: nothing bought");
+        int yr = Birthday.Now().Year;
+        foreach (var (y, ok) in new[] { (yr - 18, false), (yr - 19, true), (yr - 121, false), (yr + 1, false) })
+        {
+            clock = clock.AddHours(1); g = Ask(); TapPiece(g, "gold"); Wait(g, 400); TapPiece(g, "gu-tick-0"); TapPiece(g, "gu-tick-1"); Year(g, y.ToString()); TapPiece(g, "gu-go");
+            Check((said == true) == ok, $"born in {y}: {(ok ? "a grown-up" : "no")}");
+        }
+        clock = clock.AddHours(1); g = Ask(); Refuse(g, t); Check(said == false && saidN == 1, "two wrong years: closed");
+        clock = clock.AddMinutes(4); g = Ask(); Check(!Shows(g, "pearl"), "four minutes on: come back later"); TapPiece(g, "gold"); Check(said == false && g.Form == null, "  and no form");
+        clock = clock.AddMinutes(2); g = Ask(); Check(Shows(g, "pearl"), "six minutes on: it asks again");
+        // the same in Backend/Billing: who's asked, and what a no does (Developer mode's free purchase: no Google Play here)
+        string Code(Func<Task> work) { try { work().GetAwaiter().GetResult(); return "ok"; } catch (BillingException e) { return e.Code; } catch (Exception) { return "went on"; } }
+        var kid = new Dictionary<string, object> { ["birthday"] = (yr - 8) + "-01-01" }; var big = new Dictionary<string, object> { ["birthday"] = (yr - 20) + "-01-01" };
+        int asked = 0; bool tester = SquishSquad.DevTools.Tester, free = SquishSquad.DevTools.FreeBuysSwitch; SquishSquad.DevTools.Tester = SquishSquad.DevTools.FreeBuysSwitch = true;
+        Billing.Profile = () => kid; Billing.AskParent = null;
+        Check(Code(() => Billing.Buy(null, "u", "gems450")) == "age", "under 13 and nobody to ask: not sold");
+        Billing.AskParent = (k, p) => { asked++; return Task.FromResult(false); };
+        Check(Code(() => Billing.Buy(null, "u", "gems450")) == "cancelled" && asked == 1, "under 13, the parent says no: not sold");
+        Billing.AskParent = (k, p) => { asked++; return Task.FromResult(true); };
+        Check(Code(() => Billing.Buy(null, "u", "gems450")) == "went on" && asked == 2, "under 13, the parent says yes: on it goes");
+        Billing.Profile = () => big;
+        Check(Code(() => Billing.Buy(null, "u", "gems450")) == "went on" && asked == 2, "13 and up: nobody's asked");
+        SquishSquad.DevTools.Tester = tester; SquishSquad.DevTools.FreeBuysSwitch = free; Billing.Profile = () => null; Billing.AskParent = null;
+
         Console.WriteLine("The birthday:");
         Birthday.Now = () => new DateTime(2027, 6, 16, 12, 0, 0, DateTimeKind.Local);
         var made = new DateTime(2027, 1, 2, 0, 0, 0, DateTimeKind.Utc);
@@ -164,7 +227,7 @@ static partial class Program
         double ms = (Birthday.Now().ToUniversalTime() - new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalMilliseconds;
         Check(Birthday.Price(225, Born("2015-06-14", null, new Dictionary<string, object> { ["until"] = ms + 1000 })) == 113 && Birthday.Price(225, Born("2015-06-14", null, new Dictionary<string, object> { ["until"] = ms - 1 })) == 225, "half price, rounded up, till it ends");
         foreach (var (b, child, young) in new[] { ("2015-06-14", true, true), ("2014-06-17", true, true), ("2014-06-16", false, true), ("2011-06-17", false, true), ("2011-06-16", false, false) })
-            Check(SquishSquad.Ui.AdHook.AudienceOf(Born(b)) == (child, young), $"ads for {b}: child {child}, young {young}; real money {(Birthday.Child(Born(b)) ? "locked" : "open")}");
+            Check(SquishSquad.Ui.AdHook.AudienceOf(Born(b)) == (child, young), $"ads for {b}: child {child}, young {young}; real money {(Birthday.Child(Born(b)) ? "with a parent" : "open")}");
         Console.WriteLine(bad == 0 ? "all ok" : bad + " bad");
         return bad;
     }

@@ -16,14 +16,20 @@ namespace SquishSquad.Screens
 {
     public abstract class SlotView : IScreenView
     {
-        public readonly float K, SW, SH = 393;
+        public readonly float K, SW, SH;
+        /// <summary>The narrowest Stage the start's wood cards fit on (a squarer tablet: everything a little smaller, SH more).</summary>
+        protected const float MIN_W = 660;
         protected readonly Ticker _t;
         protected string _pressed;
 
-        protected SlotView(float screenW, float screenH, Ticker ticker)
+        /// <summary>`minW`: the Stage is made at least this wide, by drawing it smaller (0: 393 high, whatever its width).</summary>
+        protected SlotView(float screenW, float screenH, Ticker ticker, float minW = 0)
         {
             _t = ticker;
-            K = StageK(screenW, screenH); SW = Math.Max(screenW, screenH) / K;
+            float wide = Math.Max(screenW, screenH);
+            K = StageK(screenW, screenH);
+            if (minW > 0) K = Math.Min(K, wide / minW);
+            SW = wide / K; SH = Math.Min(screenW, screenH) / K;
         }
 
         public abstract List<ScreenPiece> Pieces();

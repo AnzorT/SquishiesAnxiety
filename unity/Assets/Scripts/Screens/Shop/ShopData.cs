@@ -223,6 +223,20 @@ namespace SquishSquad.Screens
             return "$" + (Math.Round(usd * 100) / 100).ToString("0.00", CultureInfo.InvariantCulture);
         }
 
+        /// <summary>What a product is called, for the parent who pays for it.</summary>
+        public static string NameOf(string key, IDictionary<string, object> offers = null)
+        {
+            Ensure();
+            if (key == "removeAds") return "No more ads";
+            if (key.StartsWith("offer:"))
+            {
+                var o = OfferList(offers).FirstOrDefault(x => Prof.Str(Prof.Get(x, "id")) == key.Substring(6));
+                return Prof.Str(Prof.Get(o, "name")) ?? (Prof.Str(Prof.Get(o, "kind")) == "pass" ? "Season pass" : "Shop offer");
+            }
+            var p = Packs(offers).FirstOrDefault(x => ProductKey(Prof.Str(Prof.Get(x, "product"))) == key);
+            return p == null ? "Shop item" : Prof.Str(Prof.Get(p, "name")) + " of gems";
+        }
+
         /// <summary>economy.js productKey for a gem pack's product ("gems_450" → "gems450").</summary>
         public static string ProductKey(string product)
         {

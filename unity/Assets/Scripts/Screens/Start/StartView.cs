@@ -47,7 +47,7 @@ namespace SquishSquad.Screens
         double _stepAt, _sayAt;
         string _say;   // (something went wrong, or needs saying: in the bubble)
 
-        public StartView(bool birthdayOnly, float screenW, float screenH, Ticker ticker, int seed = 0) : base(screenW, screenH, ticker)
+        public StartView(bool birthdayOnly, float screenW, float screenH, Ticker ticker, int seed = 0) : base(screenW, screenH, ticker, MIN_W)
         {
             _birthdayOnly = birthdayOnly;
             _dice = seed == 0 ? new Random() : new Random(seed);
@@ -378,7 +378,7 @@ namespace SquishSquad.Screens
             Bubble(c.X - 54);
         }
 
-        static UiSvg KeySvg(int i, bool month, Frame b)
+        internal static UiSvg KeySvg(int i, bool month, Frame b)
         {
             var s = new UiSvg(b.W, b.H + 3);
             Plaque(s, 0, 0, b.W, b.H, i == 11 && !month ? "gold" : "pearl", 14);

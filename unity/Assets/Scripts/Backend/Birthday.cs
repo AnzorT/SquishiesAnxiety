@@ -1,5 +1,5 @@
 // The player's birthday, as functions/birthday.js has it (the server writes it, once: functions/start.js). From it here:
-//   Age        which ads they get (Ui/AdHook.AudienceOf) and, under 13, no real money, no ad "personal" and no notes to us
+//   Age        which ads they get (Ui/AdHook.AudienceOf) and, under 13, a parent asked before real money, no ad "personal" and no notes to us
 //   OnSale     the birthday present's half price (functions/birthday.js salePrice: change them together)
 //   Due        whether the present waits (App/FriendCards); the server decides when it's opened
 // No Unity in it: the harnesses use it too.

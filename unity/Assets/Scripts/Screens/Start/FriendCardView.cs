@@ -43,7 +43,7 @@ namespace SquishSquad.Screens
         int _shown, _seq;
         bool _over;
 
-        public FriendCardView(string friend, Page page, float screenW, float screenH, Ticker ticker) : base(screenW, screenH, ticker)
+        public FriendCardView(string friend, Page page, float screenW, float screenH, Ticker ticker) : base(screenW, screenH, ticker, MIN_W)
         {
             _key = friend;
             var b = Buddy.BoxOf(friend);

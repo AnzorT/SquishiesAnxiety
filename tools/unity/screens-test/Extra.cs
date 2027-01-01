@@ -74,6 +74,7 @@ static partial class Program
             // (2027-01-01) the start of the game (Screens/Start/StartView), each question and its moments, and the cards a friend
             // brings (FriendCardView); a slot's rig is its still here
             case string q when q.StartsWith("scr-start"): return StartPreview(q.Length > 10 ? q.Substring(10) : "", t);
+            case string q when q.StartsWith("scr-grown"): return GrownUpPreview(q.Substring(9), t);
             case string q when q.StartsWith("scr-card-"): return CardPreview(q.Substring(9), t);
             case "scr-stats": case "scr-stats-new": return new StatsView(all, profile, W, H, t);
             case "scr-settings": return new SettingsView("Mia", false, W, H, t, saved: false) { Version = "1.0" };
