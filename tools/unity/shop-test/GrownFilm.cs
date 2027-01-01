@@ -2,6 +2,10 @@
 //   A player under 13 buys gems, on one clock: the Shop, its Gems tab, a pack tapped, "Ask a grown-up!", the parent's form filled
 //   in, Google Play's payment (not drawn: a plain note stands where its own window opens), the pack smashed open, the gems in the
 //   pill. Frames f00000.png...; FILM_FROM / FILM_UPTO: only those drawn. A ring shows each tap.
+//   FILM_SAY=<words>: a note at the top; FILM_STOP=pay: it ends at the payment.
+// ... regionfilm <out dir> [every ms] [scale]
+//   An idea shown, not in the game (2027-01-01): the Shop where chests can't be sold for gems (Brazil, Belgium). Epic and
+//   Legendary chests, the daily deal and the bundles with chests in them taken out of the pictures here, the rest moved up.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -19,6 +23,7 @@ static partial class Program
     {
         Directory.CreateDirectory(dir);
         int from = int.TryParse(Environment.GetEnvironmentVariable("FILM_FROM"), out var a0) ? a0 : 0, upto = int.TryParse(Environment.GetEnvironmentVariable("FILM_UPTO"), out var a1) ? a1 : int.MaxValue;
+        string say = Environment.GetEnvironmentVariable("FILM_SAY"); bool toPay = Environment.GetEnvironmentVariable("FILM_STOP") == "pay";
         ChestSmashView.LiveHero = _ => false;
         var t = new Ticker(0);
         Ticker.Default = t;
@@ -33,7 +38,7 @@ static partial class Program
         shop.OnBuyProduct = async key =>
         {
             var said = new TaskCompletionSource<bool>();
-            stack.Over = new GrownUpFlow("biscuit", ShopData.NameOf(key), ShopData.FallbackPrice(key), W, H, t) { OnDone = yes => { stack.Over = null; said.TrySetResult(yes); } };
+            stack.Over = new GrownUpFlow(say == null ? "biscuit" : "frybo", ShopData.NameOf(key), ShopData.FallbackPrice(key), W, H, t) { OnDone = yes => { stack.Over = null; said.TrySetResult(yes); } };
             if (!await said.Task) return null;
             payAt = t.Now;
             return await paid.Task;
@@ -62,6 +67,7 @@ static partial class Program
                 case "form":
                     if (form.Count > 0 && t.Now - last > form.Peek().wait) { last = t.Now; TapId(form.Dequeue().id); if (form.Count == 0) Go("pay"); }
                     break;
+                case "pay" when toPay: if (s > 2600) end = t.Now; break;
                 case "pay":
                     if (s > 2800)
                     {
@@ -96,11 +102,11 @@ static partial class Program
                         c.Text("The parent pays as usual", 0, 62, Kit.T(Kit.Heavy, 14, "#777777"), 430, 0.5f);
                         list.Add(Kit.Piece("pay-note", c, (W - 430) / 2, (H - 110) / 2, (float)u, null, 4));
                     }
+                    if (say != null) { var n = Note(say); if (!list.Any(p => p.Id.EndsWith("pill-gems")) || stack.Over != null) n.Transform = Affine.Translate(W - n.W - 12, 21); list.Add(n); }
                     double since = t.Now - tapAt;
                     if (since < 420)
                     {
-                        double r = 14 + 16 * since / 420;
-                        list.Add(new ScreenPiece { Id = "tap", W = 80, H = 80, Margin = 0, Opacity = (float)(1 - since / 420), Transform = Affine.Translate(tx - 40, ty - 40), Svg = $"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"80\" height=\"80\" viewBox=\"0 0 80 80\"><circle cx=\"40\" cy=\"40\" r=\"{F4(r)}\" fill=\"#ffffff\" fill-opacity=\"0.45\" stroke=\"#ff3d7f\" stroke-width=\"4\"/></svg>" });
+                        list.Add(Ring(tx, ty, since));
                     }
                     int w = (int)(W * scale), h = (int)(H * scale);
                     Png.Write(Path.Combine(dir, $"f{frame:00000}.png"), w, h, Draw(Pieces.Compose(list, W, H), w, h));
@@ -114,4 +120,75 @@ static partial class Program
         Console.WriteLine($"{frame} frames");
         return 0;
     }
+
+    static ScreenPiece Ring(float x, float y, double since) => new ScreenPiece { Id = "tap", W = 80, H = 80, Margin = 0, Opacity = (float)(1 - since / 420), Transform = Affine.Translate(x - 40, y - 40), Svg = $"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"80\" height=\"80\" viewBox=\"0 0 80 80\"><circle cx=\"40\" cy=\"40\" r=\"{F4(14 + 16 * since / 420)}\" fill=\"#ffffff\" fill-opacity=\"0.45\" stroke=\"#ff3d7f\" stroke-width=\"4\"/></svg>" };
+
+    /// <summary>A film's own note, at the top: not the game's.</summary>
+    static ScreenPiece Note(string say, string color = "#3b2a86")
+    {
+        var f = Kit.T(Kit.Heavy, 14, "#ffffff");
+        float w = Kit.W(say, f) + 32;
+        var s = new UiSvg(w, 28);
+        s.Box(0, 0, w, 28, new BoxStyle { Radius = 14, Background = color });
+        s.Text(say, 16, (28 - Kit.LH(f)) / 2, f);
+        return Kit.Piece("film-say", s, (W - w) / 2 - 20, 21, 1, null, 2);
+    }
+
+    static int RegionFilm(string dir, double every, float scale)
+    {
+        Directory.CreateDirectory(dir);
+        int from = int.TryParse(Environment.GetEnvironmentVariable("FILM_FROM"), out var a0) ? a0 : 0, upto = int.TryParse(Environment.GetEnvironmentVariable("FILM_UPTO"), out var a1) ? a1 : int.MaxValue;
+        var t = new Ticker(0);
+        Ticker.Default = t;
+        IDictionary<string, object> less = new Dictionary<string, object>(ShopData.DefaultOffers) { ["offers"] = ((IList<object>)ShopData.DefaultOffers["offers"]).Where(o => Prof.Str(Prof.Get(Prof.Map(o), "kind")) != "bundle").ToList() };
+        ShopView Make(IDictionary<string, object> offers) => new ShopView(ShopPlayer(0), offers, "chests", W, H, t, () => T0.AddMilliseconds(t.Now));
+        var shop = Make(null);
+        bool there = false; float tx = 0, ty = 0; double tapAt = -1e9;
+        void Tap(string hit) { shop.Pieces(); var b = shop.BoxOf(hit).Value; tx = b.Cx; ty = b.Cy; tapAt = t.Now; shop.Down(tx, ty); shop.Up(tx, ty); }
+        void Scroll(float dx) { shop.Down(600, 250); for (int i = 1; i <= 12; i++) { shop.Move(600 + dx * i / 12, 250); } shop.Up(600 + dx, 250); }
+        var steps = new Queue<(double at, Action go)>(new (double, Action)[]
+        {
+            (3000, () => { shop = Make(less); there = true; }),
+            (6600, () => Tap("arrow-right")), (9000, () => Tap("tab-daily")), (12000, () => Tap("tab-deals")),
+        });
+        int frame = 0; double next = 0;
+        while (t.Now < 15500)
+        {
+            while (steps.Count > 0 && t.Now >= steps.Peek().at) steps.Dequeue().go();
+            if (t.Now >= next)
+            {
+                var list = new List<ScreenPiece>();
+                foreach (var p in shop.Pieces())
+                {
+                    if (!there) { list.Add(p); continue; }
+                    string id = p.Id;
+                    if (shop.Tab == "chests")
+                    {
+                        if (id.EndsWith(":epic") || id.EndsWith(":legendary") || id.EndsWith("-epic") || id.EndsWith("-legendary")) continue;
+                        if (id.EndsWith("-common") || id.EndsWith("-rare") || id.EndsWith(":common") || id.EndsWith(":rare")) { list.Add(Moved(p, 172)); continue; }
+                    }
+                    if (shop.Tab == "daily")
+                    {
+                        if (id == "deal" || id.StartsWith("deal-") || id == "btn-deal") continue;
+                        if (id.StartsWith("tile-") || id == "btn-free" || id == "btn-ad" || id == "glow-free" || id == "free-wait" || id.Contains("free") || id.EndsWith("-ad")) { list.Add(Moved(p, 106)); continue; }
+                    }
+                    list.Add(p);
+                }
+                if (frame >= from && frame <= upto)
+                {
+                    list.Add(there ? Note("Brazil and Belgium", "#1f7a3a") : Note("Everywhere else"));
+                    if (t.Now - tapAt < 420) list.Add(Ring(tx, ty, t.Now - tapAt));
+                    int w = (int)(W * scale), h = (int)(H * scale);
+                    Png.Write(Path.Combine(dir, $"f{frame:00000}.png"), w, h, Draw(Pieces.Compose(list, W, H), w, h));
+                }
+                frame++; next += every;
+                if (frame > upto) break;
+            }
+            else shop.Pieces();
+            t.Tick(Math.Min(t.Now + 16, Math.Max(next, t.Now + 1)));
+        }
+        Console.WriteLine($"{frame} frames; pieces: " + string.Join(" ", shop.Pieces().Select(p => p.Id)));
+        return 0;
+    }
+    static ScreenPiece Moved(ScreenPiece p, float dx) => new ScreenPiece { Id = p.Id, Svg = p.Svg, Picture = p.Picture, Solid = p.Solid, W = p.W, H = p.H, Margin = p.Margin, Opacity = p.Opacity, Transform = Affine.Translate(dx, 0) * p.Transform };
 }
