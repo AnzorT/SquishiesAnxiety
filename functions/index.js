@@ -356,9 +356,11 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // A profile that hasn't made a squad move yet gets its starting gems first
 // (squad.withStart), or a gems prize would stand in for them.
 const { onCall, HttpsError } = require('firebase-functions/v2/https');
-const { FieldValue } = require('firebase-admin/firestore');
+const { FieldValue, FieldPath } = require('firebase-admin/firestore');
 const { rollWheel, isChest, dayKey, spinOutcome, spinAllowed } = require('./dailySpin');
-const reminders = require('./reminders');
+const { runReminders } = require('./reminders-run');
+// (the creatures with art, kept a few minutes: artIds.js)
+const artIdsNow = require('./artIds').makeArtIds({ db: () => admin.firestore() });
 const { withStart, hiddenOf, outIds, setRewardsOf, copiesOf, rainbowOf } = require('./squad');
 
 exports.spinWheel = onCall(async (request) => {
@@ -372,12 +374,12 @@ exports.spinWheel = onCall(async (request) => {
   // art that are out, and config/roster)
   let chestArgs = {};
   if (isChest(index)) {
-    const [artSnap, rosterSnap] = await Promise.all([db.collection('creatures').select().get(), db.collection('config').doc('roster').get()]);
+    const [art, rosterSnap] = await Promise.all([artIdsNow(), db.collection('config').doc('roster').get()]);
     const rosterCfg = rosterSnap.exists ? rosterSnap.data() : null;
     const hidden = hiddenOf(rosterCfg);
     chestArgs = {
       hidden,
-      artIds: outIds(artSnap.docs.map((d) => d.id).filter((id) => /^\d+$/.test(id)), hidden),
+      artIds: outIds(art, hidden),
       setRewards: setRewardsOf(rosterCfg),
       need: copiesOf(rosterCfg),
       rainbow: rainbowOf(rosterCfg),
@@ -431,10 +433,10 @@ exports.squad = onCall(async (request) => {
   const offersSnap = needsOffers ? await db.collection('config').doc('offers').get() : null;
   const needsLevels = ['levelClaim', 'levelClaimAll'].includes(data.move);
   const levelsSnap = needsLevels ? await db.collection('config').doc('levels').get() : null;
-  const [artSnap, rosterSnap] = needsArt ? await Promise.all([db.collection('creatures').select().get(), db.collection('config').doc('roster').get()]) : [null, null];
+  const [art, rosterSnap] = needsArt ? await Promise.all([artIdsNow(), db.collection('config').doc('roster').get()]) : [null, null];
   const rosterCfg = rosterSnap && rosterSnap.exists ? rosterSnap.data() : null;
   const hidden = squad.hiddenOf(rosterCfg);
-  const artIds = artSnap ? squad.outIds(artSnap.docs.map((d) => d.id).filter((id) => /^\d+$/.test(id)), hidden) : [];
+  const artIds = art ? squad.outIds(art, hidden) : [];
   const args = {
     tier: String(data.tier || ''),
     deal: !!data.deal,
@@ -496,9 +498,9 @@ exports.invite = onCall(async (request) => {
   const tester = !!(request.auth.token && request.auth.token.tester === true);
   const conf = db.collection('config');
   const pays = move !== 'status';
-  const [cfgSnap, levelsSnap, artSnap, rosterSnap] = await Promise.all([
+  const [cfgSnap, levelsSnap, art, rosterSnap] = await Promise.all([
     conf.doc('invite').get(), conf.doc('levels').get(),
-    pays ? db.collection('creatures').select().get() : null, pays ? conf.doc('roster').get() : null,
+    pays ? artIdsNow() : null, pays ? conf.doc('roster').get() : null,
   ]);
   const cfg = cfgSnap.exists ? cfgSnap.data() : null;
   const levels = levelsSnap.exists ? levelsSnap.data() : null;
@@ -508,7 +510,7 @@ exports.invite = onCall(async (request) => {
   const args = {
     now,
     day: dayKey(now, data.tzOffsetMinutes),
-    artIds: artSnap ? squad.outIds(artSnap.docs.map((d) => d.id).filter((id) => /^\d+$/.test(id)), hidden) : [],
+    artIds: art ? squad.outIds(art, hidden) : [],
     hidden,
     setRewards: squad.setRewardsOf(rosterCfg),
     need: squad.copiesOf(rosterCfg),
@@ -825,64 +827,7 @@ exports.testWallet = onCall(async (request) => {
 // the caps: reminders.js). Only the Unity app saves phones (Backend/PushFields.cs).
 // The marks (push.day / n / sent / ...) are written after; a token FCM says is
 // gone is removed.
-exports.pushReminders = onSchedule({ schedule: '0 * * * *', timeZone: 'Etc/UTC' }, async () => {
-  const now = Date.now();
-  const h = reminders.runHour(now);
-  const db = admin.firestore();
-  const users = db.collection('users');
-  const [eve, noon, chest, need] = await Promise.all([
-    users.where('push.hour', '==', h).get(),
-    users.where('push.noon', '==', h).get(),
-    users.where('freeAt', '>', now - 36e5).where('freeAt', '<=', now).get(),
-    // (2026-12-01) a creature got hungry, smelly or sleepy in the last hour (push.need: the house's next need;
-    // one marked local, 2026-12-08, the phone reminds of itself: reminders.js plan leaves it)
-    users.where('push.need.at', '>', now - 36e5).where('push.need.at', '<=', now).get(),
-  ]);
-  const who = new Map();
-  const add = (snap, slot) => snap.forEach((doc) => {
-    const w = who.get(doc.id) || { ref: doc.ref, data: doc.data(), slots: [] };
-    w.slots.push(slot);
-    who.set(doc.id, w);
-  });
-  add(eve, 'evening');
-  add(noon, 'noon');
-  add(chest, 'chest');
-  add(need, 'need');
-  const due = [];
-  const quiet = [];
-  for (const w of who.values()) {
-    const r = reminders.plan(w.data, now, w.slots, squad.SEASON);
-    if (!r) continue;
-    if (r.message) due.push({ ref: w.ref, ...r });
-    else quiet.push({ ref: w.ref, ...r });
-  }
-  const marks = (mark) => Object.fromEntries(Object.entries(mark).map(([k, v]) => ['push.' + k, v]));
-  let sent = 0;
-  let dead = 0;
-  for (let i = 0; i < due.length; i += 500) {
-    const chunk = due.slice(i, i + 500);
-    const res = await admin.messaging().sendEach(chunk.map((d) => d.message));
-    const batch = db.batch();
-    res.responses.forEach((r, k) => {
-      const d = chunk[k];
-      if (r.success) {
-        sent++;
-        batch.update(d.ref, marks(d.mark));
-      } else if (reminders.isDeadToken(r.error && r.error.code)) {
-        dead++;
-        batch.update(d.ref, { push: FieldValue.delete() });
-      } else {
-        logger.warn('pushReminders: send failed', { kind: d.message.data.kind, code: r.error && r.error.code, message: r.error && r.error.message });
-      }
-    });
-    await batch.commit();
-  }
-  for (let i = 0; i < quiet.length; i += 500) {
-    const batch = db.batch();
-    quiet.slice(i, i + 500).forEach((q) => batch.update(q.ref, marks(q.mark)));
-    await batch.commit();
-  }
-  const kinds = {};
-  due.forEach((d) => { kinds[d.message.data.kind] = (kinds[d.message.data.kind] || 0) + 1; });
-  logger.info(`pushReminders: hour ${h}: ${eve.size} evening, ${noon.size} noon, ${chest.size} free chests, ${need.size} needs; ${due.length} due ${JSON.stringify(kinds)}, ${sent} sent, ${dead} dead tokens removed`);
+exports.pushReminders = onSchedule({ schedule: '0 * * * *', timeZone: 'Etc/UTC', timeoutSeconds: 540 }, async () => {
+  const n = await runReminders({ db: admin.firestore(), messaging: admin.messaging(), FieldValue, FieldPath, logger, season: squad.SEASON });
+  logger.info(`pushReminders: hour ${n.hour}: ${n.seen.evening} evening, ${n.seen.noon} noon, ${n.seen.chest} free chests, ${n.seen.need} needs; ${n.due} due ${JSON.stringify(n.kinds)}, ${n.sent} sent, ${n.dead} dead tokens removed${n.failedPages ? `, ${n.failedPages} pages failed` : ''}`);
 });
