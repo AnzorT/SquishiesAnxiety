@@ -23,6 +23,20 @@ static partial class Program
     {
         var v = new StartView(at == "birthdayonly", W, H, t, 7) { OnFind = at == "find" || at == "wrong" ? () => Task.FromResult<string>(null) : (Func<Task<string>>)null };
         if (at == "" || at == "find" || at == "birthdayonly") return v;
+        if (at == "film")   // the whole of it, tapped as a player would:  -- movie <dir> scr-start-film 17500 33 1
+        {
+            double ms = 1300;
+            void Do(double wait, Action a) { t.SetTimeout(a, ms); ms += wait; }
+            Do(260, () => TapPiece(v, "key-0")); Do(450, () => TapPiece(v, "key-3"));
+            Do(600, () => TapPiece(v, "key-5"));
+            foreach (var k in new[] { 1, 10, 0, 4 }) Do(260, () => TapPiece(v, "key-" + k));
+            ms += 400; Do(1500, () => TapPiece(v, "key-11")); Do(1600, () => TapPiece(v, "yes"));
+            foreach (var n in new[] { "B", "Bu", "Bub", "Bubb", "Bubbl", "Bubble", "BubbleZ", "BubbleZo", "BubbleZoo" }) Do(130, () => v.SetText("nick", n));
+            ms += 500; Do(1700, () => TapPiece(v, "me"));
+            for (int i = 0; i < 3; i++) Do(900, () => TapPiece(v, "next"));
+            ms += 500; Do(0, () => TapPiece(v, "choose"));
+            return v;
+        }
         t.SetTimeout(() =>
         {
             if (at == "month") { TapPiece(v, "key-0"); TapPiece(v, "key-3"); return; }

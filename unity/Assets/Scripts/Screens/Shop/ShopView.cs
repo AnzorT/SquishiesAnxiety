@@ -700,14 +700,15 @@ namespace SquishSquad.Screens
             // its -50% badge, on the card: standing still in the card's top-right corner, beside the chest and over it
             // (the user, 2026-12-12: "remove the '- x %' from the daily deal chest and instead display it on the card
             // instead of on the chest itself because currently it 'levitates' with the chest"); drawn once
-            var (badge, dw, dh) = _kept.Get("deal-badge", "-50%", () =>
+            string off = Sale ? "-75%" : "-50%";   // (a birthday's half price comes on top)
+            var (badge, dw, dh) = _kept.Get("deal-badge", off, () =>
             {
                 var badgeT = T(Kit.Display, 13, "#a3001f");
-                float bw = W("-50%", badgeT) + 14 + 4, bhh = LH(badgeT) + 6 + 4;
+                float bw = W(off, badgeT) + 14 + 4, bhh = LH(badgeT) + 6 + 4;
                 var a = new UiSvg(bw, bhh);
                 a.Open($"transform=\"translate({F(bw / 2)} {F(bhh / 2)}) rotate(12) translate({F(-bw / 2)} {F(-bhh / 2)})\"");
                 a.Box(0, 0, bw, bhh, new BoxStyle { Radius = 10, Gradient = new[] { "#fff3b0", "#ffd83a", "#ffb000" }, BorderWidth = 2, BorderColor = INK });
-                a.Text("-50%", 9, 5, badgeT);
+                a.Text(off, 9, 5, badgeT);
                 a.Close();
                 return a;
             });
