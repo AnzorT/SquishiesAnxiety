@@ -8,7 +8,8 @@
 // What a squish does, as the app: a press dents the card where the finger is (one finger; two fingers turn it), the
 // finger moving on it earns EARN_PER_TICK coins every EARN_TICK_MS of movement (x the streak's bonus), shown as a
 // spinning coin and "+N" rising from the finger and counted on the "+N EARNED"
-// pill; on release the coins banked are paid (addCoins + the 'earn' daily challenge), the press is recorded
+// pill; on release the coins banked count for the visit, sent when it's over (since 2027-01-02: Backend/UserDataSquish.cs;
+// the server checks them: functions/squishPay.js), and for the 'earn' daily challenge; the press is recorded
 // (recordPress: presses, longest hold, play time, the creature's growth XP) and counts toward the 'squish' daily
 // challenge and its XP; 60 releases in a minute earn Speed Tapper; five jabs in a second (or seven in two) bring up
 // the punishment card. The gesture hints and the settings hint show until the first touch; the gear opens the
@@ -137,6 +138,9 @@ namespace SquishSquad.Games.Squish
         bool _showHints, _showSetHint, _setHintGone, _settingsOpen, _punishOpen;
         int _setHintTimer = -1;
         double _earned;
+        // (signed in) this visit's coins, time and boosts: sent when it's over (Backend/UserDataSquish.cs)
+        SquishVisit _visit;
+        double _keepAt;
         // ---- anger (2D): the rig's hold state read after its step, the finger's spot when its clock last started, how many
         // times he's been angry on this visit, the red flush, the coins being taken off the plaque, the kick-out
         int _angerN, _holdState, _anPoll;
@@ -171,7 +175,9 @@ namespace SquishSquad.Games.Squish
             go.transform.SetParent(parent, false);
             var s = go.AddComponent<SquishTime>();
             s._key = creatureKey; s._profile = profile != null ? new Dictionary<string, object>(profile) : new Dictionary<string, object>();
-            s._fb = fb; s._uid = uid; s._screenW = screenW; s._screenH = screenH; s.TwoD = twoD;
+            s._fb = fb; s._uid = uid;
+            if (s.Online) { s._visit = fb.Data.BeginVisit(uid); fb.Data.LaterMs = 5 * 60000; }   // (the rest of it goes when it's over too)
+            s._screenW = screenW; s._screenH = screenH; s.TwoD = twoD;
             return s;
         }
 
@@ -628,6 +634,7 @@ namespace SquishSquad.Games.Squish
             {
                 if (this == null || _gone) return;
                 _boostIdx = i; _boostMult = i + 2; _boostEnds = _tk.Now + 60000;
+                _visit?.Boost(_boostMult);
                 Snd.Play("boost");
                 if (!free && !Achieved("watchAd")) MarkAchievement("watchAd");
             });
@@ -673,6 +680,7 @@ namespace SquishSquad.Games.Squish
             _tk.Tick(nowMs);
             double delta = Math.Max(0, (nowMs - _last) / 1000);
             _last = nowMs;
+            TickVisit(delta * 1000, nowMs);
             _coverHold = _build != null || _hudStage != null;
             if ((_build != null && !BuildSome(false)) | !HudUp())
             {
@@ -1022,7 +1030,7 @@ namespace SquishSquad.Games.Squish
                 if (_cutTotal > 0) { _balance = Math.Max(0, _balance - _cutTotal); _cutTotal = 0; }
                 _earned -= take;
                 _cutTotal = take; _cutAt = now;
-                if (Online) _fb.Data.AddCoinsLater(_uid, -take);
+                if (_visit != null) _visit.Coins -= take;
                 else SquishSquad.Backend.OfflineWallet.Spend(take, SquishSquad.Backend.OfflineWallet.Start);
             }
             string share = cut >= 1 ? "ALL" : Math.Round(cut * 100).ToString(System.Globalization.CultureInfo.InvariantCulture) + "%";
@@ -1238,7 +1246,7 @@ namespace SquishSquad.Games.Squish
         {
             double earned = _earner.Stop();
             if (earned <= 0) return;
-            if (Online) _fb.Data.AddCoinsLater(_uid, earned);   // (saved once a minute and on leaving, not each squish: Backend/UserDataLater.cs)
+            if (_visit != null) _visit.Coins += earned;
             else SquishSquad.Backend.OfflineWallet.Paid(earned);   // (the dev menu offline: Backend/OfflineWallet.cs)
             NoteDaily("earn", earned);
         }
@@ -1371,6 +1379,20 @@ namespace SquishSquad.Games.Squish
             Animated.Spring(_punT, new SpringConfig { ToValue = 1, Friction = 5, Tension = 120 }).Start();
         }
 
+        // the visit's clock; kept in its file every 10 s; one of half an hour goes, and the next part begins
+        void TickVisit(double ms, double now)
+        {
+            if (_visit == null) return;
+            _visit.Tick(ms, BoostOn(now) ? _boostMult : 1);
+            if (now < _keepAt || _gestureOn) return;
+            _keepAt = now + 10000;
+            if (_visit.Ms >= SquishVisit.PartMs) { _ = _fb.Data.EndVisit(_visit); _visit = _fb.Data.BeginVisit(_uid); }
+            else _fb.Data.KeepVisit(_visit);
+        }
+
+        // (the app may not come back: what's been earned is in the file, and goes at the next start)
+        void OnApplicationPause(bool paused) { if (paused) _fb?.Data.KeepVisit(_visit); }
+
         void Exit()
         {
             if (_gestureOn) { if (TwoD) Release2D(_tk.Now); else Release(_tk.Now); }
@@ -1384,7 +1406,12 @@ namespace SquishSquad.Games.Squish
         {
             if (Current == this) Current = null;
             _gone = true;
-            if (Online) _ = _fb.Data.SendLater();   // (the visit's squishes and coins: saved now)
+            if (Online)
+            {
+                _ = _fb.Data.EndVisit(_visit); _visit = null;   // (its coins: the server checks them)
+                _fb.Data.LaterMs = UserData.LaterMsUsual;
+                _ = _fb.Data.SendLater();   // (its squishes, daily goals and XP)
+            }
             _touch.Drop();
             if (_live != null) { Destroy(_live.gameObject); _live = null; }   // (its rig leaves with it: CreatureView.OnDestroy)
             _stage?.Dispose(); _stage = null; _snd?.Close(); _snd = null; _texts.Clear();

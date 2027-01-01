@@ -1,7 +1,7 @@
 // The profile's saves that wait (2027-01-01, the user: Firestore bills every write, and Squish Time made about three a
 // squish): Later(uid, fields) keeps them on the phone, added up into one, and shows them on the profile at once. They go
 // out as one write LaterMs after the first, or sooner with SendLater:
-//   leaving Squish Time, the app going to the background (App/AppFlow), with any other write to the profile (in it, or
+//   leaving Squish Time (whose coins go their own way: UserDataSquish.cs), the app going to the background (App/AppFlow), with any other write to the profile (in it, or
 //   before it, so the order is kept) and before any Cloud Function call (FirebaseFunctions.Before: the server sees the coins the player does).
 // No network: they're kept and sent with the next ones. (A write whose answer was lost may then land twice: a few coins.)
 // The app killed without going to the background first: at most LaterMs of squishing is lost.
@@ -19,7 +19,8 @@ namespace SquishSquad.Backend
     public sealed partial class UserData
     {
         /// <summary>How long a save waits for others to go with it.</summary>
-        public int LaterMs = 60000;
+        public int LaterMs = LaterMsUsual;
+        public const int LaterMsUsual = 60000;
 
         readonly object laterGate = new object();
         // (more than one only when two changes can't be added into one write: sent in order)

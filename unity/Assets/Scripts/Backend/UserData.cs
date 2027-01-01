@@ -243,7 +243,7 @@ namespace SquishSquad.Backend
             Later(uid, update);
         }
 
-        /// <summary>Coins earned a few at a time (Squish Time): saved with the others, Later.</summary>
+        /// <summary>Coins a few at a time: saved with the others, Later.</summary>
         public void AddCoinsLater(string uid, double amount)
         {
             if (amount != 0) Later(uid, new Dictionary<string, object> { { "coins", Inc(amount) }, { "totalEarned", Inc(amount) } });

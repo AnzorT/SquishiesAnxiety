@@ -369,7 +369,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // A profile that hasn't made a squad move yet gets its starting gems first
 // (squad.withStart), or a gems prize would stand in for them.
 const { onCall, HttpsError } = require('firebase-functions/v2/https');
-const { FieldValue, FieldPath } = require('firebase-admin/firestore');
+const { FieldValue, Timestamp, FieldPath } = require('firebase-admin/firestore');
 const { rollWheel, isChest, dayKey, spinOutcome, spinAllowed } = require('./dailySpin');
 const { runReminders } = require('./reminders-run');
 // (the creatures with art, kept a few minutes: artIds.js)
@@ -489,6 +489,36 @@ exports.squad = onCall(async (request) => {
     logger.info(`[${uid}] squad ${data.move}`, out.result);
     return out.result;
   });
+});
+
+// --- Squish Time's coins (squishPay.js) ----------------------------------------
+//
+// The app sends a visit once it's over: { id, coins, ms, boosts }. Paid if that many can be earned in that time with those
+// multipliers; if not, none of it and { error: 'failed' }, which doesn't say why (the log does).
+const { checkVisit } = require('./squishPay');
+
+exports.squishEnd = onCall(async (request) => {
+  const uid = request.auth && request.auth.uid;
+  if (!uid) throw new HttpsError('unauthenticated', 'Sign in first.');
+  const data = request.data || {};
+  const db = admin.firestore();
+  const userRef = db.collection('users').doc(uid);
+  const out = await db.runTransaction(async (tx) => {
+    const snap = await tx.get(userRef);
+    if (!snap.exists) throw new HttpsError('failed-precondition', 'No profile.');
+    const r = checkVisit(snap.data(), data, { now: Date.now(), createdMs: snap.createTime.toMillis() });
+    if (r.pay === undefined) return r;
+    tx.update(userRef, {
+      coins: FieldValue.increment(r.pay), totalEarned: FieldValue.increment(r.pay),
+      squishPaid: r.paid, earn: { at: Timestamp.fromMillis(r.earn.at), n: r.earn.n },
+    });
+    return r;
+  });
+  if (out.refused) {
+    logger.warn(`[${uid}] squish refused: ${out.refused}`, { coins: data.coins, ms: data.ms, boosts: data.boosts });
+    return { error: 'failed' };
+  }
+  return { coins: out.pay || 0 };
 });
 
 // --- Invite friends (invites.js: the rules and what can be set in config/invite) ---

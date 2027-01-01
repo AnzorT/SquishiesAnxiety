@@ -33,11 +33,11 @@ namespace SquishSquad.Backend
 
         /// <summary>Done before every call: the saves still waiting on the phone go out first (UserData.SendLater), so the
         /// server works from the coins and XP the player sees.</summary>
-        public Func<Task> Before;
+        public Func<string, Task> Before;   // (the function's name)
 
         /// <summary>After every call that reached the server: it may have changed the profile (the feed looks a little
         /// later, if the caller hasn't by then: IProfileFeed.Soon).</summary>
-        public Action After;
+        public Action<string> After;
 
         public FirebaseFunctions(FirebaseConfig config, IHttp http, FirebaseAuth auth)
         {
@@ -50,7 +50,7 @@ namespace SquishSquad.Backend
         {
             if (auth.CurrentUser == null) throw new FunctionsException(0, "unauthenticated", "Not signed in");
             var before = Before;
-            if (before != null) await before().ConfigureAwait(false);
+            if (before != null) await before(name).ConfigureAwait(false);
             string token = await auth.GetIdToken(false, cancel).ConfigureAwait(false);
             var req = new HttpRequest
             {
@@ -72,7 +72,7 @@ namespace SquishSquad.Backend
             {
                 throw new FunctionsException(0, "unavailable", "Network error: " + e.Message, null, e);
             }
-            finally { After?.Invoke(); }   // (an answer that got lost too: the server may have done it)
+            finally { After?.Invoke(name); }   // (an answer that got lost too: the server may have done it)
             var body = Json.TryParse(res.Body) as Dictionary<string, object> ?? new Dictionary<string, object>();
             var err = Json.Get(body, "error");
             if (!res.Ok || err != null)

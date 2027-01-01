@@ -36,8 +36,8 @@ namespace SquishSquad.Backend
             Data = new UserData(Firestore, Functions);
             Data.Kept = store;   // (the config, between starts: UserData.ReadConfig)
             Data.KeptName = Config.ProjectId;
-            Functions.Before = Data.SendLater;
-            Functions.After = () => Data.Feed?.Soon();
+            Functions.Before = Data.BeforeCall;
+            Functions.After = name => { if (name != UserData.SquishEnd) Data.Feed?.Soon(); };   // (EndVisit reads the profile itself)
             // a profile feed belongs to one signed-in user
             Auth.AuthStateChanged += u =>
             {

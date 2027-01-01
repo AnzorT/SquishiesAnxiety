@@ -317,7 +317,9 @@ came from that.
   ~3 writes a squish. The profile is read only when the server may know more (`ProfileFeed.cs`'s top), never on a short
   timer; a config document the app reads at its start goes through `ReadConfig` and into `APP_CONFIG` (functions/index.js).
   No transaction to keep a best (`FieldValue.Maximum`), and no whole `creatures` list for one creature (`GetCreature`).
-  Coins are added only by `FieldValue.Increment` through `UserData` (`UpdateProfile`, `SaveGame`, `AddCoins`…): it keeps
+  Squish Time's coins go once a visit to the `squishEnd` function, which checks them
+  against the time and the boosts: a change to what it pays (`SquishRules.cs`) is made in `functions/squishPay.js` too, and
+  deployed first. The other games' coins are added only by `FieldValue.Increment` through `UserData` (`UpdateProfile`, `SaveGame`, `AddCoins`…): it keeps
   the day's count `firestore.rules` checks (`coinsOk`). A game that can pay more than 100,000 coins a day needs
   `dayCoins` raised. Check: `shop-test lateremu` on the emulators.
 - [ ] **A screen view's `Pieces()` runs every frame** (`ScreenViewHost` → `ScreenHost.Show`): keep each piece's

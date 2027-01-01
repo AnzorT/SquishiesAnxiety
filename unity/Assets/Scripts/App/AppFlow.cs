@@ -76,6 +76,9 @@ namespace SquishSquad.App
             {
                 _fb = new FirebaseClient(FirebaseConfig.Live(), new PlayerPrefsAuthStore());
                 _fb.Data.Log = s => Debug.Log("[Firebase] " + s);
+                // (Squish Time's visits wait here for the server, and a refusal says no more than this)
+                _fb.Data.VisitsDir = Application.persistentDataPath;
+                _fb.Data.CoinsRefused = () => MainThread.Run(() => Toast("Something went wrong. Please try again later.", 4));
                 _fb.Auth.AuthStateChanged += OnAuth;
                 _ = _fb.Auth.Start();
                 if (VersionGate) CheckVersion();
@@ -152,6 +155,7 @@ namespace SquishSquad.App
             _feed = _fb.Data.SubscribeToUserProfile(u.Uid);
             _feed.Changed += p => { _profile = p; _profileLoaded = true; _profileDirty = true; Achievements(); };
             _feed.Failed += e => Debug.LogWarning("[Firebase] profile: " + e.Message);
+            _ = _fb.Data.SendVisits(u.Uid);   // (left from the last time: the app was killed, or had no network)
             Achievements();   // (a new account: nothing watched until its profile is here)
         }
 
@@ -295,10 +299,11 @@ namespace SquishSquad.App
             _fb?.Auth.SignOut();
         }
 
-        public void Toast(string text)
+        public void Toast(string text) => Toast(text, 1.8f);
+        public void Toast(string text, float seconds)
         {
             _toast = text;
-            _toastUntil = Time.unscaledTime + 1.8f;
+            _toastUntil = Time.unscaledTime + seconds;
         }
 
         // ---- dev: the menu without an account -------------------------------------------------------------------------

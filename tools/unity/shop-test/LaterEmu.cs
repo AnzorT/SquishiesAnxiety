@@ -18,14 +18,15 @@ static class LaterEmu
     // counts the writes and reads, and can lose the network
     sealed class Wire : IHttp
     {
-        public IHttp To; public int Writes, Reads; public bool Off;
+        public IHttp To; public int Writes, Reads; public bool Off, LoseAnswer;
         public Task<HttpResult> Send(HttpRequest r, CancellationToken c = default)
         {
             if (Off) throw new Exception("no network");
             if (r.Url.EndsWith(":commit")) Interlocked.Increment(ref Writes);
             else if (r.Method == "GET" && r.Url.Contains("/documents/")) Interlocked.Increment(ref Reads);
-            return To.Send(r, c);
+            return LoseAnswer && r.Url.Contains("squishEnd") ? Lost(r, c) : To.Send(r, c);
         }
+        async Task<HttpResult> Lost(HttpRequest r, CancellationToken c) { await To.Send(r, c); throw new Exception("the answer got lost"); }
     }
 
     static async Task<bool> Refused(Func<Task> f) { try { await f(); return false; } catch (FirestoreException e) { return e.Code == "permission-denied"; } }
@@ -170,6 +171,60 @@ static class LaterEmu
         await fb.Data.SendLater();
         p = await Server();
         Check(N(p, "coins") == 530 && N(p, "stats", "longestHoldMs") == 12000 && wire.Writes == 1, "back: all of it in one write, nothing lost");
+
+        Console.WriteLine("  -- Squish Time's coins, checked by the server");
+        string dir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "squish-" + run);
+        System.IO.Directory.CreateDirectory(dir);
+        string file = System.IO.Path.Combine(dir, "squish-" + uid + ".json");
+        var data = fb.Data;
+        int errors = 0;
+        data.VisitsDir = dir; data.RetryMs = 500; data.CoinsRefused = () => errors++;
+        SquishVisit Play(double seconds, double coins, int boost = 1) { var z = data.BeginVisit(uid); for (double t = 0; t < seconds * 1000; t += 20) z.Tick(20, boost); z.Coins = coins; return z; }
+        double had = N(await Server(), "coins");
+        var ended = data.EndVisit(Play(4, 20));
+        Check(N(feed.Current, "coins") == had + 20, "20 coins in 4 s: shown at once");
+        await ended; await Task.Delay(400);
+        p = await Server();
+        Check(N(p, "coins") == had + 20 && N(feed.Current, "coins") == had + 20 && errors == 0, "  added by the server");
+        await data.EndVisit(Play(4, 90, 4)); await Task.Delay(300);
+        Check(N(await Server(), "coins") == had + 110 && errors == 0, "90 in 4 s with x4: added");
+        await data.EndVisit(Play(4, 90)); await Task.Delay(400);
+        Check(N(await Server(), "coins") == had + 110 && N(feed.Current, "coins") == had + 110 && errors == 1, "90 in 4 s without it: none of them, an error, the phone shows the real coins");
+        await data.EndVisit(Play(1, 50000)); await Task.Delay(300);
+        await data.EndVisit(Play(1, 300, 9)); await Task.Delay(300);
+        await data.EndVisit(Play(1800, 9000)); await Task.Delay(300);
+        Check(N(await Server(), "coins") == had + 110 && errors == 4, "50,000 in a second, a x9, half an hour on an account a minute old: refused");
+        errors = 0;
+        // the server has it, the phone doesn't know
+        wire.LoseAnswer = true;
+        await data.EndVisit(Play(1, 10)); wire.LoseAnswer = false;
+        Check(System.IO.File.Exists(file), "the answer lost: kept in the file");
+        await Task.Delay(1800);
+        Check(N(await Server(), "coins") == had + 120 && errors == 0 && !System.IO.File.Exists(file), "  sent again: paid once");
+        // no network, and the app closed
+        wire.Off = true;
+        await data.EndVisit(Play(1, 10)); data.RetryMs = 600000;
+        var playing = Play(1, 7); data.KeepVisit(playing); await Task.Delay(300);
+        wire.Off = false;
+        var later = new FirebaseClient(FirebaseConfig.Emulator("demo-squish", "127.0.0.1"), store, wire);
+        await later.Auth.Start();
+        later.Data.VisitsDir = dir;
+        await later.Data.SendVisits(uid);
+        Check(N(await Server(), "coins") == had + 137 && !System.IO.File.Exists(file), "no network, then the app killed in the middle of another: both there at the next start");
+        // a chest bought at once
+        data.RetryMs = 500;
+        await Task.Delay(2000);
+        had = N(await Server(), "coins");
+        _ = data.EndVisit(Play(1, 9));
+        try { await fb.Functions.Call("squad", F(("move", "nothing"))); } catch (FunctionsException) { }
+        Check(N(await Server(), "coins") == had + 9, "a call right after: waits for the coins");
+        // he took back more than there was
+        await data.EndVisit(Play(1, -4)); await data.SendLater();
+        Check(N(await Server(), "coins") == had + 5, "less than nothing (he got angry in the next part): taken");
+        Check(await Refused(() => fb.Firestore.Update(path, F(("squishPaid", FieldValue.Delete)))), "the app can't touch what's been paid");
+        await Task.Delay(400);
+        await fb.Data.UpdateProfile(uid, F(("coins", Inc(530 - N(await Server(), "coins"))))); await feed.Refresh();
+        System.IO.Directory.Delete(dir, true);
 
         Console.WriteLine("  -- the day's count");
         await Counted(DateTime.UtcNow.AddHours(-23), 99990);

@@ -16,9 +16,8 @@ service cloud.firestore {
     // them: same write). Until then one save adds oneSave() at most. To
     // turn it on: `return true`, then deploy the rules.
     function coinLimitOn() { return false; }
-    // Squish Time pays ~19,000 coins an hour of rubbing without a pause
-    // (5 each 1.5 s, the best streak's x1.5), up to x4 that under a video's
-    // boost; the other games less.
+    // (Squish Time's coins are checked and added by the squishEnd Cloud
+    // Function, into the same count: functions/squishPay.js DAY_COINS.)
     function dayCoins() { return 100000; }
     function oneSave() { return 20000; }
     function coinsOk(was, now) {
@@ -62,9 +61,10 @@ service cloud.firestore {
       // copies found of creatures not unlocked yet, and `levelGot`, the
       // level road's prizes claimed (the XP itself, `pxp`, is the app's), and
       // `invite`, the player's invite code, whose code they came with and the
-      // invite prizes claimed (functions/invites.js).
+      // invite prizes claimed (functions/invites.js), and `squishPaid`, the
+      // visits to Squish Time paid (functions/squishPay.js).
       allow update: if request.auth != null && request.auth.uid == userId
-        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['generationCredits', 'paidCredits', 'creationDiscountPct', 'lastSpinDay', 'adSpins', 'spins', 'wheelJackpot', 'adsFree', 'gems', 'col', 'pity', 'epic', 'chestBag', 'chestVideos', 'dealDay', 'giftDay', 'gemFirst', 'chestOpens', 'tierPulls', 'freeAt', 'adChests', 'passXp', 'passGot', 'passPrem', 'levelGot', 'shopStreak', 'jarBase', 'gemJar', 'offersBought', 'copies', 'invite'])
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['generationCredits', 'paidCredits', 'creationDiscountPct', 'lastSpinDay', 'adSpins', 'spins', 'wheelJackpot', 'adsFree', 'gems', 'col', 'pity', 'epic', 'chestBag', 'chestVideos', 'dealDay', 'giftDay', 'gemFirst', 'chestOpens', 'tierPulls', 'freeAt', 'adChests', 'passXp', 'passGot', 'passPrem', 'levelGot', 'shopStreak', 'jarBase', 'gemJar', 'offersBought', 'copies', 'invite', 'squishPaid'])
         && coinsOk(resource.data, request.resource.data);
       // A fresh profile may only ever start with its one free generation
       // (or none set, which the Cloud Function also treats as 1) — never a
@@ -73,7 +73,7 @@ service cloud.firestore {
         && (!('generationCredits' in request.resource.data) || request.resource.data.generationCredits == 1)
         && (!('adsFree' in request.resource.data) || request.resource.data.adsFree == false)
         && request.resource.data.get('coins', 0) <= 250
-        && !request.resource.data.keys().hasAny(['paidCredits', 'creationDiscountPct', 'lastSpinDay', 'adSpins', 'spins', 'wheelJackpot', 'gems', 'col', 'pity', 'epic', 'chestBag', 'chestVideos', 'dealDay', 'giftDay', 'gemFirst', 'chestOpens', 'tierPulls', 'freeAt', 'adChests', 'passXp', 'passGot', 'passPrem', 'levelGot', 'shopStreak', 'jarBase', 'gemJar', 'offersBought', 'copies', 'invite', 'earn']);
+        && !request.resource.data.keys().hasAny(['paidCredits', 'creationDiscountPct', 'lastSpinDay', 'adSpins', 'spins', 'wheelJackpot', 'gems', 'col', 'pity', 'epic', 'chestBag', 'chestVideos', 'dealDay', 'giftDay', 'gemFirst', 'chestOpens', 'tierPulls', 'freeAt', 'adChests', 'passXp', 'passGot', 'passPrem', 'levelGot', 'shopStreak', 'jarBase', 'gemJar', 'offersBought', 'copies', 'invite', 'squishPaid', 'earn']);
 
       // Player-made creatures (image-to-3D via the creator flow). Fully
       // owned by that user — nobody else reads or writes them. None can be
