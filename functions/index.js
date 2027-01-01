@@ -372,11 +372,9 @@ const { onCall, HttpsError } = require('firebase-functions/v2/https');
 const { FieldValue, Timestamp, FieldPath } = require('firebase-admin/firestore');
 const { rollWheel, isChest, dayKey, spinOutcome, spinAllowed } = require('./dailySpin');
 const { runReminders } = require('./reminders-run');
-// (the creatures with art, kept a few minutes: artIds.js)
-const artIdsNow = require('./artIds').makeArtIds({ db: () => admin.firestore() });
 // (config/roster, offers, levels, invite: kept a minute, configNow.js)
 const configNow = require('./configNow').makeConfigNow({ db: () => admin.firestore() });
-const { withStart, hiddenOf, outIds, setRewardsOf, copiesOf, rainbowOf } = require('./squad');
+const { withStart, hiddenOf, allOut, setRewardsOf, copiesOf, rainbowOf } = require('./squad');
 
 exports.spinWheel = onCall(async (request) => {
   const uid = request.auth && request.auth.uid;
@@ -385,15 +383,15 @@ exports.spinWheel = onCall(async (request) => {
   const day = dayKey(Date.now(), request.data && request.data.tzOffsetMinutes);
   const bonus = !!(request.data && request.data.bonus);
   const index = rollWheel();
-  // the chest slice: what a squad chest move reads first (the creatures with
-  // art that are out, and config/roster)
+  // the chest slice: what a squad chest move reads first (config/roster: the
+  // creatures that are out)
   let chestArgs = {};
   if (isChest(index)) {
-    const [art, rosterCfg] = await Promise.all([artIdsNow(), configNow('roster')]);
+    const rosterCfg = await configNow('roster');
     const hidden = hiddenOf(rosterCfg);
     chestArgs = {
       hidden,
-      artIds: outIds(art, hidden),
+      artIds: allOut(hidden),
       setRewards: setRewardsOf(rosterCfg),
       need: copiesOf(rosterCfg),
       rainbow: rainbowOf(rosterCfg),
@@ -440,17 +438,16 @@ exports.squad = onCall(async (request) => {
   if (!fn) throw new HttpsError('invalid-argument', 'Unknown move.');
   const db = admin.firestore();
   const day = dayKey(Date.now(), data.tzOffsetMinutes);
-  const needsArt = ['buyChest', 'openChest', 'groupChest', 'freeChest', 'adChest', 'dealChest', 'passClaim', 'streakClaim', 'levelClaim', 'levelClaimAll', 'rainbowChest'].includes(data.move);
+  const needsRoster = ['buyChest', 'openChest', 'groupChest', 'freeChest', 'adChest', 'dealChest', 'passClaim', 'streakClaim', 'rainbowChest'].includes(data.move);
   // the season pass, the 7-day streak and the gem jar read what config/offers sets, the
   // level road what config/levels does
   const needsOffers = ['passClaim', 'streakClaim', 'jarVideo', 'jarClaim'].includes(data.move);
   const needsLevels = ['levelClaim', 'levelClaimAll'].includes(data.move);
-  const [offersCfg, levelsCfg, art, rosterCfg] = await Promise.all([
-    needsOffers ? configNow('offers') : null, needsLevels ? configNow('levels') : null,
-    needsArt ? artIdsNow() : null, needsArt ? configNow('roster') : null,
+  const [offersCfg, levelsCfg, rosterCfg] = await Promise.all([
+    needsOffers ? configNow('offers') : null, needsLevels ? configNow('levels') : null, needsRoster ? configNow('roster') : null,
   ]);
   const hidden = squad.hiddenOf(rosterCfg);
-  const artIds = art ? squad.outIds(art, hidden) : [];
+  const artIds = needsRoster ? squad.allOut(hidden) : [];
   const args = {
     tier: String(data.tier || ''),
     deal: !!data.deal,
@@ -541,16 +538,13 @@ exports.invite = onCall(async (request) => {
   const userRef = users.doc(uid);
   const tester = !!(request.auth.token && request.auth.token.tester === true);
   const pays = move !== 'status';
-  const [cfg, levels, art, rosterCfg] = await Promise.all([
-    configNow('invite'), configNow('levels'),
-    pays ? artIdsNow() : null, pays ? configNow('roster') : null,
-  ]);
+  const [cfg, levels, rosterCfg] = await Promise.all([configNow('invite'), configNow('levels'), pays ? configNow('roster') : null]);
   const hidden = squad.hiddenOf(rosterCfg);
   const now = Date.now();
   const args = {
     now,
     day: dayKey(now, data.tzOffsetMinutes),
-    artIds: art ? squad.outIds(art, hidden) : [],
+    artIds: pays ? squad.allOut(hidden) : [],
     hidden,
     setRewards: squad.setRewardsOf(rosterCfg),
     need: squad.copiesOf(rosterCfg),
@@ -631,7 +625,7 @@ const path = require('path');
 const { GoogleAuth } = require('google-auth-library');
 const { defineString } = require('firebase-functions/params');
 const { PACKAGE_NAME } = require('./purchases');
-const { makeVerifyPurchase, makeVerifyApple } = require('./verifyPurchase');
+const { makeVerifyPurchase, makeVerifyApple, makeTestPurchase } = require('./verifyPurchase');
 
 const APPLE_APP_ID = defineString('APPLE_APP_ID', { default: '' });
 const playAuth = new GoogleAuth({ scopes: ['https://www.googleapis.com/auth/androidpublisher'] });
@@ -709,7 +703,8 @@ exports.rebuildGameConfig = onSchedule('every 1 minutes', async () => {
 const { onRequest } = require('firebase-functions/v2/https');
 const oauth = require('./oauth');
 
-const OAUTH_REDIRECT = 'https://us-central1-squishy-app-61445.cloudfunctions.net/oauth/callback';
+const FUNCTIONS_URL = 'https://us-central1-squishy-app-61445.cloudfunctions.net';
+const OAUTH_REDIRECT = `${FUNCTIONS_URL}/oauth/callback`;
 
 async function oauthFetch(req) {
   const res = await fetch(req.url, { method: req.method, headers: req.headers, body: req.body });
@@ -729,19 +724,30 @@ exports.oauth = onRequest(async (req, res) => {
   const sec = (await db.collection('secrets').doc('oauth').get()).data() || {};
   const page = (code, html) => res.status(code).set('Content-Type', 'text/html; charset=utf-8').send(html);
   const route = req.path.replace(/\/+$/, '');
+  // (start?to=delete) back to the page that deletes an account, with a token or why there's none (deletePage.js NO). In the
+  // address's #: a browser sends that to no server
+  let toDelete = false;
+  // (start?to=unity) back to the Unity app, with a code for it (oauth.js makeCode)
+  let app;
+  const back = (key, value) => res.redirect(`${FUNCTIONS_URL}/deleteAccountPage#${key}=${encodeURIComponent(value)}`);
   try {
     if (route.endsWith('/start')) {
       const provider = String(req.query.provider || '');
       const P = oauth.PROVIDERS[provider];
+      toDelete = req.query.to === 'delete';
+      if (req.query.to === 'unity') app = 'unity';
       const cfg = sec[provider];
+      if (app && !oauth.isChallenge(req.query.c)) return page(400, oauth.messagePage("Sign-in didn't work", 'Please go back to the game and try again.', app));
       if (!P) return page(400, oauth.messagePage('Unknown sign-in', "That way of signing in isn't available."));
-      if (!cfg || !cfg[P.idKey] || !cfg.secret || !sec.stateKey) return page(200, oauth.messagePage(`${P.name} sign-in is coming soon`, 'For now, log in or register with your email.'));
-      return res.redirect(oauth.authorizeUrl(provider, cfg, OAUTH_REDIRECT, oauth.makeState(provider, sec.stateKey)));
+      if (!cfg || !cfg[P.idKey] || !cfg.secret || !sec.stateKey) return toDelete ? back('no', 'off') : page(200, oauth.messagePage(`${P.name} sign-in is coming soon`, 'For now, log in or register with your email.', app, 'off'));
+      return res.redirect(oauth.authorizeUrl(provider, cfg, OAUTH_REDIRECT, oauth.makeState(provider, sec.stateKey, Date.now(), toDelete ? 'delete' : app, app ? req.query.c : undefined)));
     }
     if (route.endsWith('/callback')) {
       const st = sec.stateKey ? oauth.readState(req.query.state, sec.stateKey) : null;
       if (!st) return page(400, oauth.messagePage('That took too long', 'Please try signing in again.'));
-      if (req.query.error || !req.query.code) return page(200, oauth.messagePage('Sign-in cancelled', 'No worries, try again any time.'));
+      toDelete = st.to === 'delete';
+      if (st.to === 'unity') app = 'unity';
+      if (req.query.error || !req.query.code) return toDelete ? back('no', 'cancelled') : page(200, oauth.messagePage('Sign-in cancelled', 'No worries, try again any time.', app, 'cancelled'));
       const provider = st.p;
       const cfg = sec[provider];
       const tok = await oauthFetch(oauth.tokenRequest(provider, cfg, String(req.query.code), OAUTH_REDIRECT));
@@ -754,6 +760,11 @@ exports.oauth = onRequest(async (req, res) => {
       try {
         await auth.getUser(uid);
       } catch (e) {
+        if (toDelete) {
+          // (never made here: there'd be nothing to delete)
+          if (e.code !== 'auth/user-not-found') throw e;
+          return back('no', 'none');
+        }
         await auth
           .createUser({ uid, displayName: who.name || undefined, ...(who.email ? { email: who.email, emailVerified: who.emailVerified } : {}) })
           // that email is already some other account's: make the user without it
@@ -762,18 +773,63 @@ exports.oauth = onRequest(async (req, res) => {
       // the profile Register would make (createUserProfile in the app); no
       // age is asked here: the provider's own age rules stand in
       const userRef = db.collection('users').doc(uid);
-      if (!(await userRef.get()).exists) {
+      if (!toDelete && !(await userRef.get()).exists) {
         await userRef.set(newProfile({ email: who.email || null, age: null, nickname: oauth.nicknameOf(who.name), provider }));
       }
+      logger.info(`[${uid}] ${provider} sign-in${toDelete ? ', to delete the account' : ''}`);
+      if (app) return page(200, oauth.returnPage(oauth.makeCode({ uid, provider, c: st.c }, sec.stateKey), app));
       const token = await auth.createCustomToken(uid, { provider });
-      logger.info(`[${uid}] ${provider} sign-in`);
+      if (toDelete) return back('t', token);
       return page(200, oauth.returnPage(token));
+    }
+    // the Unity app's code for the token that signs it in
+    if (route.endsWith('/exchange') && req.method === 'POST') {
+      const b = req.body || {};
+      const who = sec.stateKey ? oauth.readCode(b.code, b.verifier, sec.stateKey) : null;
+      if (!who) return res.status(400).json({ error: 'bad_code' });
+      return res.json({ token: await admin.auth().createCustomToken(who.uid, { provider: who.provider }) });
     }
     return page(404, oauth.messagePage('Not found', ''));
   } catch (e) {
     logger.error('oauth failed', e.message);
-    return page(500, oauth.messagePage("Sign-in didn't work", 'Something went wrong on our side. Please try again in a moment.'));
+    if (toDelete) return back('no', 'failed');
+    if (route.endsWith('/exchange')) return res.status(500).json({ error: 'failed' });
+    return page(500, oauth.messagePage("Sign-in didn't work", 'Something went wrong on our side. Please try again in a moment.', app));
   }
+});
+
+// --- Deleting an account --------------------------------------------------------
+//
+// deleteAccount: the player's own account and everything about them (what goes, what stays and why: deleteAccount.js).
+// deleteAccountPage: the same without the app. Its address goes in the Play Console (App content > Data safety):
+//   https://us-central1-squishy-app-61445.cloudfunctions.net/deleteAccountPage
+// sweepDeletedAccounts: clears what was written back while the deleted account's last token was still good.
+const { makeDeleteAccount } = require('./deleteAccount');
+const { deletePage } = require('./deletePage');
+const deletion = makeDeleteAccount({ db: admin.firestore(), auth: admin.auth(), bucket: () => admin.storage().bucket(), HttpsError, logger });
+exports.deleteAccount = onCall({ timeoutSeconds: 120 }, deletion.deleteAccount);
+exports.sweepDeletedAccounts = onSchedule('every 60 minutes', async () => {
+  const n = await deletion.sweep();
+  if (n) logger.info(`sweepDeletedAccounts: ${n}`);
+});
+// (the project's web API key, as the app's: Backend/FirebaseConfig.cs. It names the project, it isn't a secret)
+const WEB_API_KEY = 'AIzaSyA2bjX5Ny3IEinzowxFs-_eD6CNFM10p4E';
+let deleteAccountPageMade = null;
+exports.deleteAccountPage = onRequest((req, res) => {
+  deleteAccountPageMade = deleteAccountPageMade || deletePage({ apiKey: WEB_API_KEY, callUrl: `${FUNCTIONS_URL}/deleteAccount`, googleUrl: `${FUNCTIONS_URL}/oauth/start?provider=google&to=delete` });
+  const { html, csp } = deleteAccountPageMade;
+  res.set({ 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': csp, 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer' });
+  res.send(html);
+});
+
+// The privacy policy (privacyPage.js), opened from the app's Settings and named in the Play Console:
+//   https://us-central1-squishy-app-61445.cloudfunctions.net/privacy
+const { privacyPage } = require('./privacyPage');
+let privacyMade = null;
+exports.privacy = onRequest((req, res) => {
+  privacyMade = privacyMade || privacyPage({ deleteUrl: `${FUNCTIONS_URL}/deleteAccountPage` });
+  res.set({ 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': privacyMade.csp, 'Cache-Control': 'public, max-age=3600', 'Referrer-Policy': 'no-referrer' });
+  res.send(privacyMade.html);
 });
 
 // A new player's profile, as Register makes it (the app's createUserProfile, Backend/UserData.cs) and the
@@ -815,15 +871,24 @@ function newProfile(who) {
 // reached and seen: `lvSeen` at it (no LEVEL UP card paying every level
 // between; "Claim prizes again" brings it back) and the road's prizes above
 // it no longer claimed (a lower level's road shows them waiting again).
+// (2026-12-27) `jar: 'fill'` fills the Shop's gem jar and answers what it went
+// from and to (`jar: { from, gems }`): the app plays its filling up.
+// (2026-12-28, the user: "a button that lets me purchase the in app purchases items the moment i press them") `buy:
+// <product id>` pays that product out as a real purchase would, with no store (verifyPurchase.js makeTestPurchase) and
+// answers { grant }; `purchases: 'reset'` forgets what was bought once (Remove Ads, the one-time offers, the first-buy
+// doubles, the season pass), so it can be bought again.
 // `reset: 'all'` makes the account new again: the profile as a new player's
 // (its email, age, nickname, provider, phone for reminders, paid Remove Ads
 // and creation credits kept), its Crib and Squad House saves gone, the
 // tutorial from its first step. Its creations (customCreatures) stay.
+const testPurchase = makeTestPurchase({ db: admin.firestore(), FieldValue, HttpsError, logger });
+
 exports.testWallet = onCall(async (request) => {
   const uid = request.auth && request.auth.uid;
   if (!uid) throw new HttpsError('unauthenticated', 'Sign in first.');
   if (!request.auth.token || request.auth.token.tester !== true) throw new HttpsError('permission-denied', 'Not a tester account.');
   const d = request.data || {};
+  if (d.buy != null) return { ok: true, grant: await testPurchase(request) };
   const n = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(Number(v) || 0)));
   const userRef = admin.firestore().collection('users').doc(uid);
   const levelsCfg = async () => {
@@ -856,6 +921,10 @@ exports.testWallet = onCall(async (request) => {
     const kept = Object.fromEntries(Object.entries(got).filter(([k]) => Number(k) <= update.level));
     if (Object.keys(kept).length !== Object.keys(got).length) update.levelGot = Object.keys(kept).length ? kept : FieldValue.delete();
   }
+  if (d.purchases === 'reset') {
+    update.adsFree = false;
+    for (const k of ['gemFirst', 'offersBought', 'passPrem']) update[k] = FieldValue.delete();
+  }
   if (d.streak === 'reset') update.shopStreak = FieldValue.delete();
   if (d.streak === 'next' || d.road === 'replay') {
     const p = (await userRef.get()).data() || {};
@@ -865,12 +934,18 @@ exports.testWallet = onCall(async (request) => {
       update.lvSeen = squad.playerLevel(p.pxp, await levelsCfg()).level - 1;
     }
   }
+  let jar;
+  if (d.jar === 'fill') {
+    const f = squad.fillJar((await userRef.get()).data() || {});
+    update.gemJar = f.gemJar;
+    jar = f.jar;
+  }
   if (!Object.keys(update).length) return { ok: true };
   await userRef.update(update);
   logger.info(`[${uid}] test wallet`, update);
   // the plain values only (a FieldValue.delete() can't go back as JSON)
   const { coins, gems, level, pxp } = update;
-  return { ok: true, coins, gems, level, pxp };
+  return { ok: true, coins, gems, level, pxp, ...(jar ? { jar } : {}) };
 });
 
 // --- the push reminders (2026-11-29) -------------------------------------------

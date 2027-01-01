@@ -1,6 +1,6 @@
 // A minute of Drop the Beat as Unity draws it, 30 frames a second (tools/unity/videos/render.mjs): WHO'S DANCING, LET'S
-// DANCE, the build (the song list swiped, two pairs dragged into the slots: Jelly Jam, Laser Kitty), PLAY, the song to its
-// end, the result; all through the screen's own touches.
+// DANCE, the build (the song list swiped, four pairs dragged into the slots), PLAY, the song to its end, the result, PLAY
+// AGAIN; all through the screen's own touches.
 //   dotnet run -c Release --project tools/unity/club-beat-test -- video <dir> [seconds]
 using System;
 using System.Collections;
@@ -55,13 +55,19 @@ static partial class Program
             foreach (var _ in Wait(2300)) yield return null;
             foreach (var _ in Tap(BeatCards.InX + BeatCards.InW / 2, P("_btnTop") + 31)) yield return null;   // LET'S DANCE
             foreach (var _ in Wait(1000)) yield return null;
-            foreach (var _ in ListTo(4)) yield return null;
-            foreach (var _ in Put(4, 0)) yield return null; foreach (var _ in Put(5, 1)) yield return null;
-            foreach (var _ in ListTo(6)) yield return null;
-            foreach (var _ in Put(6, 2)) yield return null; foreach (var _ in Put(7, 3)) yield return null;
+            // the whole song, eight parts: each pair's verse, then its chorus
+            int slot = 0; foreach (int first in new[] { 0, 4, 2, 6 })
+            {
+                foreach (var _ in ListTo(first)) yield return null;
+                foreach (var _ in Put(first, slot++)) yield return null; foreach (var _ in Put(first + 1, slot++)) yield return null;
+            }
             foreach (var _ in Wait(350)) yield return null;
             foreach (var _ in Tap(BeatStage.PlayBox[0] + 48, BeatStage.PlayBox[1] + 37)) yield return null;
-            while (true) yield return null;
+            while (true)
+            {
+                if (v.Now.ToString() == "Result") { foreach (var _ in Wait(6000)) yield return null; foreach (var _ in Tap((701 - ox) / k, (327 - oy) / k)) yield return null; foreach (var _ in Wait(1500)) yield return null; }   // PLAY AGAIN
+                yield return null;
+            }
         }
         var run = Script().GetEnumerator(); int nf = 0; var last = ""; long bytes = 0;
         for (int f = 0; nf < seconds * 30; f++)

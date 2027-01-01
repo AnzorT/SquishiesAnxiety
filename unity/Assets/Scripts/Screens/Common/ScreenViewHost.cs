@@ -107,6 +107,8 @@ namespace SquishSquad.Screens
             UiFont.ParseJson ??= json => JsonUtility.FromJson<UiFontData>(json);
             Roster.ReadText ??= path => Resources.Load<TextAsset>(path)?.text;
             ChestSmashView.Forget ??= ScreenHost.ForgetPictures;
+            ChestSmashView.Preload ??= ScreenHost.PreloadPictures;
+            ChestSmashView.Decode ??= ScreenHost.DecodeAhead;
             // (HOW TO PLAY's first visit, once per device: Games/Shared/HowToOverlay)
             SquishSquad.Games.Shared.HowToOverlay.WasSeen ??= k => PlayerPrefs.GetInt("howto." + k, 0) == 1;
             SquishSquad.Games.Shared.HowToOverlay.MarkSeen ??= k => { if (PlayerPrefs.GetInt("howto." + k, 0) == 1) return; PlayerPrefs.SetInt("howto." + k, 1); PlayerPrefs.Save(); };
@@ -220,6 +222,9 @@ namespace SquishSquad.Screens
             if (_feed != null) _feed.Changed -= OnFeed;
             _host?.Dispose();
             _coverHost?.Dispose();
+            Gone();
         }
+        /// <summary>The screen is gone (its pieces with it): a screen lets go of the pictures only it shows.</summary>
+        protected virtual void Gone() { }
     }
 }

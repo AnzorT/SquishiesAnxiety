@@ -143,7 +143,7 @@ namespace SquishSquad.Screens
             _rays = Make("u-rays", r.Markup, RAYS, RAYS, 0);
             // the pieces every card has the same of: drawn once, each card its own copy (a piece is one place on screen)
             string glow = GlowSvg(), tint = WindowSvg("rgba(26,12,44,0.42)"), flash = WindowSvg("#fffdf4"), rim = RimSvg(), ring = RingSvg(),
-                shackle = ShackleSvg(), body = BodySvg(), chip = ChipSvg(out float chipW, out float chipH);
+                shackle = LockShackle(), body = LockBody(), chip = ChipSvg(out float chipW, out float chipH);
             _chipW = chipW; _chipH = chipH;
             string[] conf = { "#ff6b8a", "#ffd84a", "#6ad8ff", "#7ee07a", "#c896ff", "#ff9a3a" };
             for (int ci = 0; ci < N; ci++)
@@ -211,7 +211,7 @@ namespace SquishSquad.Screens
         }
 
         // ---- the drawings ------------------------------------------------------------------------------------------
-        const float BODY_W = 46, BODY_H = 38, SHACKLE_W = 34, SHACKLE_H = 34;
+        const float BODY_W = LOCK_W, BODY_H = LOCK_H, SHACKLE_W = SHACKLE, SHACKLE_H = SHACKLE;
         float _chipW, _chipH;
 
         static string GlowSvg()
@@ -251,29 +251,6 @@ namespace SquishSquad.Screens
         {
             var s = new UiSvg(RING, RING);
             s.Raw($"<circle cx=\"{RING / 2}\" cy=\"{RING / 2}\" r=\"{RING / 2 - 4}\" fill=\"none\" stroke=\"#fffbe6\" stroke-width=\"5\"/>");
-            return s.Markup;
-        }
-
-        // the padlock: its shackle (a steel U) and its gold body with a keyhole, two pieces so the shackle can spring up
-        static string ShackleSvg()
-        {
-            var s = new UiSvg(SHACKLE_W, SHACKLE_H);
-            const string d = "M7 34V16a10 10 0 0 1 20 0V34";
-            s.Raw($"<path d=\"{d}\" fill=\"none\" stroke=\"#5a3010\" stroke-width=\"10\" stroke-linecap=\"round\"/>");
-            s.Raw($"<path d=\"{d}\" fill=\"none\" stroke=\"#c9d3df\" stroke-width=\"5.6\" stroke-linecap=\"round\"/>");
-            s.Raw("<path d=\"M9.4 22V16a7.6 7.6 0 0 1 9-7.5\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"1.6\" stroke-linecap=\"round\" opacity=\"0.8\"/>");
-            return s.Markup;
-        }
-
-        static string BodySvg()
-        {
-            var s = new UiSvg(BODY_W, BODY_H);
-            s.Box(0, 2, BODY_W, BODY_H - 2, new BoxStyle { Background = "#5a3010", Radius = 10 });
-            s.Box(0, 0, BODY_W, BODY_H - 3, new BoxStyle { Background = "#5a3010", Radius = 10 });
-            s.Box(2.5f, 2.5f, BODY_W - 5, BODY_H - 8, new BoxStyle { Gradient = new[] { "#fff1b0", "#ffd650", "#f6a524", "#e08a12" }, GradientStops = new[] { 0f, 0.35f, 0.75f, 1 }, Radius = 8 });
-            s.Box(6, 4.5f, BODY_W - 12, 6, new BoxStyle { Background = "rgba(255,255,255,0.55)", Radius = 3 });
-            float cx = BODY_W / 2;
-            s.Raw($"<circle cx=\"{F(cx)}\" cy=\"16.5\" r=\"4.6\" fill=\"#5a3010\"/><path d=\"M{F(cx - 2.6f)} 18.5L{F(cx - 3.6f)} 27H{F(cx + 3.6f)}L{F(cx + 2.6f)} 18.5Z\" fill=\"#5a3010\"/>");
             return s.Markup;
         }
 

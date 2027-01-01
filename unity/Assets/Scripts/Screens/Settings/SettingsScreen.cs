@@ -1,6 +1,8 @@
 // Settings in Unity (SettingsView on screen): the menu's gear opens it. Nickname → UserData.UpdateNickname, Send
 // feedback → UserData.SubmitFeedback, Replay tutorial → the tutorial step 'start', Stats → StatsScreen over it (its
-// back returns here, as App.js openFromSettings). LOG OUT calls OnLogout (the app's sign-out: the host's). Music /
+// back returns here, as App.js openFromSettings). LOG OUT calls OnLogout (the app's sign-out: the host's). Delete account
+// (2026-12-27; Google Play and the App Store ask for it) → LeaveScreen over it; not shown offline (no account). Privacy
+// policy (2026-12-28) → its page (functions/privacyPage.js) in the browser; Ad choices → Google's own (Ui/AdHook). Music /
 // Sound effects are Sfx's switches (soundSettings.json, as the app). The DEVELOPER section shows in debug builds (the
 // Editor and Development Builds: Dev), for an account with the tester claim (REDESIGN_V6 ruling 5: every build), and
 // once developer mode is on (the version tapped 7 times; kept in PlayerPrefs: DevMode): the FPS counter (App/FpsCounter,
@@ -25,6 +27,7 @@ namespace SquishSquad.Screens
         readonly TextEntry _entry = new TextEntry();
         StatsScreen _stats;
         DevDashboardScreen _devPage;
+        LeaveScreen _leave;
 
         /// <summary>A debug build (the Editor, or a Development Build): Settings' DEVELOPER section shows.</summary>
         public static bool Dev => Application.isEditor || Debug.isDebugBuild;
@@ -52,7 +55,7 @@ namespace SquishSquad.Screens
             string nick = Prof.Str(Prof.Get(_profile, "nickname")) ?? "Squisher";
             SettingsView v = null;
             bool dev = Dev || DevMode || (_fb?.Auth.CurrentUser?.Tester ?? false);
-            v = new SettingsView(nick, dev, w, h, Clock, SquishSquad.Audio.Sfx.MusicOn, SquishSquad.Audio.Sfx.EffectsOn, FpsCounter.On)
+            v = new SettingsView(nick, dev, w, h, Clock, SquishSquad.Audio.Sfx.MusicOn, SquishSquad.Audio.Sfx.EffectsOn, FpsCounter.On, _fb != null && !string.IsNullOrEmpty(_uid), SquishSquad.Ui.AdHook.HasChoices())
             {
                 Version = Application.version,
                 OnBack = Exit,
@@ -62,12 +65,25 @@ namespace SquishSquad.Screens
                 OnSound = (m, e) => { SquishSquad.Audio.Sfx.SetMusicOn(m); SquishSquad.Audio.Sfx.SetEffectsOn(e); },
                 OnSaveNickname = n => { if (_fb != null && _uid != null) _ = _fb.Data.UpdateNickname(_uid, n); },
                 OnSubmitFeedback = t => _fb != null && _uid != null ? _fb.Data.SubmitFeedback(_uid, t) : System.Threading.Tasks.Task.CompletedTask,
+                OnDeleteAccount = OpenLeave,
+                OnPrivacy = () => Application.OpenURL(FirebaseConfig.PrivacyUrl),
+                OnAdChoices = () => SquishSquad.Ui.AdHook.OpenChoices?.Invoke(),
                 OnReplayTutorial = () => { if (_fb != null && _uid != null) _ = _fb.Data.SetTutorialStep(_uid, "start"); },
                 OnOpenStats = OpenStats,
                 OnOpenDev = OpenDev,
                 OnDevMode = () => { DevMode = true; Rebuild(); ((SettingsView)View).Say("Developer mode is on!"); },
             };
             return v;
+        }
+
+        void OpenLeave()
+        {
+            if (_leave != null) return;
+            _leave = LeaveScreen.Create(transform.parent, _profile, _fb, ScreenW, ScreenH);
+            _leave.OnExit = () => { Destroy(_leave.gameObject); _leave = null; gameObject.SetActive(true); };
+            _leave.OnLogout = () => { _leave.OnExit(); OnLogout?.Invoke(); };
+            _leave.OnFeedback = () => { _leave.OnExit(); V.OpenFeedback(); };
+            gameObject.SetActive(false);
         }
 
         // (2026-12-17) Developer mode, full screen (before, the small Test wallet popup over Settings): Settings comes back

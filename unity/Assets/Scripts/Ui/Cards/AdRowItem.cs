@@ -1,6 +1,5 @@
-// The ×2 on the four puzzle games' results (the user, 2026-12-14: as the park and backyard games' cards have it; Squishdoku,
-// Squish Sort, Squish Stack and Squish Hop, their levels' result card (GameCards.ResultCard) and Blitz's GAME OVER
-// (SdBlitzCards.Over)). A button in the coin's gold in the buttons' row, every button in the row one size (they stay that
+// The ×2 on the four puzzle games' Blitz GAME OVER (SdBlitzCards.Over: Squishdoku, Squish Sort, Squish Stack and Squish Hop;
+// the user, 2026-12-14: as the park and backyard games' cards have it; their levels' result card had it too until 2026-12-26). A button in the coin's gold in the buttons' row, every button in the row one size (they stay that
 // size when it goes): a TV rocking slowly (±9°, 2.6 s) left of "×2", its white border a countdown (AdMs, 6 s from when the
 // row is in). Watching a rewarded ad (Ui/AdHook through AdOffer's hooks; free with Remove Ads, dimmed while one loads) pays the round's coins once
 // more (AdOffer.Pay) and the coins line shows them doubled (IDoubles); then, or when the countdown runs out, it fades and

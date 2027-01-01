@@ -9,6 +9,9 @@
 //      player calls (create, replay with its rate, volume steps of every fade, rate, play, pause, unload, the settings
 //      file, the switches' notifications, vibrations) at the same virtual times as the app's JS
 //   6. the menu's synth sounds: the same tone / noise calls as yard-games.js's SFX
+//   7. the made files (MadeFiles, 2026-12-28; Unity only): their takes, volume and rate, their own budget beside the app's,
+//      a folder opened and shut, and SoundAsk (a synth's function naming its files)
+//      (these alone: dotnet run -c Release --project tools/unity/audio-test -- made)
 // Exit code 1 on any mismatch.
 using System;
 using System.Collections.Generic;
@@ -45,6 +48,12 @@ static class Program
         Here = d?.FullName ?? Directory.GetCurrentDirectory();
         Repo = Path.GetFullPath(Path.Combine(Here, "../../.."));
         OutDir = Path.Combine(Here, "out");
+        if (args.Length > 0 && args[0] == "made")   // (the made files alone: nothing of the app's needed)
+        {
+            Section("7. made files", Made);
+            Console.WriteLine(_fail == 0 ? $"OK: {_pass} checks" : $"FAILED: {_fail} ({_pass} checks passed)");
+            return _fail == 0 ? 0 : 1;
+        }
         if (!File.Exists(Path.Combine(OutDir, "js-traces.json")))
         {
             Console.WriteLine("run `node tools/unity/audio-test/run.mjs` first");
@@ -56,6 +65,7 @@ static class Program
         Section("4. App.js rules", Rules);
         Section("5. behaviour", Behaviour);
         Section("6. menu synth", Synth);
+        Section("7. made files", Made);
         Console.WriteLine(_fail == 0 ? $"OK: {_pass} checks, 0 mismatches" : $"FAILED: {_fail} mismatches ({_pass} checks passed)");
         return _fail == 0 ? 0 : 1;
     }
@@ -292,6 +302,70 @@ static class Program
             case JsonValueKind.Object: return "{" + string.Join(",", e.EnumerateObject().OrderBy(p => p.Name, StringComparer.Ordinal).Select(p => JsonSerializer.Serialize(p.Name) + ":" + Canon(p.Value))) + "}";
         }
         throw new Exception("canon " + e.ValueKind);
+    }
+
+    sealed class Log : ISoundBackend
+    {
+        public int Next = 1; public readonly Dictionary<int, string> Live = new Dictionary<int, string>(); public readonly List<string> E = new List<string>();
+        public int Create(string file, SoundInit init) { Live[Next] = file; return Next++; }
+        public void Replay(int s, double? rate) => E.Add("play " + Live[s] + " " + (rate.HasValue ? N(rate.Value) : "-"));
+        public void SetVolume(int s, double v) => E.Add("vol " + s + " " + N(v));
+        public void SetRate(int s, double r) { }
+        public void Play(int s) { }
+        public void Pause(int s) => E.Add("pause " + Live[s]);
+        public void Unload(int s) { if (!Live.Remove(s)) E.Add("unloaded twice " + s); }
+        public void SetMode() { }
+    }
+
+    static void Made()
+    {
+        foreach (var kv in MadeFiles.All)
+        {
+            Check(!SoundFiles.Effects.ContainsKey(kv.Key), kv.Key + " is an app's effect too");
+            for (int i = 0; i < kv.Value.N; i++)
+            {
+                var r = Path.Combine(Repo, "unity/Assets/Resources", SoundFiles.ResourcePath(kv.Value.File(kv.Key, i)));
+                Check(File.Exists(r + ".wav") || File.Exists(r + ".ogg"), r + " is there");
+            }
+        }
+        var log = new Log(); var t = new JsTimers(0);
+        var core = new SfxCore(log, t, new MemFile { R = new Rec { T = t } }, active: true);
+        core.Init(); t.AdvanceTo(2000);
+        int before = log.Live.Count;
+        // takes: never the same twice running, all of them heard; rate 1 when none is given (a take keeps its last one)
+        string last = null; var heard = new HashSet<string>(); log.E.Clear();
+        for (int i = 0; i < 60; i++)
+        {
+            Check(core.Play("bath/splash", 0, i % 2 == 0 ? 1.5 : (double?)null) != 0, "a made sound plays");
+            var e = log.E[log.E.Count - 1]; var f = e.Split(' ')[1];
+            Check(f != last, "another take each time: " + f); last = f; heard.Add(f);
+            Check(e.EndsWith(i % 2 == 0 ? " 1.5" : " 1"), "its rate: " + e);
+        }
+        Check(heard.Count == MadeFiles.All["bath/splash"].N, "every take heard: " + heard.Count);
+        // volume: set for a quiet play, back for the next
+        log.E.Clear(); core.Play("sleep/step", vol: 0.3); core.Play("sleep/step");
+        Check(log.E.Any(e => e.StartsWith("vol") && e.EndsWith(" 0.3")) && log.E.Last(e => e.StartsWith("vol")).EndsWith(" 1"), "the volume follows the play");
+        // a folder: loaded ahead, let go; the app's own effects untouched by it
+        core.Shut("bath/"); core.Shut("sleep/");
+        Check(log.Live.Count == before, "let go: " + log.Live.Count + " players, " + before + " before");
+        core.Play("coin"); core.Open("sleep/"); t.AdvanceTo(6000);
+        foreach (var n in MadeFiles.In("sleep/")) Check(log.Live.Values.Any(f => f.StartsWith(n)), n + " loaded ahead");
+        Check(log.Live.Values.Contains(SoundFiles.Effects["coin"]), "coin still loaded beside a game's set");
+        core.Shut("sleep/");
+        foreach (var n in MadeFiles.All.Keys) core.Play(n);
+        int made = MadeFiles.All.Count(kv => log.Live.Values.Any(f => f == kv.Value.File(kv.Key, 0)));
+        Check(made <= SfxCore.MaxMade, "at most " + SfxCore.MaxMade + " made sounds loaded: " + made);
+        Check(!log.E.Any(e => e.StartsWith("unloaded twice")), "no player let go twice");
+        // asking: the files a synth's function names, nothing rendered; not asked, it renders
+        float[] Snd() { if (SoundAsk.File("bath/plop", 0.5, 1.2)) return null; var w = new WebSynth(); w.Tone(440, 0, 0.1); return w.Render(); }
+        float[] Bare() { var w = new WebSynth(); w.Tone(440, 0, 0.1); return w.Render(); }
+        var p = SoundAsk.Ask(Snd);
+        Check(p.Count == 1 && p[0].Name == "bath/plop" && p[0].Vol == 0.5 && p[0].Rate == 1.2, "asked: its file");
+        Check(SoundAsk.Ask(Bare).Count == 0, "asked: none named");
+        Check(Snd()?.Length > 1000 && Bare()?.Length > 1000, "not asked: rendered");
+        // the switch
+        core.SetEffectsOn(false);
+        Check(core.Play("bath/splash") == 0, "Sound effects off: silent");
     }
 
     // events grouped by time, each group's order not significant (the JS's promise jobs vs C#'s direct calls)

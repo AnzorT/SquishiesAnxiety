@@ -36,6 +36,7 @@ static partial class Program
         string mode = args.Length > 0 ? args[0] : "shots";
         if (mode == "emu") return await Emu.Run();
         if (mode == "update") return UpdateShot(args.Length > 1 ? args[1] : "auth-shots");
+        if (mode == "forgot") return ForgotShots(args.Length > 1 ? args[1] : "auth-shots");
         if (mode == "menu") return MenuShots.Run(args[1]);
         if (mode == "intro") return IntroShots.Run(args[1]);
         if (mode == "leap") return IntroShots.Leap(args[1]);
@@ -98,6 +99,47 @@ static partial class Program
                 { Console.WriteLine("  FAIL the buttons' hit areas"); return 1; }
             }
         return 0;
+    }
+
+    // "Forgot password?" (2026-12-28): the log in screen with its link, the panel asking the email, an error, the link sent, and
+    // sent again: no app picture to compare with (the React Native app has no such screen), to look at; and that everything
+    // stays inside the screen and every button is hit
+    static int ForgotShots(string dir)
+    {
+        Directory.CreateDirectory(dir);
+        int bad = 0;
+        const string Long = "maximiliana.the.squishiest@longmailaddress.com";
+        foreach (var (size, w, h) in new[] { ("a15", 2340, 1080), ("2048x1536", 2048, 1536), ("small", 1280, 720) })
+            foreach (var (name, set, hits) in new (string, Action<AuthModel>, string[])[]
+            {
+                ("login", m => { }, new[] { "forgot", "keep", "submit" }),
+                ("login-error", m => { m.Email = "mia@example.com"; m.Error = "Incorrect email or password."; }, new[] { "forgot", "keep", "submit" }),
+                ("ask", m => { m.Email = "mia@example.com"; m.OpenForgot(); }, new[] { "email", "submit", "back" }),
+                ("ask-error", m => { m.OpenForgot(); m.Error = "No account found with that email."; }, new[] { "email", "submit", "back" }),
+                ("ask-busy", m => { m.Email = "mia@example.com"; m.OpenForgot(); m.Submitting = true; }, new string[0]),
+                ("sent", m => { m.OpenForgot(); m.LinkSent = true; m.SentTo = "mia@example.com"; }, new[] { "submit", "again", "other" }),
+                ("sent-again", m => { m.OpenForgot(); m.LinkSent = m.SentAgain = true; m.SentTo = Long; }, new[] { "submit", "again", "other" }),
+            })
+            {
+                float dw = w / (h / 384f);
+                var m = new AuthModel(); set(m);
+                var ui = new AuthUi { CaretOn = false, GlintMs = 900 };
+                var art = new AuthArt(dw, 384);
+                var f = art.Layout(m, out _);
+                var file = Path.Combine(dir, $"forgot-{size}-{name}.png");
+                Png.Write(file, w, h, Draw(Pieces.Compose(art.Pieces(m, ui, f), dw, 384), w, h));
+                var c = f["card"];
+                bool ok = c.Y >= f["header"].Y + f["header"].H - 1 && c.Y + c.H <= 384;
+                foreach (var id in hits)
+                {
+                    var r = f[id == "submit" ? "submit-ring" : id == "email" ? "f-email-input" : id];
+                    if (art.HitTest(f, ui, r.X + r.W / 2, r.Y + r.H / 2) != id) { ok = false; Console.WriteLine($"  {size} {name}: a tap on {id} misses"); }
+                }
+                foreach (var kv in f) if (kv.Key != "root" && (kv.Value.X < -0.5 || kv.Value.X + kv.Value.W > dw + 0.5)) { ok = false; Console.WriteLine($"  {size} {name}: {kv.Key} leaves the screen"); }
+                if (!ok) bad++;
+                Console.WriteLine($"{(ok ? "ok  " : "FAIL")} {file} (panel {c.Y:0.0} to {c.Y + c.H:0.0} of 384)");
+            }
+        return bad == 0 ? 0 : 1;
     }
 
     // what capture.mjs typed before it went to Register (the form keeps it)

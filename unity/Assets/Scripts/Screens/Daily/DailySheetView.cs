@@ -274,7 +274,7 @@ namespace SquishSquad.Screens
             var p = _downId;
             _pressed = _downId = null;
             if (h == null || h != p) return;
-            Audio.Snd.Play("tap");
+            Audio.Snd.Play(h == "close" || h == "scrim" ? "sfx/back" : "tap");
             if (h == "close" || h == "scrim") OnClose?.Invoke();
             else if (h == "crib") OnOpenCrib?.Invoke();
             else if (h == "open") ClaimChest();
@@ -382,7 +382,8 @@ namespace SquishSquad.Screens
             fl.FloatSvg = fs; fl.FloatW = fw; fl.FloatH = fh;
             _flies.Add(fl);
             _frames = null; _content = null;
-            Audio.Snd.Play("coinShower");
+            Audio.Snd.Play(chest ? "sfx/claim" : "meta/dailyClaim");
+            Audio.Snd.Play("coinShower", 120, null, 0.7);
             Audio.Snd.Haptic("success");
         }
 

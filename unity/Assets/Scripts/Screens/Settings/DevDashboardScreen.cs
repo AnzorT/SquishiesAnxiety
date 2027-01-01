@@ -4,10 +4,12 @@
 //     account" for anyone else). After each call the profile is read again at once (the feed's Refresh: before, the
 //     menu, the house and the old panel showed the old numbers for up to 15 s, the feed's poll, so a second + set the
 //     same level again), and a level set tells the menu (MenuScreen.DevLevelSet) the LEVEL UP card waits for the next.
-//   - the switches: DevTools (All levels open, God mode; kept on the device: App/DevReset's DevSwitches), FpsCounter.
+//   - the switches: DevTools (All levels open, God mode, Full needs, Free purchases, Ads as in Europe; kept on the device: App/DevReset's DevSwitches), FpsCounter.
 //   - RESET EVERYTHING: testWallet reset 'all' (the account as a new player's, its Crib and house saves gone), then this
 //     device's saves (DevReset.WipeDevice: what PlayerPrefs keeps but the sign-in, sound, FPS and developer switches),
 //     then the app starts again (DevReset.Restart), so the tutorial runs from its first step.
+//   - the gem jar's "Fill it up": testWallet jar 'fill', then the Shop over this page, on its Deals tab, where the jar is seen
+//     filling (ShopScreen.FillJar) and can be opened; its back comes back here.
 // Typing goes through App/TextEntry (the phone's number keyboard).
 using System;
 using System.Collections.Generic;
@@ -40,7 +42,7 @@ namespace SquishSquad.Screens
         {
             DevSwitches.Follow(_fb?.Auth.CurrentUser);
             return new DevDashboardView(w, h, Clock, DevTools.Tester, Prof.Num(Prof.Get(_profile, "coins")), Prof.Num(Prof.Get(_profile, "gems"), 30), Progression.Level(_profile),
-                DevTools.AllLevelsSwitch, DevTools.GodSwitch, FpsCounter.On)
+                DevTools.AllLevelsSwitch, DevTools.GodSwitch, DevTools.FullNeedsSwitch, DevTools.FreeBuysSwitch, FpsCounter.On, DevTools.EuropeAdsSwitch)
             {
                 OnBack = Exit,
                 OnCall = Call,
@@ -48,10 +50,14 @@ namespace SquishSquad.Screens
                 {
                     if (k == "all") DevSwitches.SetAllLevels(on);
                     else if (k == "god") DevSwitches.SetGod(on);
+                    else if (k == "needs") DevSwitches.SetFullNeeds(on);
+                    else if (k == "buys") DevSwitches.SetFreeBuys(on);
+                    else if (k == "europe") DevSwitches.SetEuropeAds(on);
                     else { FpsCounter.On = on; OnToggleFps?.Invoke(); }
                 },
                 OnReplayTutorial = () => { if (_fb != null && _uid != null) _ = _fb.Data.SetTutorialStep(_uid, "start"); },
                 OnReset = ResetAll,
+                OnJarFilled = ShowJar,
             };
         }
 
@@ -62,6 +68,21 @@ namespace SquishSquad.Screens
             if (data.TryGetValue("level", out var lv)) SquishSquad.Menu.MenuScreen.DevLevelSet((int)Prof.Num(lv));
             try { if (_fb.Data.Feed != null) await _fb.Data.Feed.Refresh(); } catch (Exception) { }
             return res;
+        }
+
+        ShopScreen _shop;
+        void ShowJar(double from, double to)
+        {
+            if (_shop != null || this == null) return;
+            // (the answer is ahead of the feed: the Shop opens with the jar as the server has it now)
+            var p = new Dictionary<string, object>(_profile ?? new Dictionary<string, object>());
+            var had = Prof.Map(Prof.Get(p, "gemJar"));
+            p["gemJar"] = new Dictionary<string, object>(had ?? new Dictionary<string, object>()) { ["gems"] = to };
+            _shop = ShopScreen.Create(transform.parent, p, _fb, _uid, "deals", null, ScreenW, ScreenH);
+            _shop.ConnectBilling();
+            _shop.FillJar(from, to);
+            _shop.OnExit = () => { Destroy(_shop.gameObject); _shop = null; gameObject.SetActive(true); };
+            gameObject.SetActive(false);
         }
 
         async Task ResetAll()

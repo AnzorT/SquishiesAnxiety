@@ -78,10 +78,10 @@ namespace SquishSquad.Audio
         public static bool MusicOn => Core?.MusicOn ?? true;
 
         /// <summary>A one-shot effect; `delay` in ms; `rate` plays it faster and higher (null: the player's rate as is).</summary>
-        public static void Play(string name, double delay = 0, double? rate = null)
+        public static void Play(string name, double delay = 0, double? rate = null, double vol = 1)
         {
             if (!Knows(name)) Debug.LogWarning("[Audio] no effect named " + name);
-            Core?.Play(name, delay, rate);
+            Core?.Play(name, delay, rate, vol);
         }
 
         public static SfxCore.LoopHandle Loop(string name, double volume = 1, double rate = 1) => Core?.Loop(name, volume, rate);
@@ -122,7 +122,9 @@ namespace SquishSquad.Audio
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         public static void Wire()
         {
-            Snd.PlayFn = (n, d, r) => Play(n, d, r);
+            Snd.PlayFn = (n, d, r, v) => Play(n, d, r, v);
+            Snd.OpenFn = f => Core?.Open(f);
+            Snd.ShutFn = f => Core?.Shut(f);
             Snd.LoopFn = (n, v, r) => new LoopWrap(Loop(n, v, r));
             Snd.PreloadFn = Preload;
             Snd.SynthFn = SynthPlayer.Play;
@@ -133,6 +135,6 @@ namespace SquishSquad.Audio
             };
         }
 
-        public static bool Knows(string name) => name != null && SoundFiles.Effects.ContainsKey(name);
+        public static bool Knows(string name) => name != null && (SoundFiles.Effects.ContainsKey(name) || MadeFiles.All.ContainsKey(name));
     }
 }

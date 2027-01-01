@@ -65,8 +65,6 @@ const PC = [['#fffaf2', '#e9def5'], ['#ffe6f1', '#f6c9de'], ['#fff3c9', '#f2dd9a
 const pilD = (w, h) => `M${-w / 2} ${-h / 2} Q0 ${-h / 2 - 5} ${w / 2} ${-h / 2} Q${w / 2 + 6} 0 ${w / 2} ${h / 2} Q0 ${h / 2 + 6} ${-w / 2} ${h / 2} Q${-w / 2 - 6} 0 ${-w / 2} ${-h / 2}Z`;
 const pil = (w, h, r, c, c2) => `<g transform="rotate(${r})"><path d="${pilD(w, h)}" fill="${c}" stroke="${BR}" stroke-width="2.6" stroke-linejoin="round"/><path d="M${-w / 2 + w * .07} ${h / 2 - h * .11} Q0 ${h / 2} ${w / 2 - w * .07} ${h / 2 - h * .11} Q${w / 2} 2 ${w / 2 - w * .05} ${-h / 2 + h * .15} Q${w / 2 - w * .08} ${h / 4} ${-w / 2 + w * .07} ${h / 2 - h * .11}" fill="${c2}" opacity=".9"/></g>`;
 PC.forEach((c, i) => { pics['fx-pillow-' + i] = [[-26, -36, 52, 72], pil(43 * 146 * 0.0096, 27 * 146 * 0.0104, 90, c[0], c[1])]; });
-const PAW = { duchess: ['#f3effa', '#6f6790'], nibbles: ['#f9bfca', '#8a4a5a'], mittens: ['#f4b878', '#7a4a1c'], biscuit: ['#e9b878', '#7a4a1c'], bao: ['#fdf6ea', '#7d6a52'] };
-for (const k in PAW) pics['fx-paws-' + k] = [[-33, -14, 66, 28], [-1, 1].map(s => `<g transform="translate(${s * 21} 0) rotate(${s * 8})"><path d="M-9 -6Q-10 9 0 10Q10 9 9 -6Q6 -11 0 -11Q-6 -11 -9 -6Z" fill="${PAW[k][0]}" stroke="${PAW[k][1]}" stroke-width="2.2"/><path d="M-3.4 4.4v3.4M3.4 4.4v3.4" stroke="${PAW[k][1]}" stroke-width="1.8" stroke-linecap="round"/></g>`).join('')];
 pics['fx-bubble'] = [[-17, -17, 34, 34], '<circle r="15" fill="#dff1ff" fill-opacity=".69" stroke="#8fb8e0" stroke-width="1.6"/><circle cx="-5.25" cy="-5.25" r="3.3" fill="#fff"/>'];
 pics['fx-puff'] = [[-16, -16, 32, 32], '<circle r="14" fill="#fff" stroke="#8a7a9a" stroke-width="1.6"/>'];
 

@@ -1334,7 +1334,7 @@ namespace SquishSquad.App
                     bool written = _xpWrite == null || _xpWrite.IsCompleted;
                     if ((written && Since > 500) || Since > 8000)
                     {
-                        // (level 3's road prize, a chest, isn't shown or claimed: it waits on the Level Road, TUTORIAL_PLAN)
+                        // (level 3's road prize isn't shown or claimed: it waits on the Level Road, TUTORIAL_PLAN)
                         if (m.TutorialLevelUp(2, 3, true)) Go("levelup3");
                         else if (Since > 12000) { m.House?.SetLevel(3); Go("lv3"); }
                     }
@@ -2026,7 +2026,7 @@ namespace SquishSquad.App
                 case SquishSquad.Games.Sleep.SleepFlowView.Page.Hub: return "z-hub";
                 case SquishSquad.Games.Sleep.SleepFlowView.Page.Levels: return "z-easy";
                 case SquishSquad.Games.Sleep.SleepFlowView.Page.Intro: return _sleepTold ? "z-play" : "z-intro";
-                case SquishSquad.Games.Sleep.SleepFlowView.Page.Play: case SquishSquad.Games.Sleep.SleepFlowView.Page.Rules: case SquishSquad.Games.Sleep.SleepFlowView.Page.Gate: return "z-play2";
+                case SquishSquad.Games.Sleep.SleepFlowView.Page.Play: case SquishSquad.Games.Sleep.SleepFlowView.Page.Rules: return "z-play2";
                 case SquishSquad.Games.Sleep.SleepFlowView.Page.Result: return hs != null && hs.SleepStars > 0 ? "z-done" : "z-again";
             }
             return null;

@@ -52,6 +52,7 @@ namespace SquishSquad.Games.Bath
 
         protected override IScreenView Build(float wDp, float hDp)
         {
+            SquishSquad.Audio.Snd.Open("bath/");   // (its own sounds, loaded ahead; let go in OnDisable)
             // the games page's poster card decoded off the main thread (1508 x 946 PNG bytes; its piece shows once it's in)
             if (Application.isPlaying) ScreenHost.DecodeAhead(new[] { BathFlowView.Poster });
             _view = new BathFlowView(wDp, hDp, _owned, () => Clock.Now)
@@ -110,6 +111,7 @@ namespace SquishSquad.Games.Bath
 
         void OnDisable()
         {
+            SquishSquad.Audio.Snd.Shut("bath/");
             // its pictures freed with it (OPTIMIZATION.md: big pictures go when their part is over)
             ScreenHost.ForgetPictures("Bath/");
             ScreenHost.ForgetPictures(BathFlowView.Poster);

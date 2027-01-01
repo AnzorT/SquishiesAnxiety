@@ -358,10 +358,14 @@ namespace SquishSquad.Games.Sort
             return double.NaN; // STAR_MULT[stars]: undefined
         }
 
+        // what every win pays on top of the level's own, before its stars
+        // (2026-12-26, the user: more coins and XP from Sort, Stack and Squishdoku)
+        public const int WIN_COINS = 12;
+        static int BaseCoins(LevelSpec spec) => 6 + 3 * spec.Count + 4 * spec.Decoys + 6 * spec.Swaps + 3 * spec.Mixed;
+
         public static double CoinsFor(LevelSpec spec, double stars)
         {
-            int b = 6 + 3 * spec.Count + 4 * spec.Decoys + 6 * spec.Swaps + 3 * spec.Mixed;
-            return JsMath.Round(b * StarMult(stars) * (1 + 0.15 * spec.Tier));
+            return JsMath.Round((WIN_COINS + BaseCoins(spec)) * StarMult(stars) * (1 + 0.15 * spec.Tier));
         }
 
         // The player's XP for a win.
@@ -399,9 +403,9 @@ namespace SquishSquad.Games.Sort
             return s;
         }
 
-        // coins for a round cleared: twice what the same level pays Regular
-        // with 1 star (as Squishdoku's Blitz boards)
-        public static double BlitzCoins(LevelSpec spec) => 2 * CoinsFor(spec, 1);
+        // coins for a round cleared: 2.4 times the level's own coins (2 until
+        // 2026-12-26), without Regular's WIN_COINS
+        public static double BlitzCoins(LevelSpec spec) => JsMath.Round(2.4 * BaseCoins(spec) * (1 + 0.15 * spec.Tier));
 
         // What `cleared` rounds pay: their coins, and the player's XP
         // (config/levels `xp.blitz.sort` is the XP for ten rounds)
@@ -533,8 +537,9 @@ namespace SquishSquad.Games.Sort
             o.Update["sort.seen"] = true;
             o.Update["sort." + theme + ".skill"] = NextSkill(t.Skill, won, stars, m);
             if (!won) return o;
-            double coins = CoinsFor(spec, stars);
             double best = BestOf(t, spec.Lv);
+            // (a replay pays half its coins, as its XP, or what a better result adds: 2026-12-26)
+            double coins = PlayerXp.WinXp(CoinsFor(spec, stars), best != 0 && !double.IsNaN(best) ? CoinsFor(spec, best) : (double?)null);
             double xp = PlayerXp.WinXp(PlayerXp.GameXp(XpFor(spec, stars)), best != 0 && !double.IsNaN(best) ? PlayerXp.GameXp(XpFor(spec, best)) : (double?)null);
             o.Update["sort.wins"] = rec.Wins + 1;
             if (stars > best) o.Update["sort." + theme + ".best." + JsMath.Key(spec.Lv)] = (double)stars;

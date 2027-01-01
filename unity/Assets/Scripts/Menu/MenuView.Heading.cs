@@ -50,16 +50,15 @@ namespace SquishSquad.Menu
             var lights = HeadingNight.LightsFor(Level);
             _lights = lights.ConvertAll(l => new Lit { L = l });
             // the house by day (the door open) and the night made from it
-            var st = _layout.SceneFor(Season, Level);
-            if (st != null)
+            if (_scene != null)
             {
                 try
                 {
-                    float u = _layout.scene.unitsPerPx, ox = _layout.scene.originUnits[0], oy = _layout.scene.originUnits[1];
+                    float u = _sceneU, ox = _sceneOx, oy = _sceneOy;
                     // (2026-11-30) the house's pixels read back from the picture on screen, the door's from its own, a frame or two
                     // later and off the main thread from there: decoding the 2 Mpx JPEG again and reading the door at once were
                     // ~130 ms of the A15's main thread as the screen came on
-                    var scene = _sceneSr != null && _sceneSr.sprite != null ? _sceneSr.sprite.texture : null;
+                    var scene = _sceneTex;
                     if (scene != null && SystemInfo.supportsAsyncGPUReadback)
                     {
                         int W = scene.width, H = scene.height, gen = ++_hhGen;

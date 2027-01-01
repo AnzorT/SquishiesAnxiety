@@ -20,8 +20,8 @@ public static partial class Program
             v.Open(); Frames(v, 20); v.Play();
             var rng = new Random(3);
             int f = 0;
-            for (; f < secs * 60 && v.Phase != "result"; f++) { if (v.Phase == "play" && !v.TwistUp) Bot(id, game, v, rng, f, true); Frames(v, 1); }
-            for (int g = 0; (v.TwistUp || v.Phase != "play") && g < 600 && v.Phase != "result"; g++, f++) Frames(v, 1);
+            for (; f < secs * 60 && v.Phase != "result"; f++) { if (v.Phase == "play") Bot(id, game, v, rng, f, true); Frames(v, 1); }
+            for (int g = 0; (v.LevelNewsUp || v.Phase != "play") && g < 600 && v.Phase != "result"; g++, f++) Frames(v, 1);
             Shot(v, dir, id + "-hud");
             Console.WriteLine($"{id}: {f / 60.0:0.0}s, phase {v.Phase}, level {v.Run.Level}, score {v.Run.Score}, hearts {v.Run.Hearts}");
         }

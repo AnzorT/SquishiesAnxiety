@@ -33,7 +33,7 @@ namespace SquishSquad.Menu
         internal bool CrestDrawn => _layout.hudText?.crest?.svg != null && _layout.hudText.crest.svg.Length == 4 && _layout.hudText.pills != null;
 
         // the drawn orbs (HudArt.Orb), each in its piece's press pivot: drawn once, faded with the HUD
-        UiPiece _gearOrb, _dailyOrb, _inviteOrb;
+        UiPiece _gearOrb, _dailyOrb, _inviteOrb, _designOrb;
 
         /// <summary>The HUD's pieces as the menu shows them: as exported, but with the daily challenges' orb (tap
         /// "daily") where the trophy was and the trophy one orb further left (the user, 2026-12-12: "just like the
@@ -77,6 +77,8 @@ namespace SquishSquad.Menu
                     // (2026-12-31) Invite friends, under the gear: the top row has no room left for a fourth orb once the
                     // coins are in the hundred thousands
                     yield return Moved(p, gearX - p.hit[0], "orb-invite", null, "invite", pitch);
+                    // (2026-12-29) HOUSE DESIGN beside it: a roller painting a house (Screens/Looks)
+                    yield return Moved(p, dailyX - p.hit[0], "orb-design", null, "design", pitch);
                 }
                 else if (p.id != null && tabDx.TryGetValue(p.id, out var dx)) yield return Moved(p, dx, p.id, p.res, p.tap);
                 else yield return p;
@@ -102,19 +104,19 @@ namespace SquishSquad.Menu
             return q;
         }
 
-        // the gear's, the daily challenges' and Invite friends' orbs: drawn once (their markup never changes), in their pieces' press
+        // the gear's, the daily challenges', Invite friends' and HOUSE DESIGN's orbs: drawn once (their markup never changes), in their pieces' press
         // pivots so they shrink with a press as the pictures do
         void BuildOrbs()
         {
             var ht = _layout.hudText;
             float K = ht != null && ht.k > 0 ? ht.k : HudArt.K, dpr = _layout.reference.dpr, ppd = UiPiece.PxPerDp;
             float scale = K * dpr * _f / ppd;   // dp per HUD px on this screen
-            foreach (var (id, which) in new[] { ("orb-settings", 0), ("orb-daily", 1), ("orb-invite", 2) })
+            foreach (var (id, which) in new[] { ("orb-settings", 0), ("orb-daily", 1), ("orb-invite", 2), ("orb-design", 3) })
             {
                 var piece = _pieces.Find(p => p.Data.id == id);
                 if (piece == null) continue;
                 var orb = UiPiece.Create(piece.Pivot, id + " drawn", piece.Order);
-                var svg = HudArt.Orb(which == 0 ? HudArt.OrbIcons.Gear("og") : which == 1 ? HudArt.OrbIcons.Daily("od") : HudArt.OrbIcons.Gift("oi"), scale);
+                var svg = HudArt.Orb(which == 0 ? HudArt.OrbIcons.Gear("og") : which == 1 ? HudArt.OrbIcons.Daily("od") : which == 2 ? HudArt.OrbIcons.Gift("oi") : HudArt.OrbIcons.Design("oh"), scale);
                 orb.SetSvg(svg.Markup, svg.W, svg.H, HudArt.OrbPad * scale);
                 // the orb's 40 x 40 box is the piece's tap box (as the exported orbs': .mm-orb's own box)
                 var at = Map(piece.Data, new Vector2(piece.Data.hit[0], piece.Data.hit[1])) / ppd;
@@ -122,7 +124,7 @@ namespace SquishSquad.Menu
                 orb.Transform = Affine.Translate(at.x - pivot.x, at.y - pivot.y);
                 orb.Opacity = _hudAlpha;
                 orb.Apply();
-                if (which == 0) _gearOrb = orb; else if (which == 1) _dailyOrb = orb; else _inviteOrb = orb;
+                if (which == 0) _gearOrb = orb; else if (which == 1) _dailyOrb = orb; else if (which == 2) _inviteOrb = orb; else _designOrb = orb;
             }
         }
 
@@ -201,6 +203,7 @@ namespace SquishSquad.Menu
             if (_gearOrb != null) { _gearOrb.Opacity = _hudAlpha; _gearOrb.Apply(); }
             if (_dailyOrb != null) { _dailyOrb.Opacity = _hudAlpha; _dailyOrb.Apply(); }
             if (_inviteOrb != null) { _inviteOrb.Opacity = _hudAlpha; _inviteOrb.Apply(); }
+            if (_designOrb != null) { _designOrb.Opacity = _hudAlpha; _designOrb.Apply(); }
             if (_coinsPill == null) return;
             _coinsPill.Transform = Held(_coinsIcon) * Affine.Translate(_coinsAt.x, _coinsAt.y);
             _gemsPill.Transform = Held(_gemsIcon) * Affine.Translate(_gemsAt.x, _gemsAt.y);
@@ -263,8 +266,8 @@ namespace SquishSquad.Menu
 
         void DisposeHud()
         {
-            foreach (var p in new[] { _coinsPill, _gemsPill, _crestText, _crestArt, _gearOrb, _dailyOrb, _inviteOrb }) if (p != null) Kill(p.gameObject);
-            _coinsPill = _gemsPill = _crestText = _crestArt = _gearOrb = _dailyOrb = _inviteOrb = null;
+            foreach (var p in new[] { _coinsPill, _gemsPill, _crestText, _crestArt, _gearOrb, _dailyOrb, _inviteOrb, _designOrb }) if (p != null) Kill(p.gameObject);
+            _coinsPill = _gemsPill = _crestText = _crestArt = _gearOrb = _dailyOrb = _inviteOrb = _designOrb = null;
         }
     }
 }

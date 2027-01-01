@@ -12,6 +12,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../../unity/Assets/Scripts/Screens/**/*.cs" Exclude="../../../unity/Assets/Scripts/Screens/**/*Screen.cs;../../../unity/Assets/Scripts/Screens/**/*Host.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Games/Park/ParkRigBoxes.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Ui/UiFont.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Ui/UiSvg.cs" />
     <!-- (the menu.s HUD art and the level looks) -->

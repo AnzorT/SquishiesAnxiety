@@ -3,7 +3,7 @@
 'use strict';
 function run() {
 const CM = window.ChestModels, H = CM.H, K = CM.K;
-const { parse, poly, line, rect, ell, shift, spark4, star5, lg, rg, sh, st, tx, P3, mapD, onP, Box, cvx, boxFill, boxShade, corner3, surf, Barrel } = H;
+const { parse, poly, line, rect, ell, shift, spark4, star5, lg, rg, sh, st, tx, P3, mapD, onP, Box, cvx, boxFill, boxShade, corner3, corner3Back, surf, Barrel } = H;
 const { PI, TAU, mixH, R2, lp, gl, sv, gemS, SILV, ball, vault, treasury, rbLid, pal, RBW, moonP, cloudB, cloudS } = K;
 const STAR = '#ffe066';
 const dash = (a, b, n, c, w) => { const o = []; for (let i = 0; i < n; i++) o.push(st(line([lp(a, b, (i + 0.2) / n), lp(a, b, (i + 0.7) / n)]), c, w)); return o; };
@@ -47,6 +47,8 @@ function skyStargazer() {
   for (let x = -62; x <= 46; x += 12) lid.push(starS(x, -87, 2.2, x % 24 ? STAR : '#ffffff'));
   lid.push(...boxShade(L, ink));
   const cs = [corner3(B, -1, 1, 16, 6, 1.5, SILV, '#3a4660'), corner3(B, 1, 1, 16, 6, 1.5, SILV, '#3a4660')];
+  // (2026-12-28, the user: the front corners' guards were "missing at the back") the back corners that show
+  const ck = corner3Back(B, 1, 1, 16, 6, 1.5, SILV, '#3a4660');
   const tp = L.pT(-22, 22), apex = [tp[0], tp[1] - 24], tele = [sh(ell(tp[0], tp[1] + 1, 14, 3.5), 'rgba(0,0,30,0.3)')];
   [[-12, 4], [12, 3], [3, -5]].forEach(([dx, dy]) => tele.push(st(line([apex, [tp[0] + dx, tp[1] + dy]]), '#4a2e10', 3.2), st(line([apex, [tp[0] + dx, tp[1] + dy]]), '#c88a4a', 1.6)));
   const f = R2(apex[0], apex[1], 1, -0.45), M = d => mapD(d, f);
@@ -56,7 +58,7 @@ function skyStargazer() {
   const big = [st(star5(26, -18, 11, 5), '#ffffff', 5), sh(star5(26, -18, 11, 5), lg(16, -28, 36, -8, '#fff6c0', '#ffd23a', '#e8a400'), { s: '#a86e00', w: 1 }), sh(ell(23, -21, 2, 1.3), 'rgba(255,255,255,0.9)')];
   return { name: 'Stargazer Box', mat: 'starbox', hp: 8, W: 150, H: 140, ko: 'pie', pieN: 6,
     hull: cvx(B.pts.concat(L.pts, [f(30, -8), f(30, 8), f(-31, 0), [tp[0] - 12, tp[1] + 4]])),
-    parts: [{ id: 'body', sh: body }, { id: 'c0', sh: cs[0].sh, tear: 0.42 }, { id: 'c1', sh: cs[1].sh, tear: 0.74 }, { id: 'lid', sh: lid, launch: true }, { id: 'big', sh: big, tear: 0.56, hang: [26, -29], loose: 0.25, hmax: 0.7, hdir: 1 },
+    parts: [{ id: 'body', sh: body }, { id: 'k0', sh: ck.sh, tear: 0.56 }, { id: 'c0', sh: cs[0].sh, tear: 0.42 }, { id: 'c1', sh: cs[1].sh, tear: 0.74 }, { id: 'lid', sh: lid, launch: true }, { id: 'big', sh: big, tear: 0.56, hang: [26, -29], loose: 0.25, hmax: 0.7, hdir: 1 },
       { id: 'tag', sh: tag, tear: 0.3, hang: [32, -80], loose: 0, hmax: 0.6, hdir: 1 }, { id: 'tele', sh: tele, launch: true, launchV: 420 }],
     loot: ['star', 'coin', 'moon', 'star', 'cloud'] };
 }
@@ -80,12 +82,14 @@ function skyTrunk() {
   const strap = sx => { const u = (sx + 6 - xa) / (xb - xa), o = []; cu.lineOn(Array.from({ length: 13 }, (_, i) => [u, i / 24]), 0.04).forEach(p => o.push(st(p, '#3a4660', 13), st(p, sv(0, -108, 0, -80), 10.5)));
     o.push(sh(parse(`M${sx} -80 L${sx + 12} -80 L${sx + 12} -34 L${sx + 6} -28 L${sx} -34 Z`), sv(sx, 0, sx + 12, 0), { s: '#3a4660', w: 1.3 }), sh(rect(sx - 3, -60, 18, 15, 4), gl(sx - 3, -60, sx + 15, -45), { s: '#6a4200', w: 1.3 }), sh(star5(sx + 6, -52.5, 5.5, 2.4), '#fff6c0', { s: '#a86e00', w: 0.8 })); return o; };
   const cs = [corner3(B, -1, 1, 18, 6, 1.5, SILV, '#3a4660'), corner3(B, 1, 1, 18, 6, 1.5, SILV, '#3a4660')];
+  // (2026-12-28, the user: the front corners' guards were "missing at the back") the back corners that show
+  const ck = corner3Back(B, 1, 1, 18, 6, 1.5, SILV, '#3a4660');
   const lock = [sh(rect(-21, -90, 12, 16, 4), sv(-21, 0, -9, 0), { s: '#3a4660', w: 1.3 }), sh(moonP(-8, -64, 13), lg(-26, -78, -8, -50, '#fff6c0', '#ffd23a', '#c88a00'), { s: '#7a4800', w: 1.5 }), st(parse('M-22 -66 Q-19.5 -63 -17 -66'), '#7a4800', 1.4), sh(ell(-20, -60, 2, 1.2), 'rgba(255,120,120,0.6)'),
     st(line([[-8, -51], [-8, -44]]), '#c8d0e0', 1), sh(star5(-8, -40, 4.5, 2), gl(-12, -44, -4, -36), { s: '#7a4800', w: 0.8 })];
   const clouds = [...cloudS(-80, -6, 26, cloudG(-80, -10, 26), '#4a5aa8', 3), ...cloudS(56, -4, 22, cloudG(56, -8, 22), '#4a5aa8', 3)];
   return { name: 'Silver Moon Trunk', mat: 'moontrunk', hp: 10, W: 180, H: 150, ko: 'pie', pieN: 6,
     hull: cvx(B.pts.concat(Bl.pts, [[-96, 4], [-92, -16], [68, -14], [70, 4]])),
-    parts: [{ id: 'body', sh: body }, { id: 'c0', sh: cs[0].sh, tear: 0.44 }, { id: 'c1', sh: cs[1].sh, tear: 0.66 }, { id: 'lid', sh: lid, launch: true },
+    parts: [{ id: 'body', sh: body }, { id: 'k0', sh: ck.sh, tear: 0.56 }, { id: 'c0', sh: cs[0].sh, tear: 0.44 }, { id: 'c1', sh: cs[1].sh, tear: 0.66 }, { id: 'lid', sh: lid, launch: true },
       { id: 'sL', sh: strap(-62), tear: 0.5, hang: [-56, -80], loose: 0.28, hmax: 0.5, hdir: -1 }, { id: 'sR', sh: strap(24), tear: 0.76, hang: [30, -80], loose: 0.5, hmax: 0.5, hdir: 1 },
       { id: 'lock', sh: lock, tear: 0.92, hang: [-15, -88], loose: 0.7, hmax: 0.5, hdir: 1 }, { id: 'clouds', sh: clouds, tear: 0.3 }],
     loot: ['moon', 'coin', 'star', 'cloud', 'coin', 'star'] };

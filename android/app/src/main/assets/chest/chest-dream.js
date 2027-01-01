@@ -3,7 +3,7 @@
 'use strict';
 function run() {
 const CM = window.ChestModels, H = CM.H, K = CM.K;
-const { parse, poly, line, rect, ell, shift, spark4, star5, lg, rg, sh, st, tx, P3, mapD, onP, Box, cvx, boxFill, boxShade, corner3, surf } = H;
+const { parse, poly, line, rect, ell, shift, spark4, star5, lg, rg, sh, st, tx, P3, mapD, onP, Box, cvx, boxFill, boxShade, corner3, corner3Back, surf } = H;
 const { PI, TAU, mixH, R2, gl, gemS, GOLD, ball, rev, disc, ringP, cylP, onCyl, puffLid, lidRim, vault, treasury, rbLid, pal, RBW, moonP, cloudS, clipAll } = K;
 const STAR = '#ffe066';
 const sleepy = (x, y, s, c) => [st(parse(`M${x - s * 1.5} ${y} Q${x - s} ${y + s * 0.6} ${x - s * 0.5} ${y}`), c, Math.max(1.4, s * 0.28)), st(parse(`M${x + s * 0.5} ${y} Q${x + s} ${y + s * 0.6} ${x + s * 1.5} ${y}`), c, Math.max(1.4, s * 0.28)),
@@ -72,6 +72,8 @@ function dreamMusic() {
   const cu = puffLid(-85, 55, -94, 0.5, 39.5, 9, 0.35, () => '#b48af0', { dk: '#2a0a50', nu: 18, nv: 8 }), lid = [...boxFill(L, LV), ...cu.sh, ...lidRim(cu, gi, gl(0, -100, 0, -90), 5), st(rect(-80, -90, 130, 12, 4), gl(0, -90, 0, -78), 1.6), ...boxShade(L, ink, { only: 'FS', k: 0.8 })];
   for (let x = -70; x <= 40; x += 22) lid.push(sh(star5(x, -84, 3, 1.4), STAR));
   const cs = [corner3(B, -1, 1, 16, 6, 1.5, GOLD, gi), corner3(B, 1, 1, 16, 6, 1.5, GOLD, gi), corner3(L, -1, -1, 14, 5.5, 1.5, GOLD, gi), corner3(L, 1, -1, 14, 5.5, 1.5, GOLD, gi)];
+  // (2026-12-28, the user: the front corners' guards were "missing at the back") the back corners that show
+  const ck = [corner3Back(B, 1, 1, 16, 6, 1.5, GOLD, gi), corner3Back(L, -1, -1, 14, 5.5, 1.5, GOLD, gi), corner3Back(L, 1, -1, 14, 5.5, 1.5, GOLD, gi)];
   const notes = [...note(-64, -22, 7, gl(-68, -26, -60, -18), gi), ...note(-54, -60, 6, gl(-58, -64, -50, -56), gi), ...note(24, -60, 6, gl(20, -64, 28, -56), gi), ...note(38, -20, 7, gl(34, -24, 42, -16), gi)];
   const ks = B.pS(20, -40), key = [st(line([ks, [ks[0] + 10, ks[1] - 2]]), gi, 4.6), st(line([ks, [ks[0] + 10, ks[1] - 2]]), gl(ks[0], ks[1] - 3, ks[0], ks[1] + 3), 2.6),
     sh(parse(`M${ks[0] + 10} ${ks[1] - 2} C${ks[0] + 14} ${ks[1] - 16} ${ks[0] + 24} ${ks[1] - 12} ${ks[0] + 10} ${ks[1] - 2} C${ks[0] + 18} ${ks[1] + 10} ${ks[0] + 26} ${ks[1] + 2} ${ks[0] + 10} ${ks[1] - 2} Z`), gl(ks[0] + 10, ks[1] - 14, ks[0] + 26, ks[1] + 8), { s: gi, w: 1.3 }), sh(ell(ks[0] + 10, ks[1] - 2, 2.4), gl(ks[0] + 8, ks[1] - 4, ks[0] + 12, ks[1]), { s: gi, w: 0.8 })];
@@ -83,8 +85,8 @@ function dreamMusic() {
     sh(star5(tp[0], tp[1] - 48, 6.5, 3), gl(tp[0] - 6, tp[1] - 54, tp[0] + 6, tp[1] - 42), { s: gi, w: 1 }), sh(spark4(tp[0] + 14, tp[1] - 50, 4), '#ffffff')];
   return { name: 'Lullaby Music Box', mat: 'lacquer', hp: 10, W: 180, H: 150, ko: 'pie', pieN: 6,
     hull: cvx(B.pts.concat(L.pts, cu.pts, [[tp[0], tp[1] - 56], [tp[0] - 14, tp[1] - 8], [ks[0] + 26, ks[1]]])),
-    parts: [{ id: 'body', sh: body }, { id: 'c0', sh: cs[0].sh, tear: 0.44 }, { id: 'c1', sh: cs[1].sh, tear: 0.66 }, { id: 'notes', sh: notes, tear: 0.3 }, { id: 'key', sh: key, tear: 0.5, hang: ks, loose: 0.2, hmax: 0.6, hdir: 1 },
-      { id: 'lid', sh: lid, launch: true }, { id: 'c2', sh: cs[2].sh, tear: 0.82 }, { id: 'c3', sh: cs[3].sh, tear: 0.9 }, { id: 'lock', sh: lock, tear: 0.92, hang: [-15, -60], loose: 0.7, hmax: 0.5, hdir: 1 }, { id: 'fig', sh: fig, launch: true, launchV: 420 }],
+    parts: [{ id: 'body', sh: body }, { id: 'k0', sh: ck[0].sh, tear: 0.56 }, { id: 'c0', sh: cs[0].sh, tear: 0.44 }, { id: 'c1', sh: cs[1].sh, tear: 0.66 }, { id: 'notes', sh: notes, tear: 0.3 }, { id: 'key', sh: key, tear: 0.5, hang: ks, loose: 0.2, hmax: 0.6, hdir: 1 },
+      { id: 'lid', sh: lid, launch: true }, { id: 'k1', sh: ck[1].sh, tear: 0.7 }, { id: 'k2', sh: ck[2].sh, tear: 0.8 }, { id: 'c2', sh: cs[2].sh, tear: 0.82 }, { id: 'c3', sh: cs[3].sh, tear: 0.9 }, { id: 'lock', sh: lock, tear: 0.92, hang: [-15, -60], loose: 0.7, hmax: 0.5, hdir: 1 }, { id: 'fig', sh: fig, launch: true, launchV: 420 }],
     loot: ['moon', 'coin', 'star', 'candy', 'coin', 'cloud'] };
 }
 

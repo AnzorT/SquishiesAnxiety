@@ -5,7 +5,8 @@
 // of 2026-11-28; since 2026-12-08 also a tester account, or developer mode switched on by tapping the version 7 times),
 // DEVELOPER under it (FPS counter: App/FpsCounter; Developer mode: TestWalletView, the user's ask of 2026-12-08 "set my
 // gems, coins and my level", through the testWallet function, which still checks the account's tester claim); PROFILE (Nickname: its field and SAVE; Stats; Send
-// feedback; Log out). A row: a round candy badge with its icon, the name, then its switch or a chevron; thin lines
+// feedback; Log out; Delete account, 2026-12-27: LeaveScreen); PRIVACY under SOUND (2026-12-28: Privacy policy, its page in the
+// browser: OnPrivacy; Ad choices, where Google asks for it: OnAdChoices; with DEVELOPER there the two are PROFILE's). A row: a round candy badge with its icon, the name, then its switch or a chevron; thin lines
 // between rows. A whole row is the button: held, it shrinks to 92 % about its middle over a soft highlight (the menu's
 // Level crest); a switch row's knob squashes instead. The toast; the feedback box (a modal: CANCEL / SEND); the Test
 // wallet (TestWalletView) over it all. In the design's 393-tall units (royal Stage).
@@ -34,7 +35,7 @@ namespace SquishSquad.Screens
         public readonly bool Dev;
         /// <summary>The version tapped 7 times (Android's build number): the host switches developer mode on.</summary>
         public Action OnDevMode;
-        public Action OnBack, OnLogout, OnReplayTutorial, OnOpenStats, OnToggleFps;
+        public Action OnBack, OnLogout, OnReplayTutorial, OnOpenStats, OnToggleFps, OnDeleteAccount, OnPrivacy, OnAdChoices;
         /// <summary>(2026-12-17) "Developer mode" opens the full-screen page (DevDashboardScreen); unset, the old Test wallet
         /// popup over Settings (Wallet).</summary>
         public Action OnOpenDev;
@@ -66,7 +67,7 @@ namespace SquishSquad.Screens
         sealed class Toggle { public AnimatedValue Pos, Press; }
 
         // ---- the rows and the sections' headings ---------------------------------------------------------------------
-        enum Kind { Toggle, Link, Name, Logout }
+        enum Kind { Toggle, Link, Name, Danger }   // (Danger: red, no chevron: Log out, Delete account)
         sealed class Row
         {
             public string Id, Hit, Label, Caption, Icon;
@@ -75,7 +76,7 @@ namespace SquishSquad.Screens
             public int Col;
             public float Y;       // its top, from the sheet's (LayoutOnce)
             public bool Last;     // the last of its section (no line under it)
-            public string Svg;   // a Link / Logout row's own piece (made once)
+            public string Svg;   // a Link / Danger row's own piece (made once)
         }
         sealed class Heading { public string Text, Note; public int Col; public float Y; }
         readonly List<Row> _rows = new List<Row>();
@@ -83,7 +84,7 @@ namespace SquishSquad.Screens
         // each column's headings and rows, top to bottom (one of the two set)
         readonly List<(int col, Heading h, Row r)> _order = new List<(int, Heading, Row)>();
 
-        public SettingsView(string nickname, bool dev, float screenW, float screenH, Ticker ticker, bool music = true, bool effects = true, bool fps = false)
+        public SettingsView(string nickname, bool dev, float screenW, float screenH, Ticker ticker, bool music = true, bool effects = true, bool fps = false, bool account = true, bool adChoices = false)
         {
             _t = ticker; Dev = dev; Nickname = nickname; Music = music; Effects = effects; Fps = fps;
             Audio.Snd.Play("popOpen");
@@ -103,7 +104,7 @@ namespace SquishSquad.Screens
             }
             void Add(int col, string id, Kind kind, string label, string icon, string[] fill, string caption = null)
             {
-                string hit = kind == Kind.Toggle ? "toggle-" + id : kind == Kind.Link ? "link-" + id : kind == Kind.Logout ? "logout" : "input";
+                string hit = kind == Kind.Toggle ? "toggle-" + id : kind == Kind.Link ? "link-" + id : kind == Kind.Danger ? id : "input";
                 var r = new Row { Id = id, Hit = hit, Kind = kind, Label = label, Caption = caption, Icon = icon, Fill = fill, Col = col, Last = true };
                 if (prev[col] != null) prev[col].Last = false;
                 prev[col] = r;
@@ -120,11 +121,19 @@ namespace SquishSquad.Screens
                 Add(0, "wallet", Kind.Link, "Developer mode", WALLET_D, GOLD, "Wallet, level, test switches, reset");
                 Add(0, "tutorial", Kind.Link, "Replay tutorial", REPLAY_D, TEAL, "From the start, on the menu");
             }
+            void Privacy(int col)
+            {
+                Add(col, "privacy", Kind.Link, "Privacy policy", SHIELD_D, PURPLE);
+                if (adChoices) Add(col, "adchoices", Kind.Link, "Ad choices", SLIDERS_D, GOLD);
+            }
+            if (!dev) { Head(0, "PRIVACY"); Privacy(0); }
             Head(1, "PROFILE");
             Add(1, "nick", Kind.Name, "Nickname", USER_D, BLUE);
             Add(1, "stats", Kind.Link, "Stats", STATS_D, GREEN);
             Add(1, "feedback", Kind.Link, "Send feedback", FEEDBACK_D, TEAL);
-            Add(1, "logout", Kind.Logout, "Log out", LOGOUT_D, RED);
+            if (dev) Privacy(1);
+            Add(1, "logout", Kind.Danger, "Log out", LOGOUT_D, RED);
+            if (account) Add(1, "delete", Kind.Danger, "Delete account", TRASH_D, RED);
         }
 
         static string Cut(string s) { s ??= ""; return s.Length > 10 ? s.Substring(0, 10) : s; }
@@ -185,13 +194,17 @@ namespace SquishSquad.Screens
             catch (Exception) { Flash("Could not send. Try again!"); }
         }
 
-        void OpenFeedback() { Feedback = ""; _modal.SetValue(0); Motion.Timing(_modal, 1, 300, Easing.Ease).Start(); Focused = "feedback"; }
+        /// <summary>The feedback box, opened (LeaveScreen's TELL US too).</summary>
+        public void OpenFeedback() { Feedback = ""; _modal.SetValue(0); Motion.Timing(_modal, 1, 300, Easing.Ease).Start(); Focused = "feedback"; }
         void CloseFeedback() { Feedback = null; if (Focused == "feedback") Focused = null; }
 
         void Switch(string k)
         {
             if (k == "music") Music = !Music; else if (k == "effects") Effects = !Effects; else { Fps = !Fps; OnToggleFps?.Invoke(); }
+            bool on = On(k);
+            if (!on) Audio.Snd.Play("sfx/toggleOff");   // (before the switch: "Sound effects" going off is heard going off)
             if (k != "fps") OnSound?.Invoke(Music, Effects);
+            if (on) Audio.Snd.Play("sfx/toggleOn");
             Spring(k);
         }
 
@@ -227,6 +240,9 @@ namespace SquishSquad.Screens
         const string REPLAY_D = "M4 12a8 8 0 1 0 2.4-5.7 M4 4v4h4";
         const string WALLET_D = "M4 7h16v12H4Z M4 7l3-3h10l3 3 M15 13h2";
         const string LOGOUT_D = "M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4 M15.5 16l4-4-4-4 M19.5 12H9";
+        const string TRASH_D = "M4.5 7h15 M9.5 7V4.5h5V7 M6.5 7l1 13h9l1-13 M10.3 11v5.5 M13.7 11v5.5";
+        const string SHIELD_D = "M12 3l7.5 3v5.2c0 4.6-3.2 8.2-7.5 9.8c-4.3-1.6-7.5-5.2-7.5-9.8V6Z M8.8 12.2l2.2 2.2 4.4-4.4";
+        const string SLIDERS_D = "M4 8h8 M17 8h3 M4 16h3 M12 16h8 M12 8a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0Z M7 16a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0Z";
         const string CHEVRON_D = "M9 6l6 6-6 6";
 
         static readonly TextStyle LabelT = T(Display, 17, INK);
@@ -252,11 +268,11 @@ namespace SquishSquad.Screens
             _sw = Math.Min(SW - 44, 780);
             _sx = (SW - _sw) / 2;
             _colW = (_sw - 2 * PAD - GAP) / 2;
-            // centred under the header (its row ends at 58), a little higher than the middle; rows 56 tall, or 50 if
-            // the taller column wouldn't fit
+            // centred under the header (its row ends at 58), a little higher than the middle; rows 56 tall, or as
+            // much less as the taller column needs to fit (38 at least: the badge)
             float top = 66, room = SH - 14 - top;
             _rowH = 56;
-            if (Measure(_rowH) + PAD_BOTTOM > room) _rowH = 50;
+            while (_rowH > 38 && Measure(_rowH) + PAD_BOTTOM > room) _rowH -= 1;
             _sh = Measure(_rowH) + PAD_BOTTOM;
             _sy = top + Math.Max(0, (room - _sh) * 0.45f);
         }
@@ -341,7 +357,7 @@ namespace SquishSquad.Screens
             if (_toggleDown != null) Motion.Timing(_toggles[_toggleDown.Substring(7)].Press, 0, 90, Motion.OutQuad).Start();
             _toggleDown = null;
             if (h == null || h != p) { if (h == null && Focused == "nick") Focused = null; return; }
-            Audio.Snd.Play("tap");
+            if (!h.StartsWith("toggle-")) Audio.Snd.Play(h == "back" || h == "wall-close" || h == "fb-cancel" ? "sfx/back" : "tap");
             switch (h)
             {
                 case "back": OnBack?.Invoke(); break;
@@ -353,6 +369,9 @@ namespace SquishSquad.Screens
                 case "link-wallet": if (OnOpenDev != null) OnOpenDev(); else WallOpen = true; break;
                 case "version": VersionTap(); break;
                 case "logout": OnLogout?.Invoke(); break;
+                case "delete": OnDeleteAccount?.Invoke(); break;
+                case "link-privacy": OnPrivacy?.Invoke(); break;
+                case "link-adchoices": OnAdChoices?.Invoke(); break;
                 case "fb-cancel": CloseFeedback(); break;
                 case "fb-send": Send(); break;
                 case "fb-input": Focused = "feedback"; break;
@@ -438,7 +457,7 @@ namespace SquishSquad.Screens
                     _hl ??= new UiSvg(_colW + 16, _rowH - 6).Box(0, 0, _colW + 16, _rowH - 6, new BoxStyle { Radius = 16, Background = "rgba(196,136,74,0.16)" }).Markup;
                     list.Add(Piece("row-hl", _hl, _colW + 16, _rowH - 6, b.X - 8, b.Y + 3, 1, Shrink(true, (_colW + 16) / 2, (_rowH - 6) / 2), 2));
                 }
-                if (r.Kind == Kind.Link || r.Kind == Kind.Logout)
+                if (r.Kind == Kind.Link || r.Kind == Kind.Danger)
                 {
                     r.Svg ??= RowSvg(r, true);
                     list.Add(Piece("row-" + r.Id, r.Svg, b.W, b.H, b.X, b.Y, 1, Shrink(held, b.W / 2, b.H / 2), 4));
@@ -555,7 +574,7 @@ namespace SquishSquad.Screens
         {
             Badge(s, 0, (_rowH - BADGE) / 2 - 1, r.Fill, r.Icon);
             if (r.Kind == Kind.Name) return;
-            var lt = r.Kind == Kind.Logout ? LogoutT : LabelT;
+            var lt = r.Kind == Kind.Danger ? LogoutT : LabelT;
             float lh = LH(lt);
             if (r.Caption != null)
             {

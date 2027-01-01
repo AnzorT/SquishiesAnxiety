@@ -3,7 +3,7 @@
 'use strict';
 function run() {
 const CM = window.ChestModels;
-const { parse, poly, line, rect, ell, shift, rot, spark4, star5, lg, rg, cg, sh, st, tx, P3, mapD, mp, mlg, onP, FR, mixC, Box, cvx, boxFill, boxShade, corner3, plankS, surf, Barrel, RB } = CM.H;
+const { parse, poly, line, rect, ell, shift, rot, spark4, star5, lg, rg, cg, sh, st, tx, P3, mapD, mp, mlg, onP, FR, mixC, Box, cvx, boxFill, boxShade, corner3, corner3Back, plankS, surf, Barrel, RB } = CM.H;
 const PI = Math.PI, TAU = PI * 2;
 const R2 = (cx, cy, s, a) => { const c = Math.cos(a || 0), n = Math.sin(a || 0); return (x, y) => [cx + (x * c - y * n) * s, cy + (x * n + y * c) * s]; };
 const U = (d, f) => mapD(parse(d), f);
@@ -157,6 +157,8 @@ function fruitHamper() {
   const body = [...boxFill(B, { f: ['#d8aa66', '#c4924e', '#a87a3a'], t: ['#e8c07e', '#c99a5c'], s: ['#a87a3a', '#7a5226'] }), ...weave(fq(B), 14, 7, WO, WU), ...weave(sq(B), 4, 7, SO, SU, 1), ...boxShade(B, ink, { only: 'FS', k: 0.85 })];
   body.push(...braid(B.pF(B.x0, -2), B.pF(B.x1, -2), 22, 3, '#c4924e', '#a87a3a', ink), ...braid(B.pS(0, -2), B.pS(B.D, -2), 7, 3, '#9a6a34', '#7a5226', ink));
   const C1 = corner3(B, -1, 1, 18, 6, 1.5, { f: (a, c, e, g) => lg(a, c, e, g, '#b8743a', '#7a4018', '#4a2408'), t: '#9a5a28', s: '#5a2e10' }, '#3a1a06'), C2 = corner3(B, 1, 1, 18, 6, 1.5, { f: (a, c, e, g) => lg(a, c, e, g, '#b8743a', '#7a4018', '#4a2408'), t: '#9a5a28', s: '#5a2e10' }, '#3a1a06');
+  // (2026-12-28, the user: the front corners' guards were "missing at the back") the back corner that shows
+  const C3 = corner3Back(B, 1, 1, 18, 6, 1.5, { t: '#9a5a28', s: '#5a2e10' }, '#3a1a06');
   const clothP = (pts, ox) => { const r = poly(pts), o = [sh(shift(r, 1.5, 2.2), 'rgba(60,20,0,0.3)'), sh(r, '#fff6f0')]; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; pts.forEach(([x, y]) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); });
     for (let y = y0, r2 = 0; y < y1; y += 5, r2++) for (let x = x0 + (ox || 0), c = 0; x < x1; x += 5, c++) { if ((r2 + c) % 2 === 0) o.push(sh(rect(x, y, 5, 5), '#e5404a', { clip: r, a: 0.9 })); else if (r2 % 2) o.push(sh(rect(x, y, 5, 5), 'rgba(229,64,74,0.45)', { clip: r })); }
     o.push(sh(r, lg(x0, y0, x0, y1, 'rgba(255,255,255,0.25)', 'rgba(90,10,10,0.25)')), st(r, '#8a1a1a', 1.4)); return o; };
@@ -175,7 +177,7 @@ function fruitHamper() {
   const tg = [st(line([[20, -70], [20, -63]]), '#c9a060', 1.4), sh(rect(8, -63, 24, 17, 4), LTH(8, -63, 32, -46), { s: '#3a1606', w: 1.2 }), ...cherries(19, -50, 3.3)];
   return { name: 'Picnic Hamper', mat: 'wicker', hp: 10, W: 180, H: 150, ko: 'pie', pieN: 6,
     hull: cvx(B.pts.concat(L.pts, hw)),
-    parts: [{ id: 'body', sh: body }, { id: 'c0', sh: C1.sh, tear: 0.46 }, { id: 'c1', sh: C2.sh, tear: 0.68 },
+    parts: [{ id: 'body', sh: body }, { id: 'k0', sh: C3.sh, tear: 0.56 }, { id: 'c0', sh: C1.sh, tear: 0.46 }, { id: 'c1', sh: C2.sh, tear: 0.68 },
       { id: 'tag', sh: onP(tg, B.pS), tear: 0.28, hang: B.pS(20, -70), loose: 0.05, hmax: 0.8, hdir: 1 },
       { id: 'cloth', sh: cloth, tear: 0.38, hang: [-52, -79], loose: 0.12, hmax: 0.5, hdir: 1 },
       { id: 'sL', sh: strap(-62), tear: 0.52, hang: [-56, -79], loose: 0.3, hmax: 0.5, hdir: -1 }, { id: 'sR', sh: strap(22), tear: 0.74, hang: [28, -79], loose: 0.48, hmax: 0.5, hdir: 1 },
@@ -196,7 +198,7 @@ function fruitHarvest() {
   body.push(...boxShade(B, ink, { only: 'FS', k: 0.85 }));
   const [fx, fy] = P3(62, 0, 42); body.unshift(sh(ell(fx, fy + 2, 9, 6), rg(fx - 3, fy, 10, '#fff6c0', '#ffd23a', '#a86e00'), { s: gi, w: 1.3 }));
   body.push(...[[-92, 2], [60, 2]].map(([x, y]) => sh(ell(x, y, 10, 6.5), rg(x - 3, y - 2, 11, '#fff6c0', '#ffd23a', '#a86e00'), { s: gi, w: 1.3 })));
-  const GC = { f: (a, c, e, g) => gl(a, c, e, g), t: '#ffe066', s: '#c88a00' }, c0 = corner3(B, -1, 1, 20, 7, 2, GC, gi), c1 = corner3(B, 1, 1, 20, 7, 2, GC, gi);
+  const GC = { f: (a, c, e, g) => gl(a, c, e, g), t: '#ffe066', s: '#c88a00' }, c0 = corner3(B, -1, 1, 20, 7, 2, GC, gi), c1 = corner3(B, 1, 1, 20, 7, 2, GC, gi), k0 = corner3Back(B, 1, 1, 20, 7, 2, GC, gi);   // (k0: 2026-12-28, the back corner that shows)
   [c0, c1].forEach(c => c.sh.push(sh(ell(c.c[0], c.c[1], 2.2), '#e5304a', { s: gi, w: 0.8 })));
   const studB = []; [[-64, -69], [-64, -25], [32, -69], [32, -25]].forEach(([x, y]) => studB.push(...gemS(x, y, 3.6, '#3ae08a', gi)));
   const lid = surf(K.f3, 20, 12, () => '#2a9a58', { c: K.c, dk: '#04200c' }), L = lid.sh;
@@ -218,7 +220,7 @@ function fruitHarvest() {
   const ring = onP([sh(rect(15, -66, 12, 8, 3), gl(15, -66, 27, -58), { s: gi, w: 1.1 }), st(ell(21, -50, 9), gi, 4.2), st(ell(21, -50, 9), gl(12, -59, 30, -41), 2.6)], B.pS);
   return { name: 'Golden Harvest Chest', mat: 'lacquer', hp: 12, W: 200, H: 168, ko: 'pie', pieN: 5,
     hull: cvx(B.pts.concat(K.pts, [[top[0] - 16, top[1] - 32], [top[0] + 16, top[1] - 32], [-104, 8], [fx + 10, fy + 8]])),
-    parts: [{ id: 'body', sh: body }, { id: 'studB', sh: studB, tear: 0.52 }, { id: 'c0', sh: c0.sh, tear: 0.46, scar: [sh(ell(c0.c[0], c0.c[1], 4), '#0a2a14')] }, { id: 'c1', sh: c1.sh, tear: 0.7, scar: [sh(ell(c1.c[0], c1.c[1], 4), '#0a2a14')] },
+    parts: [{ id: 'body', sh: body }, { id: 'k0', sh: k0.sh, tear: 0.58 }, { id: 'studB', sh: studB, tear: 0.52 }, { id: 'c0', sh: c0.sh, tear: 0.46, scar: [sh(ell(c0.c[0], c0.c[1], 4), '#0a2a14')] }, { id: 'c1', sh: c1.sh, tear: 0.7, scar: [sh(ell(c1.c[0], c1.c[1], 4), '#0a2a14')] },
       { id: 'ring', sh: ring, tear: 0.62, hang: B.pS(21, -62), loose: 0.35, hmax: 0.6, hdir: 1 },
       { id: 'lid', sh: L, launch: true }, { id: 'studA', sh: studA, tear: 0.3 }, { id: 'crest', sh: crest, tear: 0.78, launch: true },
       { id: 'lock', sh: lock, tear: 0.92, hang: [cx, -94], loose: 0.6, hmax: 0.6, hdir: 1 }],

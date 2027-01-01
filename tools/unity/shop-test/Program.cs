@@ -13,12 +13,17 @@
 //   dotnet run -c Release --project tools/unity/shop-test -- vaultwalk [dir] [every ms]
 //       the treasure vault's coin walking with the smash's loading (VaultWalk.cs)
 //   dotnet run -c Release --project tools/unity/shop-test -- jarframes [dir] [gems]
-//       the gem jar broken: the gem vault, the jar cracked, its shatter, +N gems, COLLECT (Jar.cs), and what each
+//       the gem jar broken: the crystal cave, the jar cracked, its shatter, +N gems, COLLECT (Jar.cs), and what each
 //       frame draws again against a Common chest's smash
 //   dotnet run -c Release --project tools/unity/shop-test -- jarflow
 //       the gem jar's videos and unlock tapped through against a made-up server (JarFlow.cs)
+//   dotnet run -c Release --project tools/unity/shop-test -- dealscost
+//       the garbage, pieces and markup a frame of the Deals tab, the gem jar's pop-up and its card (Alloc.cs)
 //   dotnet run -c Release --project tools/unity/shop-test -- upgrades [dir]
 //       every first-tap upgrade: straight to the chest it becomes (Upgrades.cs)
+//   dotnet run -c Release --project tools/unity/shop-test -- packsflow
+//   dotnet run -c Release --project tools/unity/shop-test -- packframes [dir] [pack,...]
+//     the Gems tab: every pack buys its own, the first buys' 2X, nothing drawn again at rest (PacksTab.cs)
 //   dotnet run -c Release --project tools/unity/shop-test -- coinsflow
 //       the Coins tab: the taps that lead to it, its swaps, nothing drawn again at rest (CoinsTab.cs)
 //   dotnet run --project tools/unity/shop-test -- emu
@@ -62,13 +67,19 @@ static partial class Program
         if (mode == "journey") return Journey(args[1], args.Length > 2 ? int.Parse(args[2]) : 3);
         if (mode == "jarframes") return JarFrames(args.Length > 1 ? args[1] : "shop-jar", args.Length > 2 ? double.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture) : 120);
         if (mode == "upgrades") { ShopData.Ensure(); return Upgrades(args.Length > 1 ? args[1] : null); }
+        if (mode == "packframes") { ShopData.Ensure(); return PackFrames(args.Length > 1 ? args[1] : "-", args.Length > 2 ? args[2] : null); }
+        if (mode == "chestsmash") { ShopData.Ensure(); return ChestSmash(args.Length > 1 ? args[1] : null); }
+        if (mode == "packsflow") { ShopData.Ensure(); return PacksFlow(); }
         if (mode == "coinsflow") { ShopData.Ensure(); return CoinsFlow(); }
         if (mode == "jarflow") return JarFlow();
+        if (mode == "dealscost") return DealsCost();
         if (mode == "unlockframes") return UnlockFrames(args[1], args[2], args.Length > 3 ? double.Parse(args[3], System.Globalization.CultureInfo.InvariantCulture) : 4800, args.Length > 4 ? double.Parse(args[4], System.Globalization.CultureInfo.InvariantCulture) : 10400, args.Length > 5 ? int.Parse(args[5]) : 2);
         return Shots(args.Length > 1 ? args[1] : "shop-shots", args.Skip(2).ToArray());
     }
 
-    const float W = 832, H = 384;
+    // (SHOP_W, SHOP_H: another screen, dp)
+    static readonly float W = Dp("SHOP_W", 832), H = Dp("SHOP_H", 384);
+    static float Dp(string k, float d) => float.TryParse(Environment.GetEnvironmentVariable(k), out var v) ? v : d;
     /// <summary>The virtual clock's start (tools/unity/rig/virtual-clock.js T0: 2026-11-13 12:00 UTC), the page's time zone UTC.</summary>
     static readonly DateTime T0 = new DateTime(2026, 11, 13, 12, 0, 0, DateTimeKind.Unspecified);
 
@@ -141,7 +152,8 @@ static partial class Program
             var jpg = Res(href + ".jpg");
             if (!File.Exists(jpg)) return (0, 0, null);
             f = Path.Combine(Path.GetTempPath(), "shop-test-" + href.Replace('/', '_') + ".png");
-            if (!File.Exists(f)) Process.Start("python3", new[] { "-c", "import sys; from PIL import Image; Image.open(sys.argv[1]).convert('RGBA').save(sys.argv[2])", jpg, f }).WaitForExit();
+            // (again once the JPEG is newer: the gem jar's room redrawn, 2026-12-26)
+            if (!File.Exists(f) || File.GetLastWriteTimeUtc(f) < File.GetLastWriteTimeUtc(jpg)) Process.Start("python3", new[] { "-c", "import sys; from PIL import Image; Image.open(sys.argv[1]).convert('RGBA').save(sys.argv[2])", jpg, f }).WaitForExit();
         }
         var (w, h, rgba) = Png.Read(f);
         var px = new float[w * h * 4];

@@ -29,7 +29,7 @@ static partial class Program
             ResetRigs();
             var g = new SleepPlay(W, H) { ShowHud = false, RulesOff = true, DirectorOff = true };
             g.Seed(7);
-            // a night of all five ("Slow Bao", the prototype's LEVELS[3]), its LIGHTS OUT gone, the rigs mounted
+            // a night of all five ("The Sleepy One", the prototype's LEVELS[3]), its LIGHTS OUT gone, the rigs mounted
             g.Begin(false, SleepDiff.Medium, keys, null, 1234, SleepLevels.At(3, SleepDiff.Medium));
             double now = 1000;
             for (int f = 0; f < 94; f++, now += 16) { var p0 = g.Frame(now); SyncRigs(p0); RigHost.Frame(16); }

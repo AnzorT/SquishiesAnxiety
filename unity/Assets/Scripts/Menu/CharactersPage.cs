@@ -73,13 +73,12 @@ namespace SquishSquad.Menu
                 _chosen = key;
                 Cheer();
             };
-            _m.OnShop = () =>
-            {
-                // the app closes the page and opens the Shop (not in the Unity version yet)
-                Closed = true;
-                Tell("The Shop isn't in the Unity version yet");
-            };
+            _m.FromPass = key => { SquishSquad.Screens.ShopData.Ensure(); return SquishSquad.Screens.ShopData.All.Exists(c => c.Key == key && c.Pass); };
+            // GET <NAME>: the page closes and the Shop opens at the chests (the season pass: its Deals)
+            _m.OnShop = () => { ShopTab = _m.FromPass(_m.Pick) ? "deals" : "chests"; Closed = true; };
         }
+        /// <summary>Closed for the Shop: the tab MenuScreen opens it at.</summary>
+        public string ShopTab { get; private set; }
         Action<float> _make;
 
         // (2026-11-30) the loading screen's own pictures are decoded off the main thread before the page comes up (its first
@@ -321,17 +320,17 @@ namespace SquishSquad.Menu
             if (hit != _downHit || key != _downKey) return;
             switch (hit)
             {
-                case CharactersModel.HitKind.Back: Closed = true; break;
-                case CharactersModel.HitKind.Prev: _m.Jump(-1, nowMs); break;
-                case CharactersModel.HitKind.Next: _m.Jump(1, nowMs); break;
-                case CharactersModel.HitKind.Act: _m.Act(nowMs); break;
-                case CharactersModel.HitKind.Card: _m.Choose(key, nowMs); break;
-                case CharactersModel.HitKind.Filter: _m.TapFilter(key, nowMs); break;
-                case CharactersModel.HitKind.Moves: if (_m.Moves != null) CloseMoves(); else OpenMoves(nowMs); break;
+                case CharactersModel.HitKind.Back: SquishSquad.Audio.Snd.Play("sfx/back"); Closed = true; break;
+                case CharactersModel.HitKind.Prev: SquishSquad.Audio.Snd.Play("swoosh"); _m.Jump(-1, nowMs); break;
+                case CharactersModel.HitKind.Next: SquishSquad.Audio.Snd.Play("swoosh"); _m.Jump(1, nowMs); break;
+                case CharactersModel.HitKind.Act: { var was = _m.InUse; _m.Act(nowMs); SquishSquad.Audio.Snd.Play(_m.InUse != was ? "meta/charEquip" : "tap"); break; }
+                case CharactersModel.HitKind.Card: SquishSquad.Audio.Snd.Play("meta/charSelect"); _m.Choose(key, nowMs); break;
+                case CharactersModel.HitKind.Filter: SquishSquad.Audio.Snd.Play("tap"); _m.TapFilter(key, nowMs); break;
+                case CharactersModel.HitKind.Moves: SquishSquad.Audio.Snd.Play("tap"); if (_m.Moves != null) CloseMoves(); else OpenMoves(nowMs); break;
                 case CharactersModel.HitKind.Move:
                     if (_m.Moves == null || _liveRig == null) break;
                     _touch.Drop();
-                    _liveRig.PlayMove(key);
+                    _liveRig.PlayMove(key); SquishSquad.Audio.Snd.Play("meta/charMove");
                     _m.Moves.Tapped = key; _m.Moves.Now = key; _nowAskedAt = nowMs;   // (lit at once; the rig is asked again in 200 ms)
                     break;
             }

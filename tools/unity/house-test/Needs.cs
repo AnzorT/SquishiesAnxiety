@@ -20,8 +20,8 @@ static class NeedsCheck
         var nowWas = HouseNeeds.NowMs;
         // (the needs' rules on the fixtures' houses, none locked; Gated: the 2026-12-16 locks)
         HouseNeeds.Ungated = true;
-        try { Rules(); SaveRoundTrip(); Crib(); RoomActs(); Push(); TooLow(); HouseNeeds.Ungated = false; Gated(); }
-        finally { HouseNeeds.NowMs = nowWas; HouseNeeds.Ungated = false; HouseNeeds.SetLocked(""); }
+        try { Rules(); SaveRoundTrip(); Crib(); RoomActs(); Push(); TooLow(); FullNeeds(); HouseNeeds.Ungated = false; Gated(); }
+        finally { SquishSquad.DevTools.Tester = SquishSquad.DevTools.FullNeedsSwitch = false; HouseNeeds.NowMs = nowWas; HouseNeeds.Ungated = false; HouseNeeds.SetLocked(""); }
         Console.WriteLine(_bad == 0 ? "needs: all ok" : $"needs: {_bad} failed");
         return _bad;
     }
@@ -247,6 +247,35 @@ static class NeedsCheck
         // (a need whose game isn't open yet can't be raised, so it never locks anyone out)
         HouseNeeds.Ungated = false; HouseNeeds.SetLocked("c"); Check(Why(90, 0, 90) == null && Why(10, 0, 10) == "h", "smelly, but Bubble Scrub isn't open yet: that need isn't counted");
         HouseNeeds.SetLocked("hce"); Check(Why(0, 0, 0) == null, "  none open: plays"); HouseNeeds.SetLocked(""); HouseNeeds.Ungated = true;
+    }
+
+    // ---- (2026-12-26) Developer mode's Full needs: every squishy full, in the house or not; only for a tester; off, they
+    // drop again from full ----
+    static void FullNeeds()
+    {
+        const double T0 = 1.7e12;
+        HouseNeeds.NowMs = () => T0;
+        var fx = (JObj)HouseJson.Parse(File.ReadAllText(Path.Combine(Program.Repo, "tools/unity/house/fixtures", "lv12.json")));
+        var hs = new HouseSave(Program.Data()); hs.Load(fx["house"] as string, 12, new List<int> { 0 }, "living");
+        var sim = new HouseCreatures(hs, new HouseWalk(File.ReadAllText(Path.Combine(Program.Res, "walk.json")))); sim.Init(0, "living");
+        var c = sim.Cs[0];
+        void Empty() { foreach (var k in HouseNeeds.Keys) c.N[k] = 0; }
+        bool AllFull() => HouseNeeds.Keys.All(k => c.N[k] == 100);
+        Empty(); sim.RaiseNeed("zzaway", "e", -100);
+        SquishSquad.DevTools.FullNeedsSwitch = true; SquishSquad.DevTools.Tester = false;
+        sim.Tick(16); Check(!AllFull() && sim.CantPlay(c.Key) != null, "Full needs on, not a tester: nothing changes");
+        SquishSquad.DevTools.Tester = true;
+        Check(sim.CantPlay(c.Key) == null && sim.CantPlay("zzaway") == null && sim.NeedOf("zzaway", "e") == 100, "Full needs, a tester: all can play, one not in the house too");
+        sim.Tick(32); Check(AllFull(), "  the next frame: food, bath and sleep full");
+        sim.RaiseNeed(c.Key, "h", -40); sim.Away(10 * 3600e3); sim.Tick(48); Check(AllFull(), "  still full after a game and 10 h away");
+        var low = new JObj { ["mittens"] = new JObj { ["h"] = 5.0, ["c"] = 5.0, ["e"] = 5.0 } };
+        HouseNeeds.ApplyAway(low, T0 - 10 * 3600e3, T0);
+        Check(HouseNeeds.Keys.All(k => low.Obj("mittens").Num(k) == 100), "  a house opened 10 h later: full");
+        var squad = new List<KeyValuePair<string, IDictionary<string, double>>> { new KeyValuePair<string, IDictionary<string, double>>("mittens", new Dictionary<string, double> { ["h"] = 10, ["c"] = 10, ["e"] = 10 }) };
+        Check(!HouseNeeds.NextLow(squad, T0).Any, "  no reminder");
+        SquishSquad.DevTools.FullNeedsSwitch = false;
+        sim.Away(3600e3); Check(c.N["h"] < 100 && c.N["h"] > 80 && HouseNeeds.NextLow(squad, T0).Any, "off: they drop again from full (food " + c.N["h"].ToString("0.0") + " an hour later), reminders back");
+        SquishSquad.DevTools.Tester = false;
     }
 
     // ---- the crib: a low need shown on the rig, and stopped ----

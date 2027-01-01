@@ -3,7 +3,7 @@
 'use strict';
 function run() {
 const CM = window.ChestModels, H = CM.H, K = CM.K;
-const { parse, poly, line, rect, ell, shift, lg, rg, sh, st, tx, P3, mapD, onP, FR, Box, cvx, boxFill, boxShade, corner3, plankS, surf, Barrel, nail } = H;
+const { parse, poly, line, rect, ell, shift, lg, rg, sh, st, tx, P3, mapD, onP, FR, Box, cvx, boxFill, boxShade, corner3, corner3Back, plankS, surf, Barrel, nail } = H;
 const { PI, TAU, mixH, R2, gl, ir, gemS, IRON, ball, rev, ringP, disc, FA, cylP, onCyl, vault, treasury, rbLid, pal, RBW, revE, pE, discE, ringE, onCylE, arcE } = K;
 
 /* ---------- forest art ---------- */
@@ -105,6 +105,8 @@ function forestLog() {
     [0.12, 0.5].forEach(v => { if (cu.visAt(u, v) > 0) { const p = cu.P(u, v); lid.push(nail(p[0], p[1], 1.8)); } }); });
   lid.push(st(line([P3(xa, yb, -1), P3(xb, yb, -1)]), ink, 2.4));
   const cs = [corner3(B, -1, 1, 18, 6, 1.5, IRON, '#1a1c22'), corner3(B, 1, 1, 18, 6, 1.5, IRON, '#1a1c22')];
+  // (2026-12-28, the user: the front corners' guards were "missing at the back") the back corners that show
+  const ck = corner3Back(B, 1, 1, 18, 6, 1.5, IRON, '#1a1c22');
   const ow = -15, oy = -42, owl = [sh(ell(ow + 1.5, oy + 1.8, 17), 'rgba(40,15,0,0.35)'), sh(ell(ow, oy, 17), rg(ow - 5, oy - 6, 22, '#f2c88a', '#c88a4a', '#8a5426'), { s: ink, w: 1.6 }), st(ell(ow, oy, 13.5), 'rgba(90,50,15,0.5)', 1.2),
     sh(parse(`M${ow - 9} ${oy - 7} L${ow - 7} ${oy - 13} L${ow - 3} ${oy - 8} Q${ow} ${oy - 9} ${ow + 3} ${oy - 8} L${ow + 7} ${oy - 13} L${ow + 9} ${oy - 7} Q${ow + 11} ${oy + 8} ${ow} ${oy + 10} Q${ow - 11} ${oy + 8} ${ow - 9} ${oy - 7} Z`), '#7a4a1e'),
     sh(ell(ow - 4.2, oy - 2.5, 4), '#f6e2b8'), sh(ell(ow + 4.2, oy - 2.5, 4), '#f6e2b8'), sh(ell(ow - 4, oy - 2.3, 1.9), '#2a1404'), sh(ell(ow + 4, oy - 2.3, 1.9), '#2a1404'), sh(poly([[ow - 1.6, oy + 1], [ow + 1.6, oy + 1], [ow, oy + 4]]), '#ffb020'),
@@ -116,7 +118,7 @@ function forestLog() {
   const coil = onP([0, 1, 2].map(k => st(ell(20, -40, 11 - k * 3.2, 9 - k * 2.6), '#5a3e14', 3.6)).concat([0, 1, 2].map(k => st(ell(20, -40, 11 - k * 3.2, 9 - k * 2.6), '#d8b070', 2.2)), [st(line([[20, -49], [20, -56]]), '#5a3e14', 1.6), sh(ell(20, -57, 2.4), '#9aa2b0', { s: '#22262c', w: 1 })]), B.pS);
   return { name: "Ranger's Log Chest", mat: 'oak', hp: 10, W: 180, H: 150, ko: 'planks', rows: [[-200, -78], [-78, -40], [-40, 30]],
     hull: cvx(B.pts.concat(Bl.pts, [[-86, 3], [-62, 3]])),
-    parts: [{ id: 'body', sh: body }, { id: 'c0', sh: cs[0].sh, tear: 0.36, hang: cs[0].hang, loose: 0.2, hmax: 0.6, hdir: -1 }, { id: 'c1', sh: cs[1].sh, tear: 0.78, hang: cs[1].hang, loose: 0.6, hmax: 0.6, hdir: 1 },
+    parts: [{ id: 'body', sh: body }, { id: 'k0', sh: ck.sh, tear: 0.56 }, { id: 'c0', sh: cs[0].sh, tear: 0.36, hang: cs[0].hang, loose: 0.2, hmax: 0.6, hdir: -1 }, { id: 'c1', sh: cs[1].sh, tear: 0.78, hang: cs[1].hang, loose: 0.6, hmax: 0.6, hdir: 1 },
       { id: 'owl', sh: owl, tear: 0.66, hang: [ow, oy - 15], loose: 0.4, hmax: 0.7, hdir: 1 }, { id: 'mush', sh: mush, tear: 0.3 }, { id: 'rope', sh: coil, tear: 0.55, hang: B.pS(20, -56), loose: 0.2, hmax: 0.5, hdir: 1 },
       { id: 'lid', sh: lid, launch: true }, { id: 'vine', sh: vine, tear: 0.46, hang: [-86, -79], loose: 0.15, hmax: 0.5, hdir: -1 }, { id: 'lock', sh: lock, tear: 0.9, hang: [-15, -84], loose: 0.65, hmax: 0.5, hdir: 1 }],
     loot: ['acorn', 'coin', 'leaf', 'mushroom', 'coin', 'star'] };

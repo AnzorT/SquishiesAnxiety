@@ -15,7 +15,7 @@
 // its own pace. It walks on the frames (a frame's step at most 34 ms: a slow frame, as the smash's first, doesn't
 // jump it), from the screen's first frame.
 //
-// "To the gem vault" (2026-12-08, the gem jar broken in the Shop: `gems`): the same walk on the same table in the gem
+// "To the crystal cave" (2026-12-08, named so 2026-12-26, the gem jar broken in the Shop: `gems`): the same walk on the same table in the gem
 // jar's colours: a gem (the Shop's picture) hopping along a purple trail in place of the coin, the X's glow purple, a
 // lilac light over the table and gems lying on it (drawn once with it), the gem jar's tips.
 using System;
@@ -36,11 +36,11 @@ namespace SquishSquad.Screens
         public Action OnDone;
         readonly Ticker _t;
         readonly string _buddy;   // the squishy's picture key (Stack art), or null: the paw
-        readonly bool _gems;      // the gem vault (the gem jar's): a gem walks to the X
+        readonly bool _gems;      // the crystal cave (the gem jar's): a gem walks to the X
         string[] TipList => _gems ? GEM_TIPS : TIPS;
         public static readonly string[] GEM_TIPS =
         {
-            "The gem jar fills with gems as you earn coins",
+            "Every video adds 100 gems to your jar",
             "Every gem in the jar is yours when it breaks",
             "Gems buy the Shop's chest deal",
             "Swap gems for coins in the Shop",
@@ -236,7 +236,7 @@ namespace SquishSquad.Screens
                 float gs = 150 * s;
                 if (glowOp > 0 && _gems)
                 {
-                    // the gem vault's X glows purple (a soft disc as the gold glow's picture is)
+                    // the crystal cave's X glows purple (a soft disc as the gold glow's picture is)
                     var gg = map.NewId("xg");
                     map.Def($"<radialGradient id=\"{gg}\" cx=\"0.5\" cy=\"0.5\" r=\"0.5\"><stop offset=\"0\" stop-color=\"rgba(255,250,255,0.95)\"/><stop offset=\"0.3\" stop-color=\"rgba(214,179,255,0.75)\"/><stop offset=\"0.65\" stop-color=\"rgba(160,100,255,0.3)\"/><stop offset=\"1\" stop-color=\"rgba(160,100,255,0)\"/></radialGradient>");
                     map.Raw($"<circle cx=\"{F(xX)}\" cy=\"{F(xY)}\" r=\"{F(gs / 2)}\" fill=\"url(#{gg})\" opacity=\"{F((float)glowOp)}\"/>");
@@ -267,7 +267,7 @@ namespace SquishSquad.Screens
             if (_title == null)
             {
                 float ls = (float)Math.Round(25 * s);
-                string words = _gems ? "To the gem vault" : "To the treasure vault";
+                string words = _gems ? "To the crystal cave" : "To the treasure vault";
                 (_tw, _th) = LetteringSize(words, ls);
                 var title = new UiSvg(_tw, _th);
                 Lettering(title, words, "gold", ls, 0, 0);
@@ -307,7 +307,7 @@ namespace SquishSquad.Screens
 
         static IDictionary<string, object> _paw;
 
-        /// <summary>The gem vault's table (drawn once, over the table's picture): a cool lilac light over the wood, brighter
+        /// <summary>The crystal cave's table (drawn once, over the table's picture): a cool lilac light over the wood, brighter
         /// in the middle, and the Shop's gems lying about it (by the candle, the coins and the compass: the frame's units).</summary>
         void GemTable(UiSvg s, float k, Func<float, float> Fx, Func<float, float> Fy)
         {

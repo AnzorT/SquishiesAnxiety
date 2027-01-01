@@ -10,6 +10,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Text.RegularExpressions;
 using SquishSquad.Anim;
+using IslandLook = SquishSquad.Screens.IslandLook;
 using SquishSquad.Ui;
 using SquishSquad.Vector;
 using UnityEngine;
@@ -175,8 +176,8 @@ namespace SquishSquad.House.View
             if (!(_drawn.TryGetValue("pic", out var k0) && k0 == key) && _svgKey != key)
             {
                 if (_svgBusy) return false;
-                _svgBusy = true; var vals = _vals;
-                HouseRoomView.Work(() => { try { var m = HouseCreatures.MapSvg(_tpl, vals); _svg = m; _svgKey = key; } catch (Exception) { _svg = null; _svgKey = key; } finally { _svgBusy = false; } });
+                _svgBusy = true; var vals = _vals; var zip = LookZip(season);
+                HouseRoomView.Work(() => { try { var m = PicSvg(zip, vals); _svg = m; _svgKey = key; } catch (Exception) { _svg = null; _svgKey = key; } finally { _svgBusy = false; } });
                 return false;
             }
             if (_stage == null)
@@ -199,7 +200,17 @@ namespace SquishSquad.House.View
             if (gone == null) return;
             foreach (var id in gone) { Object.Destroy(_p[id].gameObject); _p.Remove(id); _drawn.Remove(id); }
         }
-        string PicKeyNow(string season) => HouseJson.Stringify(_vals.Arr("mapTiles")?.ConvertAll(t => (object)((t as JObj)?.Num("glow") ?? 0))) + _vals.Obj("mx").Str("grass") + _vals.Obj("mx").Str("label") + season;
+        string PicKeyNow(string season) => HouseJson.Stringify(_vals.Arr("mapTiles")?.ConvertAll(t => (object)((t as JObj)?.Num("glow") ?? 0))) + _vals.Obj("mx").Str("grass") + _vals.Obj("mx").Str("label") + season + (IslandLook.Current == null ? "" : IslandLook.Current + IslandLook.Step(_sim.S.Level));
+        // (2026-12-29) the island in the player's HOUSE DESIGN (Screens/Common/IslandLook): its own drawing for the weather and
+        // the rooms open at their level, in the page's place (the sea, the labels, the taps are the same); null: the classic
+        byte[] LookZip(string season)
+        {
+            if (IslandLook.Current == null) return null;
+            var t = Resources.Load<TextAsset>(IslandLook.Res(IslandLook.Current, "map", season, _sim.S.Level));
+            if (t == null) return null;
+            var b = t.bytes; Resources.UnloadAsset(t); return b;
+        }
+        string PicSvg(byte[] zip, JObj vals) => zip != null ? IslandLook.Unzip(zip) : HouseCreatures.MapSvg(_tpl, vals);
         string PicKey(string season)
         {
             if (_picFor != _vals || _picSeason != season) { _picFor = _vals; _picSeason = season; _picKey = PicKeyNow(season); }
@@ -233,7 +244,7 @@ namespace SquishSquad.House.View
             // ((2026-11-29) the picture's key made again only for new values or another season, not every frame)
             string season = _sim.SeasonNow();
             string svg = null; string key = PicKey(season);
-            var pic = Drawn("pic", key, () => { svg ??= _svgKey == key && _svg != null ? _svg : HouseCreatures.MapSvg(_tpl, _vals); _svg = null; _svgKey = null; return (svg, 852, 393); }, O + 1, 0);
+            var pic = Drawn("pic", key, () => { svg ??= _svgKey == key && _svg != null ? _svg : PicSvg(LookZip(season), _vals); _svg = null; _svgKey = null; return (svg, 852, 393); }, O + 1, 0);
             pic.Transform = Frame * zoom; pic.Opacity = o;
             Labels(zoom, o);
             // the cream fade as the room is entered

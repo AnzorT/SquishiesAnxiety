@@ -173,6 +173,11 @@ namespace SquishSquad.Backend
             { "lobby.sel", id }, { "lobby.seen", FieldValue.ArrayUnion(id) },
         });
 
+        /// <summary>HOUSE DESIGN (Screens/Common/IslandLook): the look chosen for the house, the park and the map ("": the
+        /// classic one), and one shown as unlocked.</summary>
+        public Task SetIslandLook(string uid, string look) => QuietUpdate("setIslandLook", uid, new Dictionary<string, object> { { "lobby.look", look ?? "" } });
+        public Task MarkIslandLook(string uid, string look) => QuietUpdate("markIslandLook", uid, new Dictionary<string, object> { { "lobby.looks", FieldValue.ArrayUnion(look) } });
+
         public Task SetOfferSeen(string uid, string id, double atMs) =>
             Waits(uid, new Dictionary<string, object> { { "offerSeen." + id, atMs } });
 
@@ -255,6 +260,10 @@ namespace SquishSquad.Backend
             if (string.IsNullOrEmpty(t)) return Task.CompletedTask;
             return fs.Add("feedback", new Dictionary<string, object> { { "uid", uid }, { "text", t }, { "createdAt", FieldValue.ServerTimestamp } });
         }
+
+        /// <summary>The signed-in player's account and everything about them deleted (functions/deleteAccount.js); throws if
+        /// it wasn't. `reason`: why (LeaveView.Reasons; null: not said), counted without the player. Safe to call again. The sign-in on this device is still there after it: the caller signs out.</summary>
+        public Task DeleteAccount(string reason = null) => functions.Call("deleteAccount", new Dictionary<string, object> { { "confirm", "DELETE" }, { "reason", reason } });
 
         // --- the Crib (users/{uid}/crib/state) -------------------------------------------------------------------
 

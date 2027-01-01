@@ -51,12 +51,12 @@
     bucket: { hs: 12, hw: 0.2, hh: 22, k: 'soft' }, sand: { hs: 18, hw: 0.3, hh: 12, k: 'soft' }, leaves: { hs: 20, hw: 0.3, hh: 10, k: 'soft' },
     mud: { hs: 50, hw: 0.3, hh: 3, k: 'mud', flat: 1 }, slick: { hs: 50, hw: 0.3, hh: 3, k: 'boost', flat: 1 }, gold: { hs: 30, hw: 0.3, hh: 3, k: 'gold', flat: 1 }, ramp: { hs: 40, hw: 0.87, hh: 30, k: 'ramp', flat: 1 } }; for (const k in DEF) if (DEF[k].hw < 0.9) DEF[k].hw *= 80 / HW;
   Object.assign(DEF.sand, { hs: 26, hw: 30 / HW, hh: 11 }); Object.assign(DEF.leaves, { hs: 26, hw: 30 / HW, hh: 8 }); Object.assign(DEF.bucket, { hs: 25, hw: 28 / HW, hh: 9 });
-  Object.assign(DEF.slick, { hw: 0.24 }); Object.assign(DEF.mud, { hw: 0.22 }); Object.assign(DEF.gold, { hs: 80, hw: 0.27 }); Object.assign(DEF.ramp, { hs: 48, hh: 36 });
+  Object.assign(DEF.slick, { hw: 0.24 }); Object.assign(DEF.mud, { hw: 0.22 }); Object.assign(DEF.gold, { hs: 102, hw: 0.27 }); Object.assign(DEF.ramp, { hs: 48, hh: 36 });
   // (2026-12-15, the user: the chute and its borders told apart, outlined as the yard's drawings: the borders a colour of their own (gut: the
   // gutter along each wall, so the three lanes are as wide as each other))
   const LOOK = { orange: { bands: ['#fb8a52', '#ff9660', '#ff9d68', '#ff9d68', '#ff9660', '#fb8a52'], top: '#fff3c4', face: '#ffbf3d', side: '#e99a2a', under: '#b9741c', ol: '#4b3b22', rim: '#ffffff', gut: '#ffd46a', seam: '#e66a35', shine: '#fff1e6', deck: '#ffc94a', post: '#d5dade', postD: '#7d8690', lane: 0.8, arrow: 0.45, boost: 1, hit: 1, steer: 1.05 },
     rainbow: { bands: ['#f59aa0', '#f8b47c', '#f6d77c', '#a0d58c', '#88c4ec', '#b5a3e6'], top: '#fffaf1', face: '#ece6f4', side: '#dad2ea', under: '#b8afd2', ol: '#4b3b22', gut: '#fffaf1', rim: '#ffffff', seam: '#ffffff', shine: '#ffffff', deck: '#ffc94a', post: '#f4efe6', postD: '#9a92b0', boost: 1, hit: 1, steer: 1.1 },
-    gold: { bands: ['#f6c94a', '#fbd96e', '#f6c94a', '#fbd96e'], top: '#fff2c0', face: '#e8b43a', side: '#cf9a24', ol: '#4b3b22', rim: '#ffffff', gut: '#fff2c0', seam: '#fff6d0', shine: '#ffffff', deck: '#f3d27a', post: '#f4f6fb', postD: '#b9a060', boost: 1.12, hit: 1, steer: 1 },
+    gold: { bands: ['#f6c94a', '#fbd96e', '#f6c94a', '#fbd96e'], top: '#fff2c0', face: '#e8b43a', side: '#cf9a24', ol: '#4b3b22', rim: '#ffffff', gut: '#fff2c0', seam: '#fff6d0', shine: '#ffffff', deck: '#f3d27a', post: '#f4f6fb', postD: '#b9a060', boost: 1.12, hit: 1, steer: 1, turbo: ['#ff6a1a', '#fff8dc', '#ffb070'] },
     wood: { planks: ['#d9a066', '#cd9358'], top: '#e8b67c', face: '#b47740', side: '#9a6232', seam: '#9a6232', shine: '#fff2dc', deck: '#e2ad74', post: '#a46c3a', postD: '#6b4426', boost: 1, hit: 0.85, steer: 1 } };
   const ICON = '<svg viewBox="0 0 120 84" aria-hidden="true"><rect width="120" height="84" fill="#79c25c"/><path d="M20 -4L44 -12L124 46L100 54Z" fill="#ffffff"/><path d="M26 -4L44 -10L118 44L100 50Z" fill="#ff7a8a"/><path d="M32 -4L44 -8L112 42L100 46Z" fill="#ffdc5a"/><path d="M38 -4L44 -6L106 40L100 42Z" fill="#5cb8ff"/>'
     + '<path d="M40 30V54M70 52V76M100 54V80" stroke="#ffffff" stroke-width="3"/><ellipse cx="22" cy="70" rx="20" ry="7" fill="#2a86e6"/><ellipse cx="22" cy="66" rx="17" ry="5" fill="#8fe6ff"/><path d="M14 64Q16 50 20 62M22 62Q25 44 28 62" stroke="#ffffff" stroke-width="2.6" fill="none" stroke-linecap="round"/>'
@@ -67,7 +67,8 @@
       let d = 'M' + P2([(p[15][0] + p[0][0]) / 2, (p[15][1] + p[0][1]) / 2]); for (let i = 0; i < 16; i++) { const q = p[i], n = p[(i + 1) % 16]; d += 'Q' + P2(q) + ' ' + P2([(q[0] + n[0]) / 2, (q[1] + n[1]) / 2]); } return d + 'Z'; },
     pRr = (a, b, h, r) => { const P = (x, y) => P2(G3(x, y, h)); return 'M' + P(-a + r, -b) + 'L' + P(a - r, -b) + 'Q' + P(a, -b) + ' ' + P(a, -b + r) + 'L' + P(a, b - r) + 'Q' + P(a, b) + ' ' + P(a - r, b) + 'L' + P(-a + r, b) + 'Q' + P(-a, b) + ' ' + P(-a, b - r) + 'L' + P(-a, -b + r) + 'Q' + P(-a, -b) + ' ' + P(-a + r, -b) + 'Z'; },
     pth = (pts, a) => '<path d="' + poly(pts) + '" ' + a + '/>';
-  const ART = {
+  const GOLDAT = [-87, -29, 29, 87], TURBO = 3;   // (the turbo's four arrows along the lane; how long it lasts, s)
+  const ART = { look: 'orange',
     rock: () => gEl(0, 2, 22, 'fill="#2d4a22" opacity="0.22"') + '<path d="M-24 2C-26 -10 -16 -24 -2 -25C12 -26 24 -16 25 -4C26 2 20 6 0 6C-16 6 -23 5 -24 2Z" fill="#a3a9b2" stroke="#5c6470" stroke-width="2.2"/><path d="M-15 -14C-9 -21 3 -22 9 -18" stroke="#d2d6dc" stroke-width="4.5" fill="none" stroke-linecap="round"/><path d="M5 3C14 1 20 -4 22 -9" stroke="#7e8690" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M-20 -2Q-16 -8 -10 -6" stroke="#7fb06a" stroke-width="3" fill="none" stroke-linecap="round"/>',
     gnome: () => gEl(0, 2, 14, 'fill="#2d4a22" opacity="0.22"') + '<g class="ygs-tip"><ellipse cx="-6" cy="-2" rx="6.5" ry="4" fill="#6b4426"/><ellipse cx="6" cy="-2" rx="6.5" ry="4" fill="#6b4426"/><path d="M-12 -4C-13 -16 -9 -22 0 -22C9 -22 13 -16 12 -4Z" fill="#4f8ee8" stroke="#2c5aa8" stroke-width="1.6"/><path d="M-11.5 -10H11.5" stroke="#6b4426" stroke-width="3"/><rect x="-2.5" y="-12" width="5" height="4" rx="1" fill="#ffd84a"/>'
       + '<path d="M-9 -26C-13 -16 -6 -7 0 -6C6 -7 13 -16 9 -26Z" fill="#ffffff" stroke="#d8d2c6" stroke-width="1.4"/><ellipse cy="-28" rx="8" ry="6.2" fill="#ffd2b0"/><circle cy="-25.5" r="2.8" fill="#ff9a8a"/><path d="M-4.5 -29h2.4M2.1 -29h2.4" stroke="#4a3a2e" stroke-width="1.5" stroke-linecap="round"/><path d="M-10.5 -31C-9 -39 -4 -49 2 -51C3 -44 8 -37 10.5 -31Z" fill="#ff5e6c" stroke="#b8304a" stroke-width="1.6" stroke-linejoin="round"/><path d="M-10 -31.5H10.5" stroke="#b8304a" stroke-width="2" stroke-linecap="round"/></g>',
@@ -93,8 +94,10 @@
       + gEl(-18, -2, 4, 'fill="#a87a4e"') + gEl(14, 4, 3, 'fill="#a87a4e"') + gEl(24, -8, 2.4, 'fill="#c49a6a"'),
     slick: (it) => '<path class="ygs-shim" d="' + blob(DEF.slick.hs, DEF.slick.hw * HW, 0.12, it.s % 9) + '" fill="#8fdcff" stroke="#ffffff" stroke-width="2.5"/><path d="M' + P2(G3(-30, -6)) + 'L' + P2(G3(20, -10)) + 'M' + P2(G3(-14, 10)) + 'L' + P2(G3(30, 6)) + '" stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity="0.85"/>'
       + '<path class="ygs-tw" d="M0 -9C0.9 -3 3 -1 9 0C3 1 0.9 3 0 9C-0.9 3 -3 1 -9 0C-3 -1 -0.9 -3 0 -9Z" fill="#ffffff" transform="translate(' + P2(G3(8, 2, 6)) + ')"/>',
-    gold: () => { const w = 0.27 * HW, a = 80, bw = w - 11; let s = '<path d="' + pRr(a, w, 0, 12) + '" fill="#b8641c"/><path d="' + pRr(a - 3, w - 3, 0.6, 10) + '" fill="#ffc531"/><path class="ygs-glow" d="' + pRr(a - 9, w - 8, 1, 7) + '" fill="#ffe27a"/>';
-      [-44, -4, 36].forEach(d => { s += pth([G3(d - 8, -bw, 1.4), G3(d + 16, 0, 1.4), G3(d - 8, bw, 1.4), G3(d - 22, bw, 1.4), G3(d + 2, 0, 1.4), G3(d - 22, -bw, 1.4)], 'fill="#ff6a1a" stroke="#fff4c2" stroke-width="1.6" stroke-linejoin="round"'); }); return s; },
+    // the turbo: four glowing arrows lying in the lane, apart (GOLDAT), no plate under them, so the lane's dashes and the slide's
+    // seams go on through it (the user, 2026-12-28); one arrow, each its own element, lit one after the other (goldGlow)
+    gold: () => { const c = LOOK[ART.look].turbo || ['#ffd62e', '#fffbe0', '#fff0a0'], ch = (w, k, b, a) => pth([G3(-k / 2 - 9 - b, -w), G3(k / 2 - 9 - b, -w), G3(k / 2 + 9 + b, 0), G3(k / 2 - 9 - b, w), G3(-k / 2 - 9 - b, w), G3(-k / 2 + 9 - b, 0)], a);
+      return ch(35, 25, 1, 'fill="' + c[2] + '" opacity="0.45"') + ch(29, 16, 0, 'fill="' + c[0] + '" stroke="' + c[1] + '" stroke-width="1.8" stroke-linejoin="round"'); },
     ramp: (it) => { const w = (it.hw || 0.87) * HW, a = 48, H = 36, h = ds => (ds + a) / (2 * a) * H, ln = 'stroke="#5c3a1c" stroke-width="1.6" stroke-linejoin="round"';
       let s = pth([G3(-a, -w, 0), G3(a, -w, 0), G3(a, -w, H)], 'fill="#8a5428" ' + ln) + pth([G3(a, -w, 0), G3(a, w, 0), G3(a, w, H), G3(a, -w, H)], 'fill="#a86c38" ' + ln) + pth([G3(-a, -w, 0), G3(a, -w, H), G3(a, w, H), G3(-a, w, 0)], 'fill="#e2ad74" ' + ln);
       for (let ds = -a + 16; ds < a - 6; ds += 16) s += '<path d="M' + P2(G3(ds, -w + 1, h(ds))) + 'L' + P2(G3(ds, w - 1, h(ds))) + '" stroke="#b47740" stroke-width="1.4"/>';
@@ -180,7 +183,7 @@
         if (L.gut) { d += '<path d="' + qh(a, b, -1, -0.9, 0) + qh(a, b, 0.9, 1, 0) + '" fill="' + L.gut + '"/>'; d += '<path d="' + edge2(a, b, -0.9, 0) + edge2(a, b, 0.9, 0) + '" fill="none" stroke="' + (L.ol || '#4b3b22') + '" stroke-opacity="0.55" stroke-width="1.4"/>'; }
         // the lanes: white dashed dividers + arrows down each lane (they also show the speed)
         for (const lb of [-0.3, 0.3]) for (let s = Math.floor(a / 70) * 70; s < b; s += 70) { const x0 = Math.max(s, a), x1 = Math.min(s + 42, b); if (x1 > x0) d += '<path d="' + quad(x0, x1, lb - 0.04, lb + 0.04, HS(x0), HS(x1)) + '" fill="#ffffff" opacity="' + (L.lane || 1) + '"/>'; }
-        for (const lc of LANES) for (let s = Math.ceil(a / 210) * 210 + 100; s + 30 < b; s += 210) d += '<path d="' + poly([Wp(s, lc - 0.22, HS(s)), Wp(s + 22, lc, HS(s + 22)), Wp(s, lc + 0.22, HS(s)), Wp(s - 12, lc + 0.22, HS(s - 12)), Wp(s + 10, lc, HS(s + 10)), Wp(s - 12, lc - 0.22, HS(s - 12))]) + '" fill="#ffffff" opacity="' + (L.arrow || 0.55) + '"/>';
+        for (const lc of LANES) for (let s = Math.ceil(a / 210) * 210 + 100; s + 30 < b; s += 210) if (!items.some(q => q.k === 'gold' && q.l === lc && Math.abs(q.s - s) < 140)) d += '<path d="' + poly([Wp(s, lc - 0.22, HS(s)), Wp(s + 22, lc, HS(s + 22)), Wp(s, lc + 0.22, HS(s)), Wp(s - 12, lc + 0.22, HS(s - 12)), Wp(s + 10, lc, HS(s + 10)), Wp(s - 12, lc - 0.22, HS(s - 12))]) + '" fill="#ffffff" opacity="' + (L.arrow || 0.55) + '"/>';
         // ripples every 50 + a seam every 150: what you see rush past
         for (let s = Math.ceil(a / 50) * 50; s < b; s += 50) { const seam = s % 150 === 0; d += '<path d="M' + P2(Wp(s, -1, HS(s))) + 'L' + P2(Wp(s, 1, HS(s))) + '" stroke="' + L.seam + '" stroke-width="' + (seam ? 2.6 : 1.3) + '" opacity="' + (seam ? 0.75 : 0.45) + '"/>'; }
         const R = rnd(Math.round(a) + 7); for (let k = 0; k < 4; k++) { const s = a + R() * (b - a), l = -0.8 + R() * 1.6, e = s + 26 + R() * 20; if (s + 40 < b) d += '<path d="M' + P2(Wp(s, l, HS(s))) + 'L' + P2(Wp(e, l, HS(e))) + '" stroke="' + L.shine + '" stroke-width="2" stroke-linecap="round" opacity="0.5"/>'; }
@@ -272,10 +275,14 @@
         out.sort((a, b) => a.s - b.s).forEach(q => { q.s += sh; const g = q.s - rowS; if (q.t === 'log') { rowS = q.s; aft = 1; res.push(q); return; } const gp = aft ? GAPL : GAP;
           if (g >= 40 && g < gp) { sh += gp - g; q.s += gp - g; } if (g >= 40) { rowS = q.s; aft = 0; } res.push(q); });
         return res.filter(q => q.s < RS - 1150 && (q.t !== 'slick' || R() < 0.65)); }
-      function spawn(it) { const html = ART[it.t](it);
+      function spawn(it) { ART.look = look; const html = ART[it.t](it);
+        if (it.k === 'gold') { it.els = GOLDAT.map(d => { const e = S('g', { transform: 'translate(' + P2(Wp(it.s + d, it.l, HS(it.s + d))) + ')', opacity: 0.6 }, gDecal); e.innerHTML = html; return e; }); alive.push(it); return; }
         if (it.flat) { it.el = S('g', { transform: 'translate(' + P2(Wp(it.s, it.l, HS(it.s))) + ')' }, gDecal); it.el.innerHTML = html; }
         else { it.o = addStand(html, it.s, it.l, HS(it.s)); it.el = it.o.el; } alive.push(it); }
-      function despawn(it) { if (it.o) dropStand(it.o); else if (it.el) it.el.remove(); it.el = it.o = null; }
+      function despawn(it) { if (it.els) it.els.forEach(e => e.remove()); if (it.o) dropStand(it.o); else if (it.el) it.el.remove(); it.el = it.o = it.els = null; }
+      // the turbo's arrows: a light running down them, the way you go; once you've had it they flash and go out (each drawn once, only faded)
+      function goldGlow(t, dt) { for (const q of alive) { if (!q.els) continue; if (q.hit) q.gone = Math.min(1, (q.gone || 0) + dt * 2.2);
+          for (let i = 0; i < 4; i++) { const u = q.hit ? 0 : ((t / 720 - i * 0.2) % 1 + 1) % 1, o = Math.round((q.hit ? 1 - 0.85 * q.gone : 0.72 + 0.28 * Math.pow(Math.max(0, Math.cos(u * TAU)), 1.5)) * 20) / 20; if (q['o' + i] !== o) { q['o' + i] = o; q.els[i].setAttribute('opacity', o); } } } }
       function feed(sc, z) { const lo = sc - 700 / z, hi = sc + 1300 / z; while (nextI < items.length && items[nextI].s < hi) { if (items[nextI].s > lo) spawn(items[nextI]); nextI++; }
         for (let i = alive.length - 1; i >= 0; i--) if (alive[i].s < lo) { despawn(alive[i]); alive.splice(i, 1); } }
       // ---------- HUD: the speed meter (bottom left, under the left arrow) ----------
@@ -292,7 +299,7 @@
         const fl = r2(arcL * cl(k / 110, 0, 1)); spArc.setAttribute('stroke-dasharray', fl + ' 999'); spArc.setAttribute('stroke', k < 42 ? '#3aa774' : k < 60 ? '#2fa9c4' : k < 80 ? '#f0a020' : k < 100 ? '#f06a30' : '#e8407e');
         let sd = ''; for (let q = 3; q + 3 < fl; q += 5.4) sd += r2(Math.min(3, fl - q - 3)) + ' 2.4 '; spSt.setAttribute('stroke-dasharray', (sd || '0 ') + '999'); spSh.setAttribute('stroke-dasharray', r2(Math.max(0, fl * 0.93 - 4)) + ' 999');
         spTx.textContent = String(k); if (tierTx.textContent !== tr[1]) { tierTx.textContent = tr[1]; tierR.setAttribute('fill', k < 42 ? '#5fb8ff' : k < 60 ? '#3c9fdc' : k < 80 ? '#2ba7a6' : k < 100 ? '#ff8a4a' : '#e0408a'); } }
-      const nStreak = [...Array(9)].map(() => S('path', { d: 'M0 0H100', stroke: '#ffffff', 'stroke-width': 3.2, 'stroke-linecap': 'round', fill: 'none', opacity: 0 }, speedL));   // (moved, never drawn again)
+      const nStreak = [...Array(16)].map((_, i) => S('path', { d: 'M0 0H100', stroke: i < 9 ? '#ffffff' : '#ffe36e', 'stroke-width': 3.2, 'stroke-linecap': 'round', fill: 'none', opacity: 0 }, speedL));   // (moved, never drawn again)
       // speed: lines streaming past (more, longer, brighter the faster you go) + wind dashes round you
       const NLINES = 0, lines = []; for (let i = 0; i < NLINES; i++) lines.push({ e: S('path', { stroke: '#ffffff', 'stroke-width': i % 3 ? 2.2 : 3.2, 'stroke-linecap': 'round', opacity: 0 }, speedL), x: Math.random() * W, y: Math.random() * H, n: 0.6 + Math.random() * 0.8, near: i < 6 });
       const flash = S('rect', { x: -10, y: -10, width: W + 20, height: H + 20, fill: '#ffffff', opacity: 0, 'pointer-events': 'none' }, fg);
@@ -319,8 +326,8 @@
       // how often the rigs are drawn (OPTIMIZATION.md): `n` friends' frames apart, taking turns, yours `m` (moving and turning go on every frame); 0: the friends held still
       let warm = 0; function pace(n, m) { const P = window.__ygPace; if (n && P) { n = Math.floor(P / 10); m = P % 10; } friends.forEach((f, i) => { const I = f.c.I; if (I) { I.sqHold = !n; I.sqEvery = n || 2; I.sqK = i; } }); if (me.I) { me.I.sqEvery = m || 1; me.I.sqK = 0; } }
       function lane(d) { const o = st.lane; st.lane = cl(st.lane + d, 0, 2); st.tgt = LANES[st.lane]; if (st.lane !== o && st.phase === 'ride') { const p = scr(st.s, st.l, st.h); ctx.burst(p[0] - 14, p[1] + 6, 'drop', 5, { col: '#ffffff', v: 90 }); } }
-      function reset() { setLen(ctx.G._len); Object.assign(st, { lane: 1, lv: 0, phase: 'ready', s: ST0, l: 0, tgt: 0, h: HS(ST0), ha: 0, vh: 0, v: 0, top: 0, lc: 0, sc: ST0, stun: 0, boostT: 0, punch: 0, nitro: 0, mud: 0, boosts: 0, bonks: 0, shake: 0, toldPool: 0, k: 0, fan: 0 });
-        alive.forEach(despawn); alive = []; items = gen(1234 + Math.floor(Math.random() * 9000)); nextI = 0; for (const i of [...chunks.keys()]) dropChunk(i); buildStatic(); me.hide(false); me.play('idle'); }
+      function reset() { setLen(ctx.G._len); Object.assign(st, { lane: 1, lv: 0, phase: 'ready', s: ST0, l: 0, tgt: 0, h: HS(ST0), ha: 0, vh: 0, v: 0, top: 0, lc: 0, sc: ST0, stun: 0, boostT: 0, punch: 0, nitro: 0, inv: 0, sur: 0, mud: 0, boosts: 0, bonks: 0, shake: 0, toldPool: 0, k: 0, fan: 0 });
+               alive.forEach(despawn); alive = []; items = gen(1234 + Math.floor(Math.random() * 9000)); nextI = 0; for (const i of [...chunks.keys()]) dropChunk(i); buildStatic(); me.hide(false); me.play('idle'); }
       // ---------- input: drag (up / right = far side, down / left = near side) ----------
       let drag = null; const api = {
         option(id) { look = id; for (const i of [...chunks.keys()]) dropChunk(i); buildStatic(); },
@@ -329,6 +336,8 @@
         key(k, dn) { const d = (k === 'ArrowUp' || k === 'ArrowRight' || k === 'w' || k === 'd') ? 1 : (k === 'ArrowDown' || k === 'ArrowLeft' || k === 's' || k === 'a') ? -1 : 0; if (!d) return; if (dn) lane(d); return true; },
         _state: () => ({ phase: st.phase, s: Math.round(st.s), l: +st.l.toFixed(2), v: +st.v.toFixed(1), h: Math.round(st.h), top: Math.round(st.top), boosts: st.boosts, bonks: st.bonks, t: +((tNow - st.t0) / 1000).toFixed(1), k: +st.k.toFixed(2), lip: Math.round(st.lipV), z: +st.z.toFixed(2) }),
         _bot(k) { st.bot = k; }, _setV(v) { st.v = v; st.top = Math.max(st.top, v); }, _items: () => items.map(q => [q.t, Math.round(q.s), +q.l.toFixed(2)]), _look: () => look,
+        // (yard-test turbo: a thing put in your lane `ds` ahead, the turbo's time left set, the skid of a hit let go)
+        _put(t, ds, inv) { const q = Object.assign({ t, s: st.s + ds, l: st.tgt }, DEF[t]); st.inv = inv; st.stun = 0; st.mud = 0; st.ha = 0; st.vh = 0; items = items.filter(x => x.s < st.s - 200); alive.filter(x => x.s >= st.s - 200).forEach(despawn); alive = alive.filter(x => x.s < st.s - 200); items.push(q); nextI = items.length - 1; feed(st.sc, st.z); return 1; }, _turbo: () => [st.inv, st.sur, st.stun, st.mud],
         _ff(sec) { const n = Math.round(sec * 60), tr = tNow - st.off; for (let i = 0; i < n; i++) { st.off += 1000 / 60; api.update(1 / 60, tr); } return api._state(); },
         celebrate(s) { me.play(s >= 2 ? 'happy' : 'idle'); if (friends) friends.forEach(f => f.c.play(s >= 2 ? 'happy' : 'idle')); },
         destroy() { windOff(); },
@@ -339,7 +348,9 @@
             // speed: scoot to the edge of the deck, then gravity takes you to VB + 8 at least; extra speed bleeds off slowly; mud drags
             if (st.s < SD0) st.v = Math.min(14, st.v + 30 * dt); else if (st.v < VB + 8 && st.s < 1000) st.v = Math.min(VB + 8, st.v + 34 * dt); else st.v = Math.max(VMIN, st.v);
             if (st.mud > 0) { st.v = Math.max(VMIN, st.v - 24 * dt); st.mud -= dt; } st.v = Math.min(VMAX, st.v); st.top = Math.max(st.top, st.v);
-            st.ps = st.s; st.s += (st.v + ((st.nitro || 0) > 0 ? 26 * (st.nk || 1) * Math.pow(st.nitro, 1.5) : 0)) * KV * dt; st.stun = Math.max(0, st.stun - dt); st.boostT = Math.max(0, st.boostT - dt); st.nitro = Math.max(0, (st.nitro || 0) - dt); st.punch = Math.max(0, st.punch - dt * 2.5);
+            // the turbo (the four arrows): TURBO s of rushing down far faster than your speed says, eased in and out; nothing slows you while it lasts (hits)
+            st.inv = Math.max(0, (st.inv || 0) - dt);
+            st.ps = st.s; st.s += (st.v + Math.max((st.nitro || 0) > 0 ? 26 * (st.nk || 1) * Math.pow(st.nitro, 1.5) : 0, 62 * (st.sur || 0))) * KV * dt; st.stun = Math.max(0, st.stun - dt); st.boostT = Math.max(0, st.boostT - dt); st.nitro = Math.max(0, (st.nitro || 0) - dt); st.punch = Math.max(0, st.punch - dt * 2.5);
             // hops off the wooden bumps (ha = height over the chute)
             if (st.phase === 'ride' && (st.ha > 0 || st.vh > 0)) { st.vh -= GA * dt; st.ha += st.vh * dt; if (st.ha <= 0) { st.ha = 0; st.vh = 0; st.v += 2; ctx.burst(...scr(st.s, st.l, HS(st.s)), 'drop', 6, { col: '#ffffff', v: 70 }); SFX.tap(); } }
             if (st.s >= RS && st.phase === 'ride') { padOn(0); st.phase = 'ramp'; st.ha = 0; st.vh = 0; }
@@ -347,6 +358,8 @@
             if (!st.toldPool && st.s > RS - 2140) { st.toldPool = 1; ctx.toast('Almost there! Go go go!', W / 2, 84, '#ffe36e'); }
             hits();
             if (st.s >= LEN) launch(); }
+          { // (its show: full for half a second, then it fades till the turbo's end; nothing drawn round you, no glow, no tail: the user, 2026-12-28)
+            const to = st.phase === 'ride' || st.phase === 'ramp' ? cl((st.inv || 0) / (TURBO - 0.5), 0, 1) : 0; st.sur = lerp(st.sur || 0, to, 1 - Math.exp(-dt * 8)); if (st.sur < 0.004) st.sur = 0; }
           if (st.phase === 'fly') { st.s += st.vs * dt; st.vh -= GF * dt; st.h += st.vh * dt; const p = scr(st.s, st.l, st.h); if ((p[1] < -90 || t - st.tf > 1300) && !st.tr) transition(); }
           // pose: the faster you go, the further you lean back, arms swept back, eyes squinting into the wind
           const fast = cl((st.v - 55) / 50, 0, 1);
@@ -356,17 +369,18 @@
             const sw = st.steer || 0; E = { sit: 1, armL: 60 + sw * 25 + fast * 70, armR: 60 - sw * 25 + fast * 70, lean: -0.35 - (st.v - VB) / 120, smile: 0.7, open: 0.25 + fast * 0.5, close: fast * 0.35, tilt: -sw * 13 + Math.sin(t / 37) * fast * 2.5, ly: -0.3, lx: 0.6 };
             if (st.s < SD0) Object.assign(E, { armL: 20 + 22 * Math.sin(t / 90), armR: 20 - 22 * Math.sin(t / 90), lean: 0.3, smile: 0.9, sq: 0.04 * Math.sin(t / 90) });
             if (st.boostT > 0 || st.ha > 4) Object.assign(E, { armL: 158, armR: 152, hap: 1, open: 0.85, smile: 1, close: 0 });
+            if (st.sur > 0.02) { const T = Object.assign(HUP(t / 1000), { hap: 1, open: 1, smile: 1, close: 0, lean: -0.9, sq: -0.05 + 0.03 * Math.sin(t / 45), tilt: -sw * 13 + Math.sin(t / 52) * 4 }), k = Math.min(1, st.sur * 1.15); for (const q in T) E[q] = lerp(E[q] || 0, T[q], k); }
             if (st.stun > 0) { const u = st.stun / 0.6; Object.assign(E, { tilt: Math.sin(t / 40) * 12 * u, sq: 0.1 * u, armL: 110, armR: 40, open: 0.5, hap: 0, smile: 0, close: 0 }); }
             if (st.mud > 0) Object.assign(E, { armL: 30, armR: 30, smile: 0, open: 0.2 }); }
           else if (st.phase === 'fly') { const q = (t - st.tf) / 1000; E = { sit: 0.3, ...HUP(q), open: 0.9, hap: 1, smile: 1, lean: -0.5, footL: 3 + 5 * Math.sin(q * 19), footR: 3 - 5 * Math.sin(q * 19) }; }
           if (st.phase === 'dive') { if (dive) dive.update(dt, t); return; } if (st.phase === 'pool') { pool.update(dt, t); return; }
           me.pose(E); st.yaw = lerp(st.yaw, 58 + (st.phase === 'ride' ? cl(st.steer || 0, -1, 1) * 6 : 0), 1 - Math.exp(-dt * 6)); me.yaw(st.yaw);
-          camera(dt, t); place(t, dt); hud_(dt, t); windSet(st.v, st.phase === 'ride' || st.phase === 'ramp');
+          camera(dt, t); place(t, dt); hud_(dt, t); windSet(st.v + 50 * st.sur, st.phase === 'ride' || st.phase === 'ramp');
         } };
       function botSteer(t) { if (t - st.botT < 120 - st.bot * 60) return; st.botT = t; const sk = st.bot, ahead = 290 + sk * 370; let best = st.tgt, bs = -1e9;
         for (const c of LANES) { let sc = -Math.abs(c - st.l) * 0.6;
           for (const q of alive) { const ds = q.s - st.s; if (ds < -10 || ds > ahead || q.hit) continue; const near = Math.abs(c - q.l) < q.hw + RW + 0.03, w = 1 - ds / ahead * 0.5;
-            if (near) sc += (q.k === 'hard' ? -10 : q.k === 'soft' ? -6 : q.k === 'mud' ? -7 : q.k === 'gold' ? 9 : q.k === 'boost' ? 7 : q.k === 'ramp' ? 8 : 0) * w; }
+            if (near) sc += (st.inv > 0.3 && q.k !== 'gold' && q.k !== 'boost' ? 0 : q.k === 'hard' ? -10 : q.k === 'soft' ? -6 : q.k === 'mud' ? -7 : q.k === 'gold' ? 9 : q.k === 'boost' ? 7 : q.k === 'ramp' ? 8 : 0) * w; }
           if (sc > bs) { bs = sc; best = c; } }
         if (Math.random() < sk) { st.tgt = best; st.lane = LANES.indexOf(best); } }
       function hits() { const L = LOOK[look];
@@ -374,8 +388,11 @@
           const p = scr(st.s, st.l, st.h);
           if (q.k === 'ramp') { if (st.ha < 8) { q.hit = 1; st.vh = 470; st.ha = Math.max(st.ha, 1); SFX.boing(); ctx.toast('Hop!', p[0], p[1] - 70, '#ffffff'); } continue; }
           q.hit = 1;
-          if (q.k === 'boost' || q.k === 'gold') { const dv = (q.k === 'gold' ? 12 : 6) * L.boost * cl(1.2 - st.v / 125, 0.6, 1); st.v += dv; st.boostT = 1; st.punch = 1; st.nitro = 1; st.nk = q.k === 'gold' ? 1 : 0.65; st.shake = Math.max(st.shake, q.k === 'gold' ? 4 : 2.5); st.boosts++; SFX.whoosh(); if (q.k === 'gold') SFX.pop();
-            ctx.toast((q.k === 'gold' ? 'Turbo! +' : 'Splash! +') + Math.round(dv), p[0] + 20, p[1] - 80, q.k === 'gold' ? '#ffe36e' : '#bfe8ff'); ctx.burst(p[0], p[1] - 10, q.k === 'gold' ? 'star' : 'drop', 14, { v: 160, spread: 2.4 }); if (q.el) q.el.style.opacity = 0.45; continue; }
+          if (q.k === 'boost' || q.k === 'gold') { const dv = (q.k === 'gold' ? 12 : 6) * L.boost;   // (the same however fast you go: it was down to 0.6 of it from 75 km/h; the user, 2026-12-29)
+            st.v += dv; st.boostT = 1; st.punch = 1; st.nitro = 1; st.nk = q.k === 'gold' ? 1 : 0.65; st.shake = Math.max(st.shake, q.k === 'gold' ? 4 : 2.5); st.boosts++; SFX.whoosh(); if (q.k === 'gold') { SFX.pop(); st.inv = TURBO; st.mud = 0; st.stun = 0; st.shake = 7; }
+            ctx.toast((q.k === 'gold' ? 'Turbo! +' : 'Splash! +') + Math.round(dv), p[0] + 20, p[1] - 80, q.k === 'gold' ? '#ffe36e' : '#bfe8ff', q.k === 'gold'); ctx.burst(p[0], p[1] - 10, q.k === 'gold' ? 'star' : 'drop', 14, { v: 160, spread: 2.4 }); if (q.el) q.el.style.opacity = 0.45; continue; }
+          // the turbo: nothing slows you, stuns you or pushes you: you go straight through, and what stands there stays (the user, 2026-12-28)
+          if (st.inv > 0) continue;
           if (q.k === 'mud') { st.mud = 0.55; st.bonks++; SFX.thud(); ctx.toast('Mud!', p[0] + 20, p[1] - 80, '#e2b98a'); ctx.burst(p[0], p[1] - 6, 'dust', 10, { col: '#8a5a34', v: 90 }); continue; }
           const hard = q.k === 'hard', dv = (hard ? 9 + 0.25 * Math.max(0, st.v - VB) : 5 + 0.16 * Math.max(0, st.v - VB)) * L.hit, v0 = st.v; st.v = Math.max(VMIN, st.v - dv); st.stun = hard ? 0.6 : 0.35; st.bonks++; st.shake = hard ? 7 : 3.5; st.lv = (st.lv || 0) + (st.l > q.l ? 2.4 : -2.4);
           if (hard) { SFX.thud(); me.play('surprised'); setTimeout(() => st.phase === 'ride' && me.play('idle'), 650); } else SFX.pop();
@@ -847,7 +864,8 @@
         const A = fly ? C0 : RIDE0, B = fly ? C1 : RIDE1, ct = [lerp(A[0], B[0], fk), lerp(A[1], B[1], fk)]; st.cx = lerp(st.cx, ct[0], 1 - Math.exp(-dt * 2.5)); st.cy = lerp(st.cy, ct[1], 1 - Math.exp(-dt * 2.5));
         let sx = 0, sy = 0; if (st.shake > 0.2) { sx = (Math.random() - 0.5) * 2 * st.shake; sy = (Math.random() - 0.5) * 2 * st.shake; st.shake *= Math.exp(-dt * 7); }
         if ((st.phase === 'ride' || st.phase === 'ramp') && st.v > 62) { const a = (st.v - 62) / 45 * 1.4; sx += (Math.random() - 0.5) * a; sy += (Math.random() - 0.5) * a; }
-        st.hc = lerp(st.hc || 0, st.phase === 'ride' ? 0.7 * st.ha : 0, 1 - Math.exp(-dt * 12)); const cam = Wp(st.sc, st.lc, HS(st.sc) - 0.15 * SH + st.hc); st.tx = st.cx + sx - st.z * cam[0]; st.ty = st.cy + sy - st.z * cam[1];
+        st.hc = lerp(st.hc || 0, st.phase === 'ride' ? 0.7 * st.ha : 0, 1 - Math.exp(-dt * 12)); const cam = Wp(st.sc, st.lc, HS(st.sc) - 0.15 * SH + st.hc), fw = 58 * (st.sur || 0);   // (the turbo: you shoot ahead on the screen, the zoom stays)
+        st.tx = st.cx + sx + F[0] * fw - st.z * cam[0]; st.ty = st.cy + sy + F[1] * fw - st.z * cam[1];
         const zz = st.z.toFixed(5), tr = 'matrix(' + zz + ' 0 0 ' + zz + ' ' + r2(st.tx) + ' ' + r2(st.ty) + ')'; wB.setAttribute('transform', tr); wF.setAttribute('transform', tr); wL.setAttribute('transform', tr);
         const gv = r2(1 - cl((HS(st.sc) - 150) / 260, 0, 1)); if (gv !== st.gv) { st.gv = gv; skyR.style.display = gv >= 1 ? 'none' : ''; skyR.setAttribute('opacity', r2(1 - gv)); wL.style.display = gv <= 0 ? 'none' : ''; gLawnNear.style.display = gv <= 0 ? 'none' : ''; gLawnNear.setAttribute('opacity', gv); }
         ensure(st.sc, st.z); feed(st.sc, st.z); }
@@ -860,13 +878,14 @@
         me.rot(st.phase === 'fly' ? cl(-st.vh / 18, -20, 24) : st.phase === 'ramp' ? -(HS(st.s) - SH) / RH * 16 : st.phase === 'ride' && st.s > SD0 && st.s < DS1 ? 7 * Math.sin(Math.PI * (st.s - SD0) / (DS1 - SD0)) : 0, 50, st.phase === 'fly' && st.lipV >= 75 ? 62 : 80);
         // water spray off your bottom + a star trail while boosted
         if (ride && st.ha <= 1 && st.v > 42) { st.trail -= dt; if (st.trail <= 0) { st.trail = st.v > 85 ? 0.045 : st.v > 65 ? 0.056 : 0.07; const q = scr(st.s - 14, st.l, st.h); ctx.burst(q[0], q[1] - 4, 'drop', 2 + (st.v > 80 ? 1 : 0) + ((st.nitro || 0) > 0.3 ? 2 : 0), { v: 60 + st.v * 1.4, dir: Math.atan2(-F[1], -F[0]) - 0.5, spread: 0.9, life: 0.45, g: 300, col: '#dff4ff' }); } }
-        const nI = ride ? (st.nitro || 0) * (st.nk || 0) : 0;
-        if (nI > 0.02) { if (!st.nS) st.nS = []; while (st.nS.length < 9) st.nS.push({ s: st.s + 150 + Math.random() * 650, l: (Math.random() * 2 - 1) * 0.92, n: 60 + Math.random() * 90 });
-          const nO = r2(0.85 * Math.min(1, nI * 1.6)); st.nS.forEach((q, i) => { q.s -= st.v * KV * 0.9 * dt; if (q.s < st.s - 260 || (Math.abs(q.l - st.l) < 0.2 && Math.abs(q.s - st.s) < 60)) { q.s = st.s + 450 + Math.random() * 450; q.l = (Math.random() * 2 - 1) * 0.92; }
+        goldGlow(t, dt);
+        const nB = (st.nitro || 0) * (st.nk || 0), nI = ride ? Math.max(nB, 1.5 * st.sur) : 0, nN = st.sur > 0.02 ? 16 : 9;
+        if (nI > 0.02) { if (!st.nS) st.nS = []; while (st.nS.length < 16) st.nS.push({ s: st.s + 150 + Math.random() * 650, l: (Math.random() * 2 - 1) * 0.92, n: 60 + Math.random() * 90 });
+          const nO = r2(0.85 * Math.min(1, Math.max(nB * 1.6, st.sur * 1.1))); st.nS.forEach((q, i) => { if (i >= nN) { nStreak[i].setAttribute('opacity', 0); return; } q.s -= (st.v + 60 * st.sur) * KV * 0.9 * dt; if (q.s < st.s - 260 || (Math.abs(q.l - st.l) < 0.2 && Math.abs(q.s - st.s) < 60)) { q.s = st.s + 450 + Math.random() * 450; q.l = (Math.random() * 2 - 1) * 0.92; }
             const a = scr(q.s, q.l, HS(q.s) + 1), b = scr(q.s + q.n * (0.6 + nI), q.l, HS(q.s + q.n) + 1); const ex = b[0] - a[0], ey = b[1] - a[1];
             nStreak[i].setAttribute('transform', 'translate(' + r2(a[0]) + ' ' + r2(a[1]) + ') rotate(' + r2(Math.atan2(ey, ex) * 57.2958) + ') scale(' + r2(Math.hypot(ex, ey) / 100) + ' 1)'); nStreak[i].setAttribute('opacity', nO); }); st.nOn = 1; }
         else if (st.nOn) { st.nOn = 0; nStreak.forEach(e => e.setAttribute('opacity', 0)); }
-        if (ride && st.boostT > 0) { st.sparkT -= dt; if (st.sparkT <= 0) { st.sparkT = 0.05; const q = scr(st.s - 10, st.l, st.h + 20); ctx.burst(q[0], q[1], 'star', 1, { v: 90, dir: Math.atan2(-F[1], -F[0]), spread: 0.8, life: 0.5, g: 0 }); } } }
+        if (ride && (st.boostT > 0 || st.sur > 0.15)) { st.sparkT -= dt; if (st.sparkT <= 0) { st.sparkT = st.boostT > 0 ? 0.05 : 0.05 / st.sur; const q = scr(st.s - 10, st.l, st.h + 20); ctx.burst(q[0], q[1], 'star', 1, { v: 90, dir: Math.atan2(-F[1], -F[0]), spread: 0.8, life: 0.5, g: 0 }); } } }
       function hud_(dt, t) { const v = st.v; meter(v); hud.style.opacity = st.phase === 'ready' ? 0 : 1;
         if (st.phase === 'ride' || st.phase === 'ramp') ctx.timer(Math.max(0, Math.ceil((LEN - st.s) / 144) * 10) + ' m'); else if (st.phase === 'ready' || st.phase === 'pool') ctx.timer('');
         if (st.phase === 'pool') return;

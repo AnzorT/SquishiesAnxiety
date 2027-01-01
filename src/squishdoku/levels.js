@@ -115,7 +115,8 @@ export function starsLeft(spec, ms, mistakes) {
   return ms <= spec.aMs ? 3 : ms <= spec.bMs ? 2 : 1;
 }
 
-const BASE_COINS = { 4: 15, 5: 25, 6: 35, 7: 50, 8: 65, 9: 85 };
+// (12 more each: 2026-12-26, the user: more coins and XP from Sort, Stack and Squishdoku)
+const BASE_COINS = { 4: 27, 5: 37, 6: 47, 7: 62, 8: 77, 9: 97 };
 const STAR_MULT = [0, 1, 1.5, 2];
 export const PERFECT_MULT = 3;
 
@@ -141,8 +142,8 @@ export function xpFor(spec, { stars, perfect }) {
 const BLITZ_RAMP = [4, 4, 5, 5, 5, 6, 6, 6, 6, 7, 7, 7, 7, 7];
 // a board's clock, in seconds, by size: well under Regular's 3-creature times (TIMES' A) for boards this easy
 export const BLITZ_SECS = { 4: 12, 5: 20, 6: 30, 7: 42, 8: 56 };
-// coins for each board cleared, by size (twice Regular's base, BASE_COINS)
-export const BLITZ_COINS = { 4: 30, 5: 50, 6: 70, 7: 100, 8: 130 };
+// coins for each board cleared, by size (a fifth more since 2026-12-26)
+export const BLITZ_COINS = { 4: 35, 5: 60, 6: 85, 7: 120, 8: 155 };
 
 // Board `i` of a run (0 = the first): { lv, n, tier, ms }. Past the climb the boards get harder (tier 1, then 2 from
 // board 21) and each clock is 3% shorter than the last, down to three quarters.
@@ -194,8 +195,9 @@ export function afterLevel(profile, spec, result) {
   const update = { 'sdk.plays': rec.plays + 1 };
   if (!result.solved) return { update, coins: 0, xp: 0, levelUps: [], unlocked: false };
   const { stars, perfect } = result;
-  const coins = coinsFor(spec, result);
   const best = rec.best[spec.lv] || 0;
+  // (a replay pays half its coins, as its XP, or what a better result adds: 2026-12-26)
+  const coins = winXp(coinsFor(spec, result), best ? coinsFor(spec, { stars: best, perfect: !!rec.perfect[spec.lv] }) : null);
   const xp = winXp(gameXp(xpFor(spec, result)), best ? gameXp(xpFor(spec, { stars: best, perfect: !!rec.perfect[spec.lv] })) : null);
   const { before, after, levelUps } = addXp(profile, xp);
   update['sdk.solves'] = rec.solves + 1;

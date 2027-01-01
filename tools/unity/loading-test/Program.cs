@@ -147,7 +147,7 @@ static class Program
         // (the sounds the screens play, for the video's soundtrack: sounds.txt, each one's time, name, rate)
         var sounds = new List<string>();
         double now = 0;
-        SquishSquad.Audio.Snd.PlayFn = (name, delay, rate) => sounds.Add($"{now + delay:0} {name} {(rate ?? 1):0.000}");
+        SquishSquad.Audio.Snd.PlayFn = (name, delay, rate, vol) => sounds.Add($"{now + delay:0} {name} {(rate ?? 1):0.000}");
         // (its fade is the video maker's: the picture drawn whole, then laid over the Shop at progress.txt's 4th column)
         var shop = new ShopLoading(w, h, 0, leaving: which == "shop-leave") { FadeInPieces = which != "shop-progress" && which != "shop-leave" };
         // shop-progress: as over the Shop (ScreenViewHost): told how much of the Shop is drawn, a made-up load of 46

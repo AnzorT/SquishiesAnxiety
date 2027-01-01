@@ -58,6 +58,7 @@ static partial class Program
             case "gather": return GatherCheck.Run();
             case "outs": return OutsCheck.Run();
             case "care": return CareCheck.Run();
+            case "sounds": return HouseSounds();
             case "games": return GamesCheck.Run();
             case "dancecat": return DanceCat.Run();
             case "foodcat": return FoodCat.Run(args.Length > 1 ? args[1] : Path.Combine(Repo, "tools/unity/house-test/out/foodcat"));
@@ -70,6 +71,7 @@ static partial class Program
             case "creatures": return CreatureCheck.Run();
             case "acts": return ActCheck.Run();
             case "map": return MapCheck.Run();
+            case "mapsvg": return MapShot.Run(args);
             case "layers": return LayerCheck.Run(args[1], args[2]);
             case "roomtime": return RoomTimeRun(args[1], args.Skip(2).ToArray());
             case "layerscan": return LayerScan.Run(args[1], double.Parse(args[2]), double.Parse(args[3]));

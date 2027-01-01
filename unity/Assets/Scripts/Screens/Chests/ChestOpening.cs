@@ -4,9 +4,10 @@
 // answer later than ANSWER_MAX isn't waited for: the smash holds a tap until it lands, as before). The answer fills
 // the smash in when it lands (no answer: an error, the opening ends); COLLECT opens the next chest of a bundle or a
 // claim (Rolled) on the same page, or ends it (OnDone, with each result collected: the host's toast).
-// The gem jar (req.IsJar, 2026-12-08): "To the gem vault" (VaultView's gem look), then the jar smashed in the gem vault
+// The gem jar (req.IsJar, 2026-12-08): "To the crystal cave" (VaultView's gem look), then the jar smashed in the crystal cave
 // (ChestSmashView.StartJar); nothing to wait for (its gems were granted with the purchase); COLLECT hands the purchase's
-// answer (req.Grant) to OnCollected and ends it.
+// answer (req.Grant) to OnCollected and ends it. A gem pack bought (req.IsPack, 2026-12-26): the same, the pack itself smashed
+// (ChestSmashView.StartPack). A coin pack (2026-12-27): "To the treasure vault" as for a chest, then as a gem pack, in the treasury.
 using System;
 using System.Collections.Generic;
 using SquishSquad.Anim;
@@ -35,11 +36,17 @@ namespace SquishSquad.Screens
         {
             _t = ticker;
             Smash = new ChestSmashView(w, h, ticker, random ?? new XorShift((uint)(Environment.TickCount | 1)).Next);
-            _vault = new VaultView(w, h, ticker, buddyKey, (int)(DateTime.Now.Ticks % VaultView.TIPS.Length), req.IsJar);
+            _vault = new VaultView(w, h, ticker, buddyKey, (int)(DateTime.Now.Ticks % VaultView.TIPS.Length), (req.IsJar || req.IsPack) && !ChestSmashView.IsCoins(req.Group));
             _vault.OnDone = () => _vault = null;
             Smash.OnShown = () => _shown = true;   // (painted: once its pieces have gone to the screen, Pieces)
             Smash.OnCollect = Collect;
-            if (req.IsJar)
+            if (req.IsPack)
+            {
+                _answered = true;
+                _current = req.Grant ?? new Dictionary<string, object> { ["granted"] = ChestSmashView.IsCoins(req.Group) ? "coins" : "gems", [ChestSmashView.IsCoins(req.Group) ? "coins" : "gems"] = req.JarGems };
+                Smash.StartPack(req.Group, req.PackName, req.JarGems, Prof.Truthy(Prof.Get(_current, "doubled")));
+            }
+            else if (req.IsJar)
             {
                 _answered = true;
                 _current = req.Grant ?? new Dictionary<string, object> { ["granted"] = "gems", ["gems"] = req.JarGems, ["offer"] = "jar" };
@@ -108,15 +115,19 @@ namespace SquishSquad.Screens
             OnDone?.Invoke();
         }
 
+        // The smash is on screen: from the vault's first whole frame on (2026-12-28: it was drawn as soon as it was made,
+        // under a vault still fading in, so its room flashed through the first ~0.1 s of every chest and pack opened)
+        bool SmashUp => _shown && (_painted || _vault == null || _vault.Opaque);
+
         /// <summary>This frame's pieces cover the whole screen, opaque: the smash is up (its room, the whole screen at
         /// opacity 1, comes first in its pieces) or the vault is, whole (not fading in or out).</summary>
-        public bool Covers => !Finished && (_shown || (_vault != null && _vault.Opaque));
+        public bool Covers => !Finished && (SmashUp || (_vault != null && _vault.Opaque));
 
         public List<ScreenPiece> Pieces()
         {
             var list = new List<ScreenPiece>();
             // (unseen until it has painted: the vault covers it)
-            if (_shown)
+            if (SmashUp)
             {
                 list.AddRange(Smash.Pieces());
                 // (drawn under the vault as these go to the screen, this frame)

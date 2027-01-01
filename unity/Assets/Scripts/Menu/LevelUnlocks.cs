@@ -13,7 +13,7 @@ namespace SquishSquad.Menu
     public static class LevelUnlocks
     {
         /// <summary>The cards for the levels after `from` up to `to` (the day: a chest prize's group, as the Level Pass's).</summary>
-        /// <remarks>`road` false: the unlocks only, the road's prizes left out (the tutorial's level 3: its chest waits on
+        /// <remarks>`road` false: the unlocks only, the road's prizes left out (the tutorial's level 3: its prize waits on
         /// the Level Road).</remarks>
         public static List<LevelUpView.Card> Cards(LevelPassLayout l, int from, int to, string day, out bool hasPrize, bool road = true)
         {

@@ -14,6 +14,7 @@
     <Compile Include="../../../unity/Assets/Scripts/Ui/UiFont.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Ui/UiSvg.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Menu/HudArt.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Menu/LevelLooks.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Menu/ParkModel.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Menu/ParkPlaque.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Menu/ParkLock.cs" />

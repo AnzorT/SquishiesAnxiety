@@ -9,7 +9,12 @@
 //     done starts when it is).
 //   the music (music/velvet_map_study.mp3, 3 min 192 kbps): Streaming, Vorbis at quality 0.7.
 //   the Dance Club games' songs (club/<game>/, 2026-12-11): Decompress On Load, Vorbis 0.7, in the background.
+//   the made sounds (tools/sound-gen/game.mjs: MadeFiles.g.cs's folders, 2026-12-28): Decompress On Load, Vorbis 0.7 (330
+//     files: PCM would be 25 MB of the app), in the background, loaded when a part of the game opens (Snd.Open); the
+//     ambience (amb/): Compressed In Memory, Vorbis 0.4 (one plays at a time, 24 s: 2 MB decompressed).
 // Sample rates are kept, nothing is forced to mono, and every clip is 2D (the sources set spatialBlend 0).
+// Since 2026-12-28 every file is 22,050 Hz mono (the old browser games' sound: tools/sound-gen/old-web.mjs), whatever is said
+// of its rate above; the settings are the same.
 // Bump Version when a setting changes, so Unity imports the files again.
 #if UNITY_EDITOR
 using UnityEditor;
@@ -20,9 +25,18 @@ namespace SquishSquad.Audio.EditorTools
     public sealed class AudioImport : AssetPostprocessor
     {
         const string Root = "Assets/Resources/Audio/";
-        const uint Version = 3;
+        const uint Version = 4;
 
         public override uint GetVersion() => Version;
+
+        // "bath/splash_1.wav" -> bath/splash is in the table
+        static bool IsMade(string rel)
+        {
+            int dot = rel.LastIndexOf('.'); var n = dot > 0 ? rel.Substring(0, dot) : rel;
+            if (MadeFiles.All.ContainsKey(n)) return true;
+            int u = n.LastIndexOf('_');
+            return u > 0 && MadeFiles.All.ContainsKey(n.Substring(0, u));
+        }
 
         void OnPreprocessAudio()
         {
@@ -34,6 +48,22 @@ namespace SquishSquad.Audio.EditorTools
             if (rel.StartsWith("music/"))
             {
                 s.loadType = AudioClipLoadType.Streaming;
+                s.compressionFormat = AudioCompressionFormat.Vorbis;
+                s.quality = 0.7f;
+                s.preloadAudioData = false;
+                ai.loadInBackground = true;
+            }
+            else if (rel.StartsWith("amb/"))
+            {
+                s.loadType = AudioClipLoadType.CompressedInMemory;
+                s.compressionFormat = AudioCompressionFormat.Vorbis;
+                s.quality = 0.4f;
+                s.preloadAudioData = false;
+                ai.loadInBackground = true;
+            }
+            else if (IsMade(rel))
+            {
+                s.loadType = AudioClipLoadType.DecompressOnLoad;
                 s.compressionFormat = AudioCompressionFormat.Vorbis;
                 s.quality = 0.7f;
                 s.preloadAudioData = false;

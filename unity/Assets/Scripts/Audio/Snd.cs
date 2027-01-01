@@ -15,7 +15,8 @@ namespace SquishSquad.Audio
 
     public static class Snd
     {
-        public static Action<string, double, double?> PlayFn;
+        public static Action<string, double, double?, double> PlayFn;
+        public static Action<string> OpenFn, ShutFn;
         public static Func<string, double, double, ISndLoop> LoopFn;
         public static Action<IEnumerable<string>> PreloadFn;
         /// <summary>Plays a made-up sound: `render` (run off the main thread) makes its samples (mono,
@@ -28,10 +29,13 @@ namespace SquishSquad.Audio
         /// <summary>The game's haptics switch (the profile's; Squish Time's own Vibration switch sets it too).</summary>
         public static bool HapticsOn = true;
 
-        public static void Play(string name, double delay = 0, double? rate = null) => PlayFn?.Invoke(name, delay, rate);
+        public static void Play(string name, double delay = 0, double? rate = null, double vol = 1) => PlayFn?.Invoke(name, delay, rate, vol);
+        /// <summary>A part of the game opens / closes: its own sounds ("bath/": MadeFiles) loaded ahead / let go.</summary>
+        public static void Open(string folder) => OpenFn?.Invoke(folder);
+        public static void Shut(string folder) => ShutFn?.Invoke(folder);
         public static ISndLoop Loop(string name, double volume = 1, double rate = 1) => LoopFn?.Invoke(name, volume, rate);
         public static void Preload(IEnumerable<string> names) => PreloadFn?.Invoke(names);
-        /// <summary>A synthesized sound (Audio/ChestSounds.cs), with Settings' "Sound effects" switch; null where none
+        /// <summary>A made-up sound (Audio/ChestSounds.cs): its files when it names any (SoundAsk), else synthesized; with Settings' "Sound effects" switch; null where none
         /// plays (the tests, the switch off).</summary>
         public static ISndLoop Synth(Func<float[]> render) => SynthFn?.Invoke(render);
         /// <summary>A screen's sound budget on open; 0 on its close (the app's setBudget(null)).</summary>

@@ -16,8 +16,8 @@
 //     lights, the dark at the edges, the heartbeat;
 //   - the HUD: the party bar and its three stars (Blitz: the night's bar to the next night, and the score), the
 //     multiplier, the hearts, the clock (not in Blitz), the hold ring.
-// Blitz (2026-12-03) is the nights back to back: when a night's bar fills the rules wait (SleepGame.AtGate), this
-// cheers for a moment and tells the host (GateReached), and the host shows the next night's twist, then NextNight.
+// Blitz (2026-12-03) is the nights back to back: when a night's bar fills (SleepGame.AtGate) this cheers,
+// goes straight on to the next one and tells the host (NightReached), which shows its twist on a banner over the game.
 // Pure C# (no UnityEngine): the pieces are kept objects in reused lists, their drawings made once (pictures, or SVG once
 // per value: the bar's step, the clock's second); each frame only places, opacities, the rigs' channels (one trip to the
 // rig's realm for the whole squad: Realm) and the pillows' bend states change (OPTIMIZATION.md). The rigs are mounted
@@ -46,7 +46,7 @@ namespace SquishSquad.Games.Sleep
         /// <summary>Back out of the level (the back orb).</summary>
         public Action Quit;
         /// <summary>Blitz: a night's bar is full (after a moment's cheer): show the next night's twist, then NextNight.</summary>
-        public Action GateReached;
+        public Action NightReached;
         /// <summary>Runs the squad's numbers into the rigs' realm when no step is running (Unity: NativeRig.AfterStep, set by
         /// SleepScreen; the tools: at once, on the rig's thread).</summary>
         public static Action<Action> Realm = a => a();
@@ -120,16 +120,15 @@ namespace SquishSquad.Games.Sleep
         public static string[] Pictures => _pictures ??= Night.Concat(DoorStrips().SelectMany(v => v)).ToArray();
         static string[] _pictures;
         static readonly string[] Night = {
-            "Sleep/room", "Sleep/room6", "Sleep/glow", "Sleep/clock", "Sleep/pillows", "Sleep/pillows6", "Sleep/hall", "Sleep/door", "Sleep/door-nosign",
+            "Sleep/room", "Sleep/room6", "Sleep/glow", "Sleep/clock", "Sleep/hall", "Sleep/door", "Sleep/door-nosign",
             "Sleep/door-noknob", "Sleep/knob", "Sleep/frame", "Sleep/fx-feather", "Sleep/fx-tri", "Sleep/fx-shadow", "Sleep/fx-bubble",
             "Sleep/fx-puff", "Sleep/fx-hit-b0", "Sleep/fx-hit-s0", "Sleep/fx-hit-b1", "Sleep/fx-hit-s1", "Sleep/fx-hit-b2",
             "Sleep/fx-hit-s2", "Sleep/fx-pillow-0", "Sleep/fx-pillow-1", "Sleep/fx-pillow-2", "Sleep/fx-pillow-3",
-            "Sleep/fx-pillow-4", "Sleep/fx-pillow-5", "Sleep/fx-paws-duchess", "Sleep/fx-paws-nibbles", "Sleep/fx-paws-mittens", "Sleep/fx-paws-biscuit",
-            "Sleep/fx-paws-bao", "Sleep/quilt-0", "Sleep/quilt-1", "Sleep/quilt-2", "Sleep/quilt-3", "Sleep/quilt-4",
+            "Sleep/fx-pillow-4", "Sleep/fx-pillow-5", "Sleep/quilt-0", "Sleep/quilt-1", "Sleep/quilt-2", "Sleep/quilt-3", "Sleep/quilt-4",
             "Sleep/quilt-5", "Sleep/quilt-6", "Sleep/quilt-7", "Sleep/quilt-8", "Sleep/quilt-9", "Sleep/quilt-front",
             "Sleep/quilt-side", "Sleep/quilt-side-sheet", "Sleep/quilt-bar", "Sleep/quilt-bump" };
 
-        ScreenPiece _room, _lights, _clock, _lamp, _pillows, _veil, _hallGlow, _hall, _mama, _cap, _cGlow, _cBody, _cFlame, _door, _doorShade, _frame, _frameShade, _knob, _under, _vig, _bubble, _snore;
+        ScreenPiece _room, _lights, _clock, _lamp, _veil, _hallGlow, _hall, _mama, _cap, _cGlow, _cBody, _cFlame, _door, _doorShade, _frame, _frameShade, _knob, _under, _vig, _bubble, _snore;
         // the quilt's pieces (Resources/Sleep quilt-*, cut-art.mjs): its 10 stretches of top line (canonical widths QW, the
         // picture from x QX0), the front under the hem, the sides (purple, the sheet's corner, the outline), the highlights
         readonly ScreenPiece[] _qSeg = new ScreenPiece[12], _qBump = new ScreenPiece[6];
@@ -180,7 +179,6 @@ namespace SquishSquad.Games.Sleep
             _lights = Pic("sl lights", "glow", 596, 62);
             _clock = Pic("sl clock", "clock", 31, 36);
             _lamp = Drawn("sl lamp", SleepArt.LampGlow, 181, 116, 260, 260, SleepArt.LampDefs);
-            _pillows = Pic("sl pillows", "pillows", 427, 64.5);
             for (int k = 0; k < 12; k++) { int pk = QPic(k, k < 10 ? 5 : 6); _qPk[k] = pk; _qSeg[k] = Pic("sl quilt " + k, "quilt-" + pk, QBoxW[pk], 143); _qSeg[k].Clip = _qClip; }
             _qFront = Pic("sl quilt front", "quilt-front", 632, 68);
             _qSideL = Pic("sl quilt side l", "quilt-side", 33, 32); _qSideR = Pic("sl quilt side r", "quilt-side", 33, 32);
@@ -215,6 +213,7 @@ namespace SquishSquad.Games.Sleep
             for (int i = 0; i < _hits.Length; i++) _hits[i] = new HitL { P = Pic("sl hit " + i, "fx-hit-b0", 100, 100) };
             for (int i = 0; i < _prj.Length; i++) _prj[i] = new Prj { P = Pic("sl thrown " + i, "fx-pillow-0", 52, 72) };
             for (int i = 0; i < _puff.Length; i++) _puff[i] = Pic("sl puff " + i, "fx-puff", 32, 32);
+            for (int i = 0; i < _note.Length; i++) _note[i] = Drawn("sl note " + i, SleepArt.PartyBit(i), -20, -20, 40, 40);
             _snore = Pic("sl snore", "fx-bubble", 34, 34);
             var (bsvg, bw, bh) = SleepArt.Scaled(SleepArt.Burst, -60, -60, 120, 120, _k);
             for (int i = 0; i < _burstP.Length; i++) _burstP[i] = new ScreenPiece { Id = "sl burst " + i, Svg = bsvg, W = bw, H = bh, Margin = 4 };
@@ -241,14 +240,13 @@ namespace SquishSquad.Games.Sleep
             Blitz = blitz; Diff = diff;
             var L = night ?? (blitz ? SleepLevels.Blitz : SleepLevels.Regular(diff));
             G = new SleepGame(L, seed, squad != null && squad.Count > 0 ? squad : null, energy);
-            Done = false; _t0 = -1; _over = -1; _gateAt = -1; _caughtBy = default; _bigUntil = 0; _mountN = 0;
+            Done = false; _t0 = -1; _over = -1; _caughtBy = default; _bigUntil = 0; _mountN = 0;
             SleepLink.ForgetAll();
             _cr.Clear(); _links.Clear();
             int n = G.Sq.Length;
-            // (a squad of six: the bigger beds' six places, SleepSquad QX6; the quilt's stretches and the pillows to match)
+            // (a squad of six: the bigger beds' six places, SleepSquad QX6; the quilt's stretches to match)
             bool six = n >= 6; _np = six ? 6 : 5; _qx = six ? QX6 : SleepArt.QX;
             for (int k = 0; k < 2 * _np; k++) { int pk = QPic(k, _np); if (pk != _qPk[k]) { _qPk[k] = pk; _qSeg[k].Picture = "Sleep/quilt-" + pk; _qSeg[k].W = (float)(QBoxW[pk] * _k); } }
-            _pillows.Picture = six ? "Sleep/pillows6" : "Sleep/pillows";
             _wide = six; _room.Picture = six ? "Sleep/room6" : "Sleep/room";
             for (int i = 0; i < n; i++)
             {
@@ -256,20 +254,22 @@ namespace SquishSquad.Games.Sleep
                 var F = six ? SpotF6[q] : SpotF[q]; var B = six ? SpotB6[q] : SpotB[q];
                 var c = new Cr
                 {
-                    I = i, Spot = spot, Q = q, Key = key, Bao = key == "bao", Pc = six ? Pc6[q] : SpotPc[spot], St = spot,
+                    I = i, Spot = spot, Q = q, Key = key, Pc = six ? Pc6[q] : SpotPc[spot], St = spot,
                     F0 = F[0], F1 = F[1], F2 = F[2], B0 = B[0], B1 = B[1], B2 = B[2],
                     Hop = _r.NextDouble(), Wait = _r.NextDouble(), C = G.Sq[i].C,
                 };
                 c.FromX = c.F0; c.FromY = c.F1; c.FromS = c.F2;
-                c.Link = new SleepLink(SleepLink.NewTag(), false, c.Pc, c.Bao); SleepLink.Expect(c.Link); _links.Add(c.Link);
+                c.Link = new SleepLink(SleepLink.NewTag(), false, c.Pc); SleepLink.Expect(c.Link); _links.Add(c.Link);
                 c.TagExt = new Dictionary<string, double> { ["slpTag"] = c.Link.Tag };
                 c.Rig = new RigSlot { Key = key }; c.Rig.SetExt(c.TagExt); c.TagWait = 10;
                 c.Piece = new ScreenPiece { Id = "sl cr " + i + " " + key, Slot = true, Rig = c.Rig, W = (float)(c.F2 * _k * 1.12), H = (float)(c.F2 * _k * 1.12) };
                 c.Shadow = Pic("sl shadow " + i, "fx-shadow", 104, 24);
-                if (PawCol.ContainsKey(key)) c.Paws = Pic("sl paws " + i, "fx-paws-" + key, 66, 28);
+                // (2026-12-28, the user: "pillows according to the amount of players": each its own, at its place; on its own: SleepAlone)
+                if (n > 1) c.Bed = Drawn("sl pillow " + i, SleepArt.Pillow(c.Pc, six ? 84 : 98, 52), -58, -36, 116, 72);
                 _cr.Add(c);
             }
-            _mamaLink = new SleepLink(SleepLink.NewTag(), true, 0, false); SleepLink.Expect(_mamaLink); _links.Add(_mamaLink);
+            BeginAlone();
+            _mamaLink = new SleepLink(SleepLink.NewTag(), true, 0); SleepLink.Expect(_mamaLink); _links.Add(_mamaLink);
             _mamaTag = new Dictionary<string, double> { ["slpTag"] = _mamaLink.Tag };
             _mamaRig.Play("idle"); _mamaRig.SetExt(_mamaTag); _mamaTagWait = 10;
             ResetFx();
@@ -289,15 +289,13 @@ namespace SquishSquad.Games.Sleep
             _pops.Clear();
         }
 
-        /// <summary>Blitz: on to the next night (after its twist was shown): the rules' NextNight, everyone back in bed,
-        /// the HUD drawn for the new night.</summary>
-        public void NextNight()
+        // Blitz: a night's bar is full: a cheer, and straight on to the next one (the host's banner says what it brings)
+        void NextNight()
         {
-            if (!Blitz || !G.AtGate) return;
-            G.NextNight(); _gateAt = -1; _caughtBy = default; Hold = false;
-            ResetFx(); _relief = 0; _shake = 0; _lastMult = 1; _ringAt = 0;
-            _titleFor = _barFor = _multFor = _ringFor = _featFor = _scoreFor = -1;
-            Big("NIGHT " + (G.Night + 1), 1.3, "#ffffff");
+            _ringAt = 0; Play(() => SleepSounds.Good(4)); Haptic?.Invoke("success");
+            G.NextNight(); _lastMult = 1;
+            if (G.L.Feathers == 0) Feathers(640, 200, 14, 0);
+            NightReached?.Invoke();
         }
 
         /// <summary>The tools: squishy i's cover (the rules' and the drawing's), where it is in its hop, its move dropped.</summary>
@@ -309,7 +307,7 @@ namespace SquishSquad.Games.Sleep
         }
 
         // ---- every frame -------------------------------------------------------------------------------------------------
-        double _nightA = 1, _doorA, _hallA, _underA, _mamaA, _vigA, _relief, _shake, _shakeX, _beat, _ringAt, _over = -1, _gateAt = -1, _steam;
+        double _nightA = 1, _doorA, _hallA, _underA, _mamaA, _vigA, _relief, _shake, _shakeX, _beat, _ringAt, _over = -1, _steam;
         int _lastMult = 1, _lastHearts, _lastStars;
         readonly Spr _doorS = new Spr(230, 19), _mamaS = new Spr(130, 17), _vigS = new Spr(90, 18), _camK = new Spr(150, 20, 1), _camFx = new Spr(120, 18, 585), _camFy = new Spr(120, 18, 270);
         SleepEvent _caughtBy;
@@ -329,7 +327,6 @@ namespace SquishSquad.Games.Sleep
             _ev.Clear(); _ev.AddRange(G.Events); G.Events.Clear();
             foreach (var e in _ev) Handle(e);
             if (_over > 0 && _t >= _over && !Done) { Done = true; Finished?.Invoke(); }
-            if (_gateAt > 0 && _t >= _gateAt) { _gateAt = -1; GateReached?.Invoke(); }
             Animate(dt);
             // the rigs: one more mounted a frame (the squad, then Mama), each told which link is its own until it's heard
             _frameN++;
@@ -383,12 +380,7 @@ namespace SquishSquad.Games.Sleep
                     foreach (var c in _cr) c.Culprit = e.Why == "up" && c.C < 1;
                     foreach (var p in _pops) if (p.Burst) p.Dur = 0;
                     Big("CAUGHT!", 1.9, "#ff8a7a"); break;
-                case SleepEvent.Gate:
-                    Hold = false; _ringAt = 0;
-                    Play(() => SleepSounds.Good(4)); Haptic?.Invoke("success");
-                    Big("NIGHT " + (G.Night + 1) + " DONE!", 1.6, "#ffe27a"); Feathers(640, 200, 14, 0);
-                    _gateAt = _t + 1.3;
-                    break;
+                case SleepEvent.Gate: NextNight(); break;
                 case SleepEvent.Over:
                     Hold = false; _ringAt = 0;
                     if (e.How == "full") { Play(() => SleepSounds.Good(4)); Big("WHAT A PARTY!", 1.4, "#ffe27a"); Feathers(640, 200, 30, 0); }
@@ -567,6 +559,16 @@ namespace SquishSquad.Games.Sleep
             var pc = _puff[_puffN++ % _puff.Length];
             _pops.Add(new PopW { P = pc, X = x, Y = y, Dur = 0.42, Rise = 34, Rot = 0, Puff = true });
         }
+        // a night on its own: a note floating up, each a picture drawn once
+        readonly ScreenPiece[] _note = new ScreenPiece[6];
+        int _noteN;
+        void Note(double x, double y)
+        {
+            if (_pops.Count >= 12) return;
+            var pc = _note[_noteN++ % 6];
+            foreach (var q in _pops) if (q.P == pc) return;
+            _pops.Add(new PopW { P = pc, X = x, Y = y, Dur = 1.15, Rise = 58, Rot = (_r.NextDouble() - 0.5) * 0.5, W = pc.W, H = pc.H });
+        }
         void StepPops(double dt)
         {
             for (int i = _pops.Count - 1; i >= 0; i--)
@@ -580,6 +582,8 @@ namespace SquishSquad.Games.Sleep
         void Big(string text, double d, string col) { _bigText = text; _bigCol = col; _bigLeft = d; }
 
         // ---- drawing (view.js's layers, in its order) ----------------------------------------------------------------------
+        // (where each one's pillow is in bed, how it lies: view.js bedPil)
+        static readonly double[] BedPX = { 482, 564, 644, 724, 800 }, BedPR = { -4, 3, -2, 4, -3, 3 };
         List<ScreenPiece> Compose()
         {
             var L = _list; L.Clear();
@@ -592,7 +596,12 @@ namespace SquishSquad.Games.Sleep
             L.Add(_clock);
             if (G.Lamp) { _lamp.Transform = At(181, 116); _lamp.Opacity = (float)(0.85 + 0.15 * Math.Sin(_t * 9)); L.Add(_lamp); }
             // the bed's pillows (going as they're taken up), the shadows on the mattress, pillows dropped on the way to bed
-            if (_quiltMin > 0.005) { _zone = true; _pillows.Transform = At(427.5, 266 + _bedX * 0.6); _zone = false; _pillows.Opacity = (float)Math.Min(1, _quiltMin); L.Add(_pillows); }
+            foreach (var c in _cr)
+            {
+                if (c.Bed == null) { if (!_pil.Air) AddPillow(L); continue; }
+                double h = _qH[c.Q]; if (h <= 0.005) continue;
+                c.Bed.Transform = St(_np == 6 ? 479 + 64.6 * c.Q : BedPX[c.Q], 298 + _bedX * 0.6) * Affine.Rotate(BedPR[c.Q]) * Affine.Translate(-58, -36) * _ik; c.Bed.Opacity = (float)Math.Min(1, h); L.Add(c.Bed);
+            }
             foreach (var c in _cr)
                 if (c.HasP && c.ShA > 0.005)
                 {
@@ -606,7 +615,9 @@ namespace SquishSquad.Games.Sleep
             bool qOpen = opening && !frozen;
             foreach (var c in _cr)
             {
-                double v = Sm(0.9, 1, c.C); if (c.Paws == null || v <= 0.02) continue;
+                // (everyone's: a pair in its own colour, drawn once as its rig is linked; its own arms are off while they show)
+                if (c.Paws == null && c.Link.Ready) c.Paws = Drawn("sl paws " + c.I, SleepArt.Paws(c.Link.PawFill, c.Link.PawLine), -33, -14, 66, 28);
+                double v = Sm(InBed, 1, c.C); if (c.Paws == null || v <= 0.02) continue;
                 c.Paws.Transform = St(_qx[c.Q], _qY[c.Q] + 10 + 14 * (1 - v) + (qOpen ? Math.Sin(_t * 58 + c.Spot) * 0.9 : 0)) * Affine.ScaleBy(v * 0.92, v * 0.92) * Affine.Translate(-33, -14) * _ik;
                 L.Add(c.Paws);
             }
@@ -615,6 +626,7 @@ namespace SquishSquad.Games.Sleep
             foreach (var c in _cr) if (c.CovNow <= 0.5 && c.F1 <= 400) AddSq(L, c);
             foreach (var c in _cr) if (c.CovNow <= 0.5 && c.F1 > 400) AddSq(L, c);
             foreach (var p in _prj) if (p.On && p.Front) AddPrj(L, p);
+            if (Alone && _pil.Air) AddPillow(L);
             // the night (a multiply in the prototype; here a deep blue over the room), the hall's light, the dark at the edges
             if (_nightA > 0.01) { _veil.Transform = Affine.ScaleBy(_w / 8.0, _h / 8.0); _veil.Opacity = (float)(0.5 * _nightA); L.Add(_veil); }
             if (_hallA > 0.01) { _hallGlow.Transform = At(560, 80); _hallGlow.Opacity = (float)(_hallA * (0.35 + 0.65 * _nightA) * (0.96 + 0.04 * Math.Sin(_t * 13))); L.Add(_hallGlow); }

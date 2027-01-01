@@ -58,20 +58,15 @@ namespace SquishSquad.Games.Park
         public int MaxLevel => 0;
         public int PerLevel => 6;
 
-        // what a level up changes, in words (no numbers: the user, 2026-12-20; the twists have their own cards)
-        public IList<string> LevelNews(int level)
-        {
-            var o = new List<string>();
-            o.Add("Squishies come more often and lose patience faster.");
-            return o;
-        }
+        // what a level up changes, in a few words (no numbers: the user, 2026-12-20; a twist's level says its twist)
+        public string LevelNews(int level) => "More squishies, and less patience!";
         public string Unit => "deliveries";
         public IList<ParkTwist> Twists { get; } = new[]
         {
-            new ParkTwist(HeavyLevel, "Heavy squishies", "Big ones weigh 3 now: the lift fills up fast!"),
-            new ParkTwist(HurryLevel, "In a hurry!", "Squishies with a lightning bolt have only half the patience. Take them first!"),
-            new ParkTwist(PairLevel, "Best friends", "Friends holding hands ride together: tap one and both hop in, if there's room for two."),
-            new ParkTwist(ClosedLevel, "Closed for cleaning", "Now and then a floor closes for a few seconds: the lift can't stop there."),
+            new ParkTwist(HeavyLevel, "Heavy squishies", "The big ones fill the lift up fast!"),
+            new ParkTwist(HurryLevel, "In a hurry!", "See a lightning bolt? Take them first!"),
+            new ParkTwist(PairLevel, "Best friends", "Friends holding hands ride together!"),
+            new ParkTwist(ClosedLevel, "Closed for cleaning", "Sometimes the lift can't stop at a floor!"),
         };
         public string OverTitle => "Lift closed!";
         public string Inside => "#8fd3ff";
@@ -185,12 +180,12 @@ namespace SquishSquad.Games.Park
         void Send(int f)
         {
             if (f < 0 || f >= FL) return;
-            if (f == _closed) { R.Sfx("sd_wrong", 1, 0.5); R.Float("Closed!", 150, FeetY(f) - 70, "#d9364a"); if (_queued == f) _queued = -1; return; }
+            if (f == _closed) { R.Sfx("park/lf_closed", 1, 0.8); R.Float("Closed!", 150, FeetY(f) - 70, "#d9364a"); if (_queued == f) _queued = -1; return; }
             if (_state == "moving" && (int)_to == f) return;
             if (_state == "open" && Math.Abs(_f - f) < 0.05) return;
             if (_state == "opening" || _state == "closing" || _state == "moving" || _busy > 0) { _queued = f; return; }
             _queued = -1; _to = f;
-            if (_state == "open") { _state = "closing"; R.Sfx("fs_doorClose", 1, 0.4); }
+            if (_state == "open") { _state = "closing"; R.Sfx("park/lf_doorClose"); }
         }
         int Load() { int s = 0; foreach (var p in _riders) s += p.W; return s; }
         void Layout()
@@ -208,7 +203,7 @@ namespace SquishSquad.Games.Park
             var mate = p.Pal != null && p.Pal.Mode == "wait" && p.Pal.Floor == p.Floor ? p.Pal : null;
             if (Load() + p.W + (mate?.W ?? 0) > CAP)
             {
-                R.Sfx("st_bounce"); R.Sfx("sd_wrong", 1, 0.4);
+                R.Sfx("park/lf_closed");
                 _bounceAt = R.Clock; p.ShakeAt = R.Clock; if (mate != null) mate.ShakeAt = R.Clock;
                 R.Float(mate != null ? "Room for 2!" : "Too heavy!", p.X, p.Y - p.H - 40, "#d9364a");
                 return;
@@ -226,14 +221,14 @@ namespace SquishSquad.Games.Park
             p.Mode = "ride"; _riders.Add(p); _boarded++;
             Layout();
             Tween(p, p.Rx - CAR_X, CAR_H - 10, 0.38, 50, null);
-            R.Sfx("sd_hop", 1 + (3 - p.W) * 0.12);
+            R.Sfx("park/lf_in", 1 + (3 - p.W) * 0.12);
             _busy = 0.25;
         }
         void Arrive()
         {
             int f = (int)Math.Round(_to);
-            R.Sfx("boxBell", 1, 0.5); _bounceAt = R.Clock;   // the car settles on its cables
-            _state = "opening"; R.Sfx("fs_doorOpen", 1, 0.4);
+            R.Sfx("park/lf_bell"); _bounceAt = R.Clock;   // the car settles on its cables
+            _state = "opening"; R.Sfx("park/lf_doorOpen");
             var outs = _riders.FindAll(p => p.Dest == f);
             _busy = 0.35 + outs.Count * 0.22;
             for (int i = 0; i < outs.Count; i++) { var p = outs[i]; After(0.33 + i * 0.22, () => Deliver(p, f)); }
@@ -258,7 +253,7 @@ namespace SquishSquad.Games.Park
             _delivered++;
             R.Float($"+{got} coins", p.X + (L ? -60 : 60), fy - p.H - 30, "#c27a00");
             R.Burst("heart", p.X, fy - p.H * 0.6, 6, 70, 22);
-            R.Sfx("coin", 1, 0.5); R.Sfx("sd_squeak", 1.1 + R.Rand(0, 0.3), 0.5);
+            R.Sfx("coin", 1, 0.4); R.Sfx("park/lf_delivered", R.Rand(0.96, 1.08));
             R.ComboHit(p.X, fy - p.H * 0.6, (int)R.Score);
             if (quick >= 14) R.Float("Speedy!", 640, fy - 205, "#16a86a");
             R.Success();
@@ -269,7 +264,7 @@ namespace SquishSquad.Games.Park
             if (riding) { _riders.Remove(p); p.X += CAR_X; p.Y += CarTop(_f); p.Local = false; p.Tw = false; Layout(); }
             p.Mode = "grump";
             bool L = riding ? R.Chance(0.5) : p.Left; p.Flip = L;
-            R.Sfx("st_ouch"); R.Sfx("fail", 1, 0.5);
+            R.Sfx("park/lf_upset");
             R.Float(riding ? "Let me out!" : "Hmph!", p.X, p.Y - p.H - 60, "#d9364a");
             double fy = riding ? FeetY(Math.Round(_f)) : p.Y;
             if (riding) Tween(p, L ? 470 : 810, fy, 0.35, 50, () => Tween(p, L ? EDGE_L - 60 : EDGE_R + 60, fy, 1.0, 0, () => p.Mode = "gone"));
@@ -291,9 +286,10 @@ namespace SquishSquad.Games.Park
             {
                 if (R.Level >= ClosedLevel && _closed < 0) { _closeIn -= dt; if (_closeIn <= 0) { _closeIn = R.Rand(12, 18); var fs = new List<int>(); for (int i = 0; i < FL; i++) if (i != (int)Math.Round(_to) && i != (int)Math.Round(_f)) fs.Add(i); Close(R.Pick(fs), 6); } }
             }
-            if (_closed >= 0 && _t >= _closedTill) { _closed = -1; R.Sfx("boxBell", 1.3, 0.4); }
+            if (_closed >= 0 && _t >= _closedTill) { _closed = -1; R.Sfx("park/lf_bell", 1.2, 0.7); }
             if (_busy > 0) _busy -= dt;
-            if (_state == "closing") { _door -= dt / 0.25; if (_door <= 0) { _door = 0; _state = "moving"; _from = _f; _mt = 0; _md = 0.35 + 0.28 * Math.Abs(_to - _f); R.Sfx("whoosh", 0.8, 0.25); } }
+            R.Hum = _state == "moving" ? "park/lf_move" : null;
+            if (_state == "closing") { _door -= dt / 0.25; if (_door <= 0) { _door = 0; _state = "moving"; _from = _f; _mt = 0; _md = 0.35 + 0.28 * Math.Abs(_to - _f); } }
             else if (_state == "moving")
             {
                 _mt += dt; double k = ParkRun.Clamp(_mt / _md, 0, 1), e = k < 0.5 ? 2 * k * k : 1 - Math.Pow(-2 * k + 2, 2) / 2;
@@ -328,7 +324,7 @@ namespace SquishSquad.Games.Park
         void Close(int f, double dur)
         {
             _closed = f; _closedTill = _t + dur; _closedAt = _t;
-            R.Sfx("sd_wrong", 0.7, 0.4); R.Float("Floor " + (f + 1) + " closed!", 360, FeetY(f) - 60, "#8e1580", true);
+            R.Sfx("park/lf_closed", 0.9); R.Float("Floor " + (f + 1) + " closed!", 360, FeetY(f) - 60, "#8e1580", true);
         }
 
         // ---- touches: a plaque sends the lift; on the lift's floor with the doors open a squishy boards; anywhere else
@@ -339,7 +335,7 @@ namespace SquishSquad.Games.Park
             for (int i = 0; i < FL; i++)
             {
                 double cy = FeetY(i) - 76 + 30;
-                if ((x - 64) * (x - 64) + (y - cy) * (y - cy) < 42 * 42) { R.Sfx("sd_select", 1, 0.4); Send(i); return; }
+                if ((x - 64) * (x - 64) + (y - cy) * (y - cy) < 42 * 42) { R.Sfx("park/lf_button"); Send(i); return; }
             }
             int f = (int)ParkRun.Clamp(Math.Floor((BOT - y) / FH), 0, FL - 1);
             bool here = _state == "open" && Math.Abs(_f - f) < 0.05;
@@ -350,7 +346,7 @@ namespace SquishSquad.Games.Park
                     if (p.Floor == f && p.Mode == "wait" && Math.Abs(p.X - x) < p.H * 0.5 + 10 && y < p.Y + 10 && y > p.Y - p.H - 60 && (hit == null || Math.Abs(p.X - x) < Math.Abs(hit.X - x))) hit = p;
                 if (hit != null) { if (!(_busy > 0)) Board(hit); return; }
             }
-            if (y > 98) { R.Sfx("sd_select", 1, 0.4); Send(f); }
+            if (y > 98) { R.Sfx("park/lf_button"); Send(f); }
         }
         public void Move(double x, double y) { }
         public void Up(double x, double y) { }

@@ -137,7 +137,7 @@ namespace SquishSquad.House
         {
             var it = FindItem(id); if (it == null) return;
             _drag = new DragSt { Id = id, Dx = x - it.Num("x"), Dy = y - (it.Num("y") - LiftPx(it)) };
-            HoldOn(id, now); ESel = id; ROpen = false; Bump();
+            HoldOn(id, now); ESel = id; ROpen = false; Sound("house/pickUp"); Bump();
         }
 
         public JObj WallPose(JObj it, string side, double y)
@@ -246,7 +246,7 @@ namespace SquishSquad.House
         }
 
         /// <summary>dragEnd</summary>
-        public void DragEnd() { if (_drag == null) return; _drag = null; SaveNow(); }
+        public void DragEnd() { if (_drag == null) return; _drag = null; Sound("house/place"); SaveNow(); }
 
         double[] SzWall(JObj it)
         {
@@ -275,7 +275,7 @@ namespace SquishSquad.House
 
         /// <summary>The rotation slider pressed: rotSet calls follow, RotEnd saves if it turned.</summary>
         public void RotStart() => _rotMoved = false;
-        public void RotEnd() { if (_rotMoved) SaveNow(); }
+        public void RotEnd() { if (_rotMoved) { Sound("house/rotate"); SaveNow(); } }
 
         /// <summary>rotSet: 0..360, snapping to 45° within 4°, else 5° steps.</summary>
         public void RotSet(JObj it, double deg, double now)
@@ -306,7 +306,7 @@ namespace SquishSquad.House
             string k = ax != null && S.SzFree(it) ? ax : "sz"; double lim = k == "sw" ? L[0] : k == "sh" ? L[1] : Math.Min(L[0], L[1]), z0 = k == "sz" ? S.SzOf(it) : S.SzAx(it, k, lim);
             double z = JR((z0 + d * 0.25) * 4) / 4; if (z > lim) z = lim; double zm = S.SzMin(it); if (z < zm) z = zm;
             if (Math.Abs(z - z0) < 0.004) { Toast(d > 0 ? (D.Truthy("mount") ? "It fills the wall now" : "That’s as big as it gets") : "That’s as small as it gets"); return; }
-            it[k] = z; SzFit(it); SaveNow(); Bump();
+            it[k] = z; SzFit(it); SaveNow(); Sound("house/rotate"); Bump();
         }
 
         /// <summary>editStore: the piece back into storage (friends on it get off; small pieces on it stay where they are).</summary>
@@ -315,7 +315,7 @@ namespace SquishSquad.House
             var id = ESel; var L = RoomList(); int i = L.FindIndex(o => o is JObj j && j.Str("id") == id); if (i < 0) return;
             foreach (var c in Vis) if (c.SeatItem == id || c.UseItem == id) Leave(c, false, now);
             L.RemoveAt(i); foreach (var o in L) if (o is JObj k && k["on"] is string on && on == id) k["on"] = null;
-            TxE = null; SaveNow(); ESel = null; Bump(); Toast("Put away in your stuff");
+            TxE = null; SaveNow(); ESel = null; Bump(); Sound("house/remove"); Toast("Put away in your stuff");
         }
 
         /// <summary>freeCount: how many of a piece are in storage (owned and not out in any room).</summary>
@@ -383,14 +383,14 @@ namespace SquishSquad.House
         {
             string rk = S.Cur; var sf = S.H.Ensure("surf").Ensure(rk); var old = sf["light"] as string ?? DefLight; if (old == "l_none") return;
             if (!old.StartsWith("rv_")) S.H.Ensure("lOff")[rk] = old;
-            sf["light"] = "l_none"; SaveNow(); ESel = null; Bump(); Toast("Put away. Find it in the Lights tab");
+            sf["light"] = "l_none"; SaveNow(); ESel = null; Bump(); Sound("house/remove"); Toast("Put away. Find it in the Lights tab");
         }
 
         public void LightBack(string id)
         {
             string rk = S.Cur; var sf = S.H.Ensure("surf").Ensure(rk); var old = sf["light"] as string ?? DefLight;
             if (old != id && !old.StartsWith("rv_") && old != "l_none") S.H.Ensure("lOff")[rk] = old;
-            sf["light"] = id; SaveNow(); Bump(); Toast("The light is up!");
+            sf["light"] = id; SaveNow(); Bump(); Sound("house/place"); Toast("The light is up!");
         }
 
         // ---- the renovated surfaces (the toolbox's Walls / Floors / Ceiling / Lights tabs) ----
@@ -427,7 +427,7 @@ namespace SquishSquad.House
                 if (slot == "light") { var old = sf["light"] as string ?? DefLight; if (!old.StartsWith("rv_") && old != "l_none") H.Ensure("lOff")[rk] = old; }
                 sf[slot] = "rv_" + id;
             }
-            SaveNow(); Bump(); Toast(S.D.ShortName(r) + " is up!");
+            SaveNow(); Bump(); Sound(TEXK.Contains(slot) ? "house/paint" : "house/place"); Toast(S.D.ShortName(r) + " is up!");
             Did?.Invoke("reno");
         }
 

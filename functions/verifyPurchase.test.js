@@ -18,7 +18,7 @@ const path = require('path');
 const { execFileSync } = require('child_process');
 const admin = require('firebase-admin');
 const { HttpsError } = require('firebase-functions/v2/https');
-const { makeVerifyPurchase, makeVerifyApple } = require('./verifyPurchase');
+const { makeVerifyPurchase, makeVerifyApple, makeTestPurchase } = require('./verifyPurchase');
 const { appAccountToken, sha256, KEY_REFUND_COINS, spendCredit, baseProduct } = require('./purchases');
 
 // --- price levels: <base>_<cents> ------------------------------------------------
@@ -265,6 +265,26 @@ const profile = async (uid) => (await db.collection('users').doc(uid).get()).dat
 
   jws = signedTransaction(good, { productId: 'remove_ads', revocationDate: Date.now(), appAccountToken: appAccountToken('ann') });
   await fails(as('ann', { platform: 'ios', productId: 'remove_ads', jws }), 'failed-precondition', 'a refunded transaction');
+
+  // --- a tester's free purchases (testWallet { buy }) ---------------------------
+  const test = makeTestPurchase({ db, FieldValue, HttpsError, logger });
+  const before = (await db.collection('purchases').get()).size;
+  const tester = (buy, uid = 'tia') => test({ auth: { uid, token: { tester: true } }, data: { buy } });
+  await db.collection('users').doc('tia').set({ coins: 0, gems: 10, ownedIds: ['0'], keys: {}, adsFree: false });
+  await fails(test({ data: { buy: 'gems_80' } }), 'unauthenticated', 'nobody signed in');
+  await fails(test({ auth: { uid: 'bob', token: {} }, data: { buy: 'gems_12000' } }), 'permission-denied', 'a player who is no tester');
+  await fails(test({ auth: { uid: 'bob', token: { tester: 'true' } }, data: { buy: 'gems_12000', tester: true } }), 'permission-denied', "a claim that isn't true, a tester flag in the data");
+  await fails(tester('gems_1'), 'invalid-argument', 'no such product');
+  assert.deepStrictEqual(await tester('gems_80'), { granted: 'gems', gems: 160, doubled: true });
+  assert.deepStrictEqual(await tester('gems_80'), { granted: 'gems', gems: 80, doubled: false }, 'again and again');
+  assert.strictEqual((await profile('tia')).gems, 10 + 240);
+  assert.strictEqual((await tester('remove_ads')).granted, 'adsFree');
+  assert.strictEqual((await profile('tia')).adsFree, true);
+  r = await tester('offer_starter');
+  assert.strictEqual(r.granted, 'bundle');
+  assert.ok(r.chests.length > 0 && (await profile('tia')).offersBought.starter);
+  assert.strictEqual((await tester('offer_pass_spooky')).granted, 'pass');
+  assert.strictEqual((await db.collection('purchases').get()).size, before, 'none of it in the ledger of real purchases');
 
   const ledger = await db.collection('purchases').get();
   console.log(`verifyPurchase: all checks pass (${ledger.size} purchases recorded)`);

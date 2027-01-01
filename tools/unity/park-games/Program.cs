@@ -24,8 +24,6 @@ public static partial class Program
     public static int Main(string[] args)
     {
         SquishSquad.Games.Park.SqueezeGame.TestRunner = Environment.GetEnvironmentVariable("VRUNNER");
-        // (the level's and the twist's cards wait for GOT IT! in the app: here they close by themselves, as they used to)
-        ParkGameView.TestAutoCloseMs = 2600;
         // BANNER=1: the banner ad's room kept under the results card (2026-12-16: AdHook.BannerRoom)
         if (Environment.GetEnvironmentVariable("BANNER") == "1") AdHook.BannerAllowed = () => true;
         var opts = new JsonSerializerOptions { IncludeFields = true };
@@ -100,7 +98,7 @@ public static partial class Program
         while (v.Phase != "result" && frames < 60 * 60 * 8)
         {
             bool good = frames < 60 * GoodS;
-            if (v.Phase == "play" && !v.TwistUp) Bot(id, game, v, rng, frames, good);
+            if (v.Phase == "play") Bot(id, game, v, rng, frames, good);
             if (v.TwistUp && !twistShot && v.Run.Level >= 2) { Frames(v, 30); Shot(v, dir, id + "-twist"); twistShot = true; }
             sw.Restart(); Frames(v, 1); sw.Stop(); if (sw.Elapsed.TotalMilliseconds > 30 && Environment.GetEnvironmentVariable("SLOW") == "1") Console.WriteLine($"  slow frame {frames}: {sw.Elapsed.TotalMilliseconds:0} ms, level {v.Run.Level}, twist card {v.TwistUp}"); maxMs = Math.Max(maxMs, sw.Elapsed.TotalMilliseconds);
             frames++;
@@ -147,13 +145,13 @@ public static partial class Program
         var v = new ParkGameView(game, W, H, () => _now) { Seed = () => 99 };
         v.Open(); v.Play();
         var rng = new Random(5);
-        for (int f = 0; f < 600; f++) { if (!v.TwistUp) Bot(id, inner, v, rng, f, true); Frames(v, 1); }
+        for (int f = 0; f < 600; f++) { Bot(id, inner, v, rng, f, true); Frames(v, 1); }
         _sampler ??= new AllocSampler(); game.StepBytes = game.DrawBytes = 0;
         long a0 = GC.GetAllocatedBytesForCurrentThread();
         bool onlyDraw = Environment.GetEnvironmentVariable("DRAWONLY") == "1";
         if (onlyDraw) Measured.Sample = on => _sampler.On = on; else _sampler.On = true;
         var each = new List<long>(600);
-        for (int f = 0; f < 600; f++) { if (!v.TwistUp) Bot(id, inner, v, rng, f, true); long f0 = GC.GetAllocatedBytesForCurrentThread(); Frames(v, 1); each.Add(GC.GetAllocatedBytesForCurrentThread() - f0); }
+        for (int f = 0; f < 600; f++) { Bot(id, inner, v, rng, f, true); long f0 = GC.GetAllocatedBytesForCurrentThread(); Frames(v, 1); each.Add(GC.GetAllocatedBytesForCurrentThread() - f0); }
         _sampler.On = false;
         long a1 = GC.GetAllocatedBytesForCurrentThread();
         Console.WriteLine($"{id}: {(a1 - a0) / 600.0 / 1024:0.0} KB of garbage a frame (its step {game.StepBytes / 600.0 / 1024:0.0}, its draw {game.DrawBytes / 600.0 / 1024:0.0}); a usual frame {each.OrderBy(x => x).ElementAt(300) / 1024.0:0.0}, the biggest {each.Max() / 1024.0:0}");
@@ -162,7 +160,7 @@ public static partial class Program
         {
             var seen = new Dictionary<string, int>();
             ParkCanvas.DebugStore = k => { var n = k.Split('|')[0]; seen[n] = seen.TryGetValue(n, out var c) ? c + 1 : 1; };
-            for (int f = 0; f < 600; f++) { if (!v.TwistUp) Bot(id, inner, v, rng, f, true); Frames(v, 1); }
+            for (int f = 0; f < 600; f++) { Bot(id, inner, v, rng, f, true); Frames(v, 1); }
             ParkCanvas.DebugStore = null;
             foreach (var kv in seen.OrderByDescending(x => x.Value).Take(8)) Console.WriteLine($"   new markup {kv.Value,4} {kv.Key}");
         }
@@ -177,7 +175,7 @@ public static partial class Program
         var v = new ParkGameView(game, W, H, () => _now) { Seed = () => 777 };
         v.Open(); v.Play();
         var rng = new Random(5);
-        for (int f = 0; f < SceneAt[id]; f++) { if (!v.TwistUp) Bot(id, game, v, rng, f, true); Frames(v, 1); }
+        for (int f = 0; f < SceneAt[id]; f++) { Bot(id, game, v, rng, f, true); Frames(v, 1); }
         var c = new ParkCanvas(); var list = new List<ScreenPiece>();
         c.Begin(list, SquishSquad.Vector.Affine.Translate(140, 0), 1, null);
         game.Draw(c); if (Rigs) SyncRigs(list);
@@ -228,7 +226,7 @@ public static partial class Program
             lg.TestSpawn(0, 3, 2, false, null); lg.TestSpawn(1, 4, 1, true, null); lg.TestSpawn(1, 0, 2, false, null); lg.TestSpawn(3, 1, 1, true, null);
             lg.TestSpawn(3, 0, 2, false, null); lg.TestSpawn(4, 2, 1, true, null); lg.TestSpawn(4, 1, 1, false, null); lg.TestSpawn(0, 2, 1, true, null); lg.TestSpawn(2, 4, 2, false, null);
         }
-        for (int f = 0; f < frames; f++) { if (f == 150 && game is LiftGame lg0) Fill(lg0); if (!v.TwistUp) Bot(id, game, v, rng, f, true); Frames(v, 1); if (every > 0 && f % every == 0 && f > 0) Out(id + "-" + f.ToString("00000")); }
+        for (int f = 0; f < frames; f++) { if (f == 150 && game is LiftGame lg0) Fill(lg0); Bot(id, game, v, rng, f, true); Frames(v, 1); if (every > 0 && f % every == 0 && f > 0) Out(id + "-" + f.ToString("00000")); }
         Out(id);
         ParkCanvas.Poster = false; SqueezeGame.TestRunner = null;
     }
@@ -329,25 +327,11 @@ public static partial class Program
         if (vp != null) { var ab = vp.Split('-'); pa = double.Parse(ab[0], CultureInfo.InvariantCulture) * 60; pb = double.Parse(ab[1], CultureInfo.InvariantCulture) * 60; }
         var rng = new Random(3);
         int total = (int)(seconds * 60), drag = -1; double x0 = 0, y0 = 0, x1 = 0, y1 = 0;
-        // VUNTIL=n (2026-12-21): the level and twist cards wait for GOT IT! as in the app, pressed 2.5 s after each comes
-        // up; the video ends 3 s after level n's card is closed. VEVERY: a frame kept every that many (2: 30 a second)
-        int until = int.TryParse(Environment.GetEnvironmentVariable("VUNTIL"), out int vu) ? vu : 0, every = int.TryParse(Environment.GetEnvironmentVariable("VEVERY"), out int ve) ? ve : 2;
-        if (until > 0) ParkGameView.TestAutoCloseMs = 0;
-        int cardFor = 0, endAt = -1;
+        // VEVERY: a frame kept every that many (2: 30 a second)
+        int every = int.TryParse(Environment.GetEnvironmentVariable("VEVERY"), out int ve) ? ve : 2;
         for (int f = 0; f < total; f++)
         {
-            if (until > 0 && (v.TwistUp || v.LevelCardUp > 0))
-            {
-                if (drag >= 0 && game is HugGame hg0) { hg0.Up(x1, y1); drag = -1; }
-                cardFor++;
-                var b = v.TestCardButton;
-                if (cardFor == 150) v.Down(b.x, b.y);
-                if (cardFor == 160) { v.Up(b.x, b.y); cardFor = 0; if (v.Run.Level >= until) endAt = f + 180; }
-                Frames(v, 1); if (f % every == 0) Out();
-                continue;
-            }
-            if (endAt > 0 && f >= endAt) break;
-            if (v.Phase == "play" && !v.TwistUp && !(f >= pa && f < pb))
+            if (v.Phase == "play" && !(f >= pa && f < pb))
             {
                 if (game is HugGame hg)
                 {
@@ -381,7 +365,7 @@ public static partial class Program
         var rng = new Random(5);
         for (int f = 0; f < from + n * every; f++)
         {
-            if (!v.TwistUp) Bot(id, game, v, rng, f, true);
+            Bot(id, game, v, rng, f, true);
             Frames(v, 1);
             if (f < from || (f - from) % every != 0) continue;
             if (Environment.GetEnvironmentVariable("PHASE") == "1" && game is GuessGame) { var ty = typeof(GuessGame); var bf = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance; Console.WriteLine($"{f}: {ty.GetField("_phase", bf).GetValue(game)} t={ty.GetField("_t", bf).GetValue(game):0.00} lift-ish"); }
@@ -406,7 +390,6 @@ public static partial class Program
             var v = new ParkGameView(game, W, H, () => _now) { Seed = () => (name == "flatter" ? "plain" : name).GetHashCode() & 0xffff };
             v.Open(); v.Play(); v.Run.Level = 6;
             Frames(v, 30);
-            while (v.TwistUp) Frames(v, 10);
             game.TestRound(vr, true, extra, flat, shuffle, six);
             Frames(v, a); Shot(v, dir, name + "-a");
             Frames(v, b); Shot(v, dir, name + "-b");

@@ -198,7 +198,7 @@ static class Program
         for (int i = 0; i < steps && g.Over == null; i++)
         {
             g.Events.Clear();
-            if (g.AtGate) { g.NextNight(); want = false; hold = false; at = double.PositiveInfinity; lampTap = alarmTap = double.PositiveInfinity; }
+            if (g.AtGate) { g.NextNight(); lampTap = alarmTap = double.PositiveInfinity; }
             if (g.T >= at && hold != want) { hold = want; at = double.PositiveInfinity; }
             if (g.T >= lampTap) { g.TapLamp(); lampTap = double.PositiveInfinity; }
             if (g.T >= alarmTap) { g.TapAlarm(); alarmTap = double.PositiveInfinity; }

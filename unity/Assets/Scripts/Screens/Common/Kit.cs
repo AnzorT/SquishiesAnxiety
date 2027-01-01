@@ -67,6 +67,30 @@ namespace SquishSquad.Screens
             s.Raw($"<svg x=\"{F(x)}\" y=\"{F(y)}\" width=\"{F(w)}\" height=\"{F(h)}\" viewBox=\"0 0 {F(w0)} {F(h0)}\" overflow=\"visible\" preserveAspectRatio=\"none\">{inner}</svg>");
         }
 
+        // ---- the padlock (NEW GAME UNLOCKED!'s, HOUSE DESIGN's) ------------------------------------------------------
+        // its shackle (a steel U) and its gold body with a keyhole, two pieces so the shackle can spring up
+        public const float LOCK_W = 46, LOCK_H = 38, SHACKLE = 34;
+        public static string LockShackle()
+        {
+            var s = new UiSvg(SHACKLE, SHACKLE);
+            const string d = "M7 34V16a10 10 0 0 1 20 0V34";
+            s.Raw($"<path d=\"{d}\" fill=\"none\" stroke=\"#5a3010\" stroke-width=\"10\" stroke-linecap=\"round\"/>");
+            s.Raw($"<path d=\"{d}\" fill=\"none\" stroke=\"#c9d3df\" stroke-width=\"5.6\" stroke-linecap=\"round\"/>");
+            s.Raw("<path d=\"M9.4 22V16a7.6 7.6 0 0 1 9-7.5\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"1.6\" stroke-linecap=\"round\" opacity=\"0.8\"/>");
+            return s.Markup;
+        }
+        public static string LockBody()
+        {
+            var s = new UiSvg(LOCK_W, LOCK_H);
+            s.Box(0, 2, LOCK_W, LOCK_H - 2, new BoxStyle { Background = "#5a3010", Radius = 10 });
+            s.Box(0, 0, LOCK_W, LOCK_H - 3, new BoxStyle { Background = "#5a3010", Radius = 10 });
+            s.Box(2.5f, 2.5f, LOCK_W - 5, LOCK_H - 8, new BoxStyle { Gradient = new[] { "#fff1b0", "#ffd650", "#f6a524", "#e08a12" }, GradientStops = new[] { 0f, 0.35f, 0.75f, 1 }, Radius = 8 });
+            s.Box(6, 4.5f, LOCK_W - 12, 6, new BoxStyle { Background = "rgba(255,255,255,0.55)", Radius = 3 });
+            float cx = LOCK_W / 2;
+            s.Raw($"<circle cx=\"{F(cx)}\" cy=\"16.5\" r=\"4.6\" fill=\"#5a3010\"/><path d=\"M{F(cx - 2.6f)} 18.5L{F(cx - 3.6f)} 27H{F(cx + 3.6f)}L{F(cx + 2.6f)} 18.5Z\" fill=\"#5a3010\"/>");
+            return s.Markup;
+        }
+
         // ---- royal/Lettering.js -------------------------------------------------------------------------------------
         sealed class LetterLook { public string[] F; public string O; public bool Wht; public bool H; }
         static readonly Dictionary<string, LetterLook> LETTERING = new Dictionary<string, LetterLook>
@@ -105,6 +129,43 @@ namespace SquishSquad.Screens
                 if (parts[i].Length > 0) s.Glyphs(parts[i], x, baseline, font, size, ls, fill, attrs);
                 x += W(parts[i], st);
             }
+        }
+
+        /// <summary>One line of outlined letters (SVG text's `paint-order: stroke`): `size` tall, its baseline at (x, y), x its
+        /// start (anchor 0), middle (0.5) or end (1); `outline` `w` wide under the fill, or under `grad` from the letters'
+        /// top to their foot. Fredoka's words a little further apart than its own space.</summary>
+        public static void Big(UiSvg s, string text, float x, float y, float size, string fill, string outline, float w, float anchor = 0.5f, string fontName = Display, string[] grad = null, float[] stops = null)
+        {
+            var t = T(fontName, size, "#000");
+            float gap = W(" ", t) + (fontName == Display ? size * 0.16f : 0), all = BigW(text, size, fontName), x0 = x - all * anchor;
+            var words = text.Split(' ');
+            var font = UiFont.Get(fontName);
+            double k = (double)size / font.UnitsPerEm;
+            if (grad != null)
+            {
+                var id = s.NewId("bg");
+                var g = new StringBuilder($"<linearGradient id=\"{id}\" gradientUnits=\"userSpaceOnUse\" x1=\"0\" y1=\"{F(font.Ascender)}\" x2=\"0\" y2=\"{F(font.Descender)}\">");
+                for (int i = 0; i < grad.Length; i++) g.Append($"<stop offset=\"{F(stops != null ? stops[i] : (float)i / (grad.Length - 1))}\" stop-color=\"{grad[i]}\"/>");
+                s.Def(g.Append("</linearGradient>").ToString());
+                fill = $"url(#{id})";
+            }
+            for (int pass = outline != null && w > 0 ? 0 : 1; pass < 2; pass++)
+            {
+                float px = x0;
+                foreach (var word in words)
+                {
+                    if (word.Length > 0) s.Glyphs(word, px, y, fontName, size, 0, pass == 0 ? outline : fill, pass == 0 ? $"stroke=\"{outline}\" stroke-width=\"{F(w / k)}\" stroke-linejoin=\"round\"" : null);
+                    px += W(word, t) + gap;
+                }
+            }
+        }
+        /// <summary>Big's width, with no outline.</summary>
+        public static float BigW(string text, float size, string fontName = Display)
+        {
+            var t = T(fontName, size, "#000");
+            float gap = W(" ", t) + (fontName == Display ? size * 0.16f : 0), all = -gap;
+            foreach (var word in text.Split(' ')) all += W(word, t) + gap;
+            return all;
         }
 
         /// <summary>candy/OutlinedTitle.js (Ui/Cards/CardArt.Title, with the hair space drawn as Chrome draws it): the

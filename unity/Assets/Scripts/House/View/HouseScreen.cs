@@ -224,6 +224,7 @@ namespace SquishSquad.House.View
             // (2026-12-15: App/DailyProgress; its pop-up over the house: App/DailyPopup). Set here, on the main thread, after
             // the sim's made (maybe on the room's thread): the sim ticks on this one, and so calls it here.
             _sim.OnCare = (ev, c) => SquishSquad.App.DailyProgress.Note(ev);
+            _sfx = new HouseSfx(_sim);
             _room.Sim = _sim;
             _squad = new HouseSquadView(world, _sim, _k) { Stands = () => _room.Busy || _entering || (_map != null && _map.Working) };
             if (!behind)
@@ -1148,6 +1149,7 @@ namespace SquishSquad.House.View
             // goes with it: OnDestroy)
             if (_claim == null) _claim = Leave;
             if (SquishSquad.App.DailyPopup.Claim == null) SquishSquad.App.DailyPopup.Claim = _claim;
+            if (_yard != null || _feed != null || _sleep != null || _bath != null || _gather != null || ClubUp || !_revealed) _sfx?.Hush();
             if (_yard != null) { if (!_yard.Up) DrawChrome(Now); return; }   // (the yard games are up: its own Escape leaves them)
             if (_feed != null) { if (!_feed.Up) DrawChrome(Now); return; }   // (the feeding game: its own too)
             if (_sleep != null || _bath != null || ClubUp) _movie?.Hush();   // (the room's groove and TVs quiet under a game: its own sounds)
@@ -1203,6 +1205,7 @@ namespace SquishSquad.House.View
             _map.Update(now, !_sim.Shop);
             _movie.Update(now);
             if (!frozen) { _club.Update(now); _beach.Update(now); _vac.Update(now); _squad.Update(k, now); MoveToy(now); }
+            _sfx.Update(now, frozen);
             Fill(now);
             if (now >= _saveAt) { _saveAt = now + 5000; Save(); }
             DrawChrome(now);
@@ -1574,6 +1577,7 @@ namespace SquishSquad.House.View
         {
             if (now < _happyAt) return;
             _happyAt = now + 2000;
+            if (DevTools.FullNeeds) return;   // (Developer mode's Full needs: not earned)
             if (_sim.Cs.Count > 0 && _sim.Cs.TrueForAll(c => c.N != null && c.N["h"] > 90 && c.N["c"] > 90 && c.N["e"] > 90))
                 SquishSquad.Screens.Achieve.Flag("house.happy");
         }
@@ -1601,12 +1605,14 @@ namespace SquishSquad.House.View
         }
 
         Camera _menuCam;
+        HouseSfx _sfx;   // (its sounds)
 
         void OnDestroy()
         {
             if (_claim != null && SquishSquad.App.DailyPopup.Claim == _claim) SquishSquad.App.DailyPopup.Claim = null;
             if (_menuCam != null) _menuCam.enabled = true;
             HouseRoomView.DropKept();
+            _sfx?.Hush(); SquishSquad.Audio.Snd.Shut("house/");
             if (_yard != null) Destroy(_yard.gameObject);
             _gather?.Close();
             _sleep?.Close();

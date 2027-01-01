@@ -18,7 +18,7 @@
     <Compile Include="$(A)Menu/HudArt.cs;$(A)Menu/LevelLooks.cs;$(A)Menu/IntroArt.cs;$(A)Menu/IntroRain.cs;$(A)Menu/ParkPlaque.cs;$(A)Menu/ParkModel.cs;$(A)Menu/ParkLayout.cs;$(A)Menu/CharactersPageKit.cs;$(A)Menu/CharactersModel.cs;$(A)Menu/CharactersMoves.cs;$(A)Menu/CharactersFilter.cs;$(A)Menu/CharactersLayout.cs;$(A)Menu/LevelPassLayout.cs;$(A)Menu/LevelPassModel.cs" />
     <Compile Include="$(A)Screens/**/*.cs" Exclude="$(A)Screens/**/*Screen.cs;$(A)Screens/**/*Host.cs;$(A)Screens/Unlock/**" />
     <Compile Include="$(A)Ui/Cards/*.cs" Exclude="$(A)Ui/Cards/CardPieces.cs" />
-    <Compile Include="$(A)Games/Shared/HowToOverlay.cs;$(A)Games/Shared/CardOverlay.cs;$(A)Games/Shared/PosterCard.cs;$(A)Games/Sort/PlayerXp.cs;$(A)Games/Sort/JsMath.cs;$(A)Ui/AdHook.cs" />
+    <Compile Include="$(A)Games/Shared/HowToOverlay.cs;$(A)Games/Shared/CardOverlay.cs;$(A)Games/Shared/LevelBanner.cs;$(A)Games/Shared/PosterCard.cs;$(A)Games/Sort/PlayerXp.cs;$(A)Games/Sort/JsMath.cs;$(A)Ui/AdHook.cs" />
     <Compile Include="$(A)Audio/WebSynth.cs;$(A)Audio/ChestSounds.cs;$(A)Audio/Snd.cs" />
     <Compile Include="$(A)ThirdParty/Yoga/**/*.cs" />
     <Compile Include="$(A)Backend/**/*.cs" Exclude="$(A)Backend/Unity/**" />

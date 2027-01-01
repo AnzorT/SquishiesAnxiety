@@ -113,6 +113,14 @@ public final class Needs {
         });
     }
 
+    /**
+     * The account is deleted: the kept squad, plan and counts dropped (cancel() took the alarms back as the app opened).
+     * Written before it returns: Unity ends the process right after (App/DevReset.cs Restart).
+     */
+    public static void forget(Context context) {
+        prefs(context).edit().clear().commit();
+    }
+
     /** The plan's alarms after `after` (ms; 0: all) armed, a slot each in its order. */
     static void arm(Context c, AlarmManager am, String plan, long after) {
         if (plan == null || plan.isEmpty()) return;

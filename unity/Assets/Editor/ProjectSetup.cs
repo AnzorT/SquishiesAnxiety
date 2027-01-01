@@ -281,6 +281,7 @@ namespace SquishSquad.EditorTools
                 // (The .meta files say the same, so a change here wants them rewritten too, or only new pictures get it.)
                 string p = assetPath;
                 bool screenSized = p.StartsWith("Assets/Resources/Chests/vault/") || p.StartsWith("Assets/Resources/Chests/vault-table")
+                    || p.StartsWith("Assets/Resources/Shop/deals/") || p.StartsWith("Assets/Resources/Chests/gemcard/")   // (the Deals cards' scenes, the gems' card)
                     || p.StartsWith("Assets/Resources/Screens/img/wood-bg") || p.StartsWith("Assets/Resources/Screens/img/rays");
                 ti.textureType = TextureImporterType.Default; ti.npotScale = TextureImporterNPOTScale.None;
                 ti.mipmapEnabled = !screenSized; ti.filterMode = screenSized ? FilterMode.Bilinear : FilterMode.Trilinear; ti.wrapMode = TextureWrapMode.Clamp;

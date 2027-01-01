@@ -54,6 +54,7 @@ namespace SquishSquad.Games.Sleep
 
         protected override IScreenView Build(float wDp, float hDp)
         {
+            SquishSquad.Audio.Snd.Open("sleep/");   // (its own sounds, loaded ahead; let go in OnDisable)
             // the squad's channels and pillows go into the rigs' realm once a frame, when no step is running (SleepLink)
             SleepPlay.Realm = a => SquishSquad.Creatures.NativeRig.AfterStep(a);
             // the night's pictures read in the background now, not all in its first frame (under the night's card)
@@ -103,6 +104,7 @@ namespace SquishSquad.Games.Sleep
 
         void OnDisable()
         {
+            SquishSquad.Audio.Snd.Shut("sleep/");
             // its pictures freed with it (OPTIMIZATION.md: big pictures go when their part is over)
             ScreenHost.ForgetPictures("Sleep/");
             ScreenHost.ForgetPictures("Posters/sleepover");

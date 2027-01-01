@@ -266,7 +266,7 @@ namespace SquishSquad.Games.Hop
                         if (!RigsOn) Spray("poof", q.X, q.Y - q.S * 0.45, q.S / 60);
                         Snd.Play("tap");
                     }
-                    else { Spray("pop", q.X, q.Y - q.S * 0.1, q.S / 60); Snd.Play("fs_pop"); }
+                    else { Spray("pop", q.X, q.Y - q.S * 0.1, q.S / 60); Snd.Play("hop/hp_remove"); }
                 }
             }
             else
@@ -370,7 +370,7 @@ namespace SquishSquad.Games.Hop
 
         void Bump(int d, MoveResult m)
         {
-            Snd.Play("bonk");
+            Snd.Play("hop/hp_blocked");
             Snd.Tap();
             G.Busy = true;
             // squished against the edge, then a shake of the head (which plays on after the next hop may start)
@@ -396,7 +396,7 @@ namespace SquishSquad.Games.Hop
             G.St = nxt;
             G.Busy = true;
             SetGlow(-1);
-            Snd.Play("st_lift");
+            Snd.Play("hop/hp_lift");
             Snd.Tap();
             SetCell(prev.Cur, nxt.Life[prev.Cur]);
             // tapped ahead: the player is already on to the next cushion, so this one goes at once
@@ -408,7 +408,7 @@ namespace SquishSquad.Games.Hop
                 if (k == m.Cells.Length) { Landed(); return; }
                 int c = m.Cells[k];
                 bool last = k == m.Cells.Length - 1;
-                if (k > 0) Snd.Play("st_lift", rate: 1.5);
+                if (k > 0) Snd.Play("hop/hp_jump");
                 MoveTo(_player, _pw, _ph, c, LegMs(last, quick), last ? nxt.Life[c] : 1, k > 0 ? 0.8 : HOP_H, () =>
                 {
                     if (!_alive || G.St != nxt) return;
@@ -641,7 +641,7 @@ namespace SquishSquad.Games.Hop
             _warn = false;
             Sync();
             var q = BoardGeometry.StandOn(B, _board.Goal);
-            Snd.Play("st_land");
+            Snd.Play("hop/hp_land");
             Timing(_starGone, 1, 420, Easing.Out(Easing.Quad)).Start();
             Spray("spark", q.X, q.Y - B.T * 0.5, q.S / 60);
             Later(JOY_AT, () =>

@@ -139,17 +139,16 @@ static class Emu
         Check(Prof.Str(l1["kind"]) == "coins" && N(l1, "n") == Prof.Num(road[0]["n"]) && N(p, "coins") == coins + N(l1, "n") && Prof.Truthy(Prof.At(p, "levelGot.1")), $"levelClaim 1: {l1["kind"]} {Prof.Get(l1, "n")}, coins {N(p, "coins")}");
         Check(await Err(() => Squad("levelClaim", new Dictionary<string, object> { ["i"] = 1.0 })) == "claimed", "level 1 again: claimed");
         Check(await Err(() => Squad("levelClaim", new Dictionary<string, object> { ["i"] = 9.0 })) == "need_level", "level 9 at level 5: need_level");
-        // RoadView's CLAIM ALL: levels 2-5 in one call; the chest prize (level 3) opens in the smash
+        // RoadView's CLAIM ALL: levels 2-5 in one call; no chest among them (2026-12-28)
         var t = new Ticker(0);
         Ticker.Default = t;
         var rv = new RoadView(p, 832, 384, t, () => DateTime.Now) { OnSquad = (m, a) => Squad(m, a) };
         ChestRequest opened = null;
         rv.OnOpenChest = r => opened = r;
         rv.Claim(new List<int> { 2, 3, 4, 5 });
-        for (int i = 0; i < 100 && opened == null; i++) await Task.Delay(100);
-        p = await data.GetProfile(uid);
+        for (int i = 0; i < 100; i++) { await Task.Delay(100); p = await data.GetProfile(uid); if (Prof.Truthy(Prof.At(p, "levelGot.5"))) break; }
         Check(Enumerable.Range(1, 5).All(lv => Prof.Truthy(Prof.At(p, "levelGot." + lv))), "levelClaimAll: levels 1-5 claimed");
-        Check(opened != null && opened.Rolled != null && opened.Rolled.Count == 1 && Prof.Str(opened.Rolled[0]["size"]) == "common", $"level 3's Common chest handed to the smash ({opened?.Rolled?[0]["group"]})");
+        Check(opened == null && N(p, "coins") == coins + new[] { 0, 1, 2, 3 }.Sum(i => Prof.Num(road[i]["n"])), $"the coins of levels 1-4, no chest: {N(p, "coins") - coins}");
         Check(await Err(() => Squad("levelClaimAll")) == "nothing_to_claim", "CLAIM ALL again: nothing_to_claim");
 
         Console.WriteLine("the Shop's screens on the server's answers:");

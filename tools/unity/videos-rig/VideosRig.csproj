@@ -11,5 +11,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../../unity/Assets/Scripts/Creatures/Js/*.cs;../../../unity/Assets/Scripts/Creatures/Js/Gen/*.cs" />
+    <!-- (squish-test compiles the yard's results card, whose file also reads the realm) -->
+    <InternalsVisibleTo Include="SquishTest" />
   </ItemGroup>
 </Project>

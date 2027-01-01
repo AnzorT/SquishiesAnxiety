@@ -2,6 +2,7 @@
 // files) rendered offline with its own code into an OfflineAudioContext each -> unity/Assets/Resources/Yard/sfx/<name>.wav
 //
 //   node tools/unity/house/export-yard.mjs
+// (Not used since 2026-12-28: the Yard plays recordings, tools/sound-gen/game.mjs, and those files are gone from the app.)
 import fs from 'node:fs'; import path from 'node:path';
 import { launch, REPO } from './harness.mjs';
 const dir = fs.readdirSync(path.join(REPO, 'webgame/.cache')).find((d) => d.startsWith('Squish-Squad-Prototype'));

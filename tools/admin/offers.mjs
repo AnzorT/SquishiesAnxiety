@@ -4,7 +4,8 @@
 // the doc is the source: edit it in the Firebase console (or a JSON file here) to change an offer's
 // contents, badge, timer, order, or switch it off — no app update needed. Each offer's price is its
 // store product's (create the products in the Play Console: offer_starter, offer_collector,
-// offer_mega, offer_pass_spooky; the gem jar isn't sold; remove_ads and the gem packs exist already).
+// offer_collector_fruit, offer_collector_pet (these two's cards show once the store has them), offer_mega,
+// offer_pass_spooky; the gem jar isn't sold; remove_ads and the gem packs exist already).
 //
 //   GOOGLE_APPLICATION_CREDENTIALS=<key.json> node tools/admin/offers.mjs              (shows what's there)
 //   GOOGLE_APPLICATION_CREDENTIALS=<key.json> node tools/admin/offers.mjs --seed       (writes the design's set if there's none)

@@ -1,6 +1,7 @@
 // Snd.Synth in the app: a made-up sound (Audio/ChestSounds.cs on WebSynth) rendered on a worker thread, then played on
 // the main thread as a one-off AudioClip through its own AudioSource (overlapping plays sum, as each Web Audio graph
-// does), the clip freed when it's done. Off with Settings' "Sound effects", as the pages' sounds are (their `sound`).
+// does), the clip freed when it's done. A sound that names its files (WebSynth.cs SoundAsk, 2026-12-28) is played from
+// them at once, by SfxCore, with nothing rendered. Off with Settings' "Sound effects", as the pages' sounds are (their `sound`).
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -25,6 +26,16 @@ namespace SquishSquad.Audio
             public void Stop() { Stopped = true; if (Src != null) Src.Stop(); }
         }
 
+        // (a file's: only its Stop is ever used)
+        sealed class FileHandle : ISndLoop
+        {
+            readonly SfxCore _c; readonly int _voice;
+            public FileHandle(SfxCore c, int voice) { _c = c; _voice = voice; }
+            public void SetRate(double r) { }
+            public void SetVolume(double v) { }
+            public void Stop() => _c.Stop(_voice);
+        }
+
         readonly List<Handle> _playing = new List<Handle>();
         readonly Stack<AudioSource> _free = new Stack<AudioSource>();
 
@@ -36,6 +47,19 @@ namespace SquishSquad.Audio
             if (host == null) return null;
             if (_i == null) _i = host.gameObject.GetComponent<SynthPlayer>();
             if (_i == null) _i = host.gameObject.AddComponent<SynthPlayer>();
+            var core = Sfx.Core;
+            var files = SoundAsk.Ask(render);
+            if (files.Count > 0)
+            {
+                int first = 0;
+                for (int i = 0; i < files.Count; i++)
+                {
+                    var f = files[i];
+                    int v = core.Play(f.Name, f.Delay, f.Rate, f.Vol);
+                    if (i == 0) first = v;
+                }
+                return new FileHandle(core, first);
+            }
             var h = new Handle();
 #if UNITY_WEBGL && !UNITY_EDITOR
             // (no threads there)

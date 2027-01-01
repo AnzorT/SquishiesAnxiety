@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- where the browser comes back to after Google's sign-in page (functions/oauth.js UNITY_RETURN): keeps the address
+             for the game and brings the game back to the front (App/WebSignIn.cs). Anything can open it: what it brings is
+             only worth something with the key this app made for its own sign-in -->
+        <activity
+            android:name="com.plushcrush.unity.signin.SignInReturn"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="com.plushcrush.unity" android:host="auth" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

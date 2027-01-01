@@ -1,5 +1,5 @@
 // -- smoke: the pages' interactions run once (claims, the flying coins, a note, the arrows, a drag and its glide,
-// CHOOSE, "Find it in chests"), a few frames written as pictures to look at (no comparison).
+// CHOOSE, GET), a few frames written as pictures to look at (no comparison).
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -36,6 +36,11 @@ static partial class Program
         Console.WriteLine($"next group: row at {c.Row.Value} (prev off {c.PrevOff}, next off {c.NextOff})");
         c.Choose("hoot", 4000); c.Act(4000);
         c.Choose("octo", 4100); c.Act(4100);
+        // the stand's button: what it says, and that a tap on it (or on its chest) is the button's
+        c.Draw(4200);
+        if (c.StandText() != ("GET OCTO", "in the Ocean Pals Rare chest")) throw new Exception("the stand says " + c.StandText());
+        foreach (var (hx, hy) in new[] { (150.0, 215.0), (150.0, 120.0) })
+            if (c.HitTest(hx * H / 393, hy * H / 393, out _) != CharactersModel.HitKind.Act) throw new Exception($"no button at {hx}, {hy}");
         yield return Scene("smoke-ch-chosen", null, null, "Characters", c.Draw(4300), new[] { W, H });
         Console.WriteLine($"chose {chose}, in use {c.InUse}, shop {shop}");
     }

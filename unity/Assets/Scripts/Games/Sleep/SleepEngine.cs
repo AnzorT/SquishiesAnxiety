@@ -212,7 +212,7 @@ namespace SquishSquad.Games.Sleep
                 "Four little shadows are only the cat. Hiding for nothing costs your multiplier."),
             L("Walking By", "MEDIUM", A4, 42, 1.5, 5, R(1000, 2000), MCW, new[] { 3.0, 1, 2 }, R(3, 4), 390, R(450, 900), 600, R(1000, 1500),
                 "Big feet that never stop walk right past. Wait for the stop."),
-            L("Slow Bao", "MEDIUM", A5, 44, 1.5, 5, R(950, 1900), MCW, new[] { 3.0, 1, 2 }, R(3, 4), 380, R(420, 900), 610, R(900, 1500),
+            L("The Sleepy One", "MEDIUM", A5, 44, 1.5, 5, R(950, 1900), MCW, new[] { 3.0, 1, 2 }, R(3, 4), 380, R(420, 900), 610, R(900, 1500),
                 "Bao needs the longest to get under the quilt. Let go for him."),
             L("She Forgot Something", "MEDIUM", A5, 44, 1.5, 5, R(900, 1800), MCWT, new[] { 3.0, 1, 1.5, 1 }, R(3, 4), 350, R(350, 900), 560, R(800, 1400),
                 "Shadows still there after the door shuts? She opens it again.", back: 0.35),
@@ -378,18 +378,16 @@ namespace SquishSquad.Games.Sleep
         /// <summary>Blitz's score: ten points a point of the party bar, every night's (the nights passed and this one's).</summary>
         public int Score() => (int)Round((Banked + Party) * 10);
 
-        /// <summary>Blitz, at a gate: on to the next night (its own numbers, BlitzNight): everyone back in bed, the door
-        /// shut, the multiplier and the feathers gone, the lamp and the alarm clock off, the hearts as they were; a finger
-        /// still down must let go before the next fight.</summary>
+        /// <summary>Blitz, at a gate: on to the next night (its own numbers, BlitzNight) with nothing stopped (2026-12-28):
+        /// those fighting fight on, a finger down stays down, somebody at the door goes on with their visit. The multiplier
+        /// starts again, the lamp and the alarm clock are off, the hearts as they were.</summary>
         public void NextNight()
         {
             if (!L.Blitz || !AtGate) return;
             AtGate = false; Banked += Party; Party = 0; Night++;
             L = SleepLevels.BlitzNight(Night);
-            foreach (var q in Sq) q.C = 1;
-            Mult = 1; RelMult = 1; Feathers = 0; Lamp = false; Ring = 0; Freeze = 0; V = null; _run = 0;
-            _wasOut = false; _mustRelease = Held; Held = false;
-            Next = Between(L.Gap) + 900;
+            Mult = 1; RelMult = 1; Lamp = false; Ring = 0; _run = 0;
+            if (V == null) Next = Between(L.Gap) + 900;
             _lampAt = L.Lamp != null ? T + Between(L.Lamp) : double.PositiveInfinity;
             _alarmAt = L.Alarm != null ? T + Between(L.Alarm) : double.PositiveInfinity;
         }

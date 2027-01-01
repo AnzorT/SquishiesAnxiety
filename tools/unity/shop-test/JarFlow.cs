@@ -68,10 +68,10 @@ static partial class Program
         Is("a rule said no: a new video next time", (ads, moves.Count), (3, 4));
         call.SetResult(Got(1400, 1500)); Run(300);
         Is("the last one's pour is up", Has("pour-jar"), true);
-        Run(6000);
+        Run(7700);
         Is("it closes by itself", Has("pour-jar"), false);
         player["gemJar"] = Jar(1500, 2); v.SetProfile(player); Run(100);
-        Is("full: UNLOCK, no WATCH", (v.BoxOf("jar-open") != null, v.BoxOf("jar-add") != null), (true, false));
+        Is("full: GET GEMS, no WATCH", (v.BoxOf("jar-open") != null, v.BoxOf("jar-add") != null), (true, false));
         Tap("jar-open"); call.SetResult(FakeSquad("jarClaim", null, T0)); Run(50);
         Is("the claim, then the vault with 1500", (moves.Last(), opened?.Group, opened?.JarGems), ("jarClaim", "jar", (double?)1500));
         Is("the card's empty at once", (Meter(v) == MeterAt(0), v.BoxOf("jar-open") != null), (true, false));
@@ -79,6 +79,22 @@ static partial class Program
         Is("no videos left: the time, no button", (Has("jar-wait"), v.BoxOf("jar-add") != null, ads), (true, false, 3));
         t.Tick(t.Now + 5 * 3600e3); Run(100);
         Is("5 hours on: WATCH again", v.BoxOf("jar-add") != null, true);
+
+        // Developer mode's "Fill it up": the Shop opened on it (ShopScreen.FillJar), the profile already full
+        player["gemJar"] = Jar(1500, 1);
+        v = new ShopView(player, null, "deals", W, H, t, () => T0.AddMilliseconds(t.Now));
+        v.OnSquad = (m, a) => { moves.Add(m); call = new TaskCompletionSource<IDictionary<string, object>>(); return call.Task; };
+        v.OnOpenChest = r => opened = r;
+        v.JarWaits(600); Run(1500);
+        Is("filled by a developer: it stands with what it had", (Meter(v) == MeterAt(600), v.BoxOf("jar-open") != null), (true, false));
+        v.ShowJarFill(600, 1500); Run(300);
+        Is("... it's seen filling", Has("pour-jar"), true);
+        Run(8000);
+        var jb = v.BoxOf("jar-open");
+        Is("... and it's full, in the middle, to open", (Has("pour-jar"), Meter(v) == MeterAt(1500), jb != null && Math.Abs(jb.Value.Cx * 1.0 - W / 2) < 20), (false, true, true));
+        opened = null;
+        Tap("jar-open"); call.SetResult(FakeSquad("jarClaim", null, T0)); Run(50);
+        Is("... opened, it's empty", (opened?.JarGems, Meter(v) == MeterAt(0)), ((double?)1500, true));
         Console.WriteLine(bad == 0 ? "jarflow: all right" : $"jarflow: {bad} wrong");
         return bad == 0 ? 0 : 1;
     }

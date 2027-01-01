@@ -8,6 +8,8 @@
 //   Billing.PriceLabel("gems950")          the store's "$9.99" (or the set price until it has loaded)
 //   var grant = await Billing.Buy(fb, uid, "removeAds")    { granted: 'adsFree' | 'gems' | 'bundle' | ... }, or
 //                                          { pending: true } (Play hasn't cleared the payment: SyncPurchases grants it)
+//   (Developer mode's "Free purchases", DevTools.FreeBuys: Buy asks the testWallet function instead of Google Play and
+//   gets the same grant; the server refuses any account that isn't a tester)
 //   throws BillingException (Code: cancelled, unavailable, network, busy, failed, verify; Message: words for the player)
 using System;
 using System.Collections.Generic;
@@ -74,9 +76,14 @@ namespace SquishSquad.Backend
             _pricing = next;
         }
 
-        /// <summary>economy.js setOfferProducts (the config/offers document, or null).</summary>
+        /// <summary>The offers the Shop shows while there's no config/offers document (Resources/Shop/shop.json, the server's
+        /// own defaults), so they have their products too. ShopScreen.ConnectBilling sets it.</summary>
+        public static IDictionary<string, object> DefaultOffers;
+
+        /// <summary>economy.js setOfferProducts (the config/offers document; null: DefaultOffers).</summary>
         public static void SetOffers(IDictionary<string, object> cfg)
         {
+            if (cfg == null || !(cfg.TryGetValue("offers", out var own) && own is IList<object> l0 && l0.Count > 0)) cfg = DefaultOffers;
             var next = new Dictionary<string, P>();
             if (cfg != null && cfg.TryGetValue("offers", out var list) && list is IList<object> offers)
                 foreach (var e in offers.OfType<IDictionary<string, object>>())
@@ -247,9 +254,22 @@ namespace SquishSquad.Backend
             catch (Exception) { return false; }
         }
 
+        /// <summary>Whether Google Play has `key`'s product (its price has come); true where there's no billing (the editor).</summary>
+        public static bool Sold(string key)
+        {
+            if (DevTools.FreeBuys) return true;
+#if UNITY_ANDROID && !UNITY_EDITOR
+            var id = Products.ProductId(key);
+            return id != null && Prices.ContainsKey(id);
+#else
+            return true;
+#endif
+        }
+
         /// <summary>The store's price for the product sold for `key` right now, or the set price until it has loaded.</summary>
         public static string PriceLabel(string key)
         {
+            if (DevTools.FreeBuys) return "FREE";
             var id = Products.ProductId(key);
             return id != null && Prices.TryGetValue(id, out var p) ? p : Products.FallbackPriceLabel(key);
         }
@@ -283,6 +303,7 @@ namespace SquishSquad.Backend
             _fb = fb ?? _fb;
             var id = Products.ProductId(key);
             if (id == null) throw new BillingException("failed", "Unknown product " + key);
+            if (DevTools.FreeBuys) return await FreeBuy(id);
             if (!await Connect()) throw new BillingException("unavailable");
             if (!Prices.ContainsKey(id)) await LoadProducts();
             if (!Prices.ContainsKey(id)) throw new BillingException("unavailable");
@@ -306,6 +327,21 @@ namespace SquishSquad.Backend
             if (p.TryGetValue("state", out var st) && (st as string) == "pending") return new Dictionary<string, object> { ["pending"] = true };
             try { return await Deliver(p); }
             catch (Exception) { throw new BillingException("verify"); }   // paid; SyncPurchases tries again
+        }
+
+        // Developer mode's free purchase: the server's grant for the product, as a real one's
+        static async Task<IDictionary<string, object>> FreeBuy(string id)
+        {
+            try
+            {
+                var r = await _fb.Functions.Call("testWallet", new Dictionary<string, object> { ["buy"] = id, ["tzOffsetMinutes"] = TimeZoneInfo.Local.GetUtcOffset(DateTime.Now).TotalMinutes });
+                if (r is IDictionary<string, object> d && d.TryGetValue("grant", out var g) && g is IDictionary<string, object> grant) return grant;
+            }
+            catch (FunctionsException e)
+            {
+                throw new BillingException("failed", e.Code == "permission-denied" ? "Not a tester account: the server said no" : e.Code == "failed-precondition" ? e.Message : null);
+            }
+            throw new BillingException("failed", "Update the server functions first");
         }
 
         /// <summary>Every purchase Play reports for this account, to the server (it skips what it has granted). Quiet when

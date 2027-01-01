@@ -6,7 +6,7 @@
 //   needsVerification / sendVerification / reloadVerified → AuthUser.NeedsVerification / SendVerification / ReloadVerified
 //   signInWithCustomToken (social.js, after the OAuth web flow) → SignInWithCustomToken
 //   user.getIdToken(force)                           → GetIdToken(force): cached, refreshed 5 minutes before expiry
-// plus SendPasswordReset (the RN app has no reset screen yet; the REST call is the same one the SDK makes).
+// plus SendPasswordReset (the RN app has no reset screen; here "Forgot password?" on the log in screen. The SDK's REST call).
 //
 // The session (refresh token and the last ID token) is kept through IAuthStore; on Unity that's PlayerPrefs
 // (Backend/Unity/PlayerPrefsAuthStore.cs).
@@ -450,6 +450,9 @@ namespace SquishSquad.Backend
                 u.ExpiresAtUtc = DateTime.TryParse(Json.Str(d, "expiresAt"), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out exp)
                     ? exp.ToUniversalTime()
                     : DateTime.MinValue;
+                // (2026-12-26) the tester claim is in the saved token: without it Developer mode's switches did nothing after a
+                // restart until the token was refreshed and the page opened again
+                u.Tester = DecodeJwtPayload(u.IdToken) is Dictionary<string, object> claims && Json.Get(claims, "tester") is bool t && t;
                 return u;
             }
             catch

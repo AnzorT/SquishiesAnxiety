@@ -38,6 +38,19 @@ assert.deepStrictEqual(g.update.set.offersBought, { starter: true });
 // two chests: the first and second HOT groups
 g = P.grantFor({ productId: 'offer_mega', profile: {}, rosterIds: ALL, artIds: ALL, day: DAY, random: seq(0.3) });
 assert.deepStrictEqual(g.result.chests.map((c) => c.group), S.lineup(DAY).slice(0, 2));
+// the Collector bundles: each its own group's Legendary chest, whatever today's groups are
+for (const [product, group] of [['offer_collector', 'snack'], ['offer_collector_fruit', 'fruit'], ['offer_collector_pet', 'pet']]) {
+  assert.strictEqual(P.baseProduct(product), product);
+  assert.strictEqual(P.isConsumable(product), true);
+  for (const day of [DAY, '2026-10-21', '2026-12-26']) {
+    g = P.grantFor({ productId: product, profile: {}, rosterIds: ALL, artIds: ALL, day, random: seq(0.3) });
+    assert.deepStrictEqual(g.result.chests.map((c) => [c.group, c.size]), [[group, 'legendary']]);
+    assert.strictEqual(g.result.gems, 1200);
+  }
+}
+// (their group hidden: today's first)
+g = P.grantFor({ productId: 'offer_collector_pet', profile: {}, rosterIds: ALL, artIds: ALL, day: DAY, hidden: ['heroes', 'elemental', 'pet'], random: seq(0.3) });
+assert.strictEqual(g.result.chests[0].group, S.lineup(DAY, ['heroes', 'elemental', 'pet'])[0]);
 // the jar is never sold, even where config/offers still names its old product
 assert.strictEqual(P.grantFor({ productId: 'offer_gem_jar', profile: { gems: 1 }, rosterIds: [] }).error, 'unknown_product');
 assert.strictEqual(P.grantFor({ productId: 'offer_gem_jar', profile: { gems: 1 }, rosterIds: [], offers: { offers: [{ id: 'jar', kind: 'jar', product: 'offer_gem_jar', enabled: true }] } }).error, 'unknown_product');
@@ -61,6 +74,15 @@ assert.strictEqual(g.result.chests[1].copies, 1);
 assert.deepStrictEqual(g.update.set.copies, { [two]: 1 });
 assert.deepStrictEqual(g.update.set[`col.${one}`], { f: { n: 1 }, eq: 'n', st: 0 });
 
+// gem packs as sold: more gems a dollar the dearer the pack, and the tags say it right
+{
+  const usd = { gems_80: 0.99, gems_450: 4.99, gems_950: 9.99, gems_2000: 19.99, gems_5500: 49.99, gems_12000: 99.99 };
+  const packs = require('./squad').DEFAULT_OFFERS.packs, per = packs.map((p) => p.gems / usd[p.product]);
+  per.slice(1).forEach((v, i) => assert.ok(v > per[i], `${packs[i + 1].name}: more gems a dollar than ${packs[i].name}`));
+  packs.slice(1, -1).forEach((p, i) => assert.strictEqual(p.tag, `+${Math.floor((per[i + 1] / per[0] - 1) * 100)}% GEMS`));
+  assert.strictEqual(packs[packs.length - 1].tag, 'BEST VALUE');
+  packs.forEach((p) => assert.strictEqual(P.grantFor({ productId: p.product, profile: { gemFirst: { [p.product]: true } }, rosterIds: [] }).result.gems, p.gems, `${p.name} grants what it shows`));
+}
 // gem packs: the config's amount, doubled the first time
 g = P.grantFor({ productId: 'gems_450', profile: {}, rosterIds: [] });
 assert.strictEqual(g.result.gems, 1000);

@@ -39,7 +39,8 @@
 //                              free since 2026-12-24: a payment for it is
 //                              refused and never acknowledged, so Google
 //                              Play refunds it.)
-//                              The gem packs' amounts come from it too.
+//                              The gem packs' amounts come from it too
+//                              (not from GEM_PACKS, unless it lacks the pack).
 //
 // Price levels: each product can also be sold at other prices, as its own
 // store product named `<id>_<cents>` (creature_key_149 is a $1.49 key). The
@@ -60,7 +61,7 @@ const CREATURE_KEY = 'creature_key';
 const CREATION = 'creature_creation';
 const CREATION_DISCOUNTED = 'creature_creation_15off';
 const CREATION_HALF = 'creature_creation_half';
-const { GEM_PACKS, offersOf, openGroup, lineup } = require('./squad');
+const { GEM_PACKS, offersOf, openGroup, lineup, groupOut } = require('./squad');
 const GEM_IDS = Object.keys(GEM_PACKS);
 const PRODUCT_IDS = [REMOVE_ADS, CREATURE_KEY, CREATION, CREATION_DISCOUNTED, CREATION_HALF, ...GEM_IDS];
 const CONSUMABLES = [CREATURE_KEY, CREATION, CREATION_DISCOUNTED, CREATION_HALF, ...GEM_IDS];
@@ -153,7 +154,8 @@ function offerGrant(offer, profile, offers, { artIds = [], hidden, setRewards, n
     const coins = num(offer.coins);
     let p = { ...profile, gems: num(profile.gems) + gems, coins: num(profile.coins) + coins, totalEarned: num(profile.totalEarned) + coins };
     let set = { gems: p.gems, coins: p.coins, totalEarned: p.totalEarned };
-    const hot = lineup(day, hidden);
+    // (an offer's own group: the Collector bundles', 2026-12-26; a hidden one falls back to today's)
+    const hot = offer.group && groupOut(offer.group, hidden) ? [offer.group] : lineup(day, hidden);
     const chests = (offer.chests || []).map((size, i) => {
       // (a Rainbow chest in a bundle opens as a Legendary while those are
       // earned: squad.js RAINBOW)

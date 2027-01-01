@@ -35,6 +35,8 @@
 // over (RigHost.Calm). Angry, he flushes red and takes back 25 %, then 35 %, then 50 %, then all of the coins earned
 // here; the next time he kicks the player out to the Game Park and Stress Squish rests for 5 minutes (SquishAnger,
 // SquishPick says why).
+// 2026-12-28 (the user): back asks first (SquishLeave: the park's own LEAVE THE GAME? and coins' card with its x2). Not in
+// the first-run tutorial (it sends the player back itself), while it's still loading, nor when he's kicked out.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -64,7 +66,7 @@ namespace SquishSquad.Games.Squish
         /// <summary>The back orb's box (screen dp).</summary>
         public SquishSquad.Screens.TutBox? BackBox => _L == null ? (SquishSquad.Screens.TutBox?)null : new SquishSquad.Screens.TutBox(_L.Back.X, _L.Back.Y, _L.Back.W, _L.Back.H);
         /// <summary>Whether a point (screen dp) is on the HUD (back, the settings gear, the "?", the video strip) or an open card.</summary>
-        public bool OnHud(Vector2 p) => _L == null || _punishOpen || _settingsOpen || (_howTo?.Open ?? false) || HudHit(p);
+        public bool OnHud(Vector2 p) => _L == null || _punishOpen || _settingsOpen || (_howTo?.Open ?? false) || LeaveUp || HudHit(p);
 
         // the squish screen's settings (App.js keeps them for the session, not on the profile)
         public static bool SquishSoundOn = true, CoinSoundOn = true, ReleaseSoundOn = true, VibrationOn = true;
@@ -104,6 +106,13 @@ namespace SquishSquad.Games.Squish
         readonly List<SquishSquad.Ui.Screens.ScreenPiece> _howNone = new List<SquishSquad.Ui.Screens.ScreenPiece>();
         bool _howUp, _howAsked, _howDown;
         Vector2 _howAt;
+        // leaving (SquishLeave: the park's cards), its pieces by id
+        SquishLeave _leave;
+        readonly List<SquishSquad.Ui.Screens.ScreenPiece> _leaveList = new List<SquishSquad.Ui.Screens.ScreenPiece>(24);
+        readonly Dictionary<string, UiPiece> _leavePieces = new Dictionary<string, UiPiece>();
+        bool _leaveDown;
+        Vector2 _leaveAt;
+        bool LeaveUp => _leave != null && _leave.Up;
         readonly UiPiece[] _ads = new UiPiece[3], _adTvs = new UiPiece[3];
         readonly List<UiPiece> _ripples = new List<UiPiece>(), _stickers = new List<UiPiece>();
         readonly AnimatedValue[] _rippleT = new AnimatedValue[3], _coinT = new AnimatedValue[3];
@@ -373,6 +382,7 @@ namespace SquishSquad.Games.Squish
                 _live = CreatureView.Create(transform, rig, new Rect(b.X * k, b.Y * k, b.W * k, b.H * k), -45, 0.3f, 0.45f);
                 _live.Failed = _ => { _live = null; _rig = null; };
                 _live.Play("happy");
+                Snd.Play("squish/happy");
             });
         }
 
@@ -694,8 +704,10 @@ namespace SquishSquad.Games.Squish
             SquishSquad.App.PerfLog.Add("squish: advance toy", al); al = SquishSquad.App.PerfLog.Mark();
             _stage?.Draw(_toy, _L.Stage, UiPiece.PxPerDp);
             SquishSquad.App.PerfLog.Add("squish: advance stage", al); al = SquishSquad.App.PerfLog.Mark();
+            if (LeaveUp && _boostIdx >= 0) _boostEnds += delta * 1000;   // (a boost's time waits under the cards)
             PlaceHud();
             SyncHowTo();
+            SyncLeave();
             SquishSquad.App.PerfLog.Add("squish: advance hud", al); al = SquishSquad.App.PerfLog.Mark();
             GetComponentsInChildren(true, _applyList);   // (2026-11-29: into a kept list, not a new array each frame)
             foreach (var p in _applyList) p.Apply();
@@ -849,12 +861,13 @@ namespace SquishSquad.Games.Squish
             {
                 if (_howTo != null && _howTo.Open) _howTo.Close();
                 else if (_settingsOpen) SetSettings(false);
-                else if (!SquishSquad.App.Tutorial.BlocksBack) Exit();
+                else if (!SquishSquad.App.Tutorial.BlocksBack) Leave();
                 return;
             }
             if (_load != null) return;   // (the cover's over the screen)
             if (_kickAt >= 0) return;    // (being kicked out: nothing more)
             if (_howTo != null && (_howTo.Open || _howDown)) { HowToInput(); return; }   // (HOW TO PLAY takes every touch)
+            if (LeaveUp || _leaveDown) { LeaveInput(); return; }   // (so do the leaving cards)
             if (!_gestureOn && !_hudDown && SquishSquad.App.Tutorial.Blocks) return;   // (the first-run tutorial's press)
             // the touches as dp points (the mouse is one finger)
             var pts = new List<Vector2>();
@@ -1017,7 +1030,7 @@ namespace SquishSquad.Games.Squish
             StopEarning();   // (what this press banked is paid first: the share is of all of it)
             for (int i = 0; i < FlyN; i++) if (_flyOn[i]) Land(i, now);   // (and the coins still flying land now)
             _snd?.Squish.Stop();
-            Snd.Play("bonk");
+            Snd.Play("squish/angry");
             if (VibrationOn) _hap?.Release(5);
             _redAt = now;
             if (SquishSquad.App.Tutorial.NoPunish) { Banner(now, "GRRR!", "Keep your finger moving!"); return; }   // (the first-run tutorial: nothing taken)
@@ -1290,7 +1303,7 @@ namespace SquishSquad.Games.Squish
                 }
                 return;
             }
-            if (_L.Back.Contains(p.x, p.y)) { Exit(); return; }
+            if (_L.Back.Contains(p.x, p.y)) { Leave(); return; }
             if (_L.Gear.Contains(p.x, p.y)) { DismissSettingsHint(); SetSettings(true); return; }
             if (_L.Help.Contains(p.x, p.y)) { OpenHowTo(false); return; }
             for (int i = 0; i < 3; i++) if (_L.Ads[i].Contains(p.x, p.y)) { AskBoost(i); return; }
@@ -1329,11 +1342,9 @@ namespace SquishSquad.Games.Squish
             if (c != null) _howTo.AddPieces(_howNone);   // (closed: it drops its card)
         }
 
-        // the first finger while it's up: down, moved, lifted (a tap on its buttons, a swipe turns its pages)
-        void HowToInput()
+        // the first finger (or the mouse): just down, down, and where (dp)
+        static void Finger(out bool began, out bool held, out Vector2 p)
         {
-            bool began, held;
-            Vector2 p;
             if (Input.touchCount > 0)
             {
                 var t = Input.GetTouch(0);
@@ -1347,6 +1358,12 @@ namespace SquishSquad.Games.Squish
                 held = Input.GetMouseButton(0) || began;
                 p = Dp(Input.mousePosition);
             }
+        }
+
+        // the first finger while it's up: down, moved, lifted (a tap on its buttons, a swipe turns its pages)
+        void HowToInput()
+        {
+            Finger(out bool began, out bool held, out var p);
             if (!_howDown)
             {
                 if (began && held) { _howDown = true; _howAt = p; _howTo.Down(p.x, p.y); }
@@ -1356,6 +1373,59 @@ namespace SquishSquad.Games.Squish
             if (held) { _howTo.Move(p.x, p.y); return; }
             _howDown = false;
             _howTo.Up(_howAt.x, _howAt.y);
+        }
+
+        // ---- leaving ----------------------------------------------------------------------------------------------------------
+        // the back orb, Android's back: asked first; back again closes the ask (stay), or the coins' card (out)
+        void Leave()
+        {
+            if (_kickAt >= 0) return;   // (he's throwing the player out already)
+            if (_load != null || SquishSquad.App.Tutorial.BlocksBack) { Exit(); return; }
+            if (_gestureOn) { if (TwoD) Release2D(_tk.Now); else Release(_tk.Now); }   // (what the press earned counts)
+            _hudDown = false;
+            _leave ??= new SquishLeave(_w, _h)
+            {
+                Won = () => (int)_earned, Out = Exit, Again = () => _earned = 0,   // (Play again: a new count)
+                AdsFree = () => SquishSquad.Ui.AdHook.AdsFree(_profile),
+                Doubled = n => { SquishSquad.Ui.Cards.AdOffer.Pay?.Invoke(n); _balance += n; },
+            };
+            _leave.Back();
+        }
+
+        // the cards' pieces, over everything (each drawn when its markup changes, else only placed); gone once closed
+        void SyncLeave()
+        {
+            if (_leave == null) return;
+            _leaveList.Clear();
+            _leave.AddPieces(_leaveList, _tk.Now);
+            if (_leaveList.Count == 0)
+            {
+                if (_leavePieces.Count == 0) return;
+                foreach (var u in _leavePieces.Values) Destroy(u.gameObject);
+                _leavePieces.Clear();
+                return;
+            }
+            foreach (var u in _leavePieces.Values) u.Visible = false;
+            int order = 330;
+            foreach (var p in _leaveList)
+            {
+                if (!_leavePieces.TryGetValue(p.Id, out var u)) _leavePieces[p.Id] = u = UiPiece.Create(transform, p.Id, 0);
+                if (p.Solid != null) u.SetColor(p.Solid, p.W, p.H); else u.SetSvg(p.Svg, p.W, p.H, p.Margin);
+                u.Transform = p.Transform; u.Opacity = p.Opacity; u.Sweep = p.Sweep; u.Order = order++; u.Visible = true;
+            }
+        }
+
+        void LeaveInput()
+        {
+            Finger(out bool began, out bool held, out var p);
+            if (!_leaveDown)
+            {
+                if (began && held) { _leaveDown = true; _leaveAt = p; _leave.Down(p.x, p.y); }
+                return;
+            }
+            if (held) { _leaveAt = p; _leave.Move(p.x, p.y); return; }
+            _leaveDown = false;
+            _leave.Lift(_leaveAt.x, _leaveAt.y);
         }
 
         void SetSettings(bool open)

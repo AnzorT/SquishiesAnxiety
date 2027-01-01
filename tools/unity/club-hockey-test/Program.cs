@@ -8,6 +8,10 @@
 //        HockeySim plays the same matches; frame by frame against the sketch's
 //   dotnet run -c Release --project tools/unity/club-hockey-test -- shots <dir>
 //        the cards and the match's moments, one SVG each (Shots.cs); node tools/unity/club-hockey-test/shots.mjs <dir> draws them
+//   dotnet run -c Release --project tools/unity/club-hockey-test -- reach <dir> [rivals]
+//        how near the rival's paw is to its mallet's knob as it plays (Reach.cs)
+//   dotnet run -c Release --project tools/unity/club-hockey-test -- poster <dir>
+//        the game card's scene (tools/unity/game-posters: club/hockey.png), from the game as it is (Reach.cs)
 //   dotnet run -c Release --project tools/unity/club-hockey-test -- alloc
 //        the garbage and the time of a frame of the match (its pieces and quads; the rival's trip to the rig apart)
 //   node tools/unity/club-hockey-test/sketch-shots.mjs <dir> <playwright's node_modules>    the sketch's own at the same moments
@@ -38,7 +42,9 @@ static partial class Program
         {
             case "check": return Check(args.Length > 1 ? args[1] : Path.Combine(Repo, "webgame/test/out/hockey/traces.json"));
             case "shots": return RigThread.Run(() => Shots(args.Length > 1 ? args[1] : Path.Combine(Repo, "webgame/test/out/hockey")));
-            case "video": return RigThread.Run(() => Video(args[1], args.Length > 2 ? double.Parse(args[2]) : 60, args.Length > 3 ? int.Parse(args[3]) : 5));
+            case "video": return RigThread.Run(() => Video(args[1], args.Length > 2 ? double.Parse(args[2]) : 60, args.Length > 3 ? int.Parse(args[3]) : 5, args.Length > 4 ? args[4] : null));
+            case "reach": return RigThread.Run(() => Reach(args[1], args.Length > 2 ? args[2] : null));
+            case "poster": return RigThread.Run(() => Poster(args[1]));
             case "alloc": return RigThread.Run(() => Alloc());
             default: Console.WriteLine("check <traces.json> | shots <dir> | alloc"); return 2;
         }

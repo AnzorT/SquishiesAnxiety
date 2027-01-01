@@ -3,7 +3,7 @@
 // something that makes it difficult"; the ideas: prototypes/park-ideas, GAMES.md). One run with three hearts. Each game's
 // successes (a hug, a right guess, a finished nap, a delivery, a wall passed) fill the LEVEL bar; every PerLevel of them
 // the level goes up, everything gets a little faster (P, the pace GAMES.md's speed-up eased by level instead of time) and
-// at set levels a new twist comes in (the game's Twists, shown on a card that pauses the run). The score multiplier is
+// at set levels a new twist comes in (the game's Twists, shown on a banner while the run goes on). The score multiplier is
 // the level (x1 .. x10). Plain C#: no UnityEngine.
 using System;
 using System.Collections.Generic;
@@ -72,7 +72,7 @@ namespace SquishSquad.Games.Park
         public void ComboHit(double x, double y, int own)
         {
             int won = Combo.Hit(x, y, own);
-            if (won > 0) { Float("Combo! +" + won, 1108, 194, "#ffd84a"); Sfx("sd_star3"); }
+            if (won > 0) { Float("Combo! +" + won, 1108, 194, "#ffd84a"); Sfx("park/pk_combo"); }
         }
         /// <summary>Seconds played (not counting the twist cards' pauses).</summary>
         public double T;
@@ -133,6 +133,8 @@ namespace SquishSquad.Games.Park
         public void Points(long n, double x, double y, string color) { if (n > 0) Float("+" + n, x, y, color); }
         public void Burst(string kind, double x, double y, int n, double spread = 120, double size = 26, string color = null, double up = 30) =>
             Bursts.Add(new ParkBurst { Kind = kind, X = x, Y = y, N = n, Spread = spread, Size = size, Color = color, Up = up });
+        /// <summary>A sound that goes on while a game sets it (the lift's motor): ParkGameView loops it, null stops it.</summary>
+        public string Hum;
         public void Sfx(string name, double rate = 1, double vol = 1) => Sounds.Add((name, rate, vol));
 
         // ---- helpers

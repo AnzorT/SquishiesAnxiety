@@ -16,6 +16,10 @@ namespace SquishSquad.Ui.Screens
         Task Login(string email, string password);
         Task CreateUserProfile(string uid, string email, double age, string nickname);
         Task SendVerification();
+        /// <summary>Mails `email` a link to choose a new password.</summary>
+        Task SendPasswordReset(string email);
+        /// <summary>Google's page came back with a code: signed in with it and this phone's key (Backend/GoogleSignIn).</summary>
+        Task LoginWithGoogle(string code, string verifier);
     }
 
     public sealed class FirebaseAuthBackend : IAuthBackend
@@ -27,6 +31,8 @@ namespace SquishSquad.Ui.Screens
         public Task Login(string email, string password) => _fb.Auth.LoginWithEmail(email, password);
         public Task CreateUserProfile(string uid, string email, double age, string nickname) => _fb.Data.CreateUserProfile(uid, email, age, nickname);
         public Task SendVerification() => _fb.Auth.SendVerification();
+        public Task SendPasswordReset(string email) => _fb.Auth.SendPasswordReset(email);
+        public async Task LoginWithGoogle(string code, string verifier) => await _fb.Auth.SignInWithCustomToken(await GoogleSignIn.Exchange(_fb.Config, _fb.Http, code, verifier));
     }
 
     public sealed class AuthModel
@@ -46,7 +52,51 @@ namespace SquishSquad.Ui.Screens
         /// <summary>Bumped when the button's label changes (useFadeUp plays).</summary>
         public int LabelChanges;
 
-        public string ButtonLabel => Register ? "CREATE MY SQUAD" : "LOG IN";   // (develop: the menu's lettering, capitals)
+        public string ButtonLabel => LinkSent ? "BACK TO LOG IN" : Forgot ? "SEND THE LINK" : Register ? "CREATE MY SQUAD" : "LOG IN";   // (develop: the menu's lettering, capitals)
+
+        // ---- "Forgot password?" (2026-12-28; the old app has no such screen) ------------------------------------------------------
+        /// <summary>The panel asks for the email of a forgotten password; with LinkSent, says the link is on its way.</summary>
+        public bool Forgot, LinkSent;
+        /// <summary>The address the link went to, and whether it went a second time ("Sent again").</summary>
+        public string SentTo = "";
+        public bool SentAgain;
+
+        /// <summary>"Forgot password?": the email typed so far comes along.</summary>
+        public void OpenForgot()
+        {
+            if (Submitting || Register) return;
+            Forgot = true; LinkSent = SentAgain = false;
+            Error = "";
+            LabelChanges++;
+        }
+
+        /// <summary>Back to the log in fields; the old password is gone, the email stays.</summary>
+        public void CloseForgot()
+        {
+            if (Submitting || !Forgot) return;
+            Forgot = LinkSent = SentAgain = false;
+            Error = ""; Password = "";
+            LabelChanges++;
+        }
+
+        /// <summary>Mails the link to the email typed ("Send it again": to the one it went to).</summary>
+        public async Task SendLink(IAuthBackend fb)
+        {
+            if (Submitting || !Forgot) return;
+            string email = LinkSent ? SentTo : Trim(Email);
+            if (email.Length == 0) { Error = "Type your email first."; return; }
+            Error = ""; SentAgain = false;
+            Submitting = true;
+            try
+            {
+                await fb.SendPasswordReset(email);
+                SentTo = email;
+                SentAgain = LinkSent;
+                if (!LinkSent) { LinkSent = true; LabelChanges++; }
+            }
+            catch (Exception e) { Error = AuthErrors.MessageFor(e); }
+            finally { Submitting = false; }
+        }
 
         /// <summary>switchMode: the register row opens or closes, the error goes, the age is asked again.</summary>
         public bool SwitchMode(bool register)
@@ -57,6 +107,55 @@ namespace SquishSquad.Ui.Screens
             Age = "";
             Blocked = false;
             LabelChanges++;
+            return true;
+        }
+
+        // ---- Google (2026-12-28: Google's page in the browser, App/WebSignIn; the buttons wait meanwhile) ----------------------
+        /// <summary>The Google button: whether its page may open. A new account's age is asked first, as with an email.</summary>
+        public bool StartGoogle()
+        {
+            if (Submitting) return false;
+            Error = "";
+            if (Register && !AgeOk()) return false;
+            Submitting = true;
+            return true;
+        }
+
+        /// <summary>Back with nothing: the page was closed.</summary>
+        public void CancelGoogle() { Submitting = false; }
+
+        /// <summary>Back from Google's page with `url`: signed in, or an error under the button. `keep`: "Keep me signed in"
+        /// as it was when the page opened.</summary>
+        public async Task FinishGoogle(IAuthBackend fb, string url, string verifier, bool keep)
+        {
+            var (code, error) = GoogleSignIn.Read(url);
+            if (code == null || string.IsNullOrEmpty(verifier))
+            {
+                Submitting = false;
+                Error = error == "off" ? "Google sign-in isn't ready yet. Use your email for now." : error == "cancelled" ? "" : GoogleFailed;
+                return;
+            }
+            Error = "";
+            Submitting = true;
+            try
+            {
+                fb.SetKeepSignedIn(keep);
+                await fb.LoginWithGoogle(code, verifier);
+            }
+            catch (Exception e)
+            {
+                Error = (e as FirebaseAuthException)?.Code == "auth/network-request-failed" ? AuthErrors.MessageFor(e) : GoogleFailed;
+                Submitting = false;
+            }
+        }
+        const string GoogleFailed = "Google sign-in didn't work. Please try again.";
+
+        // (parseInt, as the JS) false: an error under the fields, or Blocked (under 13)
+        bool AgeOk()
+        {
+            int age = ParseIntJs(Age, out bool ok);
+            if (Age.Length == 0 || !ok || age < 1 || age > 120) { Error = "Enter your age."; return false; }
+            if (age < MinSignupAge) { Error = ""; Blocked = true; return false; }
             return true;
         }
 
@@ -71,9 +170,8 @@ namespace SquishSquad.Ui.Screens
             if (Register)
             {
                 // age first: nothing else is looked at, let alone sent, before it (parseInt, as the JS)
-                int age = ParseIntJs(Age, out bool ok);
-                if (Age.Length == 0 || !ok || age < 1 || age > 120) { Error = "Enter your age."; return; }
-                if (age < MinSignupAge) { Error = ""; Blocked = true; return; }
+                if (!AgeOk()) return;
+                int age = ParseIntJs(Age, out _);
                 if (Trim(Nickname).Length < 2) { Error = "Pick a squad name of at least 2 letters."; return; }
                 if (email.Length == 0 || Password.Length == 0) { Error = "Enter your email and password."; return; }
                 if (Password.Length < 6) { Error = "Password needs at least 6 characters."; return; }

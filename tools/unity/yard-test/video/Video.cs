@@ -154,6 +154,7 @@ static class Program
                 {
                     YardJs.Locks(id, null);
                     YardJs.Lens(id, id == "slide" ? new List<(string, double, string)> { ("1,500 m", 1500 * 14.4, null), ("2,300 m", 2300 * 14.4, null), ("3,100 m", 3100 * 14.4, null) } : null);   // (HouseYard.SlideRuns, every slide owned)
+                    for (int i = int.TryParse(Environment.GetEnvironmentVariable("VOTHER"), out int vo) ? vo : 0; i > 0; i--) Rt.Invoke(Rt.G("Math"), "random");   // (VOTHER=n: another other player)
                     if (!YardJs.Open(id, "mittens")) { Console.Error.WriteLine("didn't open"); return 1; }
                     gm = new YardGameModel(W, H); htClock = new SquishSquad.Anim.Ticker(now);
                     if (gm.Popup && YardHowTo.Pages(id) != null) howTo = new HowToOverlay("yard." + id, (float)gm.G.SW, (float)gm.G.SH, () => YardHowTo.Pages(id)) { OnClose = HowToClosed };
@@ -186,9 +187,10 @@ static class Program
             }
             DriveCover();
             if (f % 2 != 0) continue;
-            if (Dry) { if (howTo != null && howTo.Open) Clocked(() => howTo.AddPieces(new List<ScreenPiece>())); continue; }
+            if (Dry || now < Env("VFROM", 0) * 1000) { if (howTo != null && howTo.Open) Clocked(() => howTo.AddPieces(new List<ScreenPiece>())); continue; }
             File.WriteAllText(Path.Combine(dir, $"f{n++:00000}.svg"), Frame(page));
         }
+        if (id == "soccer") Console.WriteLine("the keeper's sides " + Json(St("_sides")));
         Console.WriteLine($"{id}: {n} frames, {rounds} round(s), ends in {last}, score {u?.Score}, time {u?.Time}, hearts {u?.Hearts}, best combo {u?.ComboBest}, combo coins {u?.ComboCoins}");
         foreach (var e in errs) Console.Error.WriteLine("[host error] " + e);
         return 0;
@@ -339,7 +341,7 @@ static class Program
     static bool low, air; static int bn;
     static void Tramp()
     {
-        var st = St(); double c = Num(st, "contact"); bool lo = c >= 0.08, ai = c < 0 && Num(st, "vy") > 3;
+        var st = St(); double c = Num(st, "contact"); bool lo = c >= 0.08, ai = c < 0 && Num(st, "vy") > (Env("VTWIRL", 0) > 0 ? 0 : 3) && Num(st, "vy") < Env("VTWIRL", 99);   // (VTWIRL=2: the twirl near the top, where it is in the picture)
         if (lo && !low) ThumbTap(70);
         if (ai && !air && ++bn % 3 == 0) ThumbTap(70);
         low = lo; air = ai;

@@ -8,10 +8,11 @@
 //   header (.mm-pgh, left 16, top 12, 46 tall, a row with gaps of 12): the back orb and the title (a picture), then
 //     from the right edge: the coins pill (the coin, the number), the LV pill (LV n, the XP bar 118 wide, into / need
 //     XP) and CLAIM ALL (n) when more than one level waits
-//   the row of levels (.sq-lvtrack: top 60, 118 tall, the whole width, scrolled sideways): a level every 84 from 44,
+//   the row of levels (.sq-lvtrack: top 60, 118 tall, the whole width, scrolled sideways): a level every 92 from 52,
 //     the rail under them (its gold fill to the player's level and the XP into the next), the "you" marker over the
-//     fill's end; each level's button: lit once reached, 1.12x for the player's level, bobbing (sqClaim 1.2s
-//     ease-in-out) while its prize waits, ringed with an arrow when selected; its badge (claimed, waiting, locked)
+//     fill's end; each level its own crest (LevelLooks, since 2026-12-28; the app had a yellow disc): greyed until
+//     reached, a little larger for the player's level, bobbing (sqClaim 1.2s ease-in-out) with a gold light while its
+//     prize waits, the largest with a white light and an arrow when selected; its badge (claimed, waiting, locked)
 //   the panel (.sq-lvpan: left / right 16, top 184, bottom 12): the selected level's title, a line, its button
 //     (CLAIM, Claiming…, CLAIMED, n XP to go), and its rewards' cards (196 wide, centred, gaps of 12)
 // A tap picks a level; a second tap on a level waiting claims it (as CLAIM does). Every change redraws the row (new
@@ -65,8 +66,72 @@ namespace SquishSquad.Menu
         /// <summary>A claim to send to the app: the levels (one, or every waiting one for CLAIM ALL).</summary>
         public Action<int[], bool> OnClaim;
 
-        const double COL = 84;
-        static double CxOf(int L) => 44 + (L - 1) * COL;
+        const double COL = 92;
+        static double CxOf(int L) => 52 + (L - 1) * COL;
+
+        // ---- the levels' crests (2026-12-28, the user: "show the designs of the levels icons instead of the generic yellow
+        // rounded ball"): the look the menu's crest has at that level (LevelLooks), its number on it; greyed until reached.
+        // Each drawn once (kept by its key), a little larger than shown, so the picked one's growth stays sharp.
+        const double CrestK = 0.62, CrestY = 129, CrestBottom = 158, DrawnAt = 1.14;   // pu a unit; its medallion's middle and its ribbon's foot (pu down the page)
+        readonly Dictionary<int, PageDraw> _crests = new Dictionary<int, PageDraw>();
+        /// <summary>How many crests' markup a frame makes at most (LevelPassPage: the page opens over a few frames).</summary>
+        public int CrestsAFrame = int.MaxValue;
+        int _crestsMade;
+        bool Crest(int lv, bool muted, out PageDraw d)
+        {
+            int key = lv * 2 + (muted ? 1 : 0);
+            if (_crests.TryGetValue(key, out d)) return true;
+            if (_crestsMade >= CrestsAFrame) return false;
+            _crestsMade++;
+            const double k = CrestK * DrawnAt;
+            d = G.Svg(PageDraw.Keyed + "lv|" + key.ToString(CultureInfo.InvariantCulture), 0, 0, LevelLooks.BoxW * k, LevelLooks.BoxH * k, (s, ox, oy) =>
+            {
+                s.Open($"transform=\"translate({UiSvg.F(ox)} {UiSvg.F(oy)}) scale({UiSvg.F(k)})\"");
+                LevelLooks.Draw(s, Math.Min(lv, LevelLooks.Count), LevelLooks.Parts.All, muted);
+                s.Close();
+            }, 14);
+            d.Later = true;
+            _crests[key] = d;
+            return true;
+        }
+        // the light behind a level waiting (gold) or picked (white)
+        PageDraw _glow, _light; bool _glows;
+        // the "you" marker's ring (its own drawing since 2026-12-28: the exported picture's top was cut off)
+        PageDraw _you; bool _youMade;
+        PageDraw You(double cx, double cy)
+        {
+            const double r = 24;
+            if (!_youMade)
+            {
+                _youMade = true;
+                _you = G.Svg(PageDraw.Keyed + "lvyou", 0, 0, 2 * r, 2 * r, (s, ox, oy) =>
+                {
+                    string x = UiSvg.F(ox + r), y = UiSvg.F(oy + r);
+                    s.Def("<radialGradient id=\"g\" cx=\"0.4\" cy=\"0.35\" r=\"0.75\"><stop offset=\"0\" stop-color=\"#ffffff\"/><stop offset=\"1\" stop-color=\"#ffeccb\"/></radialGradient>");
+                    s.Raw($"<circle cx=\"{x}\" cy=\"{y}\" r=\"21\" fill=\"none\" stroke=\"#6b4426\" stroke-width=\"5.6\"/><circle cx=\"{x}\" cy=\"{y}\" r=\"20.6\" fill=\"none\" stroke=\"#ffd23e\" stroke-width=\"3\"/><circle cx=\"{x}\" cy=\"{y}\" r=\"17.8\" fill=\"url(#g)\" stroke=\"#6b4426\" stroke-width=\"2.2\"/>");
+                });
+            }
+            var q = _you;
+            q.M = Affine.Translate((cx - r) * G.Pu, (cy - r) * G.Pu) * q.M;
+            return q;
+        }
+        void Glow(List<PageDraw> d, bool picked, double cx, double cy, Affine css)
+        {
+            const double r = 46;
+            if (!_glows)
+            {
+                _glows = true;
+                PageDraw Make(string key, string c, string mid) => G.Svg(PageDraw.Keyed + key, 0, 0, 2 * r, 2 * r, (s, ox, oy) =>
+                {
+                    s.Def($"<radialGradient id=\"g\"><stop offset=\"0.35\" stop-color=\"{c}\" stop-opacity=\"{mid}\"/><stop offset=\"1\" stop-color=\"{c}\" stop-opacity=\"0\"/></radialGradient>");
+                    s.Raw($"<circle cx=\"{UiSvg.F(ox + r)}\" cy=\"{UiSvg.F(oy + r)}\" r=\"{UiSvg.F(r)}\" fill=\"url(#g)\"/>");
+                });
+                _glow = Make("lvglow", "#ffd84a", "0.85"); _light = Make("lvlight", "#ffffff", "0.95");
+            }
+            var q = picked ? _light : _glow;
+            q.M = css * Affine.Translate((cx - r) * G.Pu, (cy - r) * G.Pu) * q.M;
+            d.Add(q);
+        }
         readonly Dictionary<int, int> _pend = new Dictionary<int, int>();   // 1: waiting for the app, 2: done
         readonly List<Fly> _fly = new List<Fly>();
         string _toast; double _toastAt = -1;
@@ -144,10 +209,8 @@ namespace SquishSquad.Menu
             return keys.Count > 0 ? keys[0] : "snack";
         }
 
-        static string Shown(string t) => t == "set" ? "legendary" : t;   // (a Rainbow one comes as a Legendary)
-
         string PrizeKey(LevelPassLayout.Prize r) =>
-            r.k == "chest" ? $"chest-{LineupFirst(L, Data.Day)}-{Shown(r.t)}" : r.k + "-" + ((int)r.n).ToString(CultureInfo.InvariantCulture);
+            r.k + "-" + ((int)r.n).ToString(CultureInfo.InvariantCulture);
 
         // ---- taps ------------------------------------------------------------------------------------------------------
         public HitKind HitTest(double xPx, double yPx, out int level)
@@ -161,7 +224,7 @@ namespace SquishSquad.Menu
             {
                 double cx = x + Track.Value;
                 for (int lv = 1; lv <= _rows.Count; lv++)
-                    if (Math.Abs(cx - CxOf(lv)) <= 23 && y >= 101 && y < 147) { level = lv; return HitKind.Level; }
+                    if (Math.Abs(cx - CxOf(lv)) <= 34 && y >= 90 && y < 162) { level = lv; return HitKind.Level; }
                 return HitKind.None;
             }
             var a = Arr(L.measured.act);
@@ -206,7 +269,7 @@ namespace SquishSquad.Menu
         }
 
         /// <summary>The app's answer to a claim ('claimed'): ok -> done (and the coins fly), else the claim undone and a
-        /// note. `chest`: the app opens its level road for a chest (not in Unity yet): undone, no note here.</summary>
+        /// note.</summary>
         public void Answer(bool ok, string error, double now)
         {
             var ls = new List<int>();
@@ -226,10 +289,10 @@ namespace SquishSquad.Menu
         void Burst(int lv, double now)
         {
             var row = _rows[lv - 1];
-            if (row.R == null || row.R.k == "chest") return;
+            if (row.R == null) return;
             double ax, ay;
             if (Sel == lv) { var it = CardBoxes(); ax = it.Count > 0 ? it[0].x + it[0].w / 2 : 0; ay = 197 + 12 + 43; }   // the first card's picture (.sq-it .ar: 86 tall, 12 down)
-            else { ax = CxOf(lv) - Track.Value; ay = 60 + 41 + 23; }
+            else { ax = CxOf(lv) - Track.Value; ay = CrestY; }
             var (_, _, pillX, _) = HeaderXs();
             double bx = pillX - 4 + 14 - 13, by = 21 + 14 - 13;
             for (int i = 0; i < 9; i++)
@@ -274,6 +337,7 @@ namespace SquishSquad.Menu
         }
 
         // ---- drawing ---------------------------------------------------------------------------------------------------
+        static readonly (double, double)[] Bob = { (0.0, 0.0), (0.5, -4.0), (1.0, 0.0) };
         static readonly Func<double, double> EaseInOut = CssEase.EaseInOut, Ease = CssEase.Ease, FlyCurve = CssEase.Bezier(.5, -0.2, .7, 1);
 
         /// <summary>When the endless motions (the waiting levels' bob) count from (the tests hold them where the app's
@@ -283,6 +347,7 @@ namespace SquishSquad.Menu
         public PageDraw Draw(double now)
         {
             Track.Tick(now);
+            _crestsMade = 0;
             var d = new List<PageDraw>();
             var g = G;
             d.Add(g.Screen("bg", L.bg));
@@ -324,9 +389,9 @@ namespace SquishSquad.Menu
             int N = _rows.Count;
             double x0 = CxOf(1);
             double fill = Math.Min(CxOf(N), CxOf(Data.Level) + (Data.Need > 0 ? Math.Max(0, Math.Min(1, Data.Into / Data.Need)) : 0) * COL);
-            g.Slice(d, "rail", L.rail, sx + x0, top + 58, CxOf(N) - x0, 8, 8);
+            g.Slice(d, "rail", L.rail, sx + x0, top + 65, CxOf(N) - x0, 8, 8);
             double fillW = Math.Round((fill - x0) * 10) / 10;
-            if (fillW > 0) g.Slice(d, "rail-fill", L.railFill, sx + x0, top + 58, fillW, Math.Min(6, fillW / 2), Math.Min(6, fillW / 2));
+            if (fillW > 0) g.Slice(d, "rail-fill", L.railFill, sx + x0, top + 65, fillW, Math.Min(6, fillW / 2), Math.Min(6, fillW / 2));
             double bob = now - (double.IsNaN(BobEpoch) ? RedrawAt : BobEpoch);
             double viewL = Track.Value - 60, viewR = Track.Value + G.PgW + 60;
             foreach (var row in _rows)
@@ -335,37 +400,38 @@ namespace SquishSquad.Menu
                 if (cx < viewL || cx > viewR) continue;
                 _pend.TryGetValue(row.L, out int p);
                 bool cl = row.Claimable && p == 0, got = row.Got || p == 2 || (row.Reached && row.R == null), sel = Sel == row.L, cur = row.L == Data.Level;
-                string disc = sel ? (row.Reached ? "sel" : "offsel") : cl ? "cl" : row.Reached ? "on" : "off";
                 string badge = cl ? "ex" : got ? "ok" : row.Reached ? null : "lkb";
-                Affine css = Affine.Identity;
+                double dy = 0, k = sel ? DrawnAt : cur ? 1.07 : 1;   // (the picked one the largest, then the player's own)
                 if (cl)
                 {
-                    // sqClaim 1.2s ease-in-out infinite: translateY 0 -> -4px -> 0 (the animation wins over .cur's scale)
+                    // sqClaim 1.2s ease-in-out infinite: translateY 0 -> -4px -> 0
                     double ph = (bob % 1200 + 1200) % 1200 / 1200;
-                    double y = PageMotion.Keyframes(ph, new[] { (0.0, 0.0), (0.5, -4.0), (1.0, 0.0) }, EaseInOut);
-                    css = Affine.Translate(0, y);
+                    dy = PageMotion.Keyframes(ph, Bob, EaseInOut);
                 }
-                else if (cur) css = PageGeom.About(23, 23, Affine.ScaleBy(1.12, 1.12));
-                double bx = sx + cx - 23, by = top + 41;
+                double px = sx + cx, foot = CrestBottom + dy, cy = foot - (CrestBottom - CrestY) * k;   // it grows from its foot
                 int l0 = d.Count;
-                var dp = Array.Find(L.discs, q => q.id == disc);
-                if (dp != null) d.Add(g.Pic("disc" + row.L, dp, bx, by, 1, css));
-                var np = Array.Find(L.nums, q => q.L == row.L && q.on == row.Reached);
-                if (np != null) d.Add(g.Pic("num" + row.L, np, bx, by, 1, css * Affine.Translate((np.box[0] - np.button[0]), (np.box[1] - np.button[1]))));
+                if (sel || cl) Glow(d, sel, px, cy, Affine.Identity);
+                if (Crest(row.L, !row.Reached, out var cr))
+                {
+                    double z = k / DrawnAt;
+                    cr.M = Affine.Translate(px * g.Pu, cy * g.Pu) * Affine.ScaleBy(z, z) * Affine.Translate(-LevelLooks.Cx * CrestK * DrawnAt * g.Pu, -LevelLooks.Cy * CrestK * DrawnAt * g.Pu) * cr.M;
+                    d.Add(cr);
+                }
                 if (badge != null)
                 {
+                    // (the player's own level: on the left, the "you" marker stands over its right)
                     var b = Array.Find(L.badges, q => q.id == badge);
-                    if (b != null) d.Add(g.Pic("badge" + row.L, b, bx, by, 1, css * Affine.Translate(b.box[0] - b.button[0], b.box[1] - b.button[1])));
+                    if (b != null) d.Add(g.Pic("badge" + row.L, b, px + (cur ? -21 : 21) * k - b.box[2] / 2, cy - 21 * k - b.box[3] / 2, 1, Affine.Identity));
                 }
-                if (sel && L.arrow != null) d.Add(g.Pic("arrow", L.arrow, bx, by, 1, css));
-                if (IsHeld(HitKind.Level, row.L)) g.Shrink(d, l0, bx + 23, by + 23);
+                if (IsHeld(HitKind.Level, row.L)) g.Shrink(d, l0, px, cy);
+                if (sel && L.arrow != null) d.Add(g.Pic("arrow", L.arrow, px - 23, 104, 1, Affine.Identity));
             }
             // the "you" marker, over the levels
-            d.Add(g.Pic("you", L.you, sx + fill - 17, top));
-            var youArt = new PagePic { res = "you/" + Data.YouKey, at = L.you.at, size = L.you.size, box = L.you.box };
+            top += 4;
+            d.Add(You(sx + fill, top + 17));
             if (YouArt != null) { var a = YouArt(Data.YouKey); if (a != null) d.Add(g.Pic("you-art", a, sx + fill - 17, top)); }
             d.Add(g.Pic("you-ptr", L.youPtr, sx + fill - 6, top + 35));
-            g.ClipTo(d, from, 0, 60, G.PgW, 118);
+            g.ClipTo(d, from, 0, 54, G.PgW, 124);   // (from 54: the marker's ring stands out of the row's top)
 
             // the panel
             g.Slice(d, "panel", L.panel, 16, 184, G.PgW - 32, 30, 30);

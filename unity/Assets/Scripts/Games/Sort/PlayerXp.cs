@@ -29,8 +29,8 @@ namespace SquishSquad.Games.Sort
     {
         public const double DefaultXpPerLevel = 100;
         public const double DefaultReplay = 0.5;
-        public const double DefaultGames = 1;
-        public const double DefaultBlitzSort = 200;
+        public const double DefaultGames = 2;   // (1 until 2026-12-26)
+        public const double DefaultBlitzSort = 500;   // (200 until 2026-12-26)
 
         // config/levels as levelsOf reads it (the parts used here)
         public static double XpPerLevel { get; private set; } = DefaultXpPerLevel;

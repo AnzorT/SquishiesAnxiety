@@ -11,9 +11,9 @@ namespace SquishSquad.Games.Squishdoku
     public sealed class XpRules
     {
         public double XpPerLevel = 100;
-        public double Games = 1;
+        public double Games = 2;
         public double Replay = 0.5;
-        public double BlitzSquishdoku = 400;
+        public double BlitzSquishdoku = 500;
     }
 
     /// <summary>playerLevel(): { level, into, need }.</summary>

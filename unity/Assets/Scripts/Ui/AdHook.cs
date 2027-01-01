@@ -36,6 +36,27 @@ namespace SquishSquad.Ui
         public static int BannerSide;
         public static void AskBanner(int side = 0) { BannerAsked = true; BannerSide = side; }
 
+        // ---- who the ads are for, and the ad permission popup (2026-12-28) ----
+        /// <summary>The ads a player gets, from the age they gave at sign-up (the profile's `age`; Google's sign-in gives
+        /// none): `child` under 13 (sign-up refuses them: AuthModel.MinSignupAge), `young` under 16 or not known. Both get
+        /// ads that aren't personal and are fit for everyone, and are never asked for permission: they're too young to give
+        /// it (Europe's age is 13 to 16, by country). Sixteen and over: asked where the law asks for it.</summary>
+        public static (bool child, bool young) AudienceOf(IDictionary<string, object> profile)
+        {
+            double age = profile != null && profile.TryGetValue("age", out var v) ? v is double d ? d : v is long l ? l : v is int i ? i : -1 : -1;
+            return (age >= 0 && age < 13, !(age >= 16));
+        }
+
+        /// <summary>The menu, every frame it stands with nothing over it: where the popup may come up (App/Ads.cs), so it
+        /// never stops a game.</summary>
+        public static Action MenuIdle;
+        /// <summary>Whether Settings must offer the ad choices again (Google says so for a player who was asked), and what
+        /// opens them.</summary>
+        public static Func<bool> HasChoices = () => false;
+        public static Action OpenChoices;
+        /// <summary>Developer mode's "Ads as in Europe" was switched: the popup is asked for again.</summary>
+        public static Action AskAgain;
+
         /// <summary>The player bought Remove Ads (the profile's adsFree), or this build has no ads.</summary>
         public static bool AdsFree(IDictionary<string, object> profile) =>
             !Available || (profile != null && profile.TryGetValue("adsFree", out var v) && v is bool b && b);

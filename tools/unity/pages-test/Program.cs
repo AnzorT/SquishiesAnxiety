@@ -113,9 +113,21 @@ static partial class Program
         var L = JsonSerializer.Deserialize<LevelPassLayout>(File.ReadAllText(Res("LevelPass/levelpass.json")), Opts);
         var prof = new Dictionary<string, object> { ["pxp"] = 2930.0, ["coins"] = 12345.0, ["levelGot"] = new Dictionary<string, object> { ["1"] = true, ["2"] = true } };
         var m = new LevelPassModel(L, W, H, LevelPassData.FromProfile(prof, "2026-11-13", "mittens"), 0);
+        var chr = JsonSerializer.Deserialize<CharactersLayout>(File.ReadAllText(Res("Characters/characters.json")), Opts);
+        m.YouArt = k => chr.stills.First(x => x.key == k).you;
         yield return Scene($"shape-lp-{W}x{H}", null, null, "LevelPass", m.Draw(5000), new[] { W, H });
         // (2027-01-01) the levels that open the most (Screens/Common/Unlocks.cs): three cards in the panel
         foreach (int sel in new[] { 2, 5, 30 }) { m.TapLevel(sel, 5000); yield return Scene($"shape-lp-level{sel}-{W}x{H}", null, null, "LevelPass", m.Draw(9000), new[] { W, H }); }
+        // further up the road: the crests with wings, crowns and glows, and the last ones
+        foreach (var (lv, sel) in new[] { (24, 27), (47, 50) })
+        {
+            var hi = LevelPassData.FromProfile(prof, "2026-11-13", "mittens");
+            hi.Level = lv; hi.Got = new HashSet<int>(Enumerable.Range(1, lv - 1));
+            var mh = new LevelPassModel(L, W, H, hi, 0) { YouArt = m.YouArt };
+            mh.TapLevel(sel, 100);
+            mh.Track.Value = Math.Min(mh.Track.Max, mh.Track.Value + 60);
+            yield return Scene($"shape-lp{lv}-{W}x{H}", null, null, "LevelPass", mh.Draw(5000), new[] { W, H });
+        }
         var C = JsonSerializer.Deserialize<CharactersLayout>(File.ReadAllText(Res("Characters/characters.json")), Opts);
         var c = new CharactersModel(C, W, H, C.demo.owned, C.demo.sel, 0);
         yield return Scene($"shape-ch-{W}x{H}", null, null, "Characters", c.Draw(9000), new[] { W, H });
@@ -137,6 +149,14 @@ static partial class Program
         foreach (var b in Filtered(three).Filter.Chips.Skip(1))
             yield return Scene($"shape-ch-three-{b.Key}-{W}x{H}", null, null, "Characters", Filtered(three, b.Key).Draw(8700), new[] { W, H });
         yield return Scene($"shape-ch-three-pop-{W}x{H}", null, null, "Characters", Filtered(three, "r1").Draw(5110), new[] { W, H });
+        // the stand by the platform: GET (its chest) and CHOOSE
+        foreach (var k in new[] { "noodle", "biscuit", "nibbles" })
+        {
+            var g = new CharactersModel(C, W, H, C.demo.owned, C.demo.sel, 0) { CanMove = true };
+            g.Choose(k, 100);
+            g.Draw(8000);
+            yield return Scene($"shape-ch-{k}-{W}x{H}", null, null, "Characters", g.Draw(9000), new[] { W, H });
+        }
         // MOVES open (moves-mittens.txt: native-host.js moves("mittens")), a move playing, then scrolled into the House
         var list = Path.Combine(Root, "tools/unity/pages-test/moves-mittens.txt");
         if (File.Exists(list))

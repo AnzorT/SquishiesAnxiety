@@ -73,6 +73,27 @@ static partial class Program
                 return TutPreview.Make(preview, W, H, t);
             case "scr-stats": case "scr-stats-new": return new StatsView(all, profile, W, H, t);
             case "scr-settings": return new SettingsView("Mia", false, W, H, t) { Version = "1.0" };
+            case "scr-settings-europe": return new SettingsView("Mia", false, W, H, t, adChoices: true) { Version = "1.0" };   // (2026-12-28: Ad choices too)
+            // (2026-12-27) Delete account: why, a reason picked, what goes, the word typed, deleting, after a failure, the
+            // goodbye, staying; one squishy and two (their sad cut-outs: the rigs are the app's)
+            case "scr-leave": case "scr-leave-picked": case "scr-leave-sure": case "scr-leave-typed": case "scr-leave-busy": case "scr-leave-failed": case "scr-leave-bye": case "scr-leave-stay": case "scr-leave-one": case "scr-leave-two":
+            {
+                string at = preview.Length > 10 ? preview.Substring(10) : "";
+                var squad = at == "one" ? new[] { "bao" } : at == "two" ? new[] { "mittens", "bunbun" } : new[] { "mittens", "mallow", "frybo" };
+                var lv = new LeaveView("Mia", new LeaveView.Has { Squishies = at == "one" ? 1 : 12, Level = 8, Coins = 12450, Gems = 85 }, squad, W, H, t);
+                lv.OnDelete = r => at == "busy" ? new System.Threading.Tasks.TaskCompletionSource<bool>().Task : at == "bye" ? System.Threading.Tasks.Task.CompletedTask : System.Threading.Tasks.Task.FromException(new Exception("offline"));
+                if (at == "" || at == "one" || at == "two") return lv;
+                t.SetTimeout(() =>
+                {
+                    TapPiece(lv, "why-ads");
+                    if (at == "picked") return;
+                    TapPiece(lv, at == "stay" ? "btn-stay" : "btn-go");
+                    if (at == "sure" || at == "stay") return;
+                    lv.SetText("delete", "DELETE");
+                    if (at != "typed") TapPiece(lv, "btn-go");
+                }, 100);
+                return lv;
+            }
             // a debug build's (the DEVELOPER section: FPS counter, Test wallet; 2026-11-28)
             case "scr-settings-tester": case "scr-settings-dev": return new SettingsView("Mia", true, W, H, t) { Version = "1.0", Wallet = new TestWalletView(t, 2450, 85, 4) };
             // (render only, 2026-12-31) Invite friends: as it opens (no answer yet), a new player (GOT A CODE?, and its sheet),
@@ -91,8 +112,8 @@ static partial class Program
                 return v;
             }
             // (2026-12-17) Developer mode, full screen: a tester's (God mode on), and an account without the claim
-            case "scr-dev": return new DevDashboardView(W, H, t, true, 2450, 85, 4, false, true, false);
-            case "scr-dev-guest": return new DevDashboardView(W, H, t, false, 2450, 85, 4, false, false, false);
+            case "scr-dev": return new DevDashboardView(W, H, t, true, 2450, 85, 4, false, true, true, true, false);
+            case "scr-dev-guest": return new DevDashboardView(W, H, t, false, 2450, 85, 4, false, false, false, false, false);
             case "scr-spin":
             case "scr-spin-gems":   // (render only: the 50 gems jackpot, for Collect's gems flying into their counter)
             {
@@ -136,6 +157,14 @@ static partial class Program
             ["gift"] = new Dictionary<string, object> { ["k"] = "chest", ["t"] = "rare" },
             ["steps"] = new List<object> { St(1, "chest", "epic", 0, !fresh), St(3, "gems", null, 500, false), St(5, "chest", "legendary", 0, false), St(10, "gems", null, 1500, false) },
         };
+    }
+
+    /// <summary>A tap on the middle of a view's piece, wherever its layout puts it.</summary>
+    public static void TapPiece(IScreenView v, string id)
+    {
+        var p = v.Pieces().Find(x => x.Id == id) ?? throw new Exception("no piece " + id);
+        var c = p.Transform.Apply(new SquishSquad.Vector.Vec2(p.W / 2, p.H / 2));
+        v.Down((float)c.X, (float)c.Y); v.Up((float)c.X, (float)c.Y);
     }
 
     /// <summary>A made-up player for the daily sheet when no shot gives one (render): 12,450 coins; today's first game

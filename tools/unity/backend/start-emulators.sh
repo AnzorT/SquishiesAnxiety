@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Starts the Firebase Local Emulator Suite (auth, firestore, functions) for the Unity backend client's tests, from a
+# Starts the Firebase Local Emulator Suite (auth, firestore, functions, storage) for the Unity backend client's tests, from a
 # throwaway copy of the repo's firebase.json, firestore.rules and functions/ (so `npm ci` never touches the repo).
 #
 # The project id is demo-squish: a `demo-` id makes the emulators refuse to talk to any real Firebase project.
@@ -32,6 +32,7 @@ node -e '
     auth: { host: "127.0.0.1", port: 9099 },
     firestore: { host: "127.0.0.1", port: 8080 },
     functions: { host: "127.0.0.1", port: 5001 },
+    storage: { host: "127.0.0.1", port: 9199 },
     ui: { enabled: false },
     singleProjectMode: true,
   };
@@ -43,4 +44,4 @@ export FIREBASE_EMULATORS_PATH="$WORK/emulators"
 export FIREBASE_TOOLS_DIR="$WORK"
 export NODE_OPTIONS="${NODE_OPTIONS:-} --require $REPO/tools/unity/backend/local-no-proxy.cjs"
 cd "$PROJ"
-exec "$WORK/node_modules/.bin/firebase" emulators:start --only auth,firestore,functions --project demo-squish
+exec "$WORK/node_modules/.bin/firebase" emulators:start --only auth,firestore,functions,storage --project demo-squish

@@ -20,19 +20,32 @@ namespace SquishSquad.Screens
     {
         IDictionary<string, object> _profile, _offers;
         FirebaseClient _fb;
-        string _tab;
+        string _tab, _uid;
         WithChests _stack;
         public ShopView Shop { get; private set; }
         /// <summary>A real-money purchase (null: not possible in Unity yet).</summary>
         public Func<string, Task<IDictionary<string, object>>> OnBuyProduct;
         public Func<string, string> PriceOf;
 
+        static bool _billingStarted;
+        /// <summary>Real money: Google Play (Backend/Billing), granted by the verifyPurchase Cloud Function. Every place that
+        /// opens the Shop calls it right after Create (2026-12-26: Developer mode's Shop didn't, and every price in it said
+        /// purchases weren't in the Unity version). Signed out: nothing, the Shop says so when a price is tapped.</summary>
+        public void ConnectBilling()
+        {
+            if (_fb == null || _uid == null) return;
+            Products.DefaultOffers ??= ShopData.DefaultOffers;
+            if (!_billingStarted) { _billingStarted = true; _ = Billing.Init(_fb); }
+            PriceOf = Billing.PriceLabel;
+            OnBuyProduct = key => Billing.Buy(_fb, _uid, key);
+        }
+
         /// <summary>`tab`: daily | chests | deals | gems (the old "special", Special offers, is Deals since 2026-12-08). `offers`: config/offers (null: the design's defaults).</summary>
         public static ShopScreen Create(Transform parent, IDictionary<string, object> profile, FirebaseClient fb, string uid, string tab = "chests", IDictionary<string, object> offers = null, float screenW = 0, float screenH = 0)
         {
             var s = Make<ShopScreen>(parent, "Shop", screenW, screenH);
             _current = s;
-            s._profile = profile; s._fb = fb; s._tab = tab; s._offers = offers;
+            s._profile = profile; s._fb = fb; s._uid = uid; s._tab = tab; s._offers = offers;
             s.Follow(fb?.Data.Feed);
             return s;
         }
@@ -63,6 +76,10 @@ namespace SquishSquad.Screens
             // the gem jar fills from what it showed last time (kept on the device)
             v.JarSeen = () => PlayerPrefs.HasKey(JarSeenKey) ? PlayerPrefs.GetFloat(JarSeenKey) : double.NaN;
             v.JarSaw = n => { PlayerPrefs.SetFloat(JarSeenKey, (float)n); PlayerPrefs.Save(); };
+            // the Deals cards' scenes: loaded behind the loading screen, let go as the Shop closes (Gone)
+            v.Preload = SquishSquad.App.ScreenHost.PreloadPictures;
+            v.Sells = SquishSquad.Backend.Billing.Sold;
+            v.PreloadDeals();
             Shop = v;
             _stack = new WithChests(v);
             v.OnOpenChest = req =>
@@ -104,6 +121,21 @@ namespace SquishSquad.Screens
 
         /// <summary>Opened again on a tab (a pill, GET SEASON CHEST…): that tab, no sheet up.</summary>
         public void GoTab(string tab) => Shop?.GoTab(tab);
+
+        // (Developer mode's "Fill it up") the jar's pop-up, once the loading screen is gone
+        double _fillFrom = -1, _fillTo;
+        /// <summary>Shows the gem jar filling from `from` to `to` gems (the server's already) once the Shop is up.</summary>
+        public void FillJar(double from, double to) { _fillFrom = from; _fillTo = to; }
+
+        protected override void Frame()
+        {
+            if (_fillFrom < 0 || Shop == null) return;
+            if (!Settled) { Shop.JarWaits(_fillFrom); return; }
+            Shop.ShowJarFill(_fillFrom, _fillTo);
+            _fillFrom = -1;
+        }
+
+        protected override void Gone() => SquishSquad.App.ScreenHost.ForgetPictures(ShopView.DealsDir);
 
         protected override void Back() { if (_stack?.Opening == null) Exit(); }
 

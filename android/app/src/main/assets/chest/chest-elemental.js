@@ -3,7 +3,7 @@
 'use strict';
 function run() {
 const CM = window.ChestModels, H = CM.H, K = CM.K;
-const { parse, poly, line, rect, ell, shift, spark4, star5, lg, rg, sh, st, tx, P3, mapD, onP, Box, cvx, boxFill, boxShade, corner3, surf, Barrel, nail } = H;
+const { parse, poly, line, rect, ell, shift, spark4, star5, lg, rg, sh, st, tx, P3, mapD, onP, Box, cvx, boxFill, boxShade, corner3, corner3Back, surf, Barrel, nail } = H;
 const { PI, TAU, mixH, R2, gl, ir, gemS, IRON, ball, vault, treasury, rbLid, pal, RBW, clipAll } = K;
 const EL = { fire: ['#fff0a0', '#ff7a1a', '#a8200a'], water: ['#d8f6ff', '#3aa8ff', '#0e3a9a'], earth: ['#e0ffb0', '#4ac05a', '#0e5a24'], air: ['#ffffff', '#c8e4f4', '#7a9ab8'] };
 const crystal = (x, y, w, h, a, C, ink) => { const f = R2(x, y, 1, a || 0), M = d => mapD(d, f), out = [sh(M(poly([[-w / 2, 0], [-w / 2, -h * 0.8], [0, -h], [0, 0]])), lg(...f(-w / 2, 0), ...f(0, 0), C[0], C[1]), { s: ink, w: 1.1 }), sh(M(poly([[0, 0], [0, -h], [w / 2, -h * 0.8], [w / 2, 0]])), lg(...f(0, 0), ...f(w / 2, 0), C[1], C[2]), { s: ink, w: 1.1 })];
@@ -78,10 +78,12 @@ function elemForge() {
   const chain = (x0, y0, x1, y1) => { const o = [], n = 12; for (let i = 0; i <= n; i++) { const t = i / n, x = x0 + (x1 - x0) * t, y = y0 + (y1 - y0) * t + Math.sin(t * PI) * 8, a = Math.atan2(y1 - y0, x1 - x0) + (i % 2 ? 0 : 0); o.push(st(mapD(ell(0, 0, 5, 2.8), R2(x, y, 1, a)), ink, 4.2), i % 2 ? st(line([[x - 3, y], [x + 3, y]]), '#9aa2b0', 2.4) : link(x, y, a)); } return o; };
   const chA = chain(-82, -74, 50, -10), chB = chain(-82, -10, 50, -74);
   const cs = [corner3(B, -1, 1, 18, 6, 1.5, IRON, ink), corner3(B, 1, 1, 18, 6, 1.5, IRON, ink)];
+  // (2026-12-28, the user: the front corners' guards were "missing at the back") the back corners that show
+  const ck = corner3Back(B, 1, 1, 18, 6, 1.5, IRON, ink);
   const lock = [sh(rect(-26, -88, 22, 26, 5), gl(-26, -88, -4, -62), { s: '#6a4200', w: 1.4 }), ...orb(-15, -75, 7, '#6a4200')];
   return { name: 'Elemental Forge Chest', mat: 'forge', hp: 10, W: 180, H: 150, ko: 'pie', pieN: 6,
     hull: cvx(B.pts.concat(Bl.pts)),
-    parts: [{ id: 'body', sh: body }, { id: 'gA', sh: gA, tear: 0.36 }, { id: 'gB', sh: gB, tear: 0.6 }, { id: 'c0', sh: cs[0].sh, tear: 0.44 }, { id: 'c1', sh: cs[1].sh, tear: 0.8 },
+    parts: [{ id: 'body', sh: body }, { id: 'k0', sh: ck.sh, tear: 0.56 }, { id: 'gA', sh: gA, tear: 0.36 }, { id: 'gB', sh: gB, tear: 0.6 }, { id: 'c0', sh: cs[0].sh, tear: 0.44 }, { id: 'c1', sh: cs[1].sh, tear: 0.8 },
       { id: 'chA', sh: chA, tear: 0.5, hang: [-82, -74], loose: 0.25, hmax: 0.4, hdir: -1 }, { id: 'chB', sh: chB, tear: 0.72, hang: [50, -74], loose: 0.45, hmax: 0.4, hdir: 1 }, { id: 'lid', sh: lid, launch: true }, { id: 'lock', sh: lock, tear: 0.9, hang: [-15, -86], loose: 0.6, hmax: 0.5, hdir: 1 }],
     loot: ['flame', 'coin', 'gem', 'bolt', 'coin', 'drop2'] };
 }

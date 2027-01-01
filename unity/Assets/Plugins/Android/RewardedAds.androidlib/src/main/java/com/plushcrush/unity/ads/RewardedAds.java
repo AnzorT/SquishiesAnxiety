@@ -31,7 +31,12 @@ public class RewardedAds {
         this.activity = activity;
         this.unitId = unitId;
         this.listener = listener;
-        activity.runOnUiThread(() -> { TestDevices.apply(); MobileAds.initialize(activity, status -> load()); });
+        activity.runOnUiThread(() -> { AdAudience.apply(); MobileAds.initialize(activity, status -> load()); });
+    }
+
+    /** Another player signed in: the ad kept was asked for as the last one's (AdAudience). */
+    public void reload() {
+        activity.runOnUiThread(this::load);
     }
 
     private void load() {

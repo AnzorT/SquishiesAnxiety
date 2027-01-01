@@ -185,9 +185,13 @@ namespace SquishSquad.Games.Stack
 
         static readonly double[] STAR_MULT = { 0, 1, 1.5, 2 };
 
+        // what every win pays on top of the puzzle's own, and for each level number, before its stars
+        // (2026-12-26, the user: more coins and XP from Sort, Stack and Squishdoku)
+        public const double WIN_COINS = 12, LEVEL_COINS = 0.4;
+
         public static double CoinsFor(LevelSpec spec, double par, int stars)
         {
-            double b = 6 + 2 * spec.N + 0.6 * par + (spec.Goal == "picture" ? 3 : 0) + (spec.Lv >= LATE_FROM && spec.Round == null ? 4 : 0);
+            double b = 6 + 2 * spec.N + 0.6 * par + (spec.Goal == "picture" ? 3 : 0) + (spec.Lv >= LATE_FROM && spec.Round == null ? 4 : 0) + WIN_COINS + LEVEL_COINS * spec.Lv;
             return Js.Round(b * STAR_MULT[stars] * (1 + 0.15 * spec.Tier));
         }
 
@@ -230,7 +234,7 @@ namespace SquishSquad.Games.Stack
             new BlitzDef { N = 8, K = 4, Tier = 2, Par = new[] { 15, 19 } },
         };
         /// <summary>Coins for each puzzle cleared, by its squishies.</summary>
-        public static readonly IReadOnlyDictionary<int, int> BLITZ_COINS = new Dictionary<int, int> { { 3, 30 }, { 4, 45 }, { 5, 60 }, { 6, 80 }, { 7, 100 }, { 8, 120 } };
+        public static readonly IReadOnlyDictionary<int, int> BLITZ_COINS = new Dictionary<int, int> { { 3, 40 }, { 4, 60 }, { 5, 85 }, { 6, 115 }, { 7, 150 }, { 8, 185 } };
 
         // Puzzle i of a run (0 = the first) at the Blitz skill, as a level spec (Engine.MakePuzzle): a skill step moves
         // its par range 2 moves either way. `Past`: how far beyond the climb it is.
@@ -258,7 +262,7 @@ namespace SquishSquad.Games.Stack
         }
 
         /// <summary>What `cleared` puzzles pay: their coins, and the player's XP (config/levels `xp.blitz.stack` is the XP
-        /// for ten puzzles: 20 a puzzle by default).</summary>
+        /// for ten puzzles: 50 a puzzle by default).</summary>
         public static (double coins, double xp) BlitzPrize(int cleared, double skill = 0)
         {
             double coins = 0;
@@ -376,11 +380,12 @@ namespace SquishSquad.Games.Stack
                 { "stack.skill", NextSkill(rec.Skill, won, stars, hinted) },
             };
             if (!won) return new StackOutcome { Update = update, Coins = 0, Xp = 0, LevelUps = new List<int>(), Stars = 0, Unlocked = false };
-            double coins = CoinsFor(spec, par, stars);
             string lvKey = Key(spec.Lv);
             object bestRaw = Js.Or(Js.Get(rec.Best, lvKey), 0.0); // rec.best[spec.lv] || 0
             bool hadBest = Js.Truthy(bestRaw);
             double best = Js.ToNum(bestRaw);
+            // (a replay pays half its coins, as its XP, or what a better result adds: 2026-12-26)
+            double coins = StackXp.WinXp(CoinsFor(spec, par, stars), hadBest ? CoinsFor(spec, par, (int)best) : (double?)null);
             double xpWon = StackXp.WinXp(StackXp.GameXp(XpFor(spec, stars)), hadBest ? StackXp.GameXp(XpFor(spec, best)) : (double?)null);
             update["stack.wins"] = rec.Wins + 1;
             if (stars > best) update["stack.best." + lvKey] = (double)stars;

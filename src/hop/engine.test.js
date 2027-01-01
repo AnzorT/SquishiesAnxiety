@@ -211,9 +211,9 @@ ok("blitz: the run's record and its pay", () => {
   assert.equal(run.update["hop.blitz.top"], 4);
   assert.equal(run.update["hop.blitz.runs"], 4);
   assert.equal(run.coins, BLITZ_COINS[9] + 2 * BLITZ_COINS[12] + BLITZ_COINS[16]);
-  assert.equal(run.xp, 80);
+  assert.equal(run.xp, 200);
   assert.equal(afterBlitz({ hop: { blitz: { top: 9 } } }, { cleared: 4 }).update["hop.blitz.top"], undefined);
-  assert.equal(blitzPrize(10).xp, 200);
+  assert.equal(blitzPrize(10).xp, 500);
 });
 
 console.log(`\n${n} passed`);

@@ -150,7 +150,7 @@ namespace SquishSquad.Games.Club.Hockey
             _slotB = new RigSlot { Key = rv.K, Later = true };
             _rigA = new ScreenPiece { Id = "hk rival", Slot = true, Rig = _slotA, W = (float)(340 * 1.1 * _k) };
             _rigB = new ScreenPiece { Id = "hk rival arms", Slot = true, Rig = _slotB, W = (float)(340 * 1.1 * _k) };
-            Mit.Bx = SX0; Mit.Sy = 166; Mit.K = .86; Mit.Side = 'R'; Mit.Strike = 0; Mit.HLx = Mit.HLy = Mit.HRx = Mit.HRy = 0; Rig.Gx = 0; Rig.Gy = .8;
+            Mit.Bx = SX0; Mit.Sy = 166; Mit.K = .86; Mit.Grip = Mit.WasX = Mit.WasY = 0; Mit.Strike = 0; Mit.HLx = Mit.HLy = Mit.HRx = Mit.HRy = 0; Rig.Gx = 0; Rig.Gy = .8;
             _mqLast = null;
         }
         void PicAt(ScreenPiece p, string path, string box)
@@ -223,49 +223,97 @@ namespace SquishSquad.Games.Club.Hockey
         // ================================================================================================================
         // the rival (rigFrame)
         // ================================================================================================================
-        public sealed class MitState { public double Bx = SX0, Sy = 166, K = .86, Strike, HLx, HLy, HRx, HRy; public char Side = 'R'; }
+        public sealed class MitState { public double Bx = SX0, Sy = 166, K = .86, Strike, HLx, HLy, HRx, HRy, WasX, WasY, Grip, Kx = double.NaN, Ky; }   // (Was: the reach sent the frame before; Grip: 0..1, the paw locked on the knob)
         public readonly MitState Mit = new MitState();
         const double MS = 340;
-        double _tx, _ty;
+        double _tx, _ty, _baseX, _baseY, _rigK, _knobX, _knobY;
+        // the rival placed: where its body goes, moved so the holding paw as the rig drew it is on the knob exactly
+        void Settle()
+        {
+            var W = Rig.W; double g = Mit.Grip; _tx = _baseX; _ty = _baseY;
+            if (_rigK <= 0 || !Rig.HasW || double.IsNaN(W[2])) return;
+            _tx += (_knobX - _baseX - W[2] * _rigK) * g; _ty += (_knobY - _baseY - W[3] * _rigK) * g;
+        }
+        Affine RivalAt() { double rs = MS / 100 * Mit.K * _rv.S * _k; return Pos(_tx, _ty) * Affine.ScaleBy(rs, rs); }
+        /// <summary>The rig's step is done (the host, before the frame shows its picture): its points read, its numbers handed over,
+        /// and the rival placed again by where the paw is in that very picture (its two pieces' Transform: the host moves them).</summary>
+        public void AfterStep()
+        {
+            Rig.Frame(RigA, RigB);
+            if (_rigK <= 0) return;
+            Settle(); _rigA.Transform = _rigB.Transform = RivalAt();
+        }
+        public ScreenPiece RivalPiece => _rigA;
+        public ScreenPiece ArmsPiece => _rigB;
         static double Cl(double v, double a, double b) => Math.Max(a, Math.Min(b, v));
+
+        /// <summary>The rival's mallet as it's shown (2026-12-28). The rival's own mind now and then goes back and forth between two aims
+        /// every few frames (up to 30 px): its mallet trembled, and the paw on it would shake the whole rival. Shown, it follows the
+        /// real one closely while that goes one way, and stays in the middle of a back-and-forth (_sway: 1 just turned back, less each
+        /// frame it goes on). The match itself (the puck, the hits) is played by Sim.Op.</summary>
+        public readonly HockeySim.Body OpSeen = new HockeySim.Body { X = HockeySim.R - 90, Y = HockeySim.CY };
+        double _seenX = double.NaN, _seenY, _goX, _goY, _sway;
+        void See(double dt)
+        {
+            var o = Sim.Op; if (dt <= 0) return;
+            if (double.IsNaN(_seenX)) { _seenX = o.X; _seenY = o.Y; }
+            double dx = o.X - _seenX, dy = o.Y - _seenY; _seenX = o.X; _seenY = o.Y;
+            if (dx * dx + dy * dy > 1) { _sway = dx * _goX + dy * _goY < 0 ? 1 : _sway * Math.Exp(-dt * 11); _goX = dx; _goY = dy; } else _sway *= Math.Exp(-dt * 11);
+            double g = 1 - Math.Exp(-dt * (70 + (6 - 70) * Math.Min(1, _sway * 1.4)));
+            double wx = OpSeen.X, wy = OpSeen.Y;
+            OpSeen.X += (o.X - OpSeen.X) * g; OpSeen.Y += (o.Y - OpSeen.Y) * g;
+            // (never further from the real one than half a mallet: the puck bounces off what's seen)
+            double fx = OpSeen.X - o.X, fy = OpSeen.Y - o.Y, far = Math.Sqrt(fx * fx + fy * fy), most = HockeySim.MR * .5;
+            if (far > most) { OpSeen.X = o.X + fx * most / far; OpSeen.Y = o.Y + fy * most / far; }
+            OpSeen.Vx = (OpSeen.X - wx) / dt; OpSeen.Vy = (OpSeen.Y - wy) / dt;
+        }
 
         void RigFrame(double dt)
         {
             double E(double k) => 1 - Math.Exp(-dt * k);
-            var s0 = Sim; var op = s0.Op; var m = Mit; var e = Rig.Ext;
+            var s0 = Sim; var op = OpSeen; var m = Mit; var e = Rig.Ext;
             int mood = s0.CheerT[1] > 0 ? 1 : s0.CheerT[0] > 0 ? -1 : 0;
             double T = _time;
             double d = op.X + CB, s = F / d, kx = SX0 + (op.Y - HockeySim.CY) * s, ky = Y0 + F * (CH - KZ1) / d, f = Cl((HockeySim.R - 90 - op.X) / 330, 0, 1.1);
             m.Strike += (Cl(-op.Vx / 650, 0, 1) - m.Strike) * E(10);
             bool count = s0.Now == HockeySim.St.Count;
-            double bxT = SX0 + (kx - SX0) * .82, syT = 160 + 24 * f + (mood < 0 ? 8 : 0) + (mood > 0 ? 20 : 0) + (count ? 8 : 0), kT = .7 + .08 * f + .04 * m.Strike + (mood > 0 ? .03 : 0);
+            // (2026-12-28, the user: "the enemy player's hand isn't 100% on the hockey joystick", "it would make sense that he will have
+            // the arm extension") one paw holds the mallet the whole match, the one on the screen's right, its arm stretching to it
+            // (HockeyRig: the arm's extension, on for this game), its body a little to the mallet's left
+            double bxT = SX0 + (kx - SX0) * .84 - 34, syT = 160 + 6 * f + (mood < 0 ? 8 : 0) + (mood > 0 ? 20 : 0) + (count ? 8 : 0), kT = .7 + .08 * f + .04 * m.Strike + (mood > 0 ? .03 : 0);
             m.Bx += (bxT - m.Bx) * E(11); m.Sy += (syT - m.Sy) * E(9); m.K += (kT - m.K) * E(9);
             double Sc = MS / 100 * m.K * _rv.S, tx = m.Bx - _rv.Ax * Sc, ty = m.Sy + _rv.Dy - _rv.Ay * Sc;
-            _tx = tx; _ty = ty;
-            // the holding paw: the arm on the mallet's side of her body (a little hysteresis)
-            if (kx - m.Bx > 16) m.Side = 'R'; else if (kx - m.Bx < -16) m.Side = 'L';
-            bool R = m.Side == 'R';
-            var W = Rig.W; int wi = R ? 2 : 0;
-            if (Rig.HasW && !double.IsNaN(W[wi]) && mood <= 0)
-            {
-                double ex = (kx - tx) / Sc - W[wi], ey = (ky - 3 - ty) / Sc - W[wi + 1], g = E(22);
-                if (R) { m.HRx = Cl(m.HRx + ex * g * 1.4, -26, 26); m.HRy = Cl(m.HRy + ey * g * 1.4, -22, 26); }
-                else { m.HLx = Cl(m.HLx + ex * g * 1.4, -26, 26); m.HLy = Cl(m.HLy + ey * g * 1.4, -22, 26); }
-            }
-            double o8 = 1 - E(8);
-            if (R) { m.HLx *= o8; m.HLy *= o8; } else { m.HRx *= o8; m.HRy *= o8; }
+            var W = Rig.W; const int wi = 2;
+            // (the arm reaches for where the knob is over a moment, the body takes the quick part: the reach, two frames behind,
+            //  would answer a trembling mallet with a bigger tremble)
+            if (double.IsNaN(m.Kx)) { m.Kx = kx; m.Ky = ky; }
+            m.Kx += (kx - m.Kx) * E(14); m.Ky += (ky - m.Ky) * E(34);
+            double o8 = 1 - E(8), hx0 = m.HRx, hy0 = m.HRy;
+            m.HLx *= o8; m.HLy *= o8;
+            m.Grip += ((mood > 0 ? 0 : 1) - m.Grip) * E(mood > 0 ? 14 : 7);
             // (the owner, 2026-12-10: when she scores she lets go of the mallet, it stays on the table, and cheers with both paws)
-            if (mood > 0) { if (R) { m.HRx *= o8; m.HRy *= o8; } else { m.HLx *= o8; m.HLy *= o8; } }
+            if (mood > 0) { m.HRx *= o8; m.HRy *= o8; }
+            else if (Rig.HasW && !double.IsNaN(W[wi]))
+            {
+                // where the paw is going (the last one read, and what it was sent on to since: the step in between), the reach sent on by
+                // what's missing; what's still missing when the frame shows is taken by the whole body (Settle)
+                double px = W[wi] + (m.HRx - m.WasX), py = W[wi + 1] + (m.HRy - m.WasY), ex = (m.Kx - tx) / Sc - px, ey = (m.Ky - 3 - ty) / Sc - py, g = E(16);   // (gentle: rigs' paws go .5-1.6 for a unit of reach, a quicker one shook the body)
+                m.HRx = Cl(m.HRx + ex * g, -44, 44); m.HRy = Cl(m.HRy + ey * g, -22, 80);
+            }
+            m.WasX = hx0; m.WasY = hy0;
+            _baseX = tx; _baseY = ty; _rigK = Sc; _knobX = kx; _knobY = ky - 3; Settle();
             double dir = Cl((kx - SX0) / 340, -1, 1);
             Array.Clear(e, 0, e.Length);
             e[HockeyRig.HLx] = m.HLx; e[HockeyRig.HLy] = m.HLy; e[HockeyRig.HRx] = m.HRx; e[HockeyRig.HRy] = m.HRy;
             e[HockeyRig.Tilt] = dir * 5; e[HockeyRig.Lean] = dir * 1.6; e[HockeyRig.HTilt] = dir * 3; e[HockeyRig.Sq] = .02; e[HockeyRig.Smile] = .35;
-            e[R ? HockeyRig.ArmR : HockeyRig.ArmL] = 18 + 14 * f;
-            e[HockeyRig.Sq] += -.06 * m.Strike; e[HockeyRig.Bend] += -5 * (f * .6 + m.Strike); e[HockeyRig.Pitch] += 3 * m.Strike;
+            e[HockeyRig.ArmR] = 18 + 14 * f;
+            e[HockeyRig.Sq] += -.06 * m.Strike; e[HockeyRig.Bend] += -3 * f;
+            // (2026-12-28, the user: "once the enemy goes to punch the disk, his head suddenly tilts up and i dont like it": no pitch on a hit,
+            // it threw the head back 60 degrees; the face stays to the front, the body leans in)
             if (count)
             {
                 double b = Math.Pow(Math.Max(0, Math.Sin(s0.Cd * Math.PI)), 2);
-                e[HockeyRig.Sq] = .16 + .05 * b; e[HockeyRig.Bend] = 6; e[HockeyRig.Smile] = .6; e[R ? HockeyRig.ArmL : HockeyRig.ArmR] = 26; e[HockeyRig.EarL] = e[HockeyRig.EarR] = -6;
+                e[HockeyRig.Sq] = .16 + .05 * b; e[HockeyRig.Bend] = 6; e[HockeyRig.Smile] = .6; e[HockeyRig.ArmL] = 26; e[HockeyRig.EarL] = e[HockeyRig.EarR] = -6;
             }
             if (mood > 0)
             {
@@ -380,6 +428,10 @@ namespace SquishSquad.Games.Club.Hockey
         // a frame
         // ================================================================================================================
         int _boardFor = -1;
+        /// <summary>Where the scoreboard goes (dp: its left edge, its middle's height): beside the back orb (2026-12-28, the user: "they
+        /// overlap, the back button and the score board": on a screen wider than the stage the room is scaled to cover it, the orb
+        /// only to fit, so the one ran under the other). Set by HockeyFlowView.</summary>
+        public double BoardX = -1, BoardY;
         public List<ScreenPiece> Frame(double nowMs)
         {
             _nowMs = nowMs;
@@ -392,7 +444,7 @@ namespace SquishSquad.Games.Club.Hockey
             // (the room still loading, PLAY pressed at once: the match waits for it)
             if (!RoomReady(_rv)) { foreach (var b in Batches) b.At = 0; return _list; }
             _time += dt;
-            if (!Paused) { Sim.Update(dt); RigFrame(dt); Fx.Step(dt, Sim.Sc[0], Sim.Sc[1]); }
+            if (!Paused) { Sim.Update(dt); if (TestOp.HasValue) { var led = TestOp.Value; Sim.Op.X = led.x; Sim.Op.Y = led.y; Sim.Op.Vx = led.vx; Sim.Op.Vy = led.vy; } See(dt); RigFrame(dt); Fx.Step(dt, Sim.Sc[0], Sim.Sc[1]); }
             bool menu = Sim.Now == HockeySim.St.Menu;
             if (!menu) Crowd(dt);
 
@@ -400,7 +452,7 @@ namespace SquishSquad.Games.Club.Hockey
             _list.Add(_bg);
             int bk = Sim.Sc[0] * 16 + Sim.Sc[1];
             if (_boardFor != bk) { _boardFor = bk; Set(_board, Board(Sim.Sc[0], Sim.Sc[1], (float)_k)); }
-            _board.Transform = Pos(85, 24); _list.Add(_board);   // (centred on the back orb's line, stage y 48: the user, 2026-12-15)
+            _board.Transform = BoardX >= 0 ? Affine.Translate(BoardX, BoardY - 24 * _k) : Pos(85, 24); _list.Add(_board);   // (centred on the back orb's line, stage y 48: the user, 2026-12-15)
             // the arena's back layer and the fans (#cw: not on the first card)
             if (!menu)
             {
@@ -416,8 +468,7 @@ namespace SquishSquad.Games.Club.Hockey
             }
             else { Back1.At = Back2.At = Conf.At = _list.Count; }
             // the rival, whole (behind the table)
-            double rs = MS / 100 * Mit.K * _rv.S;
-            _rigA.Transform = Pos(_tx, _ty) * Affine.ScaleBy(rs * _k, rs * _k);
+            _rigA.Transform = RivalAt();
             if (_tx != 0 || _ty != 0) _list.Add(_rigA);
             // the table, its lights (#c)
             _list.Add(_table);
@@ -426,7 +477,7 @@ namespace SquishSquad.Games.Club.Hockey
             if (_rv.K == "tutti") Fx.RainbowRails(Leds, _time);
             if (!menu) Fx.Leds(Leds);
             // the rival's mallet, the puffs, the puck and ours (the nearer one last)
-            Mallet(_opM, Sim.Op, true, 6, 12);
+            Mallet(_opM, OpSeen, true, 6, 12);
             foreach (var f in Sim.Puffs) if (f.T < .5) PuffAt(f);
             var me = Sim.Me;
             if (Sim.Puck.X > me.X) { PuckAt(); Mallet(_meM, me, false, 0, 7); } else { Mallet(_meM, me, false, 0, 7); PuckAt(); }
@@ -516,5 +567,15 @@ namespace SquishSquad.Games.Club.Hockey
         /// <summary>Each frame exactly this long (s; 0: the clock's): the harness's frames, as the sketch's played by hand.</summary>
         public double TestDt;
         public Mood CrowdMood => _cs;
+        /// <summary>(tests) the rival's mallet led by hand: where, how fast.</summary>
+        public (double x, double y, double vx, double vy)? TestOp;
+        /// <summary>(tests) how far the holding paw, as the rig drew it, is from the knob's top (stage px).</summary>
+        public double TestPawOff()
+        {
+            const int wi = 2; if (!Rig.HasW) return double.NaN;
+            double Sc = MS / 100 * Mit.K * _rv.S, d = OpSeen.X + CB, kx = SX0 + (OpSeen.Y - HockeySim.CY) * F / d, ky = Y0 + F * (CH - KZ1) / d;
+            double ex = _tx + Rig.W[wi] * Sc - kx, ey = _ty + Rig.W[wi + 1] * Sc - (ky - 3);
+            return Math.Sqrt(ex * ex + ey * ey);
+        }
     }
 }

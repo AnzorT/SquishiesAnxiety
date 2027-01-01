@@ -15,6 +15,9 @@ namespace SquishSquad.Backend
         public const string LiveApiKey = "AIzaSyA2bjX5Ny3IEinzowxFs-_eD6CNFM10p4E";
         public const string LiveStorageBucket = "squishy-app-61445.firebasestorage.app";
 
+        /// <summary>The privacy policy's page (functions/privacyPage.js), the same address as in the Play Console.</summary>
+        public const string PrivacyUrl = "https://us-central1-" + LiveProjectId + ".cloudfunctions.net/privacy";
+
         public string ProjectId;
         public string ApiKey;
         public string Region = "us-central1"; // callFunction.js REGION

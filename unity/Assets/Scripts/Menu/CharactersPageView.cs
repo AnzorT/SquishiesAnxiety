@@ -22,6 +22,7 @@ namespace SquishSquad.Menu
         readonly int _order;
         readonly Material _mat;
         readonly Dictionary<string, Texture2D> _pics = new Dictionary<string, Texture2D>();
+        readonly HashSet<string> _assets = new HashSet<string>();   // (of them, the project's own textures)
         readonly Dictionary<string, RenderTexture> _svgs = new Dictionary<string, RenderTexture>();
         readonly Dictionary<string, RenderTexture> _layers = new Dictionary<string, RenderTexture>();
         readonly List<Mesh> _meshes = new List<Mesh>();
@@ -99,7 +100,7 @@ namespace SquishSquad.Menu
             {
                 var d = layer.Layer[i];
                 if (d.Layer != null && d.Key == "loader") { bool was = _inLoader; _inLoader = true; try { texs[i] = Layer(d); } finally { _inLoader = was; } }
-                else texs[i] = d.Layer != null ? Layer(d) : d.Svg != null ? Svg(d) : Picture(d.Res, d.Jpeg);
+                else texs[i] = d.Layer != null ? Layer(d) : d.Svg == null ? Picture(d.Res, d.Jpeg) : d.Later ? LaterSvg(d) : Svg(d);
             }
             int w = Mathf.Max(1, layer.W), h = Mathf.Max(1, layer.H);
             if (!_layers.TryGetValue(layer.Key, out var rt) || rt.width != w || rt.height != h)
@@ -184,6 +185,14 @@ namespace SquishSquad.Menu
         {
             if (string.IsNullOrEmpty(res)) return null;
             if (_pics.TryGetValue(res, out var t)) return t;
+            if (res.StartsWith("Shop/", StringComparison.Ordinal))   // (the Shop's own picture, a texture: the chest by the platform)
+            {
+                t = Resources.Load<Texture2D>(res);
+                if (t == null) Debug.LogWarning("[Page] missing picture Resources/" + res);
+                else _assets.Add(res);
+                _pics[res] = t;
+                return t;
+            }
             if (_ahead.TryGetValue(res, out var ah))
             {
                 if (!ah.Ready || (!_inLoader && DecodeBudget == 0)) return null;   // (drawn once it's here)
@@ -219,7 +228,7 @@ namespace SquishSquad.Menu
         /// <summary>Starts decoding a picture off the main thread. False: it's here already, or isn't one that can be (a JPEG).</summary>
         public bool Ahead(string res, bool jpeg = false)
         {
-            if (string.IsNullOrEmpty(res) || _pics.ContainsKey(res) || _disposed) return false;
+            if (string.IsNullOrEmpty(res) || _pics.ContainsKey(res) || _disposed || res.StartsWith("Shop/", StringComparison.Ordinal)) return false;
             if (_ahead.ContainsKey(res)) return true;
             var bytes = Resources.Load<TextAsset>((ResolveRes?.Invoke(res) ?? _root + res) + (jpeg ? ".jpg" : ".png"));
             if (bytes == null) return false;   // (Picture says so)
@@ -253,8 +262,25 @@ namespace SquishSquad.Menu
             }
             return true;
         }
+        // one that may come later (PageDraw.Later): as WarmOne makes it, null until it's there. One asked for no more (scrolled
+        // away while it was compiled) gives its place up.
+        RenderTexture LaterSvg(PageDraw d)
+        {
+            string key = SvgKey(d);
+            if (_svgs.ContainsKey(key)) return Svg(d);
+            if (_scenes.Count >= 3 && !_scenes.ContainsKey(key))
+            {
+                string gone = null;
+                foreach (var kv in _scenes) if (kv.Value.Ready && _stamp - kv.Value.Asked > 1) { gone = kv.Key; break; }
+                if (gone != null) _scenes.Remove(gone);
+            }
+            WarmOne(d, false);
+            if (_scenes.TryGetValue(key, out var s)) s.Asked = _stamp;
+            return null;
+        }
         sealed class SceneAhead
         {
+            public int Asked;
             public SvgScene Scene; public volatile bool Ready;
             public void Start(PageDraw d) => SceneWorkers.Run(() => { try { Scene = SceneOf(d); } catch (Exception) { } finally { Ready = true; } });
         }
@@ -349,8 +375,11 @@ namespace SquishSquad.Menu
         {
             if (_disposed) return;
             _disposed = true;
-            foreach (var t in _pics.Values) Kill(t);
+            foreach (var kv in _pics)
+                if (!_assets.Contains(kv.Key)) Kill(kv.Value);
+                else if (kv.Value != null) Resources.UnloadAsset(kv.Value);   // (an asset: given back, never destroyed)
             _pics.Clear();
+            _assets.Clear();
             foreach (var r in _svgs.Values) if (r != null) { r.Release(); Kill(r); }
             _svgs.Clear();
             _svgUse.Clear();

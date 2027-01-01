@@ -46,8 +46,6 @@ namespace SquishSquad.Menu
         {
             UiFont.ReadJson ??= n => Resources.Load<TextAsset>("Fonts/" + n)?.text;
             UiFont.ParseJson ??= j => JsonUtility.FromJson<UiFontData>(j);
-            // a chest prize's group: today's first HOT group that's out (config/roster, as the Shop's)
-            LevelPassModel.GroupIsOut ??= k => SquishSquad.Screens.ShopData.GroupOut(k, SquishSquad.Screens.RosterConfig.Hidden);
             return Layout == null ? null : new LevelPassPage(parent, w, h, nowMs, order);
         }
 
@@ -59,7 +57,8 @@ namespace SquishSquad.Menu
             _m = new LevelPassModel(Layout, w, h, DataOf(pl), nowMs);
             _m.YouArt = YouArt;
             if (pl != null) _m.OnClaim = Claim;
-            _view = new CharactersPageView(LevelPassLayout.Root, parent, order);
+            _m.CrestsAFrame = 2;
+            _view = new CharactersPageView(LevelPassLayout.Root, parent, order) { SvgCap = 48 };   // (~25 crests kept: the row scrolled back and forth)
         }
 
         static PagePic YouArt(string key)
@@ -85,17 +84,9 @@ namespace SquishSquad.Menu
 
         async void Claim(int[] levels, bool all)
         {
-            var (ok, error, chest) = await CharactersPageLink.Claim(levels, all, lv => lv >= 1 && lv <= Layout.road.Length && Layout.road[lv - 1].k == "chest");
+            var (ok, error) = await CharactersPageLink.Claim(levels, all);
             if (Closed) return;
-            float now = Now;
-            if (chest)
-            {
-                // the app opens the level road on that level (its chest smash): not ported
-                _m.Answer(false, null, now);
-                MenuScreen.Instance?.ShowToast("Chest opening isn't in the Unity version yet", 2.2f);
-                return;
-            }
-            _m.Answer(ok, error, now);
+            _m.Answer(ok, error, Now);
         }
 
         float _now;
@@ -111,6 +102,7 @@ namespace SquishSquad.Menu
                 _profileSeen = pl.Profile;
                 _m.SetData(DataOf(pl), nowMs);
             }
+            _view.WarmFrame();
             _view.Show(_m.Draw(nowMs));
         }
 
@@ -150,10 +142,10 @@ namespace SquishSquad.Menu
             if (hit != _downHit || level != _downLevel) return;
             switch (hit)
             {
-                case LevelPassModel.HitKind.Back: Close(); break;
-                case LevelPassModel.HitKind.ClaimAll: _m.ClaimAll(nowMs); break;
-                case LevelPassModel.HitKind.Level: _m.TapLevel(level, nowMs); break;
-                case LevelPassModel.HitKind.Claim: _m.Claim(level, nowMs); break;
+                case LevelPassModel.HitKind.Back: SquishSquad.Audio.Snd.Play("sfx/back"); Close(); break;
+                case LevelPassModel.HitKind.ClaimAll: SquishSquad.Audio.Snd.Play("meta/passTier"); _m.ClaimAll(nowMs); break;
+                case LevelPassModel.HitKind.Level: SquishSquad.Audio.Snd.Play("meta/roadStep"); _m.TapLevel(level, nowMs); break;
+                case LevelPassModel.HitKind.Claim: SquishSquad.Audio.Snd.Play("meta/passTier"); _m.Claim(level, nowMs); break;
             }
         }
 

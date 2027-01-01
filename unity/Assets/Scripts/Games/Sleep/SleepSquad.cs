@@ -76,7 +76,8 @@ namespace SquishSquad.Games.Sleep
             }
             return o;
         }
-        /// <summary>rive-rig.js kv at t (R: the move's reach).</summary>
+        /// <summary>rive-rig.js kv at t (R: the move's reach). (2026-12-28: kv divides a gap by 1 at least, right for its tables in
+        /// milliseconds; over these, 0 to 1, a move crept and then jumped to each key. The gap itself now.)</summary>
         static double K(double[] T, double t, double R = 0)
         {
             int n = T.Length / 4;
@@ -87,7 +88,7 @@ namespace SquishSquad.Games.Sleep
                 if (t <= b0)
                 {
                     double a0 = T[i * 4 - 4], av = T[i * 4 - 3] + T[i * 4 - 2] * R, bv = T[i * 4 + 1] + T[i * 4 + 2] * R;
-                    return av + (bv - av) * Ez((int)T[i * 4 + 3], (t - a0) / Math.Max(1, b0 - a0));
+                    return av + (bv - av) * Ez((int)T[i * 4 + 3], (t - a0) / Math.Max(1e-6, b0 - a0));
                 }
             }
             return T[n * 4 - 3] + T[n * 4 - 2] * R;
@@ -112,12 +113,9 @@ namespace SquishSquad.Games.Sleep
         const int Swing = 0, Slam = 1, Toss = 2, Whirl = 3, Bump = 4, Stagger = 5, Plop = 6, Reel = 7, Duck = 8, Laugh = 9;
         static readonly int[][] SpotMv = { new[] { Swing, Toss }, new[] { Whirl, Swing }, new[] { Slam, Swing, Toss }, new[] { Swing, Toss }, new[] { Bump } };
         static readonly double[][] SpotMvW = { new double[] { 4, 3 }, new double[] { 3, 3 }, new double[] { 4, 2, 1 }, new double[] { 4, 2 }, new double[] { 5 } };
-        // the five's paws on the quilt's edge (squad.js CAST paw, by who it is)
-        static readonly Dictionary<string, string[]> PawCol = new Dictionary<string, string[]>
-        {
-            ["duchess"] = new[] { "#f3effa", "#6f6790" }, ["nibbles"] = new[] { "#f9bfca", "#8a4a5a" }, ["mittens"] = new[] { "#f4b878", "#7a4a1c" },
-            ["biscuit"] = new[] { "#e9b878", "#7a4a1c" }, ["bao"] = new[] { "#fdf6ea", "#7d6a52" },
-        };
+        /// <summary>In bed from this much cover on: its hands are on the quilt's edge, its own arms off (2026-12-28, the user:
+        /// everyone's, not the prototype's five's; back as it's up for the party).</summary>
+        const double InBed = 0.9;
         /// <summary>Squishy i of n's place (the prototype's squads: A3 the middle three, A4 the first four).</summary>
         static int SpotOf(int i, int n) => n >= 5 ? i : i + (5 - n) / 2;
         // the bigger beds' six places (2026-12-13, the user: the beds hold 1 to 6, "alter the bed to support 6 characters",
@@ -137,20 +135,19 @@ namespace SquishSquad.Games.Sleep
 
         static readonly double[] MoveDur = { 0.9, 1.2, 1.0, 1.15, 0.95, 0.62, 0.95, 0.9, 0.6, 1.1 };
         static readonly double[][] MoveHits = { new[] { 0.5 }, new[] { 0.66 }, new double[0], new[] { 0.36, 0.62 }, new[] { 0.48 }, new double[0], new double[0], new double[0], new double[0], new double[0] };
-        static bool Reacts(int n) => n >= Stagger;
+        static bool Reacts(int n) => n >= Stagger && n <= Laugh;
         static readonly string[] MoveName = { "swing", "slam", "toss", "whirl", "bump", "stagger", "plop", "reel", "duck", "laugh" };
 
         sealed class Pose
         {
-            public double Low, Dx, Up, Rot, Sq, Rate, X, Y, S, Pv;
-            public bool Trail, Spinning, Bed, G; public double GAng, GBat;
+            public double Dx, Up, Rot, Sq, Rate, X, Y, S, Pv;
+            public bool Trail, Spinning, Bed, G; public double GAng;
             public readonly double[] E = new double[Ch.N];
         }
 
         sealed class Cr
         {
             public int I, Spot, Q, Pc, St; public string Key;   // (Spot: the five's place it plays, Q: its place on the bed)
-            public bool Bao;
             public double F0, F1, F2, B0, B1, B2;
             public double C = 1, Side = 1, Hop, Wait, Spd = 1, Stop, Pa = 1, Reach = 24;
             public readonly Spr Py = new Spr(260, 18), Ps = new Spr(300, 15), Bend = new Spr(150, 9);
@@ -158,24 +155,29 @@ namespace SquishSquad.Games.Sleep
             public bool M; public int MId, MN, MDone; public double MT, MD; public Cr MTarget; public bool MRel;
             public double FromX, FromY, FromS;
             public bool HasW; public double Wx, Wy, Ws = 1, Wr, Wpv = 96, Lift;
-            public bool HasGa, HasGb, HasGc; public double Ga, Gb, GcX, GcY;   // (Gc: the pillow's middle when it was last held)
+            public bool HasGa, HasGc; public double Ga, GcX, GcY;   // (Gc: the pillow's middle when it was last held)
             public readonly double[] Ch = new double[SleepLink.N]; public readonly bool[] ChHas = new bool[SleepLink.N];
             public readonly Pose P = new Pose(); public bool HasP; public double CovNow;
             public bool Culprit;
+            public int RunId; public double RunX, RunY, RunR, WyF;   // a move cut short: how far it was from where the next one starts, gone in a moment
             public double ShX, ShY, ShRx, ShRy, ShA;   // its shadow on the mattress
-            public RigSlot Rig; public SleepLink Link; public ScreenPiece Piece, Shadow, Paws; public int TagWait;
+            public RigSlot Rig; public SleepLink Link; public ScreenPiece Piece, Shadow, Paws, Bed; public int TagWait;
             public Dictionary<string, double> TagExt;
         }
         readonly List<Cr> _cr = new List<Cr>(6);
         readonly List<SleepLink> _links = new List<SleepLink>(6);
 
         // ---- the attacks: u = 0 … 1 through the move, d = which way ------------------------------------------------------------
-        static readonly double[] HUG = { 6, 1, -6, 1 }, COCK = { -3, -14, -18, -10 }, STRIKE = { 18, -8, 7, -12 }, TIGHT = { 9, -11, -9, -11 }, OVER = { 2, -23, -2, -23 };
+        // (where the paws are: the one with the pillow, as if it were its left, x y, then the other. 2026-12-28, the user: the pillow
+        // "can't be on his body": it's held by its end, out to the side, in one paw (HOLD; OTHER: gone over to the other paw), never
+        // hugged)
+        const double HoldA = 60;          // (the held pillow leans this far out from upright)
+        static readonly double[] HOLD = { -9, -9, -3, -2 }, OTHER = { 3, -2, 9, -9 }, COCK = { -3, -14, -18, -10 }, STRIKE = { 18, -8, 7, -12 }, HIGH = { -9, -13, -5, -7 }, SCARE = { -9, -9, -9, -12 };
         struct PK { public double U; public double[] A; public int E; public PK(double u, double[] a, int e = EIO) { U = u; A = a; E = e; } }
 
         static void Base(Pose P, Cr c)
         {
-            P.Low = c != null && c.Bao ? 11 : 0; P.Dx = P.Up = P.Rot = P.Sq = 0; P.Rate = 20; P.X = P.Y = P.S = P.Pv = 0;
+            P.Dx = P.Up = P.Rot = P.Sq = 0; P.Rate = 20; P.X = P.Y = P.S = P.Pv = 0;
             P.Trail = P.Spinning = P.Bed = P.G = false;
             Array.Clear(P.E, 0, P.E.Length);
             P.E[Ch.Smile] = 1; P.E[Ch.Open] = 0.35; P.E[Ch.Blush] = 0.5;
@@ -185,7 +187,6 @@ namespace SquishSquad.Games.Sleep
             var e = P.E;
             if (d > 0) { e[Ch.HLx] = h0; e[Ch.HLy] = h1; e[Ch.HRx] = h2; e[Ch.HRy] = h3; } else { e[Ch.HLx] = -h2; e[Ch.HLy] = h3; e[Ch.HRx] = -h0; e[Ch.HRy] = h1; }
             e[Ch.HLz] = e[Ch.HRz] = 14;
-            if (P.Low != 0) { e[Ch.HLx] = 3.5 + e[Ch.HLx] * 0.25; e[Ch.HRx] = -3.5 + e[Ch.HRx] * 0.25; e[Ch.HLy] = P.Low + e[Ch.HLy] * 0.25; e[Ch.HRy] = P.Low + e[Ch.HRy] * 0.25; }
         }
         // where the hands are: [[u, pose, ease], ...]
         static void Paws(Pose P, double d, double u, PK[] L)
@@ -201,19 +202,19 @@ namespace SquishSquad.Games.Sleep
             }
             Hands(P, d, h0, h1, h2, h3);
         }
-        static void Grip(Pose P, double ang, double bat) { P.G = true; P.GAng = ang; P.GBat = bat; }
+        static void Grip(Pose P, double ang) { P.G = true; P.GAng = ang; }
 
-        static readonly double[] BUMPHIT = { 12, -6, 4, -6 }, TOSSDOWN = { 6, 8, -6, 8 };
-        static readonly PK[] PwSwing = { new PK(0, HUG), new PK(0.28, COCK), new PK(0.37, COCK), new PK(0.5, STRIKE, EI), new PK(0.74, STRIKE), new PK(1, HUG) };
-        static readonly PK[] PwSlam = { new PK(0, HUG), new PK(0.2, TIGHT), new PK(0.38, COCK, EO), new PK(0.56, COCK), new PK(0.66, STRIKE, EI), new PK(0.82, STRIKE), new PK(1, HUG) };
-        static readonly PK[] PwToss = { new PK(0, HUG), new PK(0.32, COCK), new PK(0.46, STRIKE, EI), new PK(0.62, STRIKE), new PK(0.78, TOSSDOWN), new PK(1, HUG) };
-        static readonly PK[] PwWhirl = { new PK(0, HUG), new PK(0.2, TIGHT), new PK(0.84, TIGHT), new PK(1, HUG) };
-        static readonly PK[] PwBump = { new PK(0, HUG), new PK(0.26, TIGHT), new PK(0.48, BUMPHIT, EI), new PK(0.7, TIGHT), new PK(1, HUG) };
-        static readonly PK[] PwStagger = { new PK(0, TIGHT), new PK(0.4, TIGHT), new PK(1, HUG) };
-        static readonly PK[] PwPlop = { new PK(0, HUG), new PK(0.16, TIGHT), new PK(0.5, HUG), new PK(1, HUG) };
-        static readonly PK[] PwReel = { new PK(0, TIGHT), new PK(0.7, TIGHT), new PK(1, HUG) };
-        static readonly PK[] PwDuck = { new PK(0, HUG), new PK(0.24, OVER, EO), new PK(0.62, OVER), new PK(1, HUG) };
-        static readonly PK[] PwLaugh = { new PK(0, HUG), new PK(0.3, TIGHT), new PK(0.7, TIGHT), new PK(1, HUG) };
+        static readonly double[] BUMPHIT = { -14, -7, -5, -5 }, TOSSDOWN = { 1, 2, 7, 9 };
+        static readonly PK[] PwSwing = { new PK(0, HOLD), new PK(0.28, COCK), new PK(0.37, COCK), new PK(0.5, STRIKE, EI), new PK(0.74, STRIKE), new PK(1, OTHER) };
+        static readonly PK[] PwSlam = { new PK(0, HOLD), new PK(0.2, HIGH), new PK(0.38, COCK, EO), new PK(0.56, COCK), new PK(0.66, STRIKE, EI), new PK(0.82, STRIKE), new PK(1, OTHER) };
+        static readonly PK[] PwToss = { new PK(0, HOLD), new PK(0.32, COCK), new PK(0.46, STRIKE, EI), new PK(0.62, STRIKE), new PK(0.78, TOSSDOWN), new PK(1, OTHER) };
+        static readonly PK[] PwWhirl = { new PK(0, HOLD), new PK(0.2, HIGH), new PK(0.84, HIGH), new PK(1, HOLD) };
+        static readonly PK[] PwBump = { new PK(0, HOLD), new PK(0.26, HIGH), new PK(0.48, BUMPHIT, EI), new PK(0.7, HIGH), new PK(1, HOLD) };
+        static readonly PK[] PwStagger = { new PK(0, HIGH), new PK(0.4, HIGH), new PK(1, HOLD) };
+        static readonly PK[] PwPlop = { new PK(0, HOLD), new PK(0.16, HIGH), new PK(0.5, HOLD), new PK(1, HOLD) };
+        static readonly PK[] PwReel = { new PK(0, HIGH), new PK(0.7, HIGH), new PK(1, HOLD) };
+        static readonly PK[] PwDuck = { new PK(0, HOLD), new PK(0.24, HIGH, EO), new PK(0.62, HIGH), new PK(1, HOLD) };
+        static readonly PK[] PwLaugh = { new PK(0, HOLD), new PK(0.3, HIGH), new PK(0.7, HIGH), new PK(1, HOLD) };
 
         // (the keyframes as squad.js has them)
         static readonly double[]
@@ -224,8 +225,7 @@ namespace SquishSquad.Games.Sleep
             SwTurn = Kt("[[0, 0], [0.28, -0.38, 'io'], [0.5, 0.46, 'i'], [0.72, 0.38], [1, 0, 'io']]"),
             SwLean = Kt("[[0, 0], [0.3, 5, 'io'], [0.5, -6, 'i'], [1, 0, 'io']]"),
             SwEar = Kt("[[0, 0], [0.3, -10], [0.44, 14, 'o'], [0.56, -16, 'i'], [0.8, 4], [1, 0]]"),
-            SwAng = Kt("[[0, -86], [0.28, -64, 'io'], [0.37, -70], [0.44, -6, 'i'], [0.5, 84], [0.57, 108, 'o'], [0.74, 88, 'io'], [1, 86]]"),
-            SwBat = Kt("[[0, 0], [0.24, 1, 'io'], [0.76, 1], [1, 0, 'io']]"),
+            SwAng = Kt("[[0, -60], [0.28, -64, 'io'], [0.37, -70], [0.44, -6, 'i'], [0.5, 84], [0.57, 108, 'o'], [0.74, 88, 'io'], [1, 60]]"),
             SlDx = Kt("[[0, 0], [0.2, -4], [0.66, c.reach * 1.1, 'io'], [0.74, c.reach * 1.1], [1, 0, 'io']]"),
             SlUp = Kt("[[0, 0], [0.2, 0], [0.44, 92, 'o'], [0.52, 92], [0.66, 4, 'i'], [0.74, 0], [0.86, 20, 'o'], [1, 0, 'i']]"),
             SlRot = Kt("[[0, 0], [0.2, -4], [0.42, -18, 'o'], [0.54, -12], [0.66, 18, 'i'], [0.78, 6, 'o'], [1, 0, 'io']]"),
@@ -233,16 +233,14 @@ namespace SquishSquad.Games.Sleep
             SlFoot = Kt("[[0, 0], [0.24, 0], [0.4, 8, 'o'], [0.62, 4], [0.68, 0]]"),
             SlEar = Kt("[[0, 0], [0.18, -14], [0.32, -10], [0.6, 18, 'i'], [0.68, -20, 'o'], [1, 0]]"),
             SlTurn = Kt("[[0, 0], [0.4, -0.3], [0.54, -0.3], [0.66, 0.42], [1, 0]]"),
-            SlAng = Kt("[[0, -86], [0.2, -86], [0.38, -40, 'o'], [0.54, -56], [0.61, 0, 'i'], [0.66, 92], [0.72, 116, 'o'], [0.84, 90], [1, 86, 'io']]"),
-            SlBat = Kt("[[0, 0], [0.2, 0], [0.34, 1, 'io'], [0.84, 1], [1, 0, 'io']]"),
+            SlAng = Kt("[[0, -60], [0.2, -66], [0.38, -40, 'o'], [0.54, -56], [0.61, 0, 'i'], [0.66, 92], [0.72, 116, 'o'], [0.84, 90], [1, 60, 'io']]"),
             ToDx = Kt("[[0, 0], [0.32, -14, 'io'], [0.46, 12, 'i'], [1, 0, 'io']]"),
             ToUp = Kt("[[0, 0], [0.34, 0], [0.46, 12, 'o'], [0.58, 0, 'i']]"),
             ToRot = Kt("[[0, 0], [0.32, -16, 'io'], [0.46, 16, 'i'], [0.64, 8], [1, 0, 'io']]"),
             ToSq = Kt("[[0, 0], [0.3, 0.14], [0.46, -0.14, 'o'], [0.6, 0.1], [0.76, 0.16, 'io'], [0.9, -0.08, 'o'], [1, 0]]"),
             ToTurn = Kt("[[0, 0], [0.32, -0.42, 'io'], [0.46, 0.5, 'i'], [0.7, 0.4], [1, 0, 'io']]"),
             ToLean = Kt("[[0, 0], [0.32, 7], [0.46, -7, 'i'], [1, 0]]"),
-            ToAng = Kt("[[0, -86], [0.32, -72, 'io'], [0.46, 50, 'i']]"),
-            ToBat = Kt("[[0, 0], [0.26, 1, 'io']]"),
+            ToAng = Kt("[[0, -60], [0.32, -72, 'io'], [0.46, 50, 'i']]"),
             WhA = Kt("[[0, 0], [0.18, -20, 'io'], [0.82, 720, 'io'], [1, 720]]"),
             WhSq = Kt("[[0, 0], [0.16, 0.2], [0.26, -0.1], [0.8, -0.08], [0.88, 0.14], [1, 0]]"),
             BuDx = Kt("[[0, 0], [0.26, -18, 'io'], [0.48, c.reach * 1.35, 'i'], [0.56, c.reach * 1.1], [0.8, 4, 'o'], [1, 0]]"),
@@ -250,7 +248,7 @@ namespace SquishSquad.Games.Sleep
             BuSq = Kt("[[0, 0], [0.24, 0.3, 'io'], [0.36, -0.2, 'o'], [0.49, 0.28, 'i'], [0.62, -0.16, 'o'], [0.81, 0.24, 'i'], [0.92, -0.08], [1, 0]]"),
             BuRot = Kt("[[0, 0], [0.26, -12], [0.46, 20, 'i'], [0.62, -14, 'o'], [0.84, 4], [1, 0]]"),
             BuTurn = Kt("[[0, 0], [0.4, 0.4, 'io'], [0.6, 0.3], [1, 0]]"),
-            BuAng = Kt("[[0, 86], [0.3, 70], [0.48, 40, 'i'], [0.7, 80], [1, 86]]"),
+            BuAng = Kt("[[0, 60], [0.3, 74], [0.48, 48, 'i'], [0.7, 76], [1, 60]]"),
             StDx = Kt("[[0, 0], [0.18, 26, 'o'], [0.5, 18], [1, 0, 'io']]"),
             StRot = Kt("[[0, 0], [0.14, 24, 'o'], [0.36, -10, 'io'], [0.56, 7, 'io'], [1, 0, 'io']]"),
             StUp = Kt("[[0, 0], [0.14, 12, 'o'], [0.34, 0, 'i']]"),
@@ -274,33 +272,33 @@ namespace SquishSquad.Games.Sleep
                     e[Ch.Turn] = d * K(SwTurn, u); e[Ch.Lean] = -d * K(SwLean, u); e[Ch.Htilt] = -e[Ch.Lean];
                     e[Ch.Open] = u < 0.34 ? 0.15 : u < 0.6 ? 1 : 0.8; e[Ch.Hap] = u > 0.54 ? 1 : 0; e[Ch.Lx] = d * (u < 0.5 ? 0.9 : 0);
                     e[Ch.FootL] = 5 * Math.Sin(Math.PI * Clamp((u - 0.3) / 0.24, 0, 1)); e[Ch.FootR] = -e[Ch.FootL] * 0.6; e[Ch.EarL] = e[Ch.EarR] = K(SwEar, u);
-                    Paws(P, d, u, PwSwing); Grip(P, d * K(SwAng, u), K(SwBat, u));
+                    Paws(P, -c.Side, u, PwSwing); Grip(P, d * K(SwAng, u));
                     P.Rate = u > 0.3 && u < 0.56 ? 60 : 20; P.Trail = u > 0.38 && u < 0.55; break;
                 case Slam: // a big jump off the mattress, and down on somebody
                     P.Dx = d * K(SlDx, u, R); P.Up = K(SlUp, u); P.Rot = d * K(SlRot, u); P.Sq = K(SlSq, u);
                     e[Ch.Open] = u < 0.2 ? 0.1 : 1; e[Ch.Hap] = u > 0.22 ? 1 : 0; e[Ch.FootL] = K(SlFoot, u); e[Ch.FootR] = -e[Ch.FootL] * 0.7; e[Ch.EarL] = e[Ch.EarR] = K(SlEar, u);
                     e[Ch.Turn] = d * K(SlTurn, u); e[Ch.Ly] = u > 0.3 && u < 0.66 ? 0.6 : 0;
-                    Paws(P, d, u, PwSlam); Grip(P, d * K(SlAng, u), K(SlBat, u));
+                    Paws(P, -c.Side, u, PwSlam); Grip(P, d * K(SlAng, u));
                     P.Rate = u > 0.5 && u < 0.7 ? 60 : 22; P.Trail = u > 0.55 && u < 0.69; P.Bed = u > 0.64 && u < 0.7; break;
                 case Toss: // a throw: the pillow flies across the bed, then a new one comes up from under the covers
                     P.Dx = d * K(ToDx, u); P.Up = K(ToUp, u); P.Rot = d * K(ToRot, u); P.Sq = K(ToSq, u);
                     e[Ch.Turn] = d * K(ToTurn, u); e[Ch.Lean] = -d * K(ToLean, u); e[Ch.Lx] = d; e[Ch.Open] = u < 0.4 ? 0.1 : 0.9; e[Ch.Hap] = u > 0.6 ? 1 : 0;
                     e[Ch.WinkL] = d > 0 && u < 0.4 ? 1 : 0; e[Ch.WinkR] = d < 0 && u < 0.4 ? 1 : 0; e[Ch.Pitch] = -0.5 * Math.Sin(Math.PI * Clamp((u - 0.62) / 0.26, 0, 1));
-                    Paws(P, d, u, PwToss);
-                    if (u < 0.46) Grip(P, d * K(ToAng, u), K(ToBat, u)); else Grip(P, d * 86, 0);
+                    Paws(P, -c.Side, u, PwToss);
+                    if (u < 0.46) Grip(P, d * K(ToAng, u)); else Grip(P, d * HoldA);
                     c.Pa = u < 0.46 ? 1 : u < 0.76 ? 0 : Sm(0.76, 0.9, u); P.Rate = u > 0.3 && u < 0.5 ? 60 : 20; P.Trail = u > 0.38 && u < 0.46; break;
-                case Whirl: // round and round, pillow out in front
+                case Whirl: // round and round, pillow out at arm's length
                 {
                     double a = K(WhA, u), k = Sm(0.1, 0.24, u) * (1 - Sm(0.84, 0.95, u));
                     e[Ch.Spin] = a * d; P.Up = 8 * Math.Abs(Math.Sin(u * 14)) * Sm(0.15, 0.25, u) * (1 - Sm(0.75, 0.85, u)); P.Sq = K(WhSq, u);
                     P.Rot = 6 * Math.Sin(u * 22) * Sm(0.2, 0.3, u) * (1 - Sm(0.8, 1, u)); P.Dx = d * 22 * Math.Sin(Math.PI * Clamp((u - 0.15) / 0.7, 0, 1));
                     e[Ch.Open] = 1; e[Ch.Hap] = u < 0.86 ? 1 : 0; e[Ch.Sqz] = u > 0.86 ? 1 - Sm(0.94, 1, u) : 0; e[Ch.EarL] = e[Ch.EarR] = 12 * k;
-                    Paws(P, 1, u, PwWhirl); Grip(P, c.Side * 88, 0); P.Spinning = true; P.Rate = 40; P.Trail = k > 0.8; break;
+                    Paws(P, -c.Side, u, PwWhirl); Grip(P, c.Side * HoldA); P.Spinning = true; P.Rate = 40; P.Trail = k > 0.8; break;
                 }
-                case Bump: // no reach: bounces into people behind the pillow
+                case Bump: // no reach: bounces into people, pillow first
                     P.Dx = d * K(BuDx, u, R); P.Up = K(BuUp, u); P.Sq = K(BuSq, u); P.Rot = d * K(BuRot, u);
                     e[Ch.Turn] = d * K(BuTurn, u); e[Ch.Open] = u < 0.3 ? 0 : 0.9; e[Ch.Hap] = u > 0.3 ? 1 : 0;
-                    Paws(P, d, u, PwBump); Grip(P, d * K(BuAng, u), 0); P.Rate = 30; break;
+                    Paws(P, -c.Side, u, PwBump); Grip(P, c.Side * K(BuAng, u)); P.Rate = 30; break;
                 // what happens to the one who's hit
                 case Stagger:
                 {
@@ -308,34 +306,34 @@ namespace SquishSquad.Games.Sleep
                     P.Dx = d * K(StDx, u); P.Rot = d * K(StRot, u); P.Up = K(StUp, u); P.Sq = K(StSq, u);
                     e[Ch.Sqz] = u < 0.46 ? 1 : 0; e[Ch.Open] = u < 0.46 ? 0.75 : 0.8; e[Ch.Mw] = -0.2 * k; e[Ch.Hap] = u > 0.5 ? 1 : 0;
                     e[Ch.EarL] = e[Ch.EarR] = -18 * k * Math.Cos(u * 14); e[Ch.Turn] = d * 0.25 * k;
-                    Paws(P, d, u, PwStagger); Grip(P, c.Side * (86 + 22 * Math.Sin(u * 16) * k), 0); P.Rate = 40; break;
+                    Paws(P, -c.Side, u, PwStagger); Grip(P, c.Side * (HoldA + 22 * Math.Sin(u * 16) * k)); P.Rate = 40; break;
                 }
                 case Plop:
                     P.Dx = d * K(PlDx, u); P.Up = K(PlUp, u); P.Sq = K(PlSq, u); P.Rot = d * K(PlRot, u);
                     e[Ch.Sit] = u > 0.12 && u < 0.82 ? 1 : 0; e[Ch.Sqz] = u < 0.4 ? 1 : 0; e[Ch.Open] = 0.9; e[Ch.Hap] = u > 0.46 ? 1 : 0; e[Ch.EarL] = e[Ch.EarR] = K(PlEar, u);
-                    Paws(P, d, u, PwPlop); Grip(P, c.Side * (86 + 16 * Math.Sin(u * 15) * (1 - u)), 0); P.Rate = 34; break;
+                    Paws(P, -c.Side, u, PwPlop); Grip(P, c.Side * (HoldA + 16 * Math.Sin(u * 15) * (1 - u))); P.Rate = 34; break;
                 case Reel:
                 {
                     double a = K(ReA, u);
                     e[Ch.Spin] = d * a; P.Dx = d * K(ReDx, u); P.Rot = d * 9 * Math.Sin(u * 16) * (1 - u); P.Up = 7 * Math.Abs(Math.Sin(u * 12)) * (1 - u); P.Sq = 0.08 * Math.Sin(u * 18) * (1 - u);
                     e[Ch.Sqz] = u < 0.3 || u > 0.55 ? 1 - Sm(0.85, 1, u) : 0; e[Ch.Open] = 0.6;
-                    Paws(P, 1, u, PwReel); Grip(P, c.Side * 86, 0); P.Spinning = true; P.Rate = 34; break;
+                    Paws(P, -c.Side, u, PwReel); Grip(P, c.Side * HoldA); P.Spinning = true; P.Rate = 34; break;
                 }
-                case Duck: // ducking under a swing, pillow over the head
+                case Duck: // ducking under a swing, pillow up beside its head
                     P.Sq = K(DuSq, u); e[Ch.Pitch] = -0.4 * Math.Sin(Math.PI * u); e[Ch.Hap] = u > 0.6 ? 1 : 0; e[Ch.Close] = u < 0.5 ? 0.7 : 0; e[Ch.Open] = u > 0.55 ? 0.8 : 0.1;
                     e[Ch.EarL] = e[Ch.EarR] = -16 * Math.Sin(Math.PI * u);
-                    Paws(P, d, u, PwDuck); Grip(P, c.Side * 88, 0); P.Rate = 40; break;
+                    Paws(P, -c.Side, u, PwDuck); Grip(P, c.Side * (HoldA - 42 * Math.Sin(Math.PI * Math.Min(1, u * 1.2)))); P.Rate = 40; break;
                 default: // laugh
                 {
                     double k = Math.Sin(Math.PI * u);
                     P.Sq = 0.07 * Math.Sin(u * 40) * k; P.Up = 3 * Math.Abs(Math.Sin(u * 20)) * k; P.Rot = 4 * Math.Sin(u * 13) * k;
                     e[Ch.Hap] = 1; e[Ch.Open] = 0.75 + 0.25 * Math.Sin(u * 40); e[Ch.Blush] = 0.9; e[Ch.Pitch] = 0.3 * k;
-                    Paws(P, 1, u, PwLaugh); Grip(P, c.Side * (86 + 6 * Math.Sin(u * 30) * k), 0); break;
+                    Paws(P, -c.Side, u, PwLaugh); Grip(P, c.Side * (HoldA + 6 * Math.Sin(u * 30) * k)); break;
                 }
             }
         }
 
-        // waiting for a turn: bouncing on the mattress, hugging the pillow; hiding behind it, stiff, when somebody's at the door
+        // waiting for a turn: bouncing on the mattress, its pillow in one paw; stiff, when somebody's at the door
         void IdlePose(Cr c, double t, bool scared, Pose P)
         {
             Base(P, c); var e = P.E;
@@ -345,13 +343,13 @@ namespace SquishSquad.Games.Sleep
                 P.Sq = -0.05 + 0.012 * Math.Sin(t * 46); P.Dx = Math.Sin(t * 52) * 0.9;
                 Array.Clear(e, 0, e.Length);
                 e[Ch.Wide] = 1; e[Ch.Open] = 0.2; e[Ch.Mw] = -0.35; e[Ch.Smile] = 0; e[Ch.Lx] = 1; e[Ch.Turn] = 0.3; e[Ch.EarL] = 10; e[Ch.EarR] = 10; e[Ch.Blush] = 0;
-                Hands(P, 1, 9, -14, -9, -14); Grip(P, s * 88, 0); P.Rate = 26; return;
+                Hands(P, -s, SCARE[0], SCARE[1], SCARE[2], SCARE[3]); Grip(P, s * HoldA); P.Rate = 26; return;
             }
             P.Up = amp * air; P.Sq = p < 0.2 ? 0.15 * Math.Sin(Math.PI * (p / 0.2)) : -0.07 * air; P.Rot = 3 * Math.Sin(c.Hop * Math.PI) * air;
             double look = Math.Sin(t * 0.9 + c.Spot * 2);
             e[Ch.Turn] = 0.22 * look; e[Ch.Lx] = 0.7 * look; e[Ch.Hap] = Math.Sin(t * 1.3 + c.Spot * 1.7) > 0.5 ? 1 : 0; e[Ch.Open] = 0.35 + 0.35 * air;
             e[Ch.FootL] = 4 * air; e[Ch.FootR] = -3 * air; e[Ch.EarL] = e[Ch.EarR] = 9 * (p < 0.5 ? -air : air); e[Ch.Htilt] = 4 * look; e[Ch.Wag] = 12 * Math.Sin(t * 8 + c.Spot);
-            Hands(P, 1, 6, 1 - 3 * air, -6, 1 - 3 * air); Grip(P, s * (86 + 6 * Math.Sin(c.Hop * Math.PI * 2)), 0);
+            Hands(P, -s, HOLD[0], HOLD[1] - 3 * air, HOLD[2], HOLD[3] - 4 * air); Grip(P, s * (HoldA + 9 * Math.Sin(c.Hop * Math.PI * 2)));
         }
 
         // in the air and out of bed again: own ways in. k: cover, 0 fighting … 1 under the quilt
@@ -412,7 +410,8 @@ namespace SquishSquad.Games.Sleep
         public bool DirectorOff;
         void Start(Cr c, int n, double d, Cr target)
         {
-            if (!Reacts(n) && n != Whirl && c.Side != -d) { c.Side = -d; if (c.HasGa) c.Ga = -c.Ga; }
+            // (from its back paw, a bump from its front one; the pillow goes over to that paw as the move begins)
+            if (n < Stagger && n != Whirl) c.Side = n == Bump ? d : -d;
             c.M = true; c.MId = ++_swooshId; c.MN = n; c.MT = 0; c.MD = d; c.MTarget = target; c.MDone = 0; c.MRel = false;
             c.Reach = target != null ? Clamp(Math.Abs(BX(target.F0) - BX(c.F0)) - 62, 8, 46) : 24;   // (as far apart as they're drawn: the wider bed's BX)
         }
@@ -420,6 +419,7 @@ namespace SquishSquad.Games.Sleep
         readonly List<Cr> _tmp = new List<Cr>(6);
         void Direct(double dt, double speed)
         {
+            if (Alone) return;
             _dirT -= dt; if (_dirT > 0) return; _dirT = (0.2 + _r.NextDouble() * 0.22) / speed;
             Cr c = null; foreach (var o in _cr) if (Free(o) && (c == null || o.Wait > c.Wait)) c = o;
             if (c == null) return;
@@ -460,6 +460,9 @@ namespace SquishSquad.Games.Sleep
             int n = Array.IndexOf(MoveName, move); if (n < 0) return;
             var c = _cr[i]; c.M = false; Start(c, n, d, target >= 0 && target < _cr.Count ? _cr[target] : null);
         }
+        /// <summary>The tools: squishy i's link to its rig; the move it's making ("" none).</summary>
+        public SleepLink TestLink(int i) => _cr[i].Link;
+        public string TestMove(int i) => Alone ? (_cr[i].CovNow > 0 ? "" : AloneName[_aPart]) : _cr[i].M ? MoveName[_cr[i].MN] : "";
         /// <summary>The tools: where squishy i is in its hop (0..1) and how long it's waited.</summary>
         public void SetHop(int i, double hop) { if (i >= 0 && i < _cr.Count) { _cr[i].Hop = hop; _cr[i].Wait = 0; } }
 
@@ -491,23 +494,26 @@ namespace SquishSquad.Games.Sleep
         {
             var q = G.Sq[c.I]; double cov0 = c.C, cov = _oSlink > 0 && c.Culprit ? Lerp(q.C, 1, _oSlink) : q.C, sp = c.Spd * _oSpeed; c.C = cov;
             var P = c.P; double dt2 = dt;
+            if (Alone) StepAlone(c, cov, dt);   // (a night on its own: SleepAlone.cs)
             if (c.Stop > 0) { c.Stop -= dt; dt2 = 0; }
             if (cov > 0 && cov0 <= 0)
             {
                 c.FromX = c.HasW ? c.Wx : c.F0; c.FromY = c.HasW ? c.Wy : c.F1; c.FromS = c.F2; c.M = false;
-                if (c.Pa > 0.4) { World(c, c.HasGc ? c.GcX : 50, c.HasGc ? c.GcY : 70, out double px, out double py); Throw(c, px, py, false, 0, 0, 0, 0, c.Side * 420, 0, null, 0, c.Side * 110, -190, 0.36); }
+                if (c.Pa > 0.4 && !Alone) { World(c, c.HasGc ? c.GcX : 50, c.HasGc ? c.GcY : 70, out double px, out double py); Throw(c, px, py, false, 0, 0, 0, 0, c.Side * 420, 0, null, 0, c.Side * 110, -190, 0.36); }
                 c.Pa = 0;
             }
             if (cov >= 1) { c.FromX = c.F0; c.FromY = c.F1; c.FromS = c.F2; }
             if (cov <= 0 && cov0 > 0) { c.Ps.X = 0.16 + _r.NextDouble() * 0.1; c.Hop = _r.NextDouble() * 0.3; c.Pa = 0; c.M = false; c.Wait = _r.NextDouble() * 0.4; }
             if (cov <= 0)
             {
-                c.Pa = c.M && c.MN == Toss ? c.Pa : Math.Min(1, c.Pa + dt * 9); c.Wait += dt;
-                if (_oFrozen)
+                if (!Alone) c.Pa = c.M && c.MN == Toss ? c.Pa : Math.Min(1, c.Pa + dt * 9);
+                c.Wait += dt;
+                if (Alone) AlonePose(c, t, dt2, P);
+                else if (_oFrozen)
                 {
                     Base(P, c); var e = P.E; Array.Clear(e, 0, e.Length);
                     e[Ch.Wide] = 1; e[Ch.Open] = 0.5; e[Ch.Mw] = -0.4; e[Ch.Smile] = 0; e[Ch.Frown] = 0.5; e[Ch.Lx] = 1; e[Ch.Turn] = 0.2; e[Ch.EarL] = 6; e[Ch.EarR] = 6; e[Ch.Teary] = _oSlinkT > 0.9 ? 1 : 0;
-                    P.Sq = -0.1 + 0.01 * Math.Sin(t * 60); P.Dx = Math.Sin(t * 60) * 0.7; Hands(P, 1, 8, -8, -8, -8); Grip(P, c.Side * 86, 0); c.M = false;
+                    P.Sq = -0.1 + 0.01 * Math.Sin(t * 60); P.Dx = Math.Sin(t * 60) * 0.7; Hands(P, -c.Side, SCARE[0], SCARE[1], SCARE[2], SCARE[3]); Grip(P, c.Side * HoldA); c.M = false;
                 }
                 else if (c.M)
                 {
@@ -550,14 +556,22 @@ namespace SquishSquad.Games.Sleep
                     MovePose(c, n, u, c.MD, P);
                     if (u0 < 0.34 && u >= 0.34 && (n == Swing || n == Whirl)) Play(SleepSounds.Whoosh);
                     if (P.Bed) _bedV += 14;
-                    if (u >= 1) { c.M = false; c.Hop = 0.02; if (!Reacts(n)) c.Side = n == Bump || n == Whirl ? c.Side : c.MD; }
+                    if (u >= 1) { c.M = false; c.Hop = 0.02; if (n < Stagger) c.Side = n == Bump || n == Whirl ? c.Side : c.MD; }
                 }
                 else
                 {
                     c.Hop += dt2 * sp / (c.Spot == 4 ? 0.7 : 0.58); IdlePose(c, t, _oScared, P);
                     if (Math.Floor(c.Hop) != Math.Floor(c.Hop - dt2 * sp / 0.58) && !_oScared) _bedV += 10;
                 }
-                P.X = c.F0 + P.Dx; P.Y = c.F1 - P.Up; P.S = c.F2; P.Pv = 0;
+                P.X = c.F0 + P.Dx; P.Y = c.F1 - P.Up; P.S = c.F2;   // (Pv: the feet, but a somersault's: its middle)
+                if (!Alone)
+                {
+                    int id = c.M ? c.MId : 0;
+                    if (cov0 > 0) { c.RunX = c.RunY = c.RunR = 0; }
+                    else if (id != c.RunId) { c.RunX = c.Wx - P.X; c.RunY = c.WyF - P.Y; c.RunR = c.Wr - P.Rot; }   // (hit in the middle of its own move: from there, not from its place)
+                    else { double k = Math.Exp(-11 * dt); c.RunX *= k; c.RunY *= k; c.RunR *= k; }
+                    c.RunId = id; P.X += c.RunX; P.Y += c.RunY; P.Rot += c.RunR; c.WyF = P.Y;
+                }
             }
             else if (cov < 1) DivePose(c, cov, t, P);
             else BedPose(c, t, P);
@@ -585,6 +599,7 @@ namespace SquishSquad.Games.Sleep
             c.ShA = cov > 0.5 ? 0 : 0.26 * (1 - Clamp(up / 120, 0, 0.75)); c.ShX = c.Wx; c.ShY = (cov <= 0 ? c.F1 : c.Wy) + 1;
             c.ShRx = P.S * 0.36 * (1 - Clamp(up / 220, 0, 0.5)) * (1 + (c.ChHas[Ch.Sq] ? c.Ch[Ch.Sq] : 0) * 0.5); c.ShRy = P.S * 0.075;
             c.HasP = true; c.CovNow = cov;
+            c.Link.ArmsOff = cov >= InBed;
         }
 
         // the pillow in its paws: its angle, its grip, its bend (squad.js pillows(), the part that doesn't need the paws; the
@@ -600,10 +615,9 @@ namespace SquishSquad.Games.Sleep
                 {
                     double d2 = c.Stop > 0 ? 0 : dt, k2 = P.Rate >= 60 ? 1 : 1 - Math.Exp(-(P.Rate + 14) * dt), a0 = c.HasGa ? c.Ga : P.GAng;
                     c.Ga = !c.HasGa || c.Pa < 0.3 ? P.GAng : Lerp(c.Ga, P.GAng, k2); c.HasGa = true;
-                    c.Gb = !c.HasGb ? P.GBat : Lerp(c.Gb, P.GBat, k2); c.HasGb = true;
                     double av = d2 > 0 ? (c.Ga - a0) / d2 : 0; c.Bend.Step(Clamp(-av * 0.02, -17, 17), d2);
                     if (L.HasG) { c.GcX = L.GcX; c.GcY = L.GcY; c.HasGc = true; }
-                    L.Ga = c.Ga; L.Gb = c.Gb; L.Bend = c.Bend.X; L.St = 1 + Math.Min(0.2, Math.Abs(av) / 4400); L.Pa = c.Pa; L.Spinning = P.Spinning;
+                    L.Ga = c.Ga; L.Bend = c.Bend.X; L.St = 1 + Math.Min(0.2, Math.Abs(av) / 4400); L.Pa = c.Pa; L.Spinning = P.Spinning;
                     // the swoosh behind a swung pillow (where the last step had it)
                     if (P.Trail && c.M && L.HasG)
                     {

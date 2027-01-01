@@ -13,7 +13,9 @@
     <Compile Include="../../../unity/Assets/Scripts/Audio/JsTimers.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Audio/SoundBackend.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Audio/SoundFiles.g.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Audio/MadeFiles.g.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Audio/SfxCore.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Audio/WebSynth.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Audio/SquishLoop.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Audio/SfxRates.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Audio/Haptics.cs" />

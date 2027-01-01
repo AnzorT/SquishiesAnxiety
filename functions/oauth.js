@@ -9,6 +9,11 @@
 //     profile) → a custom token → com.plushcrush.app://auth?token=…
 //   app: signInWithCustomToken
 //
+// The Unity app (2026-12-28) starts with to=unity&c=<challenge>, the SHA-256 of a random verifier only it knows, and comes
+// back with com.plushcrush.unity://auth?code=…: a code good for 5 minutes and only with that verifier, which the app
+// sends to POST /oauth/exchange for the custom token. So another app on the phone that also claims the address, or a link
+// somebody sends, gets a code it can't use.
+//
 // The providers' client ids and secrets live in Firestore `secrets/oauth`
 // (admin-only: firestore.rules denies every client), written by
 // tools/admin/oauth.mjs. A provider without them shows a "not set up yet"
@@ -18,7 +23,11 @@
 const crypto = require('crypto');
 
 const APP_RETURN = 'com.plushcrush.app://auth';
+const UNITY_RETURN = 'com.plushcrush.unity://auth';
+// the app a state goes back to
+const returnOf = (to) => (to === 'unity' ? UNITY_RETURN : APP_RETURN);
 const STATE_TTL_MS = 10 * 60 * 1000;
+const CODE_TTL_MS = 5 * 60 * 1000;
 
 const PROVIDERS = {
   google: {
@@ -46,9 +55,10 @@ const PROVIDERS = {
 
 const b64u = (buf) => Buffer.from(buf).toString('base64url');
 
-// A signed, short-lived state: which provider, when, and a nonce.
-function makeState(provider, key, now = Date.now()) {
-  const body = b64u(JSON.stringify({ p: provider, t: now, n: b64u(crypto.randomBytes(9)) }));
+// A signed, short-lived state: which provider, when, a nonce, and where it goes back to (`to`: 'delete', the page that
+// deletes an account, deletePage.js; 'unity': the Unity app, with its challenge `c`; nothing: the React Native app).
+function makeState(provider, key, now = Date.now(), to = undefined, c = undefined) {
+  const body = b64u(JSON.stringify({ p: provider, t: now, n: b64u(crypto.randomBytes(9)), to, c }));
   const sig = b64u(crypto.createHmac('sha256', key).update(body).digest());
   return `${body}.${sig}`;
 }
@@ -66,6 +76,33 @@ function readState(state, key, now = Date.now()) {
   }
   if (!PROVIDERS[s.p] || !(now - s.t >= 0 && now - s.t < STATE_TTL_MS)) return null;
   return s;
+}
+
+// The Unity app's challenge: a SHA-256 in base64url.
+const isChallenge = (c) => typeof c === 'string' && /^[A-Za-z0-9_-]{43}$/.test(c);
+
+// The code the Unity app comes back with: who signed in, bound to the challenge it started with.
+const codeSig = (body, key) => crypto.createHmac('sha256', key).update(`code.${body}`).digest();
+function makeCode({ uid, provider, c }, key, now = Date.now()) {
+  const body = b64u(JSON.stringify({ u: uid, p: provider, c, t: now }));
+  return `${body}.${b64u(codeSig(body, key))}`;
+}
+// → { uid, provider }, or null: not ours, too old, or not this app's (the verifier isn't the challenge's)
+function readCode(code, verifier, key, now = Date.now()) {
+  const [body, sig] = String(code || '').split('.');
+  if (!body || !sig || typeof verifier !== 'string' || !verifier) return null;
+  const want = codeSig(body, key);
+  const got = Buffer.from(sig, 'base64url');
+  if (want.length !== got.length || !crypto.timingSafeEqual(want, got)) return null;
+  let s;
+  try {
+    s = JSON.parse(Buffer.from(body, 'base64url').toString('utf8'));
+  } catch (e) {
+    return null;
+  }
+  if (!s.u || !(now - s.t >= 0 && now - s.t < CODE_TTL_MS)) return null;
+  if (b64u(crypto.createHash('sha256').update(verifier).digest()) !== s.c) return null;
+  return { uid: s.u, provider: s.p };
 }
 
 // The provider's consent page.
@@ -138,19 +175,20 @@ function nicknameOf(name) {
   return n.length >= 2 ? n : 'Squisher';
 }
 
-// The page the browser ends on: back to the app with the token.
-function returnPage(token) {
-  const to = `${APP_RETURN}?token=${encodeURIComponent(token)}`;
+// The page the browser ends on: back to the app with the token (the Unity app: with its code, returnPage(code, 'unity')).
+function returnPage(value, app = undefined) {
+  const to = `${returnOf(app)}?${app === 'unity' ? 'code' : 'token'}=${encodeURIComponent(value)}`;
   return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Squish Squad</title></head>
 <body style="margin:0;font-family:sans-serif;background:#b9e2ff;color:#45107a;display:flex;align-items:center;justify-content:center;height:100vh;text-align:center">
 <div><h2>You're in!</h2><p><a href="${to}" style="color:#c02bd9;font-weight:bold">Back to Squish Squad</a></p></div>
 <script>location.replace(${JSON.stringify(to)});</script></body></html>`;
 }
-function messagePage(title, text) {
+// `app`: where its link goes back to; `error`: what it tells the app ('off': not set up, 'cancelled' …)
+function messagePage(title, text, app = undefined, error = '1') {
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Squish Squad</title></head>
 <body style="margin:0;font-family:sans-serif;background:#b9e2ff;color:#45107a;display:flex;align-items:center;justify-content:center;height:100vh;text-align:center;padding:24px;box-sizing:border-box">
-<div><h2>${esc(title)}</h2><p>${esc(text)}</p><p><a href="${APP_RETURN}?error=1" style="color:#c02bd9;font-weight:bold">Back to Squish Squad</a></p></div></body></html>`;
+<div><h2>${esc(title)}</h2><p>${esc(text)}</p><p><a href="${returnOf(app)}?error=${encodeURIComponent(error)}" style="color:#c02bd9;font-weight:bold">Back to Squish Squad</a></p></div></body></html>`;
 }
 
-module.exports = { PROVIDERS, APP_RETURN, STATE_TTL_MS, makeState, readState, authorizeUrl, tokenRequest, profileRequest, userOf, uidOf, nicknameOf, returnPage, messagePage };
+module.exports = { PROVIDERS, APP_RETURN, UNITY_RETURN, STATE_TTL_MS, CODE_TTL_MS, makeState, readState, isChallenge, makeCode, readCode, authorizeUrl, tokenRequest, profileRequest, userOf, uidOf, nicknameOf, returnPage, messagePage };

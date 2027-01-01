@@ -112,6 +112,23 @@ namespace SquishSquad.Games.Sleep
         public const string Vignette = "<rect x=\"0\" y=\"0\" width=\"1170\" height=\"540\" fill=\"url(#vg)\"/>";
         public const string VignetteDefs = "<radialGradient id=\"vg\" cx=\".5\" cy=\".52\" r=\".62\"><stop offset=\".62\" stop-color=\"#14082c\" stop-opacity=\"0\"/><stop offset=\"1\" stop-color=\"#14082c\" stop-opacity=\".85\"/></radialGradient>";
 
+        /// <summary>A pair of hands over the quilt's edge, 66 x 28 round the middle of the edge, in the squishy's own colour.</summary>
+        public static string Paws(string fill, string line)
+        {
+            string One(int s) => $"<g transform=\"translate({s * 21} 0) rotate({s * 8})\"><path d=\"M-9 -6Q-10 9 0 10Q10 9 9 -6Q6 -11 0 -11Q-6 -11 -9 -6Z\" fill=\"{fill}\" stroke=\"{line}\" stroke-width=\"2.2\"/>" +
+                $"<path d=\"M-5.6 -6.4Q-3 -8.6 0.6 -8.6\" stroke=\"#ffffff\" stroke-opacity=\"0.55\" stroke-width=\"2\" stroke-linecap=\"round\" fill=\"none\"/><path d=\"M-3.4 4.4v3.4M3.4 4.4v3.4\" stroke=\"{line}\" stroke-width=\"1.8\" stroke-linecap=\"round\"/></g>";
+            return One(-1) + One(1);
+        }
+        static readonly string[] NoteCol = { "#ff5cc6", "#ffd23a", "#5ec8ff", "#3ddc97", "#b48bff", "#ff9a3a" };
+        /// <summary>What floats up over a squishy dancing on its own, round (0, 0): six notes (single, double by turns).</summary>
+        public static string PartyBit(int i)
+        {
+            string W(string d, string f) => $"<path d=\"{d}\" fill=\"{f}\" stroke=\"{BR}\" stroke-width=\"5\" stroke-linejoin=\"round\"/><path d=\"{d}\" fill=\"{f}\"/>";
+            string c = NoteCol[i];
+            return i % 2 == 0 ? W("M-1 -15L4 -15Q5 -8 11 -6Q12 0 9 3Q8 -3 4 -4L4 8Q4 14 -3 14Q-9 14 -9 9Q-9 4 -1 4Z", c)
+                : W("M-9 -13L13 -16L13 6Q13 11 7 11Q2 11 2 7Q2 3 8.5 3L8.5 -8L-4.5 -6L-4.5 10Q-4.5 15 -10.5 15Q-15.5 15 -15.5 11Q-15.5 7 -9 7Z", c);
+        }
+
         /// <summary>Mama Paws' nightcap (view.js cap), over her head: its box in her 192 px box (26, -42, 140, 100).</summary>
         public const string Nightcap = "<svg viewBox=\"-60 -60 140 100\" width=\"140\" height=\"100\" overflow=\"visible\"><g transform=\"rotate(-6) scale(.92)\"><path d=\"M-44 16 Q-34 -36 14 -46 Q62 -44 70 2 Q60 -14 42 -10 Q46 6 44 16Z\" fill=\"#8fb4f2\" stroke=\"#4a2a18\" stroke-width=\"3.2\" stroke-linejoin=\"round\"/><path d=\"M-30 -8q30-14 70-6M-12 -30q24-8 46 0\" stroke=\"#fff\" stroke-width=\"5\" fill=\"none\" opacity=\".8\"/><rect x=\"-50\" y=\"8\" width=\"100\" height=\"18\" rx=\"9\" fill=\"#fffaf2\" stroke=\"#4a2a18\" stroke-width=\"3.2\"/><circle cx=\"70\" cy=\"8\" r=\"11\" fill=\"#fffaf2\" stroke=\"#4a2a18\" stroke-width=\"3\"/></g></svg>";
         /// <summary>Her candle in a holder, its flame's middle at (0, -17), 1 px = 1.92 stage px (view.js candle).</summary>

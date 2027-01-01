@@ -84,6 +84,8 @@ namespace SquishSquad.House
         /// "act.&lt;mode&gt;", "buy.&lt;room&gt;.&lt;tier&gt;", "reno", "vac", "tv", "movie", "kick", "shell", "fish", "surf",
         /// "water", "dj", "game". The screen wires it; nothing here depends on it.</summary>
         public Action<string> Did;
+        /// <summary>A sound of something done (House/View/HouseSfx.cs plays it; nothing here depends on it).</summary>
+        public Action<string> Sound = n => { };
         static readonly Random Shared = new Random();
         public double Last;
 
@@ -337,7 +339,7 @@ namespace SquishSquad.House
             PieceTick(now);   // (the page: rnTick every 0.5 s and the rolling toy, after the squad)
             if (Party && now > PartyEnd) EndParty(now);
             double rate = NeedRate * dt * HouseNeeds.Pace(Cs.Count);
-            foreach (var c in Cs) foreach (var k in NeedKeys) c.N[k] = !HouseNeeds.Open(k) ? HouseNeeds.Max : Math.Max(0, (c.N.TryGetValue(k, out var v) ? v : 0) - DECAY[k] * rate);   // (a locked need stays full)
+            foreach (var c in Cs) foreach (var k in NeedKeys) c.N[k] = HouseNeeds.Full(k) ? HouseNeeds.Max : Math.Max(0, (c.N.TryGetValue(k, out var v) ? v : 0) - DECAY[k] * rate);   // (a locked need stays full; all do with Developer mode's Full needs)
             // (the spent particles out, in order: RemoveAll's lambda was a new closure every frame)
             int keep = 0;
             for (int i = 0; i < Particles.Count; i++) { var p = Particles[i]; if (now - p.Born >= p.Ms) continue; Particles[keep++] = p; }
@@ -384,7 +386,7 @@ namespace SquishSquad.House
         /// it they stood still (the tick counts at most 0.1 s), so a "Mittens is hungry!" tapped found him full.</summary>
         public void Away(double ms)
         {
-            if (!(ms > 0)) return;
+            if (!(ms > 0) || DevTools.FullNeeds) return;
             foreach (var c in Cs) foreach (var k in NeedKeys) if (c.N.TryGetValue(k, out var v) && !double.IsNaN(v)) c.N[k] = HouseNeeds.After(v, k, ms * HouseNeeds.Pace(Cs.Count));
         }
         readonly List<KeyValuePair<string, IDictionary<string, double>>> _needList = new List<KeyValuePair<string, IDictionary<string, double>>>();
@@ -454,6 +456,7 @@ namespace SquishSquad.House
         /// HouseNeeds.Start. need: "h", "c", "e".</summary>
         public double NeedOf(string key, string need)
         {
+            if (DevTools.FullNeeds) return HouseNeeds.Max;   // (one that isn't in the house too)
             foreach (var c in Cs) if (c.Key == key) return c.N.TryGetValue(need, out var v) ? v : HouseNeeds.Start;
             if (S.H?.Obj("needs")?[key] is JObj n && n[need] is double d && !double.IsNaN(d)) return d;
             return HouseNeeds.Start;

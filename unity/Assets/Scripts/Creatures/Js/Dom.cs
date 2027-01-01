@@ -138,13 +138,26 @@ namespace SquishSquad.Creatures.Js
             return s;
         }
 
-        /// <summary>An element's start tag only ("&lt;g transform=\"..\"&gt;"), as Serialize writes it.</summary>
-        public static string StartTag(V node)
+        /// <summary>An element's start tag only ("&lt;g transform=\"..\"&gt;"), as Serialize writes it.
+        /// `was`: what it was last time, given back when nothing in it changed (2026-12-27: a yard game's groups are looked at
+        /// every frame, most of them as they were: a builder and a string each).</summary>
+        public static string StartTag(V node, string was = null)
         {
-            var sb = new StringBuilder(128);
+            var sb = _tag ?? new StringBuilder(1 << 10); _tag = null;   // (taken while it's written: a getter could come here again)
             Write(sb, node, false);
-            return sb.ToString();
+            int n = sb.Length; bool same = was != null && was.Length == n;
+            if (same)
+            {
+                var b = _cssBuf; if (b == null || b.Length < n) _cssBuf = b = new char[System.Math.Max(256, n * 2)];
+                sb.CopyTo(0, b, 0, n);
+                same = System.MemoryExtensions.SequenceEqual(System.MemoryExtensions.AsSpan(was), new System.ReadOnlySpan<char>(b, 0, n));
+            }
+            var s = same ? was : sb.ToString();
+            sb.Clear(); if (sb.Capacity <= 1 << 14) _tag = sb;
+            return s;
         }
+        [System.ThreadStatic] static StringBuilder _tag, _css;
+        [System.ThreadStatic] static char[] _cssBuf;
 
         static void Write(StringBuilder sb, V n) => Write(sb, n, true);
         static void Write(StringBuilder sb, V n, bool all)
@@ -169,20 +182,48 @@ namespace SquishSquad.Creatures.Js
             {
                 // Style's cssText getter: its own properties (for-in lists those first, in this order) that aren't ''
                 // or null, kebab-cased
-                StringBuilder css = null;
-                foreach (var k in so.OwnKeys(true))
+                // (2026-12-27: into a kept builder, the names read from the object's shape: a list, a builder and a string for
+                // each styled element, each time it was written)
+                var css = _css ?? new StringBuilder(256); _css = null;
+                var shape = so.S;
+                if (shape != null && !shape.IntKeys && so.GetType() == typeof(JsObject))
+                    for (int i = 0, n0 = shape.N; i < n0; i++) { if ((shape.Flags(i) & 1) == 0) Css(css, shape.K[i], so, st); }
+                else foreach (var k in so.OwnKeys(true)) Css(css, k, so, st);
+                int cn = css.Length;
+                if (cn > 0)
                 {
-                    var v = so.Get(k, st);
-                    if ((v.O is string vs && vs.Length == 0) || v.IsNullish) continue;
-                    if (css == null) css = new StringBuilder(); else css.Append(' ');
-                    Kebab(css, k); css.Append(": ").Append(Rt.ToStr(v)).Append(';');
+                    var b = _cssBuf; if (b == null || b.Length < cn) _cssBuf = b = new char[System.Math.Max(256, cn * 2)];
+                    css.CopyTo(0, b, 0, cn);
+                    sb.Append(" style=\""); EscAttr(sb, b, cn); sb.Append('"');
                 }
-                if (css != null) { sb.Append(" style=\""); Esc(sb, css.ToString(), true); sb.Append('"'); }
+                css.Clear(); if (css.Capacity <= 1 << 14) _css = css;
             }
             sb.Append('>');
             if (!all) return;
             if (kids != null) for (int i = 0; i < kids.Len; i++) Write(sb, kids.At(i));
             sb.Append("</").Append(tag).Append('>');
+        }
+
+        static void Css(StringBuilder css, string k, JsObject so, V st)
+        {
+            var v = so.Get(k, st);
+            if ((v.O is string vs && vs.Length == 0) || v.IsNullish) return;
+            if (css.Length > 0) css.Append(' ');
+            Kebab(css, k); css.Append(": ").Append(Rt.ToStr(v)).Append(';');
+        }
+        // Esc(sb, text, true) of the first `n` of `b`
+        static void EscAttr(StringBuilder sb, char[] b, int n)
+        {
+            int last = 0;
+            for (int i = 0; i < n; i++)
+            {
+                char c = b[i];
+                string e = c == '&' ? "&amp;" : c == '<' ? "&lt;" : c == '>' ? "&gt;" : c == '\u00a0' ? "&nbsp;" : c == '"' ? "&quot;" : null;
+                if (e == null) continue;
+                sb.Append(b, last, i - last).Append(e);
+                last = i + 1;
+            }
+            sb.Append(b, last, n - last);
         }
 
         /// <summary>el.querySelector('svg'): the first element named svg under `el`, in document order.</summary>

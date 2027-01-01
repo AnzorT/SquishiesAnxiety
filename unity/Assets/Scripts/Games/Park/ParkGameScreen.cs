@@ -77,6 +77,8 @@ namespace SquishSquad.Games.Park
         protected override IScreenView Build(float wDp, float hDp)
         {
             LoadAr();
+            SquishSquad.Audio.Snd.Open("park/pk_"); SquishSquad.Audio.Snd.Open(SfxOf(_id));   // (its own sounds, loaded ahead; let go in OnDisable)
+            _amb = SquishSquad.Audio.Snd.Loop("amb/park");
             var game = ParkGames.Make(_id);
             _counted = game is IParkCounted;
             // (round 6) Hug It Out's live squishies: the collector's divisor 3 while it plays (GcTune.Roomy), 6 again after
@@ -124,8 +126,12 @@ namespace SquishSquad.Games.Park
         }
 
         bool _roomy;
+        SquishSquad.Audio.ISndLoop _amb;
+        static string SfxOf(string id) => id == "hug" ? "park/hg_" : id == "guess" ? "park/gs_" : id == "seesaw" ? "park/ss_" : id == "lift" ? "park/lf_" : "park/sq_";
         void OnDisable()
         {
+            _amb?.Stop(); _amb = null; _view?.Quiet();
+            SquishSquad.Audio.Snd.Shut("park/");
             _stage?.Drop(); _stage = null;
             if (_roomy) { _roomy = false; SquishSquad.App.GcTune.Roomy(false); }
             // its pictures freed with it (OPTIMIZATION.md: big pictures go when their part is over)

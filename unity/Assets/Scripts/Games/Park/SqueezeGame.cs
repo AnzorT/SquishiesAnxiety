@@ -74,29 +74,21 @@ namespace SquishSquad.Games.Park
         };
         public int PerLevel => 8;
 
-        // what a level up changes, in words (no numbers: the user, 2026-12-20; the twists have their own cards)
-        public IList<string> LevelNews(int level)
-        {
-            var o = new List<string>();
-            // (its pace: speed and gap over levels 1-11, then the speed alone to level 19: Pace, _speed)
-            if (level <= 11) o.Add("Walls come faster and closer together.");
-            else if (level < 19) o.Add("Walls come even faster.");
-            else if (level == 19) o.Add("Walls are at top speed now!");
-            else o.Add("Tricky walls come more often.");
-            if (level > FakeLevel && level <= 11) o.Add("More holes change shape on the way in.");
-            return o;
-        }
+        // what a level up changes, in a few words (no numbers: the user, 2026-12-20; a twist's level says its twist)
+        // (its pace: speed and gap over levels 1-11, then the speed alone to level 19: Pace, _speed)
+        public string LevelNews(int level) => level <= 11 ? "Walls come faster and closer together!" : level < 19 ? "Walls come even faster!"
+            : level == 19 ? "Walls are at top speed now!" : "Tricky walls come more often!";
         public string Unit => "walls";
         public IList<ParkTwist> Twists { get; } = new[]
         {
-            new ParkTwist(PairLevel, "Double walls", "Sometimes two walls come close together. Be quick!"),
-            new ParkTwist(FakeLevel, "Fake-outs", "A wobbling hole is a trick: it turns into another shape on the way in!"),
-            new ParkTwist(CurtainLevel, "Curtains", "Some holes hide behind a curtain. It lifts when the wall gets close: watch!"),
-            new ParkTwist(LateLevel, "Late switches", "Fake-outs wait longer before they switch. Stay sharp!"),
-            new ParkTwist(RushLevel, "Rushers", "Walls with speed lines come in much faster. React quick!"),
-            new ParkTwist(TwiceLevel, "Double switches", "Some fake-outs switch twice! Only the last shape counts."),
-            new ParkTwist(TrainLevel, "Wall trains", "Three walls in a row, close together. Keep changing!"),
-            new ParkTwist(SneakLevel, "Sneaky walls", "A wall may stop short, shiver... then dash in. Don't move too early!"),
+            new ParkTwist(PairLevel, "Double walls", "Sometimes two walls come close together!"),
+            new ParkTwist(FakeLevel, "Fake-outs", "A wobbling hole is a trick: it changes shape!"),
+            new ParkTwist(CurtainLevel, "Curtains", "The curtain lifts when the wall gets close!"),
+            new ParkTwist(LateLevel, "Late switches", "Fake-outs switch later. Stay sharp!"),
+            new ParkTwist(RushLevel, "Rushers", "Walls with speed lines come in fast!"),
+            new ParkTwist(TwiceLevel, "Double switches", "Some switch twice! Only the last shape counts."),
+            new ParkTwist(TrainLevel, "Wall trains", "Three walls in a row. Keep changing!"),
+            new ParkTwist(SneakLevel, "Sneaky walls", "A wall may stop short... then dash in!"),
         };
         public string OverTitle => "Bonk!";
         public string Inside => "#5aa83f";
@@ -184,7 +176,7 @@ namespace SquishSquad.Games.Park
             // a little anticipation: a squash the other way before it springs into shape
             var (tx, ty) = Shape(s); _vx += (tx - _sx) * -4; _vy += (ty - _sy) * -4;
             if (s != "normal") R.Burst("dot", Rx, GY - 60, 7, 80, 16, Col(s), 20);   // (a puff in the hole's colour)
-            R.Sfx(s == "tall" ? "swipe" : s == "flat" ? "sd_squeak" : "fs_pop", s == "tall" ? 1.2 : s == "flat" ? 0.8 : 1.3, 0.6);
+            R.Sfx(s == "tall" ? "park/sq_tall" : s == "flat" ? "park/sq_flat" : "park/sq_round");
         }
 
         Wall Spawn(string shape = null, string style = null, bool? gold = null, bool? fake = null)
@@ -204,7 +196,7 @@ namespace SquishSquad.Games.Park
             if (fk) { w.Fake = 0; var o = new List<string>(SHAPES); o.Remove(shape); w.FakeTo = R.Pick(o); w.Twice = R.Level >= TwiceLevel && R.Chance(0.4); }
             else if (R.Level >= CurtainLevel && R.Chance(Pace(0.25, 0.45, 6))) w.Curtain = true;
             else if (R.Level >= SneakLevel && R.Chance(0.2)) w.Sneak = 1;
-            else if (R.Level >= RushLevel && _trainLeft == 0 && R.Chance(0.35)) { w.Speed = 1.6; R.Sfx("swipe", 0.6, 0.6); }
+            else if (R.Level >= RushLevel && _trainLeft == 0 && R.Chance(0.35)) { w.Speed = 1.6; R.Sfx("park/sq_rush"); }
             _walls.Add(w);
             return w;
         }
@@ -220,14 +212,14 @@ namespace SquishSquad.Games.Park
                 bool late = _t - _shapeT < 0.4;
                 int got = w.Gold ? 2 * WallCoins : WallCoins; if (w.Gold) _gold++;
                 _coins += got; R.AddRaw(1);   // (the score is the walls)
-                R.Sfx("st_cushion", R.Rand(0.95, 1.15));
+                R.Sfx("park/sq_pass", R.Rand(0.96, 1.1));
                 // (2026-12-14, the user: "it doesn't go through the doors") it steps into the hole now, framed by it, and stays
                 // behind that wall until the wall has gone by: seen through the hole, then hidden by the fence, then out the
                 // other side (it was behind it only a moment at the wall's middle, in front of the fence before and after)
                 _behind = true; _vx -= 2.2; _vy -= 2.2;
                 _popWall = w;
                 R.Float(w.Gold ? GotGold : Got, RX, headY - 20, w.Gold ? "#b86200" : Ink(w.Shape));
-                if (w.Gold) { R.Float("GOLDEN!", 640, 250, "#b86200", true); R.Sfx("coin"); R.Burst("star", RX, GY - 120, 10, 120); }
+                if (w.Gold) { R.Float("GOLDEN!", 640, 250, "#b86200", true); R.Sfx("park/sq_gold"); R.Burst("star", RX, GY - 120, 10, 120); }
                 else if (late) R.Float("Close one!", RX + 60, headY - 92, "#45107a");
                 R.ComboHit(RX, headY, _coins);
                 R.Success();
@@ -235,7 +227,7 @@ namespace SquishSquad.Games.Park
             else
             {
                 R.Combo.Miss();
-                R.Sfx("bonk"); R.Sfx("st_ouch", 1, 0.6);
+                R.Sfx("park/sq_crash");
                 _freeze = 0.8; _vx += 9; _vy -= 7; _shape = "normal"; _shapeT = _t; _bonkSquash = 0.55;
                 R.Burst("star", RX + 40, GY - 90, 6, 90);
                 R.Float("BONK!", RX + 20, GY - 220, "#c0392b", true);
@@ -296,19 +288,19 @@ namespace SquishSquad.Games.Park
             {
                 // its own speed: a rusher's 1.6; a sneaky wall stops short (shivering), then dashes in
                 double k = w.Speed;
-                if (w.Hold > 0 && move > 0) { w.Hold -= dt; k = 0; if (w.Hold <= 0) { w.Speed = 1.5; R.Sfx("swipe", 0.7, 0.6); } }
+                if (w.Hold > 0 && move > 0) { w.Hold -= dt; k = 0; if (w.Hold <= 0) { w.Speed = 1.5; R.Sfx("park/sq_rush", 1.1); } }
                 w.X -= move * k;
                 // (never closer than a gap to the wall in front: one held back keeps the next back too)
                 if (ahead != null && w.X < ahead.X + PW + 50) w.X = ahead.X + PW + 50;
                 ahead = w;
                 double tta = (w.X - RX) / (_speed * Math.Max(1, w.Speed));
-                if (w.Sneak == 1 && !w.Done && w.X <= SEEN && tta < 1.7) { w.Sneak = 2; w.Hold = 0.65; w.ShakeAt = R.Clock; R.Sfx("sd_count", 0.9, 0.5); R.Float("Wait for it...", w.X, TOPY + 60, "#45107a"); }
+                if (w.Sneak == 1 && !w.Done && w.X <= SEEN && tta < 1.7) { w.Sneak = 2; w.Hold = 0.65; w.ShakeAt = R.Clock; R.Sfx("park/sq_warn", 0.9); R.Float("Wait for it...", w.X, TOPY + 60, "#45107a"); }
                 if (w.Curtain && !w.Done && w.OpenAt < 0 && tta < 1.2) { w.OpenAt = R.Clock; R.Sfx("swipe", 0.8, 0.5); }
                 if (w.Fake >= 0 && !w.Done && w.X <= SEEN)
                 {
                     // (a double switch: its first at 1.6 s, then a fake-out again, its last as any)
                     double sw = w.Twice ? 1.6 : R.Level >= LateLevel ? 0.9 : 1.15;
-                    if (w.Fake == 0 && tta < sw + 0.3) { w.Fake = 1; R.Sfx("sd_count", 1.4, 0.5); }
+                    if (w.Fake == 0 && tta < sw + 0.3) { w.Fake = 1; R.Sfx("park/sq_warn", 1.2); }
                     else if (w.Fake == 1 && tta < sw)
                     {
                         w.Fake = 2; w.Shape = w.FakeTo; w.SwitchAt = R.Clock;
@@ -351,7 +343,7 @@ namespace SquishSquad.Games.Park
                 double cu = _t - _crashAt;
                 // flat against the wall, then peeling off (a pop), back to itself
                 if (cu < SplatS) { tx = 1.85; ty = 0.62; }   // (smeared flat on the wall, face and body pressed into it: seen from behind)
-                else if (_peeled == false) { _peeled = true; _vx += 4; _vy -= 6; R.Sfx("fs_pop", 0.7, 0.7); R.Burst("dot", RX + 20, GY - 90, 8, 70, 14, "#ffffff", 10); }
+                else if (_peeled == false) { _peeled = true; _vx += 4; _vy -= 6; R.Sfx("park/sq_peel"); R.Burst("dot", RX + 20, GY - 90, 8, 70, 14, "#ffffff", 10); }
                 // it lands on the grass in front of the wall: a thump, a squash, a puff of dust (the user: "he does not land on
                 // the ground after he stops being stuck in the wall")
                 if (cu >= SplatS + PeelS && !_landed) { _landed = true; _vx += 5; _vy -= 7; R.Sfx("sd_hop", 0.6, 0.8); R.Burst("dot", RX + LandX, GY - 6, 10, 90, 16, "#efe3c4", 18); }

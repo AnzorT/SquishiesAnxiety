@@ -3,7 +3,7 @@
 'use strict';
 function run() {
 const CM = window.ChestModels, H = CM.H, K = CM.K;
-const { parse, poly, line, rect, ell, shift, spark4, star5, lg, rg, sh, st, tx, P3, mapD, onP, Box, cvx, boxFill, boxShade, corner3, nail } = H;
+const { parse, poly, line, rect, ell, shift, spark4, star5, lg, rg, sh, st, tx, P3, mapD, onP, Box, cvx, boxFill, boxShade, corner3, corner3Back, nail } = H;
 const { PI, TAU, mixH, R2, gl, sv, ir, gemS, IRON, ball, vault, treasury, rbLid, pal, RBW, clipAll } = K;
 const mask = (x, y, s, f, ink) => [sh(parse(`M${x - s} ${y - s * 0.1} Q${x - s * 0.9} ${y - s * 0.5} ${x - s * 0.4} ${y - s * 0.46} Q${x} ${y - s * 0.4} ${x} ${y - s * 0.2} Q${x} ${y - s * 0.4} ${x + s * 0.4} ${y - s * 0.46} Q${x + s * 0.9} ${y - s * 0.5} ${x + s} ${y - s * 0.1} Q${x + s * 0.8} ${y + s * 0.36} ${x + s * 0.36} ${y + s * 0.3} Q${x + s * 0.1} ${y + s * 0.26} ${x} ${y + s * 0.08} Q${x - s * 0.1} ${y + s * 0.26} ${x - s * 0.36} ${y + s * 0.3} Q${x - s * 0.8} ${y + s * 0.36} ${x - s} ${y - s * 0.1} Z`), f, { s: ink, w: Math.max(1, s * 0.08) }),
   sh(ell(x - s * 0.44, y - s * 0.04, s * 0.24, s * 0.16), '#ffffff', { s: ink, w: Math.max(0.8, s * 0.05) }), sh(ell(x + s * 0.44, y - s * 0.04, s * 0.24, s * 0.16), '#ffffff', { s: ink, w: Math.max(0.8, s * 0.05) })];
@@ -65,13 +65,15 @@ function heroLocker() {
     return [sh(M(parse('M-34 -4.4 L30 -4.4 L42 0 L30 4.4 L-34 4.4 Z')), lg(...f(0, -3), ...f(0, 3), '#ffffff', '#c8d0e0', '#8a96aa'), { s: ink, w: 1.2 }), st(M(line([[-30, 0], [32, 0]])), 'rgba(255,255,255,0.8)', 0.8), sh(M(rect(-39, -12, 6, 24, 2)), gl(...f(0, -9), ...f(0, 9)), { s: ink, w: 1.1 }), sh(M(rect(-57, -4.6, 18, 9.2, 3)), c, { s: ink, w: 1.1 }), ...[-52, -47, -42].map(x => st(M(line([[x, -3.4], [x + 2, 3.4]])), 'rgba(0,0,0,0.35)', 1)), sh(M(ell(-58, 0, 4)), gl(...f(-62, -4), ...f(-54, 4)), { s: ink, w: 1 })]; };
   const swords = [...sword(0.5, '#2a5ad8'), ...sword(-0.5, '#e5303a')];
   const cs = [corner3(B, -1, 1, 18, 6, 1.5, IRON, ink), corner3(B, 1, 1, 18, 6, 1.5, IRON, ink)];
+  // (2026-12-28, the user: the front corners' guards were "missing at the back") the back corners that show
+  const ck = corner3Back(B, 1, 1, 18, 6, 1.5, IRON, ink);
   const shd = shield(-15, -54, 34), emb = [st(line([[-15, -73], [-15, -78]]), ink, 2), sh(shift(shd, 1.6, 1.8), 'rgba(0,0,20,0.35)'), sh(shd, lg(-32, -72, 2, -36, '#ff6a6a', '#d8303a', '#8a0a14'), { s: ink, w: 2 }), sh(shield(-15, -54, 25), lg(-28, -66, -2, -42, '#6a94ff', '#2a5ad8'), { s: '#ffffff', w: 2 }), sh(star5(-15, -55, 9, 3.8), '#ffffff', { s: ink, w: 1 })];
   const buckle = [sh(rect(-28, -33, 26, 20, 4), gl(-28, -33, -2, -13), { s: '#6a4200', w: 1.4 }), sh(rect(-23, -28, 16, 10, 2), lg(0, -28, 0, -18, '#5a3a24', '#3a2210')), sh(star5(-15, -23, 6, 2.6), gl(-21, -29, -9, -17), { s: '#6a4200', w: 0.8 })];
   const cap = [sh(parse('M-87 -95 L-62 -95 Q-58 -84 -62 -70 Q-60 -52 -66 -36 Q-74 -40 -78 -34 Q-84 -40 -90 -36 Q-92 -60 -88 -80 Z'), lg(-92, -96, -58, -36, '#ff6a6a', '#d8303a', '#8a0a14'), { s: '#5a0610', w: 1.5 }), st(parse('M-80 -92 Q-78 -70 -82 -44'), 'rgba(80,0,10,0.4)', 1.4), st(parse('M-70 -92 Q-68 -70 -72 -42'), 'rgba(80,0,10,0.4)', 1.4), st(parse('M-84 -90 Q-86 -70 -86 -50'), 'rgba(255,255,255,0.3)', 1.2)];
   const pad = [sh(rect(26, -76, 20, 24, 3), '#1e2638', { s: '#9aa4b8', w: 1.4 }), ...[0, 1, 2].flatMap(r => [0, 1, 2].map(c => sh(rect(29 + c * 5.4, -66 + r * 4.6, 4, 3.2, 1), '#c8d0e0'))), sh(rect(29, -73, 14, 4, 1), '#5aff7a', { g: '#5aff7a', gb: 5 })];
   return { name: 'Hero Gear Locker', mat: 'herosteel', hp: 10, W: 180, H: 150, ko: 'pie', pieN: 6,
     hull: cvx(B.pts.concat(L.pts, [L.pT(-75, 21), L.pT(45, 21), [-92, -36]])),
-    parts: [{ id: 'body', sh: body }, { id: 'c0', sh: cs[0].sh, tear: 0.44 }, { id: 'c1', sh: cs[1].sh, tear: 0.78 }, { id: 'buckle', sh: buckle, tear: 0.5 }, { id: 'emb', sh: emb, tear: 0.66, hang: [-15, -76], loose: 0.4, hmax: 0.7, hdir: 1 },
+    parts: [{ id: 'body', sh: body }, { id: 'k0', sh: ck.sh, tear: 0.56 }, { id: 'c0', sh: cs[0].sh, tear: 0.44 }, { id: 'c1', sh: cs[1].sh, tear: 0.78 }, { id: 'buckle', sh: buckle, tear: 0.5 }, { id: 'emb', sh: emb, tear: 0.66, hang: [-15, -76], loose: 0.4, hmax: 0.7, hdir: 1 },
       { id: 'lid', sh: lid, launch: true }, { id: 'cape', sh: cap, tear: 0.36, hang: [-74, -95], loose: 0.05, hmax: 0.4, hdir: -1 }, { id: 'pad', sh: pad, tear: 0.9, hang: [36, -76], loose: 0.6, hmax: 0.5, hdir: 1 }, { id: 'swords', sh: swords, launch: true, launchV: 420 }],
     loot: ['mask', 'coin', 'bolt', 'star', 'coin', 'gem'] };
 }

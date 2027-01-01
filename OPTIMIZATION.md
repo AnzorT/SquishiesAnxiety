@@ -2,7 +2,7 @@
 
 **Follow this for every new feature, screen, animation or effect in `unity/`, before calling it done.** Section 0 is
 how to work; Claude Code reads it first, every time. Section 1 holds the rules, section 2 the measuring, section 3 what
-to look at when a number is off, section 4 the report, and sections 5 to 8 the latest rounds' results.
+to look at when a number is off, section 4 the report, and sections 5 to 9 the latest rounds' results.
 
 On 2026-11-27 the APK ran at 4 fps and Android closed it for running out of memory; the React Native app ran at ~60.
 Every rule below is a cause found and measured on the phone since then (rounds 1–5). The phones: the Galaxy A15 (Mali-G57
@@ -279,6 +279,11 @@ came from that.
 - [ ] **Sounds a screen loads when it opens: `loadInBackground`, set in `Audio/Editor/AudioImport.cs`**, not in the clip's
   `.meta`: that postprocessor sets every clip's settings at import, so a `.meta` edit did nothing (Squish Time's `slime.wav`,
   ~135 ms of its opening frame decoding, found 2026-11-30; bump its `Version` when a setting changes).
+  (2026-12-28: a game's own sounds, `Audio/MadeFiles.g.cs`, are Vorbis in the build, 345 files that would be 25 MB as PCM, and
+  are kept loaded only while it's open: `Snd.Open("bath/")` when it's built makes their players one every 40 ms, `Snd.Shut` lets
+  them go; `SfxCore.MaxMade` caps them at 44, apart from the app's budget of 8. A new sound: a recipe in
+  `tools/sound-gen/game.mjs`, then `node tools/sound-gen/check.mjs`. A sound made in code names its file with `SoundAsk.File`:
+  played then with nothing rendered. Not measured on the phone yet.)
 - [ ] **PNGs and JPEGs a screen needs are decoded off the main thread** (`Ui/PngAhead`, `Ui/Jpeg`; `LoadImage` is 8–110 ms a picture
   where it's called): start them before the screen, make one texture a frame (`Make`). Their pixels are outside the garbage
   collector's heap: as managed arrays ten big ones were ~120 MB of garbage. `Drop` what isn't taken. Decode for the state that's
@@ -325,8 +330,8 @@ came from that.
 - [ ] **A screen view's `Pieces()` runs every frame** (`ScreenViewHost` → `ScreenHost.Show`): keep each piece's
   markup in a field and remake it only when what it shows changes, and stage with `Kit.Staged(list, k, cache)` (the
   plain `Staged` copies every piece's markup again each frame). The old Settings built all its SVG every frame:
-  ~15 MB of garbage a second, 5 collections in 2 s on the A15; `SettingsView` now: 0. Most `Screens/` views still do
-  it (Stats, Achievements, the streak...). The daily sheet no longer does (2026-12-15, `DailySheetView`, offline
+  ~15 MB of garbage a second, 5 collections in 2 s on the A15; `SettingsView` now: 0. (2026-12-27: Stats, Achievements,
+  the streak, the spin and the tutorial keep theirs too: `screens-test bench`.) The daily sheet no longer does (2026-12-15, `DailySheetView`, offline
   `screens-test bench`: 0.004 ms and 2.4 KB a frame, it was 0.55 ms and 340 KB). Kit's `CandyButton` FaceW / FaceH / H
   measure the caption again at every read (a new text style): read them once, not each frame.
 - [ ] **The FPS counter** (`App/FpsCounter`; its switch is in Settings → DEVELOPER, debug builds only, and on Squish
@@ -955,6 +960,12 @@ The before landing showed fewer frames (491) because it ran so slowly, so compar
 - **The landing's worst single frame** was 167 / 67 and 117 / 300 ms, against 250 before: far fewer bad frames, but one can be as long.
 - **Big creatures have jagged edges** when shown large: not looked into.
 
+**The four-arrow turbo (2026-12-28), not measured on the phone** (no phone or Unity in that session; `yard-test turbo`, `stills`):
+the gold plate is four arrows (`GOLDAT`), 3 s of rushing (up to 62 km/h over the speed shown, 197 at most, full for 0.5 s and then fading) in which
+nothing slows you. Built to the stamps' rules: the four arrows are one look, each its own element, only faded (in steps of 0.05);
+nothing is drawn round you; the streaks (9 white, 7 gold in the turbo) are moved; what you run into stays as it is. No zoom. **What to watch on the phone:** the world goes by faster than before (136 at most till now), so its chunks and
+tiles are made up to 1.45x as often; ride `ride.sh` with the bot and look at the turbo's 3 s. Too dear: cap the rush's 62 in `update` (`Math.min(62, 172 - st.v)`).
+
 ## 8. The creatures' moves packed (2026-12-21)
 
 Branch: develop. **Not measured on the phone yet** (no phone or Unity in that session): the numbers below are the PC's
@@ -986,7 +997,255 @@ Checked:
 garbage a frame is the same. Moves added after the boot (a game's own) stay as they were. Not done: making a creature's
 moves only when it first appears (the other half of the idea: most of the 114 creatures' moves are never used in a session).
 
-## 9. What's locked by level (2027-01-01)
+## 9. The Deals cards, the gem jar's pop-up and the chests' cards (2026-12-26)
+
+**Not measured on the phone yet** (no phone or Unity in that session): before calling it done, run the Shop's and the chest's
+tours on a release APK of the commit before and of this one (section 2), Deals scrolled end to end, a gem video, the jar
+smashed, a Common and an epic chest opened. The numbers below are the PC's: `shop-test dealscost` (garbage, pieces, markup a
+frame) and `shop-test jarframes`.
+
+What's new: each Deals card is a scene made ahead (`tools/shop-cards/bake.cjs` → `Resources/Shop/deals`, `Screens/Shop/
+ShopScenes.cs`) with only its words, prices and counts drawn over it; the pop-up when a video's gems come (`ShopJar.cs`); the
++N gems card (`Resources/Chests/gemcard`, `ChestSmashView.GemCard`); the characters' card flying out of the chest, flipping
+(`CardFlight`, `RevealCard`); the jar's room, the crystal cave.
+
+| a frame, on the PC (832 x 384 dp) | before | after |
+|---|---|---|
+| Deals at rest: garbage / pieces drawn again / their markup | 815 KB / 4 / 18.0 KB | 17.5 KB / 0 / 0 |
+| Deals at the jar: the same | 822 KB / 4 / 17.3 KB | 24 KB / 0.02 / 0.1 KB |
+| a video's gems coming, start to end | 826 KB / 4.2 / 17.7 KB, 55 pieces at most | 30 KB / 0.07 / 0.4 KB, 153 pieces at most |
+| the +1,500 card flying | 634 KB / 0.2 / 0.1 KB, 93 pieces | 650 KB / 0.2 / 0.1 KB, 94 pieces |
+| the +1,500 card landed | 624 KB / 0.7 / 4.2 KB, 66 pieces | 648 KB / 0.8 / 4.7 KB, 112 pieces |
+
+- **To watch on the phone:** the pop-up's 153 pieces (100 gems falling, 44 in the air at once, their trails; each a small
+  picture drawn once and moved): if its draw calls or GPU are off, fewer in the air first. The reveal's ~630 KB of garbage a
+  frame is older than this and still there.
+- **Pictures:** the Deals scenes are 12.8 Mpx (12.8 MB as ASTC 4x4) with the shut chests, the jar's gems a picture at a time
+  (0.13 MB each), the pop-up's 1.7 MB (loaded as the video starts), the gem card's 1.7 MB (loaded as the jar's room opens). All
+  let go as the Shop or the chest closes (`ShopScreen.Gone`, `ChestSmashView.ForgetCards`). ~21 MB more in the APK.
+
+### The Gems tab's packs (2026-12-26)
+
+The same pattern (`Screens/Shop/ShopPacks.cs`, `Resources/Shop/deals/pack-*`): a scene a pack, with its name, amount, price, tag
+and 2X over it. **Not measured on the phone either**: add the Gems tab to the tour above. On the PC (`shop-test packsflow`), a
+frame at rest: 756 KB of garbage and 2 cards drawn again (46 KB of markup, their turning rays) before, 16 KB and none after, in
+42 pieces (17 before). Its pictures: 1.6 Mpx (1.6 MB as ASTC 4x4), loaded and let go with the Deals scenes; 2.2 MB more in the APK.
+
+### The gem packs smashed in the crystal cave (2026-12-26)
+
+A pack bought opens in the crystal cave: the pack itself is smashed (`chest-gems.js` → `models.json`, six groups `gemhandful` …
+`gemmountain`; `ChestSmashView.StartPack`), the gem jar's engine, room and card, no new pictures but the card with a blank ribbon
+(`gemcard/front-pack.png`, let go with the others). A gem or two fall with each part broken off (`Drops`), the Vault's wheel
+turns (`spin`: its piece's turn, nothing drawn again), the Mountain erupts for 1.3 s before it bursts (`Erupts`, 44 gems, each a
+picture moved). **Not measured on the phone**: open each in the Shop's lab (`gempack=1` … `6`), the Mountain and the Vault first
+(the most gems; the largest pieces). On the PC (`shop-test packframes -`), first tap to the reveal:
+
+| drawn again a frame (at most) | pieces | markup | screens |
+|---|---|---|---|
+| the gem jar | 2.0 (33) | 55.9 KB (554) | 0.40 (2.23) |
+| Handful | 2.0 (93) | 23.0 KB (548) | 0.33 (3.08) |
+| Pouch | 2.0 (88) | 10.1 KB (234) | 0.21 (2.12) |
+| Bag | 2.0 (92) | 19.6 KB (542) | 0.24 (2.39) |
+| Treasure | 2.0 (92) | 22.2 KB (588) | 0.36 (3.02) |
+| Vault | 2.0 (91) | 33.8 KB (608) | 0.51 (5.28) |
+| Mountain | 2.0 (75) | 32.1 KB (557) | 0.50 (3.88) |
+
+- **To watch:** the Vault's worst frame redraws 5.3 screens (the burst: its shards are the largest). If that frame is long on
+  the phone, fewer shards (`pieN`) before a smaller vault.
+
+### The Coins tab's packs and the treasury (2026-12-27)
+
+The gem → coin swaps as the gem packs above: a scene a card (`Screens/Shop/ShopCoins.cs`, `Resources/Shop/deals/coin-*`), then the
+thing itself smashed (`chest-coins.js`, groups `coinpot`, `coinbarrel`, `coinvault`; `ChestSmashView._coins`) in a gold vault of its
+own (`Chests/vault/coins.jpg`, `tools/chest/vault-room.mjs coins`), its card `gemcard/front-coin`, `back-coin`, `coins`. The same
+engine and pieces, coins for the gems. **Not measured on the phone, nor run in Unity**: the Coins tab in the Shop's tour, then
+`coinpack=1` … `3`, the Vault first. On the PC, the Coins tab at rest draws nothing again (`shop-test coinsflow`); first tap to the
+reveal (`shop-test packframes -`):
+
+| drawn again a frame (at most) | pieces | markup | screens |
+|---|---|---|---|
+| Pot of Gold | 2.0 (93) | 22.2 KB (520) | 0.31 (2.79) |
+| Pirate Barrel | 2.0 (90) | 27.9 KB (596) | 0.35 (2.30) |
+| Gold Vault | 0.0 (7) | 6.4 KB (37) | 0.15 (1.52) |
+
+- **Pictures:** the three scenes 1.2 Mpx (1.2 MB as ASTC 4x4), loaded and let go with the Deals scenes; the room is one more of the
+  vault rooms' size, only one of them loaded at a time; the card's let go with the gems' (`ForgetCards`), and
+  the Gold Vault's heap with it (`gemcard/vault-spill`, 0.2 Mpx).
+- **The Gold Vault is the one in the room's wall, and its door opens** (`ChestDoor.cs`; its room `Chests/vault/coins-vault.jpg`, one
+  room picture held at a time as ever): its layer is drawn once, not at every hit, and there are no shards, shadow or rays, so its
+  worst frame draws 38 KB where a burst draws ~600. The door is its pieces narrowed about the hinge; the gold is the Shop's coin
+  pictures moved; a punch shakes the room by moving its picture (8 dp larger than the screen all round), not drawing it.
+  509 coins come out in ~6 s (the user: "much more coins"), but what lands goes into five heaps (one picture, `gemcard/vault-spill`,
+  grown), and a coin's piece is used again for the next: 220 pieces on the screen at most, the HUD's and the room's among them.
+  The gold that stays in the vault is painted in the room's picture, the rest slides over it: nothing more to draw.
+  **To watch on the phone:** the frames while it pours. If they're long, shorter lives (`Pour`) or a slower slide before fewer rows
+  (`ROWS_UP`): those two are what's up at once, the rows only how long it lasts.
+
+## 9. The yard games' HUD and the markup writer (2026-12-27)
+
+Branch: develop. **Not measured on the phone** (no phone or Unity in that session): the numbers are the PC's (dotnet). Run the
+yard tours before and after, and put the phone's numbers here.
+
+| HUD, a frame in play (`yard-test hudcheck`, the phone's ~7x slower) | garbage KB, before -> after | ms, before -> after |
+|---|---|---|
+| Hoop Shot | 5.8 -> 3.0 | 0.086 -> 0.011 |
+| Bounce Dunk | 5.0 -> 3.1 | 0.043 -> 0.016 |
+| Hoop Climb | 2.5 -> 1.1 | 0.026 -> 0.011 |
+| Penalty Kick | 5.0 -> 1.9 | 0.125 -> 0.009 |
+| Hopscotch | 11.4 -> 6.8 | 0.048 -> 0.024 |
+| Bounce Up | 10.7 -> 7.2 | 0.143 -> 0.041 |
+| Slide & Splash | 14.7 -> 12.2 | 0.094 -> 0.033 |
+| Cornhole | 8.2 -> 2.0 | 0.117 -> 0.006 |
+| Ping-Pong | 6.9 -> 2.2 | 0.062 -> 0.011 |
+
+(One run each, four at a time: the garbage is exact, the ms vary by run.) It's a small part of these games' garbage: the rig's
+step still makes 67-305 KB a frame on the PC.
+
+**What changed:**
+- `YardGameModel`: a piece's markup is found by its key and size with no text made; the keys, words' widths, hint's lines and
+  pills' styles are worked out again only when they change.
+- A pill's key has its marks' colours: two pills of the same text in other colours were one picture.
+- `Dom.Serialize` / `StartTag`: kept builders, a style's names read from its shape, an unchanged start tag given back as it was.
+  Writing every element of Ping-Pong 1,375 -> 581 KB, Slide & Splash 1,635 -> 1,052, the time the same. In Slide's real walk
+  (`sprites 85 900`) that's 4-7 KB a frame.
+
+**Checked:** `hudcheck` (nine games, and 12,000 made-up states), `domcheck` (nine games, 119 creatures of which only 19 are drawn
+without webgame's build) and `sprites` with `YARD_FINGER`: the same files before and after, but for the pill's key.
+
+**Looked at, not worth it:** the menu screens (`screens-test bench`: under 0.1 ms and 18 KB a frame at rest; the tutorial's
+~140 KB is the preview's own wallet, not the game); keeping the rig's path texts for reuse (they almost never repeat).
+`readalloc` counts the HUD's first drawing in its average (23-48 KB): use `hudcheck` for the HUD.
+
+## 10. Settings' Delete account (2026-12-27)
+
+A fifth PROFILE row opens `Screens/Settings/LeaveView` full screen (it was a box over Settings for a day): the player's squad
+crying in the rain outside the house, and a card beside it (why, what goes and the word DELETE, the goodbye); staying, the sun
+comes out. How it's kept cheap:
+
+- the house, the hill the squad stands on and their shadows are one picture; the evening is one `Solid` over it, faded out
+  for staying (never a second picture);
+- the clouds (3), the rain (16 pieces of three streaks) and the hearts (9) are drawn once and only moved;
+- every piece is kept, its markup made again only when what it shows changes (`Stale` / `Draw` / `Show`): `Pieces()` makes no
+  garbage at all;
+- the squad: at most three live rigs, `Later` (MY HOUSE runs four), their sad cut-outs till they're up;
+- `DrawBudgetMs` 8: the opening's 39 pictures come over a few frames, the house first.
+
+**Not measured on the phone, nor run in Unity**: made without either. On the PC (`screens-test bench`; its rigs aren't in it):
+
+| a frame | `Pieces()` | garbage | pieces | drawn again |
+|---|---|---|---|---|
+| Settings before | 0.009 ms | 4.6 KB | 22 | 0 |
+| Settings after (a row more) | 0.010 ms | 4.8 KB | 23 | 0 |
+| why, raining (`scr-leave`, 1-3 s) | 0.005 ms | 0 | 39 | 0 |
+| what goes (`scr-leave-sure`, 1-3 s) | 0.005 ms | 0 | 37 | 0 |
+| staying (`scr-leave-stay`, 0.2-2 s) | 0.003 ms | 0 | 35 | 1 at most (each heart once) |
+| the opening frame | 1.8 ms | 1.6 MB, once | 39 | 39 |
+
+- **To watch on the phone:** the opening and the step to "Say goodbye?" (their pictures, and three rigs mounting), the rain with
+  three `resSob` rigs going (tears are drawn by the rig), and the caret's blink with the keyboard up.
+
+## 11. The Level Pass's crests, the Characters stand, a chest's first frames (2026-12-28)
+
+- **The Level Pass** shows each level's own crest (`Menu/LevelLooks`, greyed until reached) where it had one yellow disc
+  picture. Each is drawn once and kept by its key (`PageDraw.Keyed + "lv|…"`), then only moved and scaled (the bob, the picked
+  one's growth). They come over the opening's first frames: `PageDraw.Later` compiles one on a worker and draws at most one a
+  frame, and at most two crests' markup is made a frame (`LevelPassModel.CrestsAFrame`). `SvgCap` 48 keeps the row's crests
+  while it's scrolled back and forth. Only the crests in view are in the page.
+- **Characters**: the stand (GET / CHOOSE) is drawn once a creature looked at; the chest on it is the Shop's own texture.
+- **A chest's or pack's opening**: the smash is drawn only once the vault over it is whole; `ChestOpening.Covers` says no until
+  then, so the Shop is drawn under the vault's 0.15 s fade in (it was hidden from the first frame).
+
+**Not measured on the phone, nor run in Unity**: made without either. **To watch on the phone:** opening the Level Pass and
+flicking its row fast (a crest a frame, ~275 x 250 px each, up to ~40 kept: ~11 MB), and the first frames of a chest's opening
+(the Shop and the vault both drawn for ~0.15 s).
+
+## 12. Stress Squish's way out, the Sleepover's hands, pillows and night alone, the hockey rival's arm (2026-12-28)
+
+- **Stress Squish: leaving** shows the park's own two cards (`SquishLeave`: `GameCards.LeaveCard`, then the results card alone,
+  `YardGameModel.ResultAlone`), not new ones. Each piece is drawn once, then only moved and faded: nothing is drawn again at
+  rest. No card up: nothing of it is made or shown.
+- **Shh! Sleepover: hands on the blanket.** Each squishy's pair is one small picture, drawn once in its body's own colour
+  (`SleepRigs`), then only moved. Its own arms are hidden on the rig while it's in bed and shown again as it gets up. In bed there's
+  a pillow for each player, a small picture each, drawn once (it was one wide picture of five or six).
+- **Shh! Sleepover: a night on its own** (`SleepAlone`). It dances the rig's own dance (`Play("dance")`), then
+  throws its pillow from paw to paw, lets it drop on the bed and jumps on it. One pillow: a picture drawn once and moved while
+  it's loose or in the air, the rig's own prop part while it's held. The arms are never stretched. Move tables from 0 to 1 are read with `SleepSquad.K`.
+- **A level up while playing: a banner, never a stop** (`Games/Shared/LevelBanner`, 2026-12-28: the park games, Shh!
+  Sleepover's Blitz between its nights). In the park games it was a card, its GOT IT! and a
+  whole-screen dim, the run waiting under them. Now one picture, a third of the card's size: its words measured and its markup
+  made once a level up, then only moved and faded (gone from the list when it's out). It's made while the game runs, so its first
+  frame is one to watch on the phone. No dim, no button. Touches go through it.
+- **Shh! Sleepover's Blitz goes on from night to night** (2026-12-28). It stopped under a veil with three big pictures at each
+  night, three more decoded while it stood. Nothing big is loaded in a run now; the pictures are HOW TO PLAY's, one set
+  ahead, the set two back let go.
+- **The ad permission popup and Settings' PRIVACY rows** (2026-12-28; `App/Ads.cs`, `AdConsent.java`, `SettingsView`). Google is
+  asked once a launch, the first time the menu stands alone or a screen wants an ad; the popup (Europe, the UK...) opens on
+  the menu only. A frame's check on the menu allocates nothing; the profile's age is read again only when the profile is
+  another object. Its web view exists only while the popup is up. `ads: permission asked` in the [Perf] log is the call.
+  **Not measured on the phone, nor run in Unity**; Developer mode > Ads as in Europe shows the popup from anywhere.
+- **Penalty Kick: the keeper's footwork** (`webgame/app/yg-soccer.js`, `gk`, 2026-12-28). Side-steps, a hop as the ball's struck,
+  up off his side and back to the middle: the same one rig drawn as often as before, only other numbers in its pose. `stL` / `stR`
+  (`patches.mjs`) are a foot's own way out to the side in any creature's pose; not given, a foot is where it was. He lies on the grass on his own
+  side: its width is measured once, 120 ms after he's made, under the loading cover (`sides`). Not measured on
+  the phone yet: `tours/y-soccer.txt`.
+- **Shh! Sleepover: the squad's fight** (`SleepSquad`). Every pillow is held by its end in one paw, out to the side, never
+  hugged on the belly. `K` divided a table's gap by 1 at least (right for the prototype's milliseconds): over a 0-1 table a move
+  crept, then jumped to each key. It divides by the gap itself now. A move cut short (hit in the middle of its own) goes on from
+  where the body is (`Cr.RunX/Y/R`, three numbers eased away), not from its place. Nothing more is drawn or made than before.
+- **Air Hockey: the rival's paw.** The arm's extension is on for the match only (`RiveRig.setArmExt`, let go as the screen
+  closes). The body is put right in the call after the rig's step (`HockeyPlay.AfterStep`, `ScreenHost.MoveRig`), so the paw is
+  on the knob in the very frame shown: 0.0 px off in every rally of `club-hockey-test reach`. No rig step more than before.
+  The mallet shown is eased, never further than half a mallet from the real one; the physics are untouched (`check`: bit for bit).
+
+PC (`club-hockey-test alloc`): a match's frame 0.01-0.03 ms, 35-331 bytes (goals' scoreboards in it).
+PC (`bedroom-test pillow`, all 121 squishies, the finger down and up at random, parents at the door): exactly one pillow in every
+frame, no jump, a frame about 140-220 bytes.
+PC (`bedroom-test squad`, two to six of them, 25 s each at 60 a second, two seeds): the biggest step a body takes in a frame
+17 px (it was 92), the biggest turn 11 degrees (it was 32), 160-240 bytes a frame (it was 190-240).
+
+**Not measured on the phone, nor run in Unity**: made without either. **To watch on the phone:** the hardest rivals (Tutti,
+Ribbit, Peachy), whose bodies follow a mallet that changes its mind quickly; the first frames of Stress Squish's coins card;
+and lights out with six squishies (six pairs of hands drawn).
+
+## 13. Forgot password, the Yard's sounds, the old browser games' sound, the chests' back corners (2026-12-28)
+
+- **Forgot password** (`AuthArt.ForgotPanel`): two more panels of the log in card, drawn as its others, once a change. The card's
+  height goes from one to the other in the same step as log in / sign up. Nothing runs at rest.
+- **The Yard's games** play recordings (`Audio/yard/`, 26 files) through `Snd.Open` / `Snd.Shut`: in memory only while a yard game is.
+- **Every sound and song is 22,050 Hz mono** (`tools/sound-gen/old-web.mjs`, the user: Club Penguin's sound). 528 files,
+  88.2 MB -> 47.2 MB in the project; an effect kept as PCM takes half the memory or less. Lengths, loops and import settings as before.
+- **The chests' back corners**: 16 chests got the three corners at the back their front ones have (`chest-*.js`, parts `k0` ... `k2`):
+  up to three more parts a chest, drawn with the chest's other parts. Their Shop pictures, treasure rooms and LEVEL UP cards
+  (`tools/unity/card-chests.py`) are pictures of the same size as before.
+
+PC (`shop-test chestsmash`): all 55 chests smashed through to COLLECT. **Not measured on the phone, nor run in Unity**: made
+without either. **To watch on the phone:** the first import of the sounds, and a Legendary chest's smash.
+
+## 14. HOUSE DESIGN: the house, the Game Park and the island map in a group's look (2026-12-29)
+
+The user: a group's rainbow character (all its characters, where it has none: Pet Shop) gives the player that group's design
+(Snack Shack, Fruit Patch, Pet Shop).
+Rules and saves: `Screens/Common/IslandLook`. Drawings: `tools/unity/looks/` (`export.mjs` writes them).
+
+- **3.2 MB for all three**, against ~50 MB for the classic house's JPEGs: gzip SVGs (~10 KB each), drawn on the device. A look
+  is always at its best and only its locked rooms change, so there are 7 drawings a weather (the levels a room opens at:
+  `Unlocks.Rooms`, read by `looks/look.mjs`; run `export.mjs` again after changing them), not 30.
+- **The house** (`MenuView.Looks.cs`) is made as the park's backdrop is, by the same `ParkJob`: read, parsed and planned on a
+  worker, drawn a few tiles a frame, kept on the device (`BakedCache`), read back a strip a frame after that. Never in one
+  frame: it's made behind the start-up screen, a new level's menu waits for it (`RebuildSoon`), and a design just chosen is made
+  while the old house stands (`StepLook`), then changed in place. A menu made again for something else keeps the picture. Made
+  at once only when the screen's size or the weather changes with the menu up.
+- **The park and the map** go the way the classic ones did; only their markup is another.
+- **HOUSE DESIGN** (`LookPickerView`) and the unlock (`UnlockView`): each piece drawn once, two brought in a frame, then only
+  moved and faded. The four pictures are decoded off the main thread and let go as the screen closes.
+- At rest the menu only compares two strings a frame; one more button is drawn once.
+- The intro's night is the classic house's pictures (their lights can't be drawn here); the house wakes up in its design at dawn.
+
+PC (`unlock-test designs`): 0 bytes a frame once up; every weather and level has its drawing. PC (`vector-test`): a look is
+1,300-2,500 meshes, compiled in ~14 ms. **Not measured on the phone, nor run in Unity**: made without either. **To watch on the
+phone:** the first start with a new design (drawn, not read back), USE, and the first time LEVEL UP opens a room with one on.
+
+## 15. What's locked by level (2027-01-01)
 
 Branch: claude/cool-meitner-uin3pc. **Not measured on the phone yet, and not built in Unity yet** (neither is available in
 that session): no before/after numbers here. Checked on the PC only (the type check and the test programs below).

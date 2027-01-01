@@ -370,6 +370,20 @@ assert.strictEqual(m.set.epic, undefined);
 
 // --- each chest holds only its own rarity (user, 2026-11-18) ---
 const OUT_NOW = S.outIds(ALL);
+// (2026-12-28) the Fruit Patch's Common and Rare pals are all newer than the old catalog's documents: with only those
+// their chests are empty (the user's report); with every pal that's out, each chest sold holds something
+{
+  const catalog = ALL.filter((id) => Number(id) < 86);
+  for (const size of ['common', 'rare']) assert.strictEqual(S.MOVES.groupChest({ coins: 1e6 }, { group: 'fruit', size, artIds: S.outIds(catalog) }).error, 'empty_chest');
+  const groups = { snack: true, fruit: true, pet: true };
+  const hid = S.hiddenOf({ groups });
+  assert.deepStrictEqual([...new Set(S.allOut(hid).map((id) => S.BY_ID[id].set))].sort(), Object.keys(groups).sort());
+  for (const group of Object.keys(groups))
+    for (const size of ['common', 'rare', 'epic', 'legendary']) {
+      const r = S.MOVES.groupChest({ coins: 1e6, gems: 1e6 }, { group, size, artIds: S.allOut(hid) });
+      assert.ok(r.result && S.BY_ID[r.result.id].set === group, `${group} ${size}: ${r.error}`);
+    }
+}
 const SOLD_SIZES = ['common', 'rare', 'epic', 'legendary'];
 for (const group of S.GROUPS.map((x) => x.key).filter((k) => S.groupOut(k))) {
   SOLD_SIZES.forEach((size, rar) => {
@@ -577,6 +591,13 @@ assert.strictEqual(JAR.product, undefined);
   assert.strictEqual(go('jarVideo', t0).gems, 600);
   assert.strictEqual(S.jarOf({ ...p, jarFill: 500, gemJar: { ...p.gemJar, gems: 0 } }, JAR, t0).gems, 0);
 }
+// Developer mode fills it: from what's in it (from empty when it was full), the video window as it was, and it opens as any
+{
+  assert.deepStrictEqual(S.fillJar({ gemJar: { gems: 600, at: 5, n: 2 } }), { gemJar: { gems: 1500, at: 5, n: 2 }, jar: { from: 600, gems: 1500 } });
+  assert.deepStrictEqual(S.fillJar({ gemJar: { gems: 1500, at: 5, n: 2 } }).jar, { from: 0, gems: 1500 });
+  assert.deepStrictEqual(S.fillJar({}), { gemJar: { gems: 1500 }, jar: { from: 0, gems: 1500 } });
+  assert.strictEqual(S.jarOf(S.fillJar({}), null, 0).full, true);
+}
 // a broken config falls back to the design's
 assert.strictEqual(S.offersOf({ offers: 'x' }).offers.length, OFF.offers.length);
 
@@ -598,26 +619,30 @@ assert.strictEqual(S.playerLevel(undefined).level, 1);
 for (let L = 1; L <= 120; L++) assert.strictEqual(S.playerLevel(S.xpToReach(L)).level, L);
 // the road: a prize for each level 1-50
 assert.strictEqual(ROAD.length, 50);
-assert.ok(ROAD.every((r) => (r.k === 'coins' || r.k === 'gems' ? r.n > 0 : S.SIZE_I[r.t] != null)));
+// (no chests on it since 2026-12-28)
+assert.ok(ROAD.every((r) => (r.k === 'coins' || r.k === 'gems') && r.n > 0));
 // level 1's prize at once; once
 m = S.MOVES.levelClaim({ coins: 10 }, { i: 1, day: D20, artIds: ALL });
 assert.strictEqual(m.set.coins, 10 + ROAD[0].n);
 assert.deepStrictEqual(m.set.levelGot, { 1: true });
 assert.strictEqual(m.result.lv, 1);
 assert.strictEqual(S.MOVES.levelClaim({ levelGot: { 1: true } }, { i: 1, day: D20 }).error, 'claimed');
-// a level not reached yet; one reached (level 3: a Common chest of the first HOT group)
+// a level not reached yet; one reached (level 3)
 assert.strictEqual(S.MOVES.levelClaim({ pxp: 499 }, { i: 3, day: D20 }).error, 'need_level');
-m = S.MOVES.levelClaim({ pxp: 500, levelGot: { 1: true } }, { i: 3, day: D20, artIds: ALL, random: seq(0.99, 0.1, 0.1, 0.5) });
-assert.strictEqual(m.result.kind, 'chest');
-assert.strictEqual(m.result.chest.group, S.lineup(D20)[0]);
-assert.strictEqual(m.result.chest.size, 'common');
+m = S.MOVES.levelClaim({ pxp: 500, coins: 5, levelGot: { 1: true } }, { i: 3, day: D20 });
+assert.strictEqual(m.result.kind, 'coins');
+assert.strictEqual(m.set.coins, 5 + ROAD[2].n);
 assert.deepStrictEqual(m.set.levelGot, { 1: true, 3: true });
-// a chest that names its group (config/levels road g, REDESIGN_V9): that group's chest; a group that isn't (or
-// isn't out) falls back to the first HOT group
-const GROAD = { road: [{ k: 'coins', n: 1 }, { k: 'coins', n: 1 }, { k: 'chest', t: 'rare', g: 'pet' }] };
-m = S.MOVES.levelClaim({ pxp: 500 }, { i: 3, day: D20, levels: GROAD, artIds: ALL, random: seq(0.99, 0.1, 0.1, 0.5) });
-assert.strictEqual(m.result.chest.group, 'pet');
-assert.strictEqual(m.result.chest.size, 'rare');
+// a chest still in config/levels pays its size's coins or gems, never a chest
+const OLD = { road: [{ k: 'coins', n: 1 }, { k: 'chest', t: 'common' }, { k: 'chest', t: 'rare', g: 'pet' }, { k: 'chest', t: 'epic' }, { k: 'chest', t: 'legendary' }, { k: 'chest', t: 'set' }] };
+assert.deepStrictEqual(S.levelsOf(OLD).road, [{ k: 'coins', n: 1 }, S.CHEST_PRIZE.common, S.CHEST_PRIZE.rare, S.CHEST_PRIZE.epic, S.CHEST_PRIZE.legendary, S.CHEST_PRIZE.set]);
+m = S.MOVES.levelClaim({ pxp: 500, coins: 0 }, { i: 3, day: D20, levels: OLD });
+assert.strictEqual(m.set.coins, S.CHEST_PRIZE.rare.n);
+m = S.MOVES.levelClaimAll({ pxp: S.xpToReach(6), coins: 0, gems: 0 }, { day: D20, levels: OLD });
+assert.strictEqual(m.set.coins, 1 + 500 + 1200);
+assert.strictEqual(m.set.gems, 150 + 250 + 500);
+assert.strictEqual(m.set.chestOpens, undefined);
+// a prize chest's group (the Daily Spin's)
 assert.strictEqual(S.prizeGroup({ k: 'chest', t: 'rare', g: 'nope' }, D20), S.lineup(D20)[0]);
 assert.strictEqual(S.prizeGroup({ k: 'chest', t: 'rare' }, D20), S.lineup(D20)[0]);
 assert.strictEqual(S.prizeGroup({ k: 'chest', t: 'rare', g: 'pet' }, D20, ['pet']), S.lineup(D20, ['pet'])[0]);
@@ -629,13 +654,13 @@ assert.strictEqual(S.MOVES.levelClaim({ pxp: 1e9 }, { i: 51, day: D20 }).error, 
 assert.strictEqual(S.MOVES.levelClaim({ pxp: 1e9 }, { i: NaN, day: D20 }).error, 'unknown_reward');
 assert.strictEqual(S.MOVES.levelClaim({ pxp: 1e9 }, { i: 0, day: D20 }).error, 'unknown_reward');
 // CLAIM ALL: every level reached and not claimed yet, in one go, each seeing the last
-m = S.MOVES.levelClaimAll({ pxp: S.xpToReach(5), coins: 0, gems: 0, levelGot: { 2: true } }, { day: D20, artIds: ALL, random: seq(0.99, 0.1, 0.1, 0.5) });
+m = S.MOVES.levelClaimAll({ pxp: S.xpToReach(5), coins: 0, gems: 0, levelGot: { 2: true } }, { day: D20 });
 assert.deepStrictEqual(m.result.results.map((r) => r.lv), [1, 3, 4, 5]);
-assert.deepStrictEqual(m.result.results.map((r) => r.kind), ['coins', 'chest', 'coins', 'gems']);
-assert.strictEqual(m.set.coins, ROAD[0].n + ROAD[3].n);
+assert.deepStrictEqual(m.result.results.map((r) => r.kind), ['coins', 'coins', 'coins', 'gems']);
+assert.strictEqual(m.set.coins, ROAD[0].n + ROAD[2].n + ROAD[3].n);
 assert.strictEqual(m.set.gems, ROAD[4].n);
 assert.deepStrictEqual(m.set.levelGot, { 1: true, 2: true, 3: true, 4: true, 5: true });
-assert.strictEqual(m.set.chestOpens, 1);
+assert.strictEqual(m.set.chestOpens, undefined);
 assert.strictEqual(S.MOVES.levelClaimAll({ pxp: 0, levelGot: { 1: true } }, { day: D20 }).error, 'nothing_to_claim');
 // config/offers can set its own road
 // config/levels: its own road (a row more, a level more), curve and XP;

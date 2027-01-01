@@ -57,6 +57,7 @@ namespace SquishSquad.Games.Club.Hockey
             _x0 = (wDp - StageW * _kh) / 2; _y0 = (hDp - StageH * _kh) / 2;
             _squad = squad != null ? new List<string>(squad) : new List<string>();
             _play = new HockeyPlay(wDp, hDp) { Sound = s => Sound?.Invoke(s), Haptic = h => Haptic?.Invoke(h), Over = OnOver };
+            _play.BoardX = X(19 + 62 + 9); _play.BoardY = Y(17 + 31);   // (the scoreboard beside the back orb, wherever the stage puts it)
         }
 
         public HockeyPlay Play => _play;

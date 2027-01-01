@@ -137,6 +137,17 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // Accounts deleted in the last hour or so (functions/deleteAccount.js) —
+    // server only.
+    match /deletedAccounts/{uid} {
+      allow read, write: if false;
+    }
+
+    // Why players left (one word and the day, not who) — server only.
+    match /leaveReasons/{id} {
+      allow read, write: if false;
+    }
+
     // One-way mailbox: any signed-in user can drop a feedback note bearing
     // their own uid, nobody can read, edit, or delete it back out via the
     // client — reading happens from the Firebase console/admin SDK instead.

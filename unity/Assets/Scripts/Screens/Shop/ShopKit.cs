@@ -19,8 +19,6 @@ namespace SquishSquad.Screens
         /// picture.</summary>
         public const int GEMS = 8;
         public static string Gem(int i) => "Shop/img/gem-" + ((i % GEMS) + GEMS) % GEMS;
-        /// <summary>Jinni with the lamp (Dreamland): only the $99.99 pack's Easter egg (the user, 2026-12-05).</summary>
-        public const string GemEgg = "Shop/img/gem-jinni";
         /// <summary>A group chest's picture: '&lt;size&gt;-grow', 'common-tile', 'rare-tile', 'legendary-deal'.</summary>
         public static string Chest(string gk, string look) => $"Shop/img/gc/{gk}-{look}";
         public static string Backdrop(string gk) => $"Shop/img/gc/bg-{gk}";

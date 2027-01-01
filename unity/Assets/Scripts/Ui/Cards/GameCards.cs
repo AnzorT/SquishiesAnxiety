@@ -70,10 +70,9 @@ namespace SquishSquad.Ui.Cards
             var buttons = new List<CardButton> { Trio("white", backLabel, onBack), Trio("white", "REPLAY", onReplay) };
             if (!last) buttons.Add(Trio("gold", "NEXT ▶", onNext));
             double bAt = rigs ? 1500 : buttonsAt ?? StarsT0 + 2 * StarsStep + 300;
-            // (2026-12-14) the ×2 after REPLAY (AdRowItem): watch an ad, the coins paid again
-            var ad = AdOffer.For(res.Coins);
-            if (ad != null) { ad.Line = row as IDoubles; R.Add(new AdRowItem(8, 6, ad, 2, bAt + 300, buttons.ToArray()) { Slide = new SlideIn(bAt, 30) }); }
-            else R.Add(new ButtonsItem(false, buttons.ToArray()) { Slide = new SlideIn(bAt, 30) });
+            // (2026-12-26, the user: a video offered after every single level is a bad experience) no ×2 here, only the banner
+            // under the card (Card.Banner); Blitz's GAME OVER keeps its ×2 (SdBlitzCards.Over)
+            R.Add(new ButtonsItem(false, buttons.ToArray()) { Slide = new SlideIn(bAt, 30) });
             return c;
         }
 
@@ -113,6 +112,16 @@ namespace SquishSquad.Ui.Cards
             var c = new Card(screenW, screenH) { Column = true, ColumnMaxW = PauseW };
             c.Left.Add(new TitleItem(new CardArt.Title("PAUSED", 30, "gold")));
             c.Right.Add(new ButtonsItem(true, Wide("gold", "RESUME", 18, onResume), Wide("white", "QUIT", 16, onQuit)));
+            return c;
+        }
+
+        /// <summary>LEAVE THE GAME? (the park's quick games mid-run; Stress Squish too since 2026-12-28): the coins stay won.</summary>
+        public static Card LeaveCard(float screenW, float screenH, Action onStay, Action onLeave)
+        {
+            var c = new Card(screenW, screenH) { Column = true, ColumnMaxW = PauseW + 40 };
+            c.Left.Add(new TitleItem(new CardArt.Title("LEAVE THE GAME?", 26, "gold")));
+            c.Right.Add(new TextItem("You keep the coins you've won so far.", CardArt.Style(CardArt.Heavy, 14, CardArt.INK), 6));
+            c.Right.Add(new ButtonsItem(true, Wide("gold", "KEEP PLAYING", 17, onStay), Wide("white", "LEAVE", 15, onLeave)));
             return c;
         }
 

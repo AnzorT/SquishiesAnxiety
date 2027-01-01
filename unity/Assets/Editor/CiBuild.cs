@@ -4,6 +4,8 @@
 //   -executeMethod SquishSquad.EditorTools.CiBuild.BuildAndroid  the APK -> Builds/Android/SquishSquad.apk (or -customBuildPath)
 //                                                                a release build; DEV_BUILD=1 (or -devBuild) makes a debug one
 //   -executeMethod SquishSquad.EditorTools.CiBuild.BuildPlay     the Google Play bundle -> Builds/Android/SquishSquad.aab
+//   -executeMethod SquishSquad.EditorTools.CiBuild.BuildMac      a Mac app to try the game on (-buildTarget OSXUniversal)
+//                                                                -> Builds/Mac/SquishSquad.app
 //
 // Release vs debug (the user, 2026-12-13):
 //   release (the default; what players get, and what tools/unity/perf/lab.sh measures): a new email account must confirm
@@ -321,6 +323,60 @@ namespace SquishSquad.EditorTools
             }
             Debug.Log($"[CiBuild] Google Play bundle: {report.summary.result}, {report.summary.totalSize / 1048576f:0.0} MB, {report.summary.totalErrors} errors -> {path}");
             Debug.Log("[CiBuild] each part's download size: unity/ci/bundle-size.sh " + path + " <bundletool.jar> (or Play Console > App bundle explorer)");
+            Exit(report.summary.result == UnityEditor.Build.Reporting.BuildResult.Succeeded ? 0 : 1);
+        }
+
+        // A Mac app for trying the game on the desktop (2026-12-19): the mouse stands in for a finger (every screen reads
+        // the mouse when there are no touches), and the Android-only parts (ads, billing, haptics, reminders) are left
+        // out by their UNITY_ANDROID guards. A window the A15's shape (19.5:9, landscape) that can be resized. Mono, as
+        // this editor has no IL2CPP for the Mac: never measure speed on it (tools/unity/perf/lab.sh measures the APK).
+        // Release by default, as the APK; DEV_BUILD=1 (or -devBuild) makes a Development Build, with the dev tools.
+        //   -buildTarget OSXUniversal -executeMethod SquishSquad.EditorTools.CiBuild.BuildMac
+        //     -> Builds/Mac/SquishSquad.app (or -customBuildPath)
+        [MenuItem("Squish Squad/Build Mac app")]
+        public static void BuildMac()
+        {
+            ProjectSetup.Apply();
+            bool dev = Environment.GetEnvironmentVariable("DEV_BUILD") == "1" || Array.IndexOf(Environment.GetCommandLineArgs(), "-devBuild") >= 0;
+            string file = dev ? "SquishSquad-debug.app" : "SquishSquad.app";
+            var path = Arg("-customBuildPath") ?? "Builds/Mac/" + file;
+            if (!path.EndsWith(".app")) path = Path.Combine(path, file);
+            Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path)));
+            Debug.Log("[CiBuild] Mac " + (dev ? "debug (Development Build)" : "release"));
+
+            // what this build changes, put back afterwards so the project's settings stay as they were
+            var standalone = UnityEditor.Build.NamedBuildTarget.Standalone;
+            var wasBackend = PlayerSettings.GetScriptingBackend(standalone);
+            var wasMode = PlayerSettings.fullScreenMode;
+            int wasW = PlayerSettings.defaultScreenWidth, wasH = PlayerSettings.defaultScreenHeight;
+            bool wasResizable = PlayerSettings.resizableWindow;
+
+            PlayerSettings.SetScriptingBackend(standalone, ScriptingImplementation.Mono2x);
+            PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
+            PlayerSettings.defaultScreenWidth = 1560;   // 2340 x 1080 at two thirds
+            PlayerSettings.defaultScreenHeight = 720;
+            PlayerSettings.resizableWindow = true;
+
+            UnityEditor.Build.Reporting.BuildReport report;
+            try
+            {
+                report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+                {
+                    scenes = new[] { ProjectSetup.MainScene },
+                    locationPathName = path,
+                    target = BuildTarget.StandaloneOSX,
+                    options = dev ? BuildOptions.Development : BuildOptions.None,
+                });
+            }
+            finally
+            {
+                PlayerSettings.SetScriptingBackend(standalone, wasBackend);
+                PlayerSettings.fullScreenMode = wasMode;
+                PlayerSettings.defaultScreenWidth = wasW;
+                PlayerSettings.defaultScreenHeight = wasH;
+                PlayerSettings.resizableWindow = wasResizable;
+            }
+            Debug.Log($"[CiBuild] Mac build: {report.summary.result}, {report.summary.totalSize / 1048576f:0.0} MB, {report.summary.totalErrors} errors -> {path}");
             Exit(report.summary.result == UnityEditor.Build.Reporting.BuildResult.Succeeded ? 0 : 1);
         }
 

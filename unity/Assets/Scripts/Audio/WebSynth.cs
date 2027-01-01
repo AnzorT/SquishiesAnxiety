@@ -15,6 +15,38 @@ using System.Collections.Generic;
 
 namespace SquishSquad.Audio
 {
+    /// <summary>A made-up sound's file, when it has one (2026-12-28). A sound's function (BathSounds.Splash ...) first says
+    /// which file it is, `if (SoundAsk.File("bath/splash")) return null;`, and below that is its old synth, the stand-in
+    /// for a sound without a file. Snd.Synth asks on the main thread (Ask: nothing is rendered then) and plays the files;
+    /// with none named it renders the synth on a worker, as before. Anywhere else (the tests) File is false.</summary>
+    public static class SoundAsk
+    {
+        public struct Pick { public string Name; public double Vol, Rate, Delay; }
+        static bool _on;
+        [ThreadStatic] static bool _here;   // (the thread that asks: a worker rendering meanwhile is never "asked")
+        static readonly List<Pick> Picks = new List<Pick>(4);
+
+        /// <summary>Being asked now (WebSynth makes nothing then).</summary>
+        public static bool On => _on && _here;
+
+        /// <summary>The sound is this file (an app effect's name or a made one's: MadeFiles), at vol (0..1), rate (speed and
+        /// pitch together) and delay (ms). True when asked: return, no synth.</summary>
+        public static bool File(string name, double vol = 1, double rate = 1, double delay = 0)
+        {
+            if (!On) return false;
+            Picks.Add(new Pick { Name = name, Vol = vol, Rate = rate, Delay = delay });
+            return true;
+        }
+
+        /// <summary>The files a sound names (empty: it has none). Main thread; the list is the same one each time.</summary>
+        public static List<Pick> Ask(Func<float[]> render)
+        {
+            Picks.Clear(); _on = _here = true;
+            try { render(); } finally { _on = _here = false; }
+            return Picks;
+        }
+    }
+
     public sealed class WebSynth
     {
         public readonly int Rate;
@@ -49,6 +81,7 @@ namespace SquishSquad.Audio
         public void Tone(double f, double t, double dur, string type = "sine", double to = 0, double slide = 0, double vol = 0.3, double a = 0.002,
             double lp = 0, bool dist = false, double verb = 0, bool expAttack = false, double decayEnd = -1, double stopPad = 0.05)
         {
+            if (SoundAsk.On) return;
             t = Math.Max(0, t);
             _v.Add(new Voice { S = SrcOf(type), T = t, Dur = decayEnd > 0 ? decayEnd : dur, Stop = t + dur + stopPad, F = f, To = to, Slide = slide > 0 ? slide : dur,
                 Vol = vol, A = a, ExpAttack = expAttack, Ft = lp > 0 ? Flt.Lowpass : Flt.None, Ff = lp, Q = 1, Dist = dist, Verb = verb });
@@ -59,6 +92,7 @@ namespace SquishSquad.Audio
         public void Noise(double t, double dur, string ft = "bandpass", double f = 1000, double fTo = 0, double q = 1, double vol = 0.2, double a = 0.001,
             bool dist = false, double verb = 0, bool expAttack = false, double decayEnd = -1, double stopPad = 0.05)
         {
+            if (SoundAsk.On) return;
             t = Math.Max(0, t);
             _v.Add(new Voice { S = Src.Noise, T = t, Dur = decayEnd > 0 ? decayEnd : dur, Stop = t + dur + stopPad, Vol = vol, A = a, ExpAttack = expAttack,
                 Ft = FltOf(ft), Ff = f, FTo = fTo, Q = q, Dist = dist, Verb = verb, Slide = dur });
@@ -70,6 +104,7 @@ namespace SquishSquad.Audio
         /// <summary>The graph rendered from time 0 to the last voice's end (and the reverb's tail): mono samples.</summary>
         public float[] Render()
         {
+            if (SoundAsk.On) return null;
             double end = 0; bool anyVerb = false;
             foreach (var v in _v) { end = Math.Max(end, v.Stop); if (v.Verb > 0) anyVerb = true; }
             end += (anyVerb ? VerbSeconds : 0) + 0.1;

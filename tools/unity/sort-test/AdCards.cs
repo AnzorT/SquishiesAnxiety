@@ -1,6 +1,6 @@
 // dotnet run -c Release --project tools/unity/sort-test -- adcards <out dir>
-// The results' ×2 (Ui/Cards/AdRowItem, 2026-12-14) on the four puzzle games' cards: a level's result (the shared card,
-// Squish Sort's words; with and without NEXT) and Blitz's GAME OVER (SdBlitzCards.Over), drawn at moments through its
+// The ×2 (Ui/Cards/AdRowItem, 2026-12-14) on the four puzzle games' Blitz GAME OVER (SdBlitzCards.Over); a level's result
+// (the shared card, Squish Sort's words; with and without NEXT) has none since 2026-12-26. Drawn at moments through its
 // countdown, and once doubled (its ad watched at 3 s): <name>-<ms>.png. AdOffer.Pay is counted: it must pay the card's
 // coins once.
 using System;
@@ -33,7 +33,7 @@ static class AdCards
         int bad = 0;
         // (2026-12-23) a finger tapping where the ×2 comes in, over and over from the card's first frame, as one still busy with the game:
         // the first tap that pays must be one the player can see the button for (it was the first one, ~16 ms in)
-        foreach (var name in new[] { "result", "over" })
+        foreach (var name in new[] { "over" })
         {
             (Ticker tk, ICardView view, AdRowItem row) Open()
             {
@@ -76,7 +76,9 @@ static class AdCards
                     var c = SortCards.ResultCard(W, H, res, name == "result-last", Noop, Noop, Noop, new[] { "acorn", "aeroswift", "aurora" });
                     view = new CardView(c); items = c.Items; coins = res.Coins; c.Show(); c.Go();
                 }
-                var row = items.OfType<AdRowItem>().Single();
+                var row = items.OfType<AdRowItem>().SingleOrDefault();
+                if ((row != null) != (name == "over")) { bad++; Console.WriteLine($"{name}: {(row == null ? "no ×2" : "a ×2")} WRONG"); continue; }
+                if (dbl && row == null) continue;
                 paid = 0;
                 double[] times = dbl ? new double[] { 3000, 3300, 4000 } : new double[] { 1200, 2600, 5000, 8100, 8500, 9500 };
                 // ADVID=1: the frames of GAME OVER's last seconds, 30 a second (<dir>/vid/f00000.png), for a video

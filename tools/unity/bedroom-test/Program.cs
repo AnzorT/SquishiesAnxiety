@@ -56,6 +56,15 @@ static partial class Program
             case "gather": return GatherShots(args[1]);
             case "bathart": return BathArt(args[1]);
             case "minute": return RigThread.Run(() => Minute(args[1], args.Length > 2 ? double.Parse(args[2], CultureInfo.InvariantCulture) : 60));   // (Video.cs)
+            case "beds": return RigThread.Run(() => Beds(args[1], args.Length > 2 ? args[2].Split(',') : null));
+            case "solo": return RigThread.Run(() => SoloNight(args[1], args.Length > 2 ? args[2] : "mittens", args.Length > 3 ? double.Parse(args[3], CultureInfo.InvariantCulture) : 14));
+            case "moves": return RigThread.Run(() => PartyMoves(args[1], args.Length > 2 ? args[2] : "mittens"));
+            case "pillow": return RigThread.Run(() => PillowOne(args.Length > 1 ? args[1] : null));
+            case "counts": return RigThread.Run(() => Counts(args[1], args[2]));
+            case "breaks": return RigThread.Run(() => Breaks(args[1], args.Length > 2 ? args[2] : "mittens"));
+            case "fight": return RigThread.Run(() => Fight(args[1], args.Length > 2 ? args[2] : "bao"));
+            case "squad": return RigThread.Run(() => Squad(args[1], args.Length > 2 ? int.Parse(args[2]) : 7));
+            case "party": return RigThread.Run(() => Party(args[1], args[2], args.Length > 3 ? double.Parse(args[3], CultureInfo.InvariantCulture) : 12));
             case "tutvideo": return RigThread.Run(() => TutVideo(args[1]));
             default: Console.WriteLine("play <dir> [level] [keys] | shots <dir> | twists <dir> | button <room.png> <dir>"); return 2;
         }
@@ -194,7 +203,6 @@ static partial class Program
         IReadOnlyDictionary<string, double> en = null;
         if (keys != null && energy != null) { var d = new Dictionary<string, double>(); for (int i = 0; i < keys.Length && i < energy.Length; i++) d[keys[i]] = energy[i]; en = d; }
         g.Begin(level >= 10, (SleepDiff)Math.Max(0, Math.Min(2, level)), keys, en, 12345);
-        g.GateReached = () => g.NextNight();
         double now = 1000; int frame = 0; const double Dt = 33.3;
         for (; frame < 30 * 60 && !g.Done; frame++, now += Dt)
         {

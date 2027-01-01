@@ -96,8 +96,12 @@ export function starsFor(par, { moves, hinted }) {
 }
 
 const STAR_MULT = [0, 1, 1.5, 2];
+// what every win pays on top of the puzzle's own, and for each level number, before its stars
+// (2026-12-26, the user: more coins and XP from Sort, Stack and Squishdoku)
+export const WIN_COINS = 12;
+export const LEVEL_COINS = 0.4;
 export function coinsFor(spec, par, stars) {
-  const base = 6 + 2 * spec.n + 0.6 * par + (spec.goal === 'picture' ? 3 : 0) + (spec.lv >= LATE_FROM && !spec.round ? 4 : 0);
+  const base = 6 + 2 * spec.n + 0.6 * par + (spec.goal === 'picture' ? 3 : 0) + (spec.lv >= LATE_FROM && !spec.round ? 4 : 0) + WIN_COINS + LEVEL_COINS * spec.lv;
   return Math.round(base * STAR_MULT[stars] * (1 + 0.15 * spec.tier));
 }
 
@@ -139,7 +143,7 @@ const BLITZ_PAST = [
   { n: 8, k: 4, tier: 2, par: [15, 19] },
 ];
 // coins for each puzzle cleared, by its squishies
-export const BLITZ_COINS = { 3: 30, 4: 45, 5: 60, 6: 80, 7: 100, 8: 120 };
+export const BLITZ_COINS = { 3: 40, 4: 60, 5: 85, 6: 115, 7: 150, 8: 185 };
 
 // Puzzle i of a run (0 = the first) at the Blitz skill, as a level spec
 // (engine.makePuzzle): a skill step moves its par range 2 moves either way.
@@ -165,7 +169,7 @@ export function blitzSpec(i, skill = 0) {
 }
 
 // What `cleared` puzzles pay: their coins, and the player's XP (config/levels
-// `xp.blitz.stack` is the XP for ten puzzles: 20 a puzzle by default).
+// `xp.blitz.stack` is the XP for ten puzzles: 50 a puzzle by default).
 export function blitzPrize(cleared, skill = 0) {
   let coins = 0;
   for (let i = 0; i < cleared; i++) coins += BLITZ_COINS[blitzSpec(i, skill).n];
@@ -226,8 +230,9 @@ export function afterLevel(profile, spec, par, result) {
     'stack.skill': nextSkill(rec.skill, { won, stars, hinted: !!result.hinted }),
   };
   if (!won) return { update, coins: 0, xp: 0, levelUps: [], stars: 0, unlocked: false };
-  const coins = coinsFor(spec, par, stars);
   const best = rec.best[spec.lv] || 0;
+  // (a replay pays half its coins, as its XP, or what a better result adds: 2026-12-26)
+  const coins = winXp(coinsFor(spec, par, stars), best ? coinsFor(spec, par, best) : null);
   const xp = winXp(gameXp(xpFor(spec, stars)), best ? gameXp(xpFor(spec, best)) : null);
   update['stack.wins'] = rec.wins + 1;
   if (stars > best) update[`stack.best.${spec.lv}`] = stars;

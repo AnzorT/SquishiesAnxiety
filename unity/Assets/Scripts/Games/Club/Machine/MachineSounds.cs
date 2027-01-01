@@ -23,7 +23,7 @@ namespace SquishSquad.Games.Club.Machine
         public static float[] Miss() { var s = New(); Tone(s, 0, 150, 0.16, "sawtooth", 0.14, 500); return s.Render(); }
         public static float[] Fever() { var s = New(); for (int i = 0; i < 6; i++) Tone(s, i * 0.06, 600 + i * 180, 0.14, "triangle", 0.07, 6000); return s.Render(); }
         /// <summary>A result star (as Bubble Scrub's: a rising triangle).</summary>
-        public static float[] Star(int i) { var s = New(); Tone(s, 0, 784 * Math.Pow(2, i * 4 / 12.0), 0.35, "triangle", 0.2, 8000); return s.Render(); }
+        public static float[] Star(int i) { if (SoundAsk.File(i == 0 ? "sd_star1" : i == 1 ? "sd_star2" : "sd_star3", 0.6)) return null; var s = New(); Tone(s, 0, 784 * Math.Pow(2, i * 4 / 12.0), 0.35, "triangle", 0.2, 8000); return s.Render(); }
 
         public static readonly Func<float[]>[] HitF4 = { () => Hit(0), () => Hit(1), () => Hit(2), () => Hit(3) };
         public static readonly Func<float[]> MissF = Miss, FeverF = Fever;

@@ -55,6 +55,11 @@ namespace SquishSquad.Audio
         readonly JsTimers _t;
         readonly ISettingsFile _file;
         readonly IReadOnlyDictionary<string, string> _effects, _music;
+        readonly Random _rnd = new Random();
+
+        /// <summary>The made sounds (MadeFiles, 2026-12-28) kept loaded at once, apart from the app's effects' budget: a
+        /// game's whole set (Open) and the shared ones. The least recently played go first.</summary>
+        public const int MaxMade = 44;
 
         sealed class Entry
         {
@@ -62,6 +67,8 @@ namespace SquishSquad.Audio
             public int[] Voices;   // 0: that player failed to load
             public int Next;
             public double Used;
+            public MadeFile? Made;   // one of MadeFiles (its takes: Voices[i] plays take i % N)
+            public double Vol;       // its players' volume as last set (made at 1)
         }
 
         sealed class Track
@@ -106,7 +113,7 @@ namespace SquishSquad.Audio
         }
 
         /// <summary>The names Play knows (the app's EFFECTS).</summary>
-        public bool Knows(string name) => name != null && _effects.ContainsKey(name);
+        public bool Knows(string name) => name != null && (_effects.ContainsKey(name) || MadeFiles.All.ContainsKey(name));
 
         /// <summary>Effects loaded now (in the order they were made), for tests and the dev panel.</summary>
         public IEnumerable<string> Loaded => _players.Select(e => e.Name);
@@ -134,11 +141,20 @@ namespace SquishSquad.Audio
             if (e == null)
             {
                 SetMode();
-                int n = Voices.TryGetValue(name, out var v) ? v : 1;
-                var file = _effects[name];
-                var voices = new int[n];
-                for (int i = 0; i < n; i++) voices[i] = _p.Create(file, SoundInit.Effect());
-                e = new Entry { Name = name, Voices = voices, Next = 0, Used = 0 };
+                if (_effects.TryGetValue(name, out var file))
+                {
+                    int n = Voices.TryGetValue(name, out var v) ? v : 1;
+                    var voices = new int[n];
+                    for (int i = 0; i < n; i++) voices[i] = _p.Create(file, SoundInit.Effect());
+                    e = new Entry { Name = name, Voices = voices, Next = 0, Used = 0, Vol = 1 };
+                }
+                else
+                {
+                    var m = MadeFiles.All[name];
+                    var voices = new int[Math.Max(m.N, m.Voices)];
+                    for (int i = 0; i < voices.Length; i++) voices[i] = _p.Create(m.File(name, i % m.N), SoundInit.Effect());
+                    e = new Entry { Name = name, Voices = voices, Next = _rnd.Next(voices.Length), Used = 0, Made = m, Vol = 1 };
+                }
                 _players.Add(e);
                 Evict(name);
             }
@@ -149,9 +165,16 @@ namespace SquishSquad.Audio
         // Release the least recently played effects beyond the budget.
         void Evict(string keep)
         {
-            var loaded = _players.Where(p => p.Name != keep && Array.IndexOf(Warm, p.Name) < 0).ToList();
-            int extra = _players.Count - _budget;
+            int made = 0;
+            foreach (var p in _players) if (p.Made != null) made++;
+            EvictOf(false, _players.Count - made - _budget, keep);
+            EvictOf(true, made - MaxMade, keep);
+        }
+
+        void EvictOf(bool made, int extra, string keep)
+        {
             if (extra <= 0) return;
+            var loaded = _players.Where(p => (p.Made != null) == made && p.Name != keep && Array.IndexOf(Warm, p.Name) < 0).ToList();
             foreach (var e in loaded.OrderBy(p => p.Used).Take(extra).ToList())
             {
                 _players.Remove(e);
@@ -192,27 +215,55 @@ namespace SquishSquad.Audio
             if (!_pumping) PumpPreload();
         }
 
-        /// <summary>sfx.play(name, { delay, rate }): rate 0 / null = the player's rate as it is.</summary>
-        public void Play(string name, double delay = 0, double? rate = null)
+        /// <summary>A part of the game opens: its own made sounds (every name that starts with `folder`, "bath/") loaded
+        /// ahead, one every 40 ms.</summary>
+        public void Open(string folder) => Preload(MadeFiles.In(folder));
+
+        /// <summary>It closes: they're let go (the ones still sounding a moment too: its last tap is the shared "tap").</summary>
+        public void Shut(string folder)
         {
-            if (!EffectsOn || !Active) return;
+            _preloadQueue.RemoveAll(n => n.StartsWith(folder, StringComparison.Ordinal));
+            for (int i = _players.Count - 1; i >= 0; i--)
+            {
+                var e = _players[i];
+                if (e.Made == null || !e.Name.StartsWith(folder, StringComparison.Ordinal)) continue;
+                _players.RemoveAt(i);
+                foreach (var v in e.Voices) if (v != 0) _p.Unload(v);
+            }
+        }
+
+        /// <summary>Stops a play that Play returned (nothing when it has ended or its sound was let go).</summary>
+        public void Stop(int voice) { if (voice != 0) _p.Pause(voice); }
+
+        /// <summary>sfx.play(name, { delay, rate }): rate 0 / null = the player's rate as it is (a made one's: 1). vol: 0..1.
+        /// Returns the player it plays on (0: none, or later).</summary>
+        public int Play(string name, double delay = 0, double? rate = null, double vol = 1)
+        {
+            if (!EffectsOn || !Active) return 0;
             if (name == "tap" && delay == 0)
             {
                 var now = _t.Now;
-                if (now - _lastTap < TapGapMs) return;
+                if (now - _lastTap < TapGapMs) return 0;
                 _lastTap = now;
             }
-            void Go()
-            {
-                var e = GetEntry(name);
-                if (e == null) return;
-                var voice = e.Voices[e.Next];
-                e.Next = (e.Next + 1) % e.Voices.Length;
-                if (voice == 0) return;
-                _p.Replay(voice, rate.HasValue && rate.Value != 0 && !double.IsNaN(rate.Value) ? rate : null);
-            }
-            if (delay != 0 && !double.IsNaN(delay)) _t.SetTimeout(Go, delay);
-            else Go();
+            if (delay != 0 && !double.IsNaN(delay)) { Later(name, delay, rate, vol); return 0; }
+            return PlayNow(name, rate, vol);
+        }
+
+        // (apart, so that a play now makes no closure)
+        void Later(string name, double delay, double? rate, double vol) => _t.SetTimeout(() => PlayNow(name, rate, vol), delay);
+
+        int PlayNow(string name, double? rate, double vol)
+        {
+            var e = GetEntry(name);
+            if (e == null) return 0;
+            var voice = e.Voices[e.Next];
+            // (several takes: the next is any but this one)
+            e.Next = (e.Next + (e.Made is MadeFile m && m.N > 1 ? 1 + _rnd.Next(e.Voices.Length - 1) : 1)) % e.Voices.Length;
+            if (voice == 0) return 0;
+            if (vol != e.Vol) { e.Vol = vol; foreach (var v in e.Voices) if (v != 0) _p.SetVolume(v, vol); }
+            _p.Replay(voice, rate.HasValue && rate.Value != 0 && !double.IsNaN(rate.Value) ? rate : e.Made != null ? 1 : (double?)null);
+            return voice;
         }
 
         /// <summary>A looping effect, its own player (the reel's ticking, the unlock hold's hum, the wheel's whirl).</summary>
@@ -261,7 +312,7 @@ namespace SquishSquad.Audio
             if (!EffectsOn || !Knows(name)) return Silent;
             var h = new LoopHandle(this, volume, rate);
             SetMode();
-            var s = _p.Create(_effects[name], new SoundInit { ShouldPlay = Active, Looping = true, Volume = volume, Rate = rate });
+            var s = _p.Create(_effects.TryGetValue(name, out var f) ? f : MadeFiles.All[name].File(name, 0), new SoundInit { ShouldPlay = Active, Looping = true, Volume = volume, Rate = rate });
             if (s != 0)
             {
                 h.Sound = s;

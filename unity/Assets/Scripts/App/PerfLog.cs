@@ -286,9 +286,13 @@ namespace SquishSquad.App
         /// to the server) landing on slice N (6: 500 coins, 7: 50 gems); spinfly=0: its Collect as before 2026-12-04 (the
         /// card just goes: no counter, no coins flying).</summary>
         public static int Spin = -1;
-        /// <summary>gemjar=N: the gem jar's opening (the gem vault, the glass jar smashed, +N gems) over the menu once it's up at
+        /// <summary>gemjar=N: the gem jar's opening (the crystal cave, the glass jar smashed, +N gems) over the menu once it's up at
         /// start (Screens/Chests/ChestScreen.cs GemJarLab), nothing sent to the server (2026-12-08). 0: off.</summary>
         public static int GemJar;
+        /// <summary>gempack=1..6: a gem pack's opening (Handful ... Mountain) the same way (2026-12-26). 0: off.</summary>
+        public static int GemPack;
+        /// <summary>coinpack=1..3: a coin pack's opening (Pot, Barrel, Vault) the same way (2026-12-27). 0: off.</summary>
+        public static int CoinPack;
         public static bool SpinFly = true;
         /// <summary>levelup=N (2-50): the LEVEL UP screen (Screens/LevelUp) comes up on the menu, every start, as for going
         /// up to level N, from levelupfrom=M (default N - 1): its crest, then what was unlocked (nothing written to the
@@ -766,6 +770,8 @@ namespace SquishSquad.App
                         case "daily": Daily = x != 0; break;
                         case "spin": Spin = Mathf.Clamp((int)x, 0, 7); break;
                         case "gemjar": GemJar = Mathf.Clamp((int)x, 0, 99999); break;
+                        case "gempack": GemPack = Mathf.Clamp((int)x, 0, 6); break;
+                        case "coinpack": CoinPack = Mathf.Clamp((int)x, 0, 3); break;
                         case "spinfly": SpinFly = x != 0; break;
                         case "levelup": LevelUp = Mathf.Clamp((int)x, 0, 50); break;
                         case "levelupfrom": LevelUpFrom = Mathf.Clamp((int)x, 0, 49); break;
