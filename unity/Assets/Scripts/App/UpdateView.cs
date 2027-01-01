@@ -1,5 +1,5 @@
 // The "Update needed" pop-up in Unity (Ui/Screens/UpdateArt): shown by AppFlow after the loading screen when this app
-// is older than config/version's `latest` (Backend/AppVersion.cs), instead of the log in screen or the menu. Nothing
+// is older than config/version's `latest` (Backend/AppVersion.cs), instead of the start or the menu. Nothing
 // gets past it: the X and the CLOSE APP button both close the app (AppQuit.Kill). Held buttons shrink, as the verify
 // screen's. Only the button's light changes from frame to frame: that piece alone is made again then.
 using System.Collections.Generic;

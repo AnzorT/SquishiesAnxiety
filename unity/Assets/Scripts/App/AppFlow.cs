@@ -1,9 +1,10 @@
-// The app's start, as App.js decides its stage: the splash until sign-in is known (and, signed in, the profile is
-// here), then the log in / register screen while signed out, the verify screen while an email account hasn't confirmed
-// its address (needsVerification, until "I've verified" says it has: verifiedNow), else the Main Menu with the player's
-// coins, gems, level and XP (subscribeToUserProfile). Signing out (the menu's dev panel; the app's settings screen isn't
-// ported) goes back to the log in screen. "Keep me signed in" left unticked drops the session at the next start
-// (FirebaseAuth.Start).
+// The app's start: the splash until it's known who plays (and, a player from before, the profile is here), then for somebody new
+// the start (Screens/Start: birthday, nickname, first friend), else the Main Menu with the player's coins, gems, level and XP
+// (subscribeToUserProfile).
+// (2027-01-01, the user) Nobody registers or logs in. The first time, the phone's own Google Play Games account is asked for,
+// without a window (App/PlayGames): a squad kept with it comes back by itself. Without one, the player is a guest, an account
+// only this phone has, made as the start's answers are in, and kept with Google Play Games once it's there (App/FriendCards).
+// Signing out is for developers only (Settings; the menu's dev panel).
 //
 // Before any of that, in debug builds only (the editor, a Development Build: the testers' APK; the user, 2026-12-13),
 // the tester gate: the loading screen also waits for config/version's `latest`
@@ -17,6 +18,7 @@ using System;
 using System.Collections.Generic;
 using SquishSquad.Backend;
 using SquishSquad.Menu;
+using SquishSquad.Screens;
 using SquishSquad.Ui.Screens;
 using UnityEngine;
 
@@ -28,14 +30,17 @@ namespace SquishSquad.App
 
         FirebaseClient _fb;
         AuthUser _user;
-        bool _authChecked, _splashDone, _verifiedNow, _offline;
+        bool _authChecked, _splashDone, _offline;
         IProfileFeed _feed;
         IDictionary<string, object> _profile;
         bool _profileLoaded, _profileDirty;
         Camera _cam;
         SplashView _splash;
-        AuthView _auth;
-        VerifyView _verify;
+        StartScreen _start;
+        AppStage.Ask _asked;     // what the start that's up asks
+        bool _looked, _starting;  // (the phone's account was asked for; the start's answers are in, till it's over)
+        string _playing;          // the player whose menu has been up with their squad
+        const int PlayGamesWaitMs = 6000;
         UpdateView _update;
         bool _versionKnown, _outdated;
         string _latest;
@@ -50,7 +55,7 @@ namespace SquishSquad.App
 
         void Awake()
         {
-            AuthModel.SkipEmailVerify = Debug.isDebugBuild;   // (the editor and development builds)
+            Billing.Profile = () => _profile;   // (who may buy, and the birthday's half price)
             SquishSquad.Audio.Music.Hold();   // (App.js musicHeld: silent until the game intro's lights have rung out)
             // the menu's pages (Characters, the Level Pass) read the signed-in player from here
             SquishSquad.Menu.CharactersPageLink.Source = () =>
@@ -132,9 +137,10 @@ namespace SquishSquad.App
         // subscribeToAuthUser: every sign-in / sign-out
         void OnAuth(AuthUser u)
         {
-            if (u?.Uid != _user?.Uid) { _verifiedNow = false; MenuScreen.NewPlayer(); }   // a different account starts unconfirmed again (and its own LEVEL UPs)
+            if (u?.Uid != _user?.Uid) MenuScreen.NewPlayer();   // (its own LEVEL UPs)
             _user = u;
-            _authChecked = true;
+            if (u != null || _looked) _authChecked = true;
+            else { _looked = true; LookForSquad(); }
             DevSwitches.Follow(u);   // Developer mode's tester (the account's claim) and its test switches (2026-12-17)
             Reminders.Follow(_fb, u);   // the push reminders' token (2026-11-29)
             LocalReminders.Follow(u?.Uid);   // whose squad the phone's own reminders are for (2026-12-08)
@@ -159,8 +165,62 @@ namespace SquishSquad.App
             Achievements();   // (a new account: nothing watched until its profile is here)
         }
 
-        // (developer mode, the editor and development builds: the email check is skipped, as develop's SKIP_EMAIL_VERIFY)
-        string StageNow() => _outdated && _splashDone ? "update" : AppStage.Of(_splashDone, _authChecked, _user, _verifiedNow || AuthModel.SkipEmailVerify, _offline);
+        string StageNow() => _outdated && _splashDone ? "update" : AppStage.Of(_stage, _splashDone, _authChecked, _user, _profileLoaded, _profile, _starting, _user != null && _playing == _user.Uid, _offline);
+
+        // ---- who plays (nobody logs in) ---------------------------------------------------------------------------------
+
+        // nobody's on this phone: a squad kept with its Google Play Games account comes back behind the loading screen, unasked
+        async void LookForSquad()
+        {
+            try
+            {
+                if (PlayGames.Available)
+                {
+                    var look = Look();
+                    if (await System.Threading.Tasks.Task.WhenAny(look, System.Threading.Tasks.Task.Delay(PlayGamesWaitMs)) == look) await look;
+                }
+            }
+            catch (Exception e) { Debug.LogWarning("[PlayGames] " + e.Message); }
+            if (this != null) _authChecked = true;   // (an answer after that: OnAuth, if nobody has begun by then)
+        }
+        System.Threading.Tasks.Task _signingIn;   // (on its way: the start's answers wait for it, so there's one player, not two)
+        async System.Threading.Tasks.Task Look()
+        {
+            var code = await PlayGames.Code(false);
+            if (code != null && _user == null && !_starting) await (_signingIn = _fb.Auth.SignInWithPlayGames(code));
+        }
+
+        const string NoNet = "Hm, that didn't work.\nIs the internet on?";
+
+        // the start's answers: an account for them (a guest's, unless Google's is here), and the squad made by the server
+        async System.Threading.Tasks.Task<string> Begin(string birthday, string nickname, string friend)
+        {
+            if (_fb == null) return NoNet;
+            _starting = true;
+            string wrong;
+            try
+            {
+                if (_user == null && _signingIn != null) try { await _signingIn; } catch (Exception) { }
+                if (_user == null) await _fb.Auth.SignInAnonymously();
+                wrong = await _fb.Data.StartGame(birthday, nickname, friend);
+            }
+            catch (Exception e) { Debug.LogWarning("[Start] " + e.Message); wrong = "net"; }
+            if (wrong == null) return null;   // (_starting until the player goes on: Started)
+            _starting = false;
+            return wrong == "nickname" ? "Let's pick\na kinder name!" : wrong == "birthday" ? "Hm, is that\nyour birthday?" : wrong == "friend" ? "Oh, they can't come!\nPick another friend." : NoNet;
+        }
+        void Started() => _starting = false;
+
+        // "I have a squad": Google's window, and that account's squad
+        async System.Threading.Tasks.Task<string> Find()
+        {
+            var code = await PlayGames.Code(true);
+            if (code == null) return "Google Play\ndidn't answer!";
+            var u = await _fb.Auth.SignInWithPlayGames(code);
+            for (float until = Time.unscaledTime + 10; !_profileLoaded && Time.unscaledTime < until;) await System.Threading.Tasks.Task.Delay(100);
+            if (!_profileLoaded) return NoNet;
+            return AppStage.Asks(u, _profile) == AppStage.Ask.All ? "No squad there yet.\nLet's make one!" : null;
+        }
 
         void Update()
         {
@@ -169,6 +229,9 @@ namespace SquishSquad.App
             if (_splash != null && _versionKnown && AppStage.SplashReady(_authChecked, _user, _profileLoaded)) _splash.SetReady();
             var stage = StageNow();
             if (stage != _stage) Go(stage);
+            // (who plays came in while the start was up, and only their birthday is missing, or the other way round)
+            else if (stage == AppStage.Start && !_starting && !_start.Busy && (_user == null || _profileLoaded) && AppStage.Asks(_user, _profile) != _asked) OpenStart();
+            if (stage == AppStage.Menu && !_offline && _user != null && _profileLoaded && AppStage.Asks(_user, _profile) == AppStage.Ask.Nothing) _playing = _user.Uid;
             if (_menuComing && _menu != null && _menu.Ready)
             {
                 _menuComing = false;
@@ -203,22 +266,18 @@ namespace SquishSquad.App
             // the start-up screen fades away over the next screen (the user, 2026-11-30: the game itself under it)
             SplashView leaving = _splashHeld; _splashHeld = null;
             if (was == "splash" && _splash != null) { leaving = _splash; _splash = null; }
-            if (_auth != null) { Take(_auth); _auth = null; }
-            if (_verify != null) { Take(_verify); _verify = null; }
+            if (_start != null) { Take(_start); _start = null; }
             if (_update != null) { Take(_update); _update = null; }
             if (stage != "menu" && _menu != null) { MenuScreen.SignOutRequested -= SignOut; Destroy(_menu.gameObject); _menu = null; }
             _cam.enabled = stage != "menu" || _splashOver || keep;
             _menuComing = keep;
             switch (stage)
             {
-                case "auth":
-                    _auth = AuthView.Create(transform, _fb != null ? new FirebaseAuthBackend(_fb) : null, Toast);
+                case AppStage.Start:
+                    OpenStart();
                     break;
                 case "update":
                     _update = UpdateView.Create(transform, Application.version, _latest);
-                    break;
-                case "verify":
-                    _verify = VerifyView.Create(transform, _user?.Email, new FirebaseVerifyBackend(_fb), () => _verifiedNow = true, SignOut);
                     break;
                 case "menu":
                     if (_menu == null)
@@ -237,6 +296,12 @@ namespace SquishSquad.App
             // (the menu is made behind it over some frames: it fades once the menu is up, Update)
             Achievements();
             if (leaving != null) { if (keep) _splashHeld = leaving; else LeaveSplash(leaving, stage == "menu"); }
+        }
+        void OpenStart()
+        {
+            if (_start != null) Destroy(_start.gameObject);
+            _asked = AppStage.Asks(_user, _profile);
+            _start = StartScreen.Create(transform, _asked == AppStage.Ask.Birthday, Begin, _user == null && PlayGames.Available ? Find : (Func<System.Threading.Tasks.Task<string>>)null, Started);
         }
         SplashView _splashHeld;
         // (the next screen is up: the start-up screen fades away over it; over the menu, on its layer)
@@ -292,9 +357,10 @@ namespace SquishSquad.App
             }
         }
 
-        // App.js handleLogout -> logout()
+        /// <summary>Developers' only: nobody is signed in any more, and the start comes up.</summary>
         public void SignOut()
         {
+            _looked = true;
             if (_offline) { _offline = false; return; }
             _fb?.Auth.SignOut();
         }

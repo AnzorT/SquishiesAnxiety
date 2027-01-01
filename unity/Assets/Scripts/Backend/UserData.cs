@@ -42,6 +42,20 @@ namespace SquishSquad.Backend
 
         // --- the profile ----------------------------------------------------------------------------------------
 
+        /// <summary>A new player's answers (Screens/Start): the server makes their profile (functions/start.js). `nickname` and
+        /// `friend` null: one from before, whose birthday alone is asked. Null when done, else what was wrong: "birthday",
+        /// "nickname", "friend".</summary>
+        public async Task<string> StartGame(string birthday, string nickname, string friend)
+        {
+            var r = await CallAndRefresh("startGame", new Dictionary<string, object>
+            {
+                { "birthday", birthday }, { "nickname", nickname }, { "friend", friend },
+                { "tzOffsetMinutes", TimeZoneInfo.Local.GetUtcOffset(DateTime.Now).TotalMinutes },
+            }).ConfigureAwait(false);
+            return Json.Str(r, "error");
+        }
+
+        // (the older app's way, still the test tools')
         public async Task CreateUserProfile(string uid, string email, double age, string nickname)
         {
             string nick = string.IsNullOrWhiteSpace(nickname) ? "Squisher" : nickname.Trim();

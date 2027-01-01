@@ -58,7 +58,7 @@ static class Emu
         var prog = ch.ToDictionary(c => c.Ev, c => (object)(double)c.Goal);
         await data.UpdateProfile(uid, new Dictionary<string, object>
         {
-            ["pxp"] = 1000.0, ["coins"] = 100.0, ["totalEarned"] = 100.0, ["streak"] = 2.0, ["bestStreak"] = 2.0, ["lastFull"] = yesterday,
+            ["pxp"] = 60000.0, ["coins"] = 100.0, ["totalEarned"] = 100.0, ["streak"] = 2.0, ["bestStreak"] = 2.0, ["lastFull"] = yesterday,
             ["daily"] = new Dictionary<string, object> { ["date"] = today, ["prog"] = prog, ["claimed"] = new Dictionary<string, object>(), ["chest"] = false },
         });
         var p = await data.GetProfile(uid);
@@ -84,14 +84,15 @@ static class Emu
         p = await data.GetProfile(uid);
         Check(N(p, "streak") == 3 && Prof.Str(Prof.Get(p, "lastFull")) == today && N(p, "bestStreak") == 3 && N(p, "chests") == 1 && Prof.Truthy(Prof.At(p, "daily.chest")),
             $"the chest: streak {N(p, "streak")}, lastFull {Prof.Get(p, "lastFull")}, chests {N(p, "chests")}");
-        Check(N(p, "coins") == coins + 250 && N(p, "pxp") == pxp + 100, $"its coins and XP: coins {N(p, "coins")}, pxp {N(p, "pxp")}");
+        Check(N(p, "coins") == coins + 500 && N(p, "pxp") == pxp + 100, $"its coins and XP: coins {N(p, "coins")}, pxp {N(p, "pxp")}");
         Check(day.Kind == "gems" && N(p, "gems") == gems + day.Amount && Prof.Str(Prof.Get(p, "giftDay")) == today, $"day 3's +{day.Amount} gems from squad dailyGift: gems {gems} → {N(p, "gems")}");
-        Check(chestToast == "Daily chest: +250 coins · +100 XP + 10 gems!", "toast: " + chestToast);
+        Check(chestToast == "Daily chest: +500 coins · +100 XP + 10 gems!", "toast: " + chestToast);
         Check(await ScreenWrites.ClaimDailyChest(data, fb.Functions, uid, p, now) == null, "the chest can't be opened twice");
         var after = Progression.View(p, now);
         Check(after.ChestDone && after.Streak == 3 && after.Track.First(d => d.Today).N == 3 && after.Track.First(d => d.Today).Done, "the streak screen: day 3 done today");
         Check(!ScreenWrites.StreakIntroDue(p, now), "no streak intro once today's chest is open");
         await data.MarkStreakSeen(uid, today);
+        await data.SendLater();   // (kept to go out with the next save)
         await Task.Delay(300);
         p = await data.GetProfile(uid);
         Check(Prof.Str(Prof.Get(p, "streakSeen")) == today, "markStreakSeen: " + Prof.Get(p, "streakSeen"));
@@ -104,7 +105,7 @@ static class Emu
         var w = res.Error || res.Already ? default : SpinView.WHEEL[res.Index];
         Check(!res.Error && !res.Already && res.Kind == w.kind && res.Amount == w.amount, $"spinWheel: slice {res.Index}, {res.Amount} {res.Kind}");
         p = await data.GetProfile(uid);
-        Check(N(p, "spins") == 1 && Prof.Str(Prof.Get(p, "lastSpinDay")) == today && (res.Kind == "coins" ? N(p, "coins") == coins + res.Amount : N(p, "gems") == gems + res.Amount),
+        Check(N(p, "spins") == 1 && Prof.Str(Prof.Get(p, "lastSpinDay")) == today && (res.Kind == "coins" ? N(p, "coins") == coins + res.Amount : res.Kind != "gems" || N(p, "gems") == gems + res.Amount),
             $"paid: spins {N(p, "spins")}, lastSpinDay {Prof.Get(p, "lastSpinDay")}, coins {N(p, "coins")}, gems {N(p, "gems")}");
         Check(!ScreenWrites.SpinDue(p, now), "not due again today");
         // the wheel lands on the server's slice
@@ -173,12 +174,12 @@ static class Emu
         var settings = new SettingsView("Mia", false, 832, 384, t) { OnDeleteAccount = () => opened++ };
         Program.TapPiece(settings, "row-delete");
         Check(opened == 1, "Settings' row opens it");
-        int calls = 0, back = 0, out_ = 0, note = 0, gone = 0;
+        int calls = 0, back = 0, note = 0, gone = 0;
         bool broken = true, left = false;
         string why = "?";
         LeaveView Leave() => new LeaveView("Mia", new LeaveView.Has { Squishies = 12, Level = 8, Coins = 12450, Gems = 85 }, new[] { "mittens", "mallow", "frybo" }, 832, 384, t)
         {
-            OnBack = () => back++, OnLogout = () => out_++, OnFeedback = () => note++, OnGone = () => gone++,
+            OnBack = () => back++, OnFeedback = () => note++, OnGone = () => gone++,
             OnDelete = async r =>
             {
                 calls++; why = r;
@@ -196,8 +197,7 @@ static class Emu
         var del = Leave();
         Program.TapPiece(del, "btn-go");
         Check(del.Now == LeaveView.Step.Sure && del.Reason == null, "SKIP: no reason needed");
-        Program.TapPiece(del, "tip-btn");
-        Check(out_ == 1 && note == 0, "without one, or for a break: LOG OUT instead");
+        Check(!del.Pieces().Exists(x => x.Id == "tip-btn"), "without one, or for a break: nothing to do, it's all kept");
         del.Back();
         Check(del.Now == LeaveView.Step.Why && back == 1, "Android's back goes a step back");
         Program.TapPiece(del, "why-hard"); Program.TapPiece(del, "why-hard");

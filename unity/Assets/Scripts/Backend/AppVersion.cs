@@ -4,7 +4,7 @@
 // at the "Update needed" pop-up (App/UpdateView.cs), whose buttons close the app. To retire every older build: raise
 // Unity's Player Settings > Version (Application.version) for the new build, then set `latest` to it once it's out.
 //
-// config/version is readable signed out (firestore.rules): the check runs before the log in screen. No document, no
+// config/version is readable signed out (firestore.rules): the check runs before the start. No document, no
 // `latest`, or a version that doesn't parse: nobody is stopped. Plain C#: tools/unity/auth-test checks it.
 using System;
 using System.Threading.Tasks;

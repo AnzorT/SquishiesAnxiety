@@ -41,7 +41,7 @@ const T0 = new Date('2026-11-13T22:00:00Z');
 const SEED = `(() => { let s = 0x2f6b9a1; Math.random = () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; })();`;
 const WEATHERS = ['sunny', 'rainy', 'snowy'];
 const ROOMS = ['living', 'bedroom', 'bathroom', 'kitchen', 'movie', 'dance'];
-const PEEK = ['biscuit', 'berri', 'nibbles', 'appy', 'peachy', 'scoop', 'truffle', 'boba', 'bao'];
+const PEEK = ['biscuit', 'berri', 'nibbles', 'appy', 'quill', 'scoop', 'truffle', 'boba', 'bao', 'mittens'];   // (Mittens: in the place of the player's own squishy)
 
 // the house pictures' canvas (export-menu.mjs): the 2340 x 1080 frame at (L, T)
 const s0 = Math.max(REF.w / VB.w, REF.h / VB.h), K = s0 * REF.dpr;

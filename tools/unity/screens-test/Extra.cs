@@ -71,8 +71,13 @@ static partial class Program
             case "scr-tut-hi": case "scr-tut-gift": case "scr-tut-play": case "scr-tut-cards": case "scr-tut-pick": case "scr-tut-goal": case "scr-tut-back":
             case "scr-tut-xp": case "scr-tut-games": case "scr-tut-gems": case "scr-tut-gemshop": case "scr-tut-house":
                 return TutPreview.Make(preview, W, H, t);
+            // (2027-01-01) the start of the game (Screens/Start/StartView), each question and its moments, and the cards a friend
+            // brings (FriendCardView); a slot's rig is its still here
+            case string q when q.StartsWith("scr-start"): return StartPreview(q.Length > 10 ? q.Substring(10) : "", t);
+            case string q when q.StartsWith("scr-card-"): return CardPreview(q.Substring(9), t);
             case "scr-stats": case "scr-stats-new": return new StatsView(all, profile, W, H, t);
-            case "scr-settings": return new SettingsView("Mia", false, W, H, t) { Version = "1.0" };
+            case "scr-settings": return new SettingsView("Mia", false, W, H, t, saved: false) { Version = "1.0" };
+            case "scr-settings-child": return new SettingsView("Mia", false, W, H, t, feedback: false) { Version = "1.0" };
             case "scr-settings-europe": return new SettingsView("Mia", false, W, H, t, adChoices: true) { Version = "1.0" };   // (2026-12-28: Ad choices too)
             // (2026-12-27) Delete account: why, a reason picked, what goes, the word typed, deleting, after a failure, the
             // goodbye, staying; one squishy and two (their sad cut-outs: the rigs are the app's)
@@ -81,6 +86,7 @@ static partial class Program
                 string at = preview.Length > 10 ? preview.Substring(10) : "";
                 var squad = at == "one" ? new[] { "bao" } : at == "two" ? new[] { "mittens", "bunbun" } : new[] { "mittens", "mallow", "frybo" };
                 var lv = new LeaveView("Mia", new LeaveView.Has { Squishies = at == "one" ? 1 : 12, Level = 8, Coins = 12450, Gems = 85 }, squad, W, H, t);
+                lv.OnFeedback = () => { };
                 lv.OnDelete = r => at == "busy" ? new System.Threading.Tasks.TaskCompletionSource<bool>().Task : at == "bye" ? System.Threading.Tasks.Task.CompletedTask : System.Threading.Tasks.Task.FromException(new Exception("offline"));
                 if (at == "" || at == "one" || at == "two") return lv;
                 t.SetTimeout(() =>

@@ -48,6 +48,8 @@ static partial class Program
             var t = new Ticker(0);
             Ticker.Default = t;
             var player = ShopPlayer(20000);
+            // (SALE=1: the birthday present's half price on, 2027-01-01)
+            if (Environment.GetEnvironmentVariable("SALE") == "1") player["bday"] = new Dictionary<string, object> { ["y"] = 2026.0, ["until"] = (T0 - new DateTime(1970, 1, 1)).TotalMilliseconds + 3 * 86400e3 };
             // the jar: its gems, and one video of this window watched (jarwait: all three)
             double nowMs = (T0 - new DateTime(1970, 1, 1)).TotalMilliseconds;
             void InJar(double g, double n) => player["gemJar"] = new Dictionary<string, object> { ["gems"] = g, ["at"] = nowMs - 3600e3, ["n"] = n };

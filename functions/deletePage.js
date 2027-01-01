@@ -129,7 +129,8 @@ button,.btn{min-height:42px;padding:5px 12px;font-size:16px;border-radius:13px}i
 <div id="scene"><div class="hill" id="near"></div><div id="say" role="status">Oh no... are you leaving?</div><div id="squad" role="img" aria-label="Three squishies from the squad"><i id="mallow"></i><i id="frybo"></i><i id="mittens"></i></div></div>
 <main>
 <section id="in">${title('Leaving already?')}
-<p>Sign in first, so we know which account is yours.</p>
+<p><b>In the game:</b> open Settings, then Delete my game data. It's gone at once.</p>
+<p class="small">Signed up in an older version, with Google or an email? Sign in here.</p>
 <a class="btn google" id="google" href="${googleUrl.replace(/&/g, '&amp;')}">${GOOGLE}Continue with Google</a>
 <div class="or">or with your email</div>
 <form id="f">
@@ -140,7 +141,7 @@ button,.btn{min-height:42px;padding:5px 12px;font-size:16px;border-radius:13px}i
 </form></section>
 <section id="bye" hidden>${title('Say goodbye?')}
 <p id="who"></p>
-<p>This will be gone for good: your squad, house, coins, gems, levels and records, creatures you made, feedback you sent, and everything you bought. Your email, name and age go too.</p>
+<p>This will be gone for good: your squad, house, coins, gems, levels and records, creatures you made, feedback you sent, and everything you bought. Your email, nickname and birthday go too.</p>
 <p class="small">We keep store receipts, without your name on them.</p>
 <form id="g">
 <fieldset id="why"><legend>Why are you leaving? You can skip this.</legend>${WHYS.map(([id, label]) => `<label><input type="radio" name="why" value="${id}"><span>${label}</span></label>`).join('')}</fieldset>

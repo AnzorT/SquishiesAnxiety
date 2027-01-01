@@ -62,10 +62,14 @@ service cloud.firestore {
       // level road's prizes claimed (the XP itself, `pxp`, is the app's), and
       // `invite`, the player's invite code, whose code they came with and the
       // invite prizes claimed (functions/invites.js), and `squishPaid`, the
-      // visits to Squish Time paid (functions/squishPay.js).
+      // visits to Squish Time paid (functions/squishPay.js), and `birthday`,
+      // `friend` and `bday`: what a player starts with and the birthday
+      // present (functions/start.js, birthday.js).
       allow update: if request.auth != null && request.auth.uid == userId
-        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['generationCredits', 'paidCredits', 'creationDiscountPct', 'lastSpinDay', 'adSpins', 'spins', 'wheelJackpot', 'adsFree', 'gems', 'col', 'pity', 'epic', 'chestBag', 'chestVideos', 'dealDay', 'giftDay', 'gemFirst', 'chestOpens', 'tierPulls', 'freeAt', 'adChests', 'passXp', 'passGot', 'passPrem', 'levelGot', 'shopStreak', 'jarBase', 'gemJar', 'offersBought', 'copies', 'invite', 'squishPaid'])
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['generationCredits', 'paidCredits', 'creationDiscountPct', 'lastSpinDay', 'adSpins', 'spins', 'wheelJackpot', 'adsFree', 'gems', 'col', 'pity', 'epic', 'chestBag', 'chestVideos', 'dealDay', 'giftDay', 'gemFirst', 'chestOpens', 'tierPulls', 'freeAt', 'adChests', 'passXp', 'passGot', 'passPrem', 'levelGot', 'shopStreak', 'jarBase', 'gemJar', 'offersBought', 'copies', 'invite', 'squishPaid', 'birthday', 'friend', 'bday', 'fresh'])
         && coinsOk(resource.data, request.resource.data);
+      // (A new player's is made by the startGame Cloud Function since
+      // 2027-01-01; this is the older app's.)
       // A fresh profile may only ever start with its one free generation
       // (or none set, which the Cloud Function also treats as 1) — never a
       // self-granted stack of them.
@@ -73,7 +77,7 @@ service cloud.firestore {
         && (!('generationCredits' in request.resource.data) || request.resource.data.generationCredits == 1)
         && (!('adsFree' in request.resource.data) || request.resource.data.adsFree == false)
         && request.resource.data.get('coins', 0) <= 250
-        && !request.resource.data.keys().hasAny(['paidCredits', 'creationDiscountPct', 'lastSpinDay', 'adSpins', 'spins', 'wheelJackpot', 'gems', 'col', 'pity', 'epic', 'chestBag', 'chestVideos', 'dealDay', 'giftDay', 'gemFirst', 'chestOpens', 'tierPulls', 'freeAt', 'adChests', 'passXp', 'passGot', 'passPrem', 'levelGot', 'shopStreak', 'jarBase', 'gemJar', 'offersBought', 'copies', 'invite', 'squishPaid', 'earn']);
+        && !request.resource.data.keys().hasAny(['paidCredits', 'creationDiscountPct', 'lastSpinDay', 'adSpins', 'spins', 'wheelJackpot', 'gems', 'col', 'pity', 'epic', 'chestBag', 'chestVideos', 'dealDay', 'giftDay', 'gemFirst', 'chestOpens', 'tierPulls', 'freeAt', 'adChests', 'passXp', 'passGot', 'passPrem', 'levelGot', 'shopStreak', 'jarBase', 'gemJar', 'offersBought', 'copies', 'invite', 'squishPaid', 'birthday', 'friend', 'bday', 'fresh', 'earn']);
 
       // Player-made creatures (image-to-3D via the creator flow). Fully
       // owned by that user — nobody else reads or writes them. None can be

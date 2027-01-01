@@ -160,7 +160,7 @@ namespace SquishSquad.Menu
             return new Rect((float)x, (float)y, (float)w, (float)h);
         }
 
-        // ---- the first time (2026-11-30): made over some frames behind what was up (the splash, the sign in: AppFlow keeps it till
+        // ---- the first time (2026-11-30): made over some frames behind what was up (the splash, the start: AppFlow keeps it till
         // Ready): its pictures decoded off the main thread, the rig's scripts waited for, its creature mounted, its numbers drawn a
         // few a frame. It was two frames of ~0.45 s of the A15 each, the splash standing still.
         IEnumerator<bool> _opening;
@@ -761,6 +761,26 @@ namespace SquishSquad.Menu
             idle();
         }
 
+        // What the player's friend brings (2027-01-01; App/FriendCards): the birthday present, a guest's reminder to save the
+        // squad. Looked for twice a minute on the menu standing alone; and a guest's squad kept quietly, once a launch.
+        float _friendLook;
+        void OfferFriendCard()
+        {
+            if (Time.unscaledTime < _friendLook) return;
+            if (_lookDue != null || _lookUnlock != null || !_dailyChecked || _introRunning || _game != null || _page != null || _bones != null || _levelUp != null || _houseOpening) return;
+            if (_view == null || _view.Where != MenuView.Place.Home || SquishSquad.App.Tutorial.Holding || SquishSquad.App.CoverRunner.Blocking) return;
+            _friendLook = Time.unscaledTime + 30;
+            var p = CharactersPageLink.Get();
+            if (p?.Profile == null) return;
+            SquishSquad.App.FriendCards.QuietSave(p.Fb);
+            var page = SquishSquad.App.FriendCards.Due(p.Profile, p.Fb);
+            if (page == null) return;
+            BeforeGame();
+            var s = SquishSquad.Screens.FriendCardScreen.Create(transform, ChosenKey(), page);
+            s.OnExit = () => CloseScreen(s);
+            _game = s;
+        }
+
         // The Daily Challenges sheet, over the menu (drawn on under its dim: the sheet covers only part of it). OPEN CRIB
         // takes the player into the house.
         void OpenDailySheet(CharactersPageLink.Player p)
@@ -1240,6 +1260,7 @@ namespace SquishSquad.Menu
             CheckLevelUp();
             CheckLook();
             OfferAdPermission();
+            OfferFriendCard();
             StepLook();
             TickBones();
             TickCover();

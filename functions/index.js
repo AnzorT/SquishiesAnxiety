@@ -476,7 +476,7 @@ exports.squad = onCall(async (request) => {
     const snap = await tx.get(userRef);
     if (!snap.exists) throw new HttpsError('failed-precondition', 'No profile.');
     const begun = squad.withStart(snap.data());
-    const out = fn(begun.p, args);
+    const out = fn(begun.p, { ...args, createdMs: snap.createTime ? snap.createTime.toMillis() : null });
     if (out.error) {
       if (Object.keys(begun.set).length) tx.update(userRef, begun.set);
       return { error: out.error };
@@ -485,6 +485,37 @@ exports.squad = onCall(async (request) => {
     if (Object.keys(update).length) tx.update(userRef, update);
     logger.info(`[${uid}] squad ${data.move}`, out.result);
     return out.result;
+  });
+});
+
+// --- Starting the game (start.js, 2027-01-01): no registration --------------------
+//
+// The app signs in by itself (Google Play Games, or a guest's account) and sends what it asked a new player:
+// { birthday: 'YYYY-MM-DD', nickname, friend: a creature id, tzOffsetMinutes }. The profile is made here. Answers
+// { ok: true }, or { error: 'birthday' | 'nickname' | 'friend' }. A player from before sends only their birthday.
+const { startWith } = require('./start');
+
+exports.startGame = onCall(async (request) => {
+  const uid = request.auth && request.auth.uid;
+  if (!uid) throw new HttpsError('unauthenticated', 'Sign in first.');
+  const data = request.data || {};
+  const db = admin.firestore();
+  const hidden = squad.hiddenOf(await configNow('roster'));
+  const day = dayKey(Date.now(), data.tzOffsetMinutes);
+  const userRef = db.collection('users').doc(uid);
+  return db.runTransaction(async (tx) => {
+    const snap = await tx.get(userRef);
+    const p = snap.exists ? snap.data() : null;
+    const out = startWith(p, data, { day, hidden });
+    if (out.error) return { error: out.error };
+    if (out.set) tx.update(userRef, out.set);
+    else if (out.make) {
+      // (Developer mode's reset leaves what was paid for: testWallet)
+      const { fresh, ...kept } = p || {};
+      tx.set(userRef, { ...kept, ...newProfile(out.make), ...keptPaid(kept) });
+      logger.info(`[${uid}] a new player, with ${squad.BY_ID[out.make.friend].name}`);
+    }
+    return { ok: true };
   });
 });
 
@@ -832,9 +863,11 @@ exports.privacy = onRequest((req, res) => {
   res.send(privacyMade.html);
 });
 
-// A new player's profile, as Register makes it (the app's createUserProfile, Backend/UserData.cs) and the
-// OAuth sign-up above: `who` gives email, age, nickname (and provider). Also Developer mode's "Reset
-// everything" (testWallet reset: 'all'), which keeps who the player is and what they paid for.
+// A new player's profile, as startGame makes it (`who`: birthday, nickname, friend) and the OAuth sign-up of the older app
+// above (email, nickname, provider). Also Developer mode's "Reset everything" (testWallet reset: 'all'), which keeps what
+// was paid for and asks the rest again.
+const { firstSquad } = require('./start');
+const keptPaid = (p) => Object.fromEntries(['adsFree', 'generationCredits', 'paidCredits'].filter((k) => p[k] !== undefined).map((k) => [k, p[k]]));
 function newProfile(who) {
   return {
     ...who,
@@ -843,9 +876,8 @@ function newProfile(who) {
     totalEarned: 0,
     adsFree: false,
     generationCredits: 1,
-    // Nimbo (0) and Mittens (1): Nimbo's group can be switched off (config/roster), Mittens is the intro's
-    // creature (2026-11-21; the app's src/data/creatures.js NEW_PLAYER_CREATURE_IDS)
-    ownedIds: ['0', '1'],
+    // the first friend, in use (start.js)
+    ...firstSquad(who.friend),
     // the Unity app's first-run tutorial from its first step (2026-12-15, TUTORIAL_PLAN.md)
     tut: '0',
     stats: { presses: 0, longestHoldMs: 0, playTime: {} },
@@ -878,9 +910,10 @@ function newProfile(who) {
 // answers { grant }; `purchases: 'reset'` forgets what was bought once (Remove Ads, the one-time offers, the first-buy
 // doubles, the season pass), so it can be bought again.
 // `reset: 'all'` makes the account new again: the profile as a new player's
-// (its email, age, nickname, provider, phone for reminders, paid Remove Ads
-// and creation credits kept), its Crib and Squad House saves gone, the
-// tutorial from its first step. Its creations (customCreatures) stay.
+// (its email, provider, phone for reminders, paid Remove Ads and creation
+// credits kept), its Crib and Squad House saves gone, the tutorial from its
+// first step; `fresh`: the app asks the birthday, the nickname and the first
+// friend again (startGame). Its creations (customCreatures) stay.
 const testPurchase = makeTestPurchase({ db: admin.firestore(), FieldValue, HttpsError, logger });
 
 exports.testWallet = onCall(async (request) => {
@@ -901,10 +934,8 @@ exports.testWallet = onCall(async (request) => {
   if (d.reset === 'all') {
     const p = (await userRef.get()).data() || {};
     const keep = {};
-    for (const k of ['email', 'age', 'nickname', 'provider', 'push']) if (p[k] !== undefined) keep[k] = p[k];
-    const fresh = newProfile(keep);
-    // (paid for: kept as they are)
-    for (const k of ['adsFree', 'generationCredits', 'paidCredits']) if (p[k] !== undefined) fresh[k] = p[k];
+    for (const k of ['email', 'provider', 'push']) if (p[k] !== undefined) keep[k] = p[k];
+    const fresh = { ...newProfile(keep), ...keptPaid(p), fresh: true };
     // (the invite code stays theirs: inviteCodes still points here)
     if (p.invite && p.invite.code) fresh.invite = { code: p.invite.code };
     await admin.firestore().recursiveDelete(userRef.collection('crib'));

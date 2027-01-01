@@ -1,7 +1,7 @@
 // Settings in Unity (SettingsView on screen): the menu's gear opens it. Nickname → UserData.UpdateNickname, Send
 // feedback → UserData.SubmitFeedback, Replay tutorial → the tutorial step 'start', Stats → StatsScreen over it (its
-// back returns here, as App.js openFromSettings). LOG OUT calls OnLogout (the app's sign-out: the host's). Delete account
-// (2026-12-27; Google Play and the App Store ask for it) → LeaveScreen over it; not shown offline (no account). Privacy
+// back returns here, as App.js openFromSettings). Save my squad (a guest's) → its card (App/FriendCards). LOG OUT (developers' only: nobody logs
+// in any more) calls OnLogout (the app's sign-out: the host's). Delete my game data (2026-12-27; Google Play and the App Store ask for it) → LeaveScreen over it; not shown offline (no account). Privacy
 // policy (2026-12-28) → its page (functions/privacyPage.js) in the browser; Ad choices → Google's own (Ui/AdHook). Music /
 // Sound effects are Sfx's switches (soundSettings.json, as the app). The DEVELOPER section shows in debug builds (the
 // Editor and Development Builds: Dev), for an account with the tester claim (REDESIGN_V6 ruling 5: every build), and
@@ -55,11 +55,13 @@ namespace SquishSquad.Screens
             string nick = Prof.Str(Prof.Get(_profile, "nickname")) ?? "Squisher";
             SettingsView v = null;
             bool dev = Dev || DevMode || (_fb?.Auth.CurrentUser?.Tester ?? false);
-            v = new SettingsView(nick, dev, w, h, Clock, SquishSquad.Audio.Sfx.MusicOn, SquishSquad.Audio.Sfx.EffectsOn, FpsCounter.On, _fb != null && !string.IsNullOrEmpty(_uid), SquishSquad.Ui.AdHook.HasChoices())
+            v = new SettingsView(nick, dev, w, h, Clock, SquishSquad.Audio.Sfx.MusicOn, SquishSquad.Audio.Sfx.EffectsOn, FpsCounter.On, _fb != null && !string.IsNullOrEmpty(_uid), SquishSquad.Ui.AdHook.HasChoices(),
+                feedback: !Birthday.Child(_profile), saved: !PlayGames.Available || _fb == null ? (bool?)null : !FriendCards.CanSave(_fb))
             {
                 Version = Application.version,
                 OnBack = Exit,
                 OnLogout = () => OnLogout?.Invoke(),
+                OnSaveSquad = OpenSave,
                 OnToggleFps = () => { FpsCounter.On = v.Fps; OnToggleFps?.Invoke(); },
                 // (Sfx keeps them in soundSettings.json and mirrors them to PlayerPrefs squishsquad.sound.*)
                 OnSound = (m, e) => { SquishSquad.Audio.Sfx.SetMusicOn(m); SquishSquad.Audio.Sfx.SetEffectsOn(e); },
@@ -76,12 +78,20 @@ namespace SquishSquad.Screens
             return v;
         }
 
+        FriendCardScreen _save;
+        void OpenSave()
+        {
+            if (_save != null) return;
+            _save = FriendCardScreen.Create(transform.parent, ShopScreen.BuddyKey(_profile) ?? "mittens", FriendCards.SavePage(_fb), ScreenW, ScreenH);
+            _save.OnExit = () => { Destroy(_save.gameObject); _save = null; gameObject.SetActive(true); Rebuild(); };
+            gameObject.SetActive(false);
+        }
+
         void OpenLeave()
         {
             if (_leave != null) return;
             _leave = LeaveScreen.Create(transform.parent, _profile, _fb, ScreenW, ScreenH);
             _leave.OnExit = () => { Destroy(_leave.gameObject); _leave = null; gameObject.SetActive(true); };
-            _leave.OnLogout = () => { _leave.OnExit(); OnLogout?.Invoke(); };
             _leave.OnFeedback = () => { _leave.OnExit(); V.OpenFeedback(); };
             gameObject.SetActive(false);
         }

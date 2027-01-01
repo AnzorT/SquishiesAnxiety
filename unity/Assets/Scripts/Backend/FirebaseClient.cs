@@ -2,9 +2,8 @@
 //
 //   var fb = new FirebaseClient(FirebaseConfig.Live(), new PlayerPrefsAuthStore());   // on the main thread
 //   fb.Auth.AuthStateChanged += user => { … };                 // onAuthStateChanged
-//   await fb.Auth.Start();                                     // the saved session, "Keep me signed in" applied
-//   fb.Auth.SetKeepSignedIn(keep);
-//   var user = await fb.Auth.LoginWithEmail(email, password);  // FirebaseAuthException.Message: the app's words
+//   await fb.Auth.Start();                                     // the saved session (null: nobody yet)
+//   var user = await fb.Auth.SignInAnonymously();             // a guest; SignInWithPlayGames / LinkPlayGames: Google's
 //   var feed = fb.Data.SubscribeToUserProfile(user.Uid);       // feed.Changed += profile => …  (IDictionary)
 //   fb.Data.SaveStack(uid, outcome.Update, outcome.Coins, outcome.Xp, feed.Current, levelAfter);
 //   var prize = await fb.Data.CallAndRefresh("spinWheel", new Dictionary<string, object> { { "tzOffsetMinutes", tz } });

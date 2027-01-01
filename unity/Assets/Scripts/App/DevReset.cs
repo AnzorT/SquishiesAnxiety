@@ -37,7 +37,7 @@ namespace SquishSquad.App
     {
         // kept through a reset: the sign-in (Backend/FirebaseAuth's keys), the sound (Audio/Sfx), the yard games' mute
         // (Audio/MenuSynth), the FPS counter, developer mode and its switches, the notifications question
-        static readonly string[] KeepStrings = { "squish.auth.user", "squish.auth.keepSignedIn" };
+        static readonly string[] KeepStrings = { "squish.auth.user" };
         static readonly string[] KeepInts =
         {
             SquishSquad.Audio.Sfx.PrefMusic, SquishSquad.Audio.Sfx.PrefEffects, "yardgames.v1.mute", "squishsquad.fps",
@@ -59,7 +59,7 @@ namespace SquishSquad.App
         }
 
         /// <summary>The account is deleted on the server: this device's saves, its sign-in and the reminders' squad dropped. The
-        /// app goes on for the goodbye (Screens/Settings/LeaveScreen); closed there, it opens at log in.</summary>
+        /// app goes on for the goodbye (Screens/Settings/LeaveScreen); closed there, it opens at the start.</summary>
         public static void ForgetPlayer()
         {
             LocalReminders.Forget();
@@ -67,7 +67,7 @@ namespace SquishSquad.App
         }
 
         /// <summary>The goodbye is over: signed out, forgotten again (what was still open may have saved meanwhile), then the app
-        /// from its launch screen, at log in.</summary>
+        /// from its launch screen, at the start.</summary>
         public static void AccountDeleted(FirebaseClient fb)
         {
             fb.Auth.SignOut();

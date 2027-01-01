@@ -27,12 +27,14 @@ namespace SquishSquad.Screens
         static string SwapId(int i) => i < SwapIds.Length ? SwapIds[i] : "swap:" + i;
 
         /// <summary>What a swap's card shows, made once (the swaps are the game's own, Resources/Shop/shop.json).</summary>
-        sealed class SwapOf { public string Path, Ink, Name, Amount, Price, Tag, Key, PicId, TitleId, SignId, TagId, Tw1, Tw2, BtnId; public bool Best; }
+        sealed class SwapOf { public string Path, Ink, Name, Amount, Price, Was, Tag, Key, PicId, TitleId, SignId, TagId, Tw1, Tw2, BtnId; public bool Best; }
         List<SwapOf> _swaps;
+        bool _swapSale;   // (made at the birthday's half price)
 
         void ReadSwaps()
         {
             _swaps = new List<SwapOf>();
+            _swapSale = Sale;
             var (c0, g0) = ShopData.Swaps[0];
             for (int i = 0; i < ShopData.Swaps.Count; i++)
             {
@@ -43,7 +45,7 @@ namespace SquishSquad.Screens
                 string id = "swap-" + i;
                 _swaps.Add(new SwapOf
                 {
-                    Path = look.pic, Ink = look.ink, Name = look.name, Amount = Prof.Fmt(coins), Price = Prof.Fmt(gems), Tag = more > 0 ? $"★ +{more}% COINS ★" : null, Best = i == ShopData.Swaps.Count - 1,
+                    Path = look.pic, Ink = look.ink, Name = look.name, Amount = Prof.Fmt(coins), Price = Prof.Fmt(Costs(gems)), Was = _swapSale ? Prof.Fmt(gems) : null, Tag = more > 0 ? $"★ +{more}% COINS ★" : null, Best = i == ShopData.Swaps.Count - 1,
                     Key = look.pic + "|" + coins, PicId = id, TitleId = id + "-title", SignId = id + "-sign", TagId = id + "-tag", Tw1 = id + "-tw1", Tw2 = id + "-tw2", BtnId = SwapId(i),
                 });
             }
@@ -51,7 +53,7 @@ namespace SquishSquad.Screens
 
         void Coins(List<ScreenPiece> list)
         {
-            if (_swaps == null) ReadSwaps();
+            if (_swaps == null || _swapSale != Sale) ReadSwaps();
             PageHead(list, "coins-head", 108 + 2, null, null, "Swap gems for coins", null, HeadTimer, false);
             int n = _swaps.Count;
             float rowW = n * COIN_W + (n - 1) * COIN_GAP, k = Math.Min(1, (SW - 24) / Math.Max(1, rowW)), x0 = (SW - rowW * k) / 2, y = 160;
@@ -82,7 +84,9 @@ namespace SquishSquad.Screens
             Twinkle(list, v.Tw2, sx + 136, sy + 92, 11, "#fff3a0", 2.4, 0.7 + i * 0.2, 0, 0);
             DealBtn(list, v.BtnId, new Frame(sx + 28, sy + 153, 124, 33), 14, false, (b, w, h) =>
             {
-                float pw = BigW(v.Price, 20), px = (w - (26 + 5 + pw)) / 2;
+                var wt = T(Heavy, 13, "#8a4a06");
+                float ww = v.Was != null ? W(v.Was, wt) + 8 : 0, pw = BigW(v.Price, 20), px = (w - (ww + 26 + 5 + pw)) / 2;
+                if (v.Was != null) { Strike(b, v.Was, px, (h - LH(wt)) / 2, wt); px += ww; }
                 Contain(b, Gem(0), px, (h - 26) / 2, 26, 26);
                 Big(b, v.Price, px + 31 + pw / 2, 23.5f, 20, "#ffffff", GOLD_RIM, 4.8f);
             }, v.Price);
@@ -94,7 +98,7 @@ namespace SquishSquad.Screens
         async void Swap(int i)
         {
             var w = Wallet;
-            var r = await Run("swap", new Dictionary<string, object> { ["i"] = (double)i }, _ => ShopData.Swaps[i].gems - w.gems);
+            var r = await Run("swap", new Dictionary<string, object> { ["i"] = (double)i }, _ => Costs(ShopData.Swaps[i].gems) - w.gems);
             if (r == null) return;
             double coins = Prof.Num(Prof.Get(r, "coins"));
             if (coins <= 0) return;

@@ -123,12 +123,13 @@ public static partial class Program
         }
         Console.Write(sb.ToString());
     }
-    static void RigBoxes()
+    static void RigBoxes(string[] args)
     {
         BootRig();
         var sb = new StringBuilder();
         var r = new double[4];
-        foreach (var k in SquishSquad.Games.Park.ParkRoster.Keys)
+        // (or only the creatures named)
+        foreach (var k in args.Length > 1 ? args[1..] : SquishSquad.Games.Park.ParkRoster.Keys)
         {
             int id = RigHost.Mount(k);
             for (int i = 0; i < 12; i++) RigHost.Frame(16);

@@ -1,10 +1,10 @@
 // Leaving (2026-12-27; the user: "a screen that asks why he wants it like the regular products do and have poses of the
-// characters crying or sad, so that it won't look generic"): Settings' Delete account, full screen (LeaveScreen on
+// characters crying or sad, so that it won't look generic"): Settings' Delete my game data, full screen (LeaveScreen on
 // screen). The player's own squad stands in the rain outside the house, crying, and says something in a bubble; the card
 // beside them goes:
 //   Why     "Leaving already?" and six reasons (one can be picked, or none: SKIP); I'LL STAY
-//   Sure    what goes, with the player's own numbers, something to do instead for the reason picked (log out for a break,
-//           send feedback for the rest), the word DELETE to type, KEEP MY SQUAD / DELETE
+//   Sure    what goes, with the player's own numbers, something to do instead for the reason picked (a break: it's all
+//           kept anyway; the rest: send feedback, from 13), the word DELETE to type, KEEP MY SQUAD / DELETE
 //   Bye     deleted: the squad waves; then the host starts the app again (OnGone)
 //   Stay    I'LL STAY / KEEP MY SQUAD: the rain stops, the sun is out, the squad is happy; then back to Settings
 // The bubbles are sad but never blame (children play this), a reason is never required, and both ways are always there,
@@ -26,16 +26,15 @@ using static SquishSquad.Screens.Kit;
 
 namespace SquishSquad.Screens
 {
-    public sealed class LeaveView : IScreenView
+    public sealed class LeaveView : SlotView
     {
         public enum Step { Why, Sure, Bye, Stay }
 
         /// <summary>What the player has, for "what goes".</summary>
         public struct Has { public int Squishies, Level; public double Coins, Gems; }
 
-        public readonly float K, SW, SH = 393;
-        /// <summary>Back to Settings; log out; Settings with its feedback box open.</summary>
-        public Action OnBack, OnLogout, OnFeedback;
+        /// <summary>Back to Settings; Settings with its feedback box open (null: a child, who writes us nothing).</summary>
+        public Action OnBack, OnFeedback;
         /// <summary>Deletes the account for good, with the reason picked (null: none). A failed task: said on the card.</summary>
         public Func<string, System.Threading.Tasks.Task> OnDelete;
         /// <summary>The goodbye is over (or tapped away): the app starts again.</summary>
@@ -56,31 +55,29 @@ namespace SquishSquad.Screens
         sealed class Why { public string Id, Label, Icon, Says, Tip; public string[] Fill; }
         static readonly Why[] WHYS =
         {
-            new Why { Id = "break", Label = "I need a break", Says = "A break? We can wait for you!", Tip = "Just log out: your squad stays safe\nand waits for you.", Fill = new[] { "#d3c4ff", "#9b7bf0", "#6a46d8" }, Icon = "M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z" },
+            new Why { Id = "break", Label = "I need a break", Says = "A break? We can wait for you!", Tip = "Your squad stays safe and waits for you.\nCome back any time!", Fill = new[] { "#d3c4ff", "#9b7bf0", "#6a46d8" }, Icon = "M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z" },
             new Why { Id = "bored", Label = "It got boring", Says = "Oh... should we learn new games?", Tip = "Tell us what you'd love to play:\nwe read every note.", Fill = new[] { "#b9ebff", "#4fb6f0", "#1f7cc4" }, Icon = "M12 3.5a8.5 8.5 0 1 0 0 17a8.5 8.5 0 0 0 0-17z M8.8 10v.6 M15.2 10v.6 M8.5 15.4h7" },
             new Why { Id = "ads", Label = "Too many ads", Says = "Too many ads? Thanks for saying so.", Tip = "Tell us when they bothered you:\nwe read every note.", Fill = new[] { "#ffdc9a", "#ffa63a", "#e06c08" }, Icon = "M3.5 5h17v12h-17z M10.2 8.4v5.2l4.4-2.6z M8.5 20.5h7" },
             new Why { Id = "hard", Label = "It's too hard", Says = "Some levels are tricky for us too!", Tip = "Tell us which level got you stuck:\nwe read every note.", Fill = new[] { "#cdf5a0", "#74c93f", "#358a24" }, Icon = "M2.8 19l6.4-11.5 4 6.6 2.4-3.8L21.2 19z" },
             new Why { Id = "bug", Label = "Something broke", Says = "Uh-oh! What broke?", Tip = "Tell us what happened, so we\ncan fix it.", Fill = new[] { "#ffc2b4", "#f0634a", "#c43420" }, Icon = "M12 3.6L21.4 20H2.6z M12 10v4.4 M12 17v.4" },
             new Why { Id = "other", Label = "Something else", Says = "We're listening...", Tip = "Tell us in your own words:\nwe read every note.", Fill = new[] { "#b4f5e8", "#3fcdb4", "#0f8a76" }, Icon = "M20 11.5a8 7.5 0 0 1-11.5 6.7L4 19.5l1.3-3.8A7.5 7.5 0 1 1 20 11.5z M8.6 11.3v.5 M12.1 11.3v.5 M15.6 11.3v.5" },
         };
-        static readonly Why NONE = new Why { Tip = "Need a break? Just log out: your squad\nstays safe and waits for you." };
+        static readonly Why NONE = new Why { Tip = "Need a break? Your squad stays safe\nand waits for you." };
         Why Picked = NONE;   // (Reason's)
-        // (a break, or no reason: logging out keeps everything; the others: a note to us)
-        bool TipLogsOut => Reason == null || Reason == "break";
+        // (a break, or no reason: nothing to do, it's all kept; the others: a note to us)
+        bool TipAsks => OnFeedback != null && Reason != null && Reason != "break";
+        const string THANKS = "Thank you for telling us!\nIt helps us make the game better.";
 
-        readonly Ticker _t;
         readonly string _nick;
         readonly Has _has;
         readonly double _t0;
         double _stepAt, _bubbleAt;
-        string _pressed;
         bool _failed, _over;
         readonly AnimatedValue _dusk = new AnimatedValue(1);   // the evening and its rain (0: the sun is out)
 
-        public LeaveView(string nickname, Has has, IReadOnlyList<string> squad, float screenW, float screenH, Ticker ticker)
+        public LeaveView(string nickname, Has has, IReadOnlyList<string> squad, float screenW, float screenH, Ticker ticker) : base(screenW, screenH, ticker)
         {
-            _t = ticker; _nick = nickname; _has = has;
-            K = StageK(screenW, screenH); SW = Math.Max(screenW, screenH) / K;
+            _nick = nickname; _has = has;
             _t0 = _stepAt = _bubbleAt = _t.Now;
             MakeSquad(squad);
             Moves();
@@ -135,13 +132,12 @@ namespace SquishSquad.Screens
         void Over() { if (_over) return; _over = true; OnGone?.Invoke(); }
 
         // ---- touches --------------------------------------------------------------------------------------------------
-        public void Down(float x, float y)
+        public override void Down(float x, float y)
         {
             _pressed = Hit(x / K, y / K);
             if (Focused != null && _pressed != "del-input") Focused = null;
         }
-        public void Move(float x, float y) { if (_pressed != null && Hit(x / K, y / K) != _pressed) _pressed = null; }
-        public void Up(float x, float y)
+        public override void Up(float x, float y)
         {
             var h = _pressed;
             _pressed = null;
@@ -154,7 +150,7 @@ namespace SquishSquad.Screens
                 case "back": Back(); break;
                 case "stay": case "del-keep": Stay(); break;
                 case "next": Go(Step.Sure); break;
-                case "tip": if (TipLogsOut) OnLogout?.Invoke(); else OnFeedback?.Invoke(); break;
+                case "tip": OnFeedback?.Invoke(); break;
                 case "del-input": Focused = "delete"; break;
                 case "del-go": Delete(); break;
                 default:
@@ -168,9 +164,7 @@ namespace SquishSquad.Screens
             }
         }
 
-        static bool In(Frame r, float x, float y, float slop = 4) => x >= r.X - slop && x < r.Right + slop && y >= r.Y - slop && y < r.Bottom + slop;
-
-        string Hit(float x, float y)
+        protected override string Hit(float x, float y)
         {
             if (Now == Step.Bye || Now == Step.Stay) return Since > 700 ? "over" : null;
             if (Deleting) return null;
@@ -185,7 +179,7 @@ namespace SquishSquad.Screens
             if (In(LeftBtn, x, y)) return "del-keep";
             if (In(RightBtn, x, y)) return "del-go";
             if (In(InputBox, x, y)) return "del-input";
-            if (In(TipBtn, x, y)) return "tip";
+            if (TipAsks && In(TipBtn, x, y)) return "tip";
             return null;
         }
 
@@ -264,42 +258,7 @@ namespace SquishSquad.Screens
         }
         double _again;
 
-        // ---- the kept pieces ------------------------------------------------------------------------------------------
-        sealed class Slot { public ScreenPiece P; public object A; public int B = int.MinValue; public float W, H; }
-        readonly Dictionary<string, Slot> _slots = new Dictionary<string, Slot>();
-        readonly List<ScreenPiece> _list = new List<ScreenPiece>(64);
-        Slot _s;   // the one last asked about
-
-        /// <summary>Whether the piece `id` has to be drawn (new, or for something else than `a`, `b`): then Draw it.</summary>
-        bool Stale(string id, object a = null, int b = 0)
-        {
-            if (!_slots.TryGetValue(id, out _s)) _slots[id] = _s = new Slot { P = new ScreenPiece { Id = id } };
-            if (_s.P.Svg != null && Equals(_s.A, a) && _s.B == b) return false;
-            _s.A = a; _s.B = b;
-            return true;
-        }
-        /// <summary>The asked-about piece's drawing, in the Stage's units, at the screen's scale.</summary>
-        void Draw(UiSvg s, float margin = 6)
-        {
-            var m = s.Markup;
-            int a = m.IndexOf('>') + 1, b = m.LastIndexOf("</svg>", StringComparison.Ordinal);
-            _s.W = s.W; _s.H = s.H;
-            _s.P.W = s.W * K; _s.P.H = s.H * K; _s.P.Margin = margin * K;
-            _s.P.Svg = $"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{F(_s.P.W)}\" height=\"{F(_s.P.H)}\" viewBox=\"0 0 {F(_s.P.W)} {F(_s.P.H)}\" overflow=\"visible\"><g transform=\"scale({F(K)})\">{m.Substring(a, b - a)}</g></svg>";
-        }
-        /// <summary>Shows the asked-about piece at (x, y), `scale` about its middle.</summary>
-        void Show(float x, float y, double opacity = 1, double scale = 1)
-        {
-            var p = _s.P;
-            double w = p.W / 2.0, h = p.H / 2.0;
-            p.Transform = Affine.Translate(x * K, y * K);
-            if (scale != 1) p.Transform = p.Transform * Affine.Translate(w, h) * Affine.ScaleBy(scale, scale) * Affine.Translate(-w, -h);
-            p.Opacity = (float)opacity;
-            _list.Add(p);
-        }
-        double Press(string id) => _pressed == id ? 0.92 : 1;
-
-        public List<ScreenPiece> Pieces()
+        public override List<ScreenPiece> Pieces()
         {
             _list.Clear();
             Scene();
@@ -316,7 +275,7 @@ namespace SquishSquad.Screens
         // ---- the evening, its clouds and rain -------------------------------------------------------------------------
         const int DROPS = 16;
         static readonly string[] DropIds = Ids("rain-", DROPS), CloudIds = Ids("cloud-", 3), HeartIds = Ids("heart-", 9);
-        static string[] Ids(string pre, int n) { var o = new string[n]; for (int i = 0; i < n; i++) o[i] = pre + i; return o; }
+
 
         void Scene()
         {
@@ -405,20 +364,12 @@ namespace SquishSquad.Screens
             : Deleting ? "Sniff..." : _failed ? "Hm, that didn't work." : Now == Step.Sure ? "We had so much fun with you!"
             : Picked.Says ?? "Oh no... is something wrong?";
 
-        static readonly TextStyle SayT = T(Display, 15, "#5b3a86");
         void Bubble()
         {
             var say = Says;
             if (Stale("bubble", say))
             {
-                float w = W(say, SayT) + 34, h = 40;
-                var s = new UiSvg(w, h + 14);
-                float c = w / 2;
-                string d = UiSvg.RRect(1.5f, 1.5f, w - 3, h - 3, new[] { 18f, 18f, 18f, 18f });
-                string tail = $"M{F(c - 9)} {F(h - 4)}L{F(c + 1)} {F(h + 11)}L{F(c + 9)} {F(h - 4)}z";
-                s.Raw($"<path d=\"{d}\" fill=\"#fff\" stroke=\"#5b3a86\" stroke-width=\"3\"/><path d=\"{tail}\" fill=\"#fff\" stroke=\"#5b3a86\" stroke-width=\"3\" stroke-linejoin=\"round\"/><path d=\"{d}\" fill=\"#fff\"/>");
-                s.Text(say, 0, (h - LH(SayT)) / 2 - 0.5f, SayT, w, 0.5f);
-                Draw(s, 3);
+                Draw(BubbleSvg(say), 3);
             }
             // (pops up as it changes)
             double u = Math.Min(1, (_t.Now - _bubbleAt) / 260), e = 1 + 1.9 * Math.Pow(u - 1, 3) + 0.9 * Math.Pow(u - 1, 2);
@@ -472,16 +423,10 @@ namespace SquishSquad.Screens
             return s;
         }
 
-        static void Title(UiSvg s, string text, float size, float y)
-        {
-            var (w, _) = LetteringSize(text, size);
-            Lettering(s, text, "gold", size, (CW - w) / 2, y);
-        }
-
         UiSvg WhyHead()
         {
             var s = new UiSvg(CW, 80);
-            Title(s, "Leaving already?", 27, 9);
+            Title(s, "Leaving already?", 27, 9, CW);
             s.Text("What's the main reason? It helps us make the game better.", 0, 55, SubT, CW, 0.5f);
             return s;
         }
@@ -499,7 +444,7 @@ namespace SquishSquad.Screens
         UiSvg SureHead()
         {
             var s = new UiSvg(CW, 300);
-            Title(s, "Say goodbye?", 25, 5);
+            Title(s, "Say goodbye?", 25, 5, CW);
             // what goes: the player's own numbers
             var small = T(Heavy, 13, INK);
             s.Text("This will be gone for good:", 0, 105, small, CW, 0.5f);
@@ -529,16 +474,19 @@ namespace SquishSquad.Screens
             {
                 var s = new UiSvg(t.W, t.H);
                 s.Box(0, 0, t.W, t.H, new BoxStyle { Radius = 16, Background = "#dff3ff", BorderWidth = 1.5f, BorderColor = "#a5d3ee" });
-                var lines = Picked.Tip.Split('\n');
+                var lines = (TipAsks || Reason == null || Reason == "break" ? Picked.Tip : THANKS).Split('\n');
                 float lh = LH(TipT), y = (t.H - lh * lines.Length) / 2;
                 for (int i = 0; i < lines.Length; i++) s.Text(lines[i], 14, y + i * lh, TipT);
                 Draw(s, 2);
             }
             Show(t.X + dx, t.Y, Deleting ? op * 0.5 : op);
-            if (Stale("tip-btn", null, TipLogsOut ? 1 : 0)) Draw(Button(TipLogsOut ? "LOG OUT" : "TELL US", tb, "gold", 12.5f));
-            Show(tb.X + dx, tb.Y, Deleting ? op * 0.5 : op, Press("tip"));
+            if (TipAsks)
+            {
+                if (Stale("tip-btn")) Draw(Button("TELL US", tb, "gold", 12.5f));
+                Show(tb.X + dx, tb.Y, Deleting ? op * 0.5 : op, Press("tip"));
+            }
 
-            string note = Deleting ? "Deleting your account..." : _failed ? "Check your internet and try again." : "Type DELETE to confirm";
+            string note = Deleting ? "Deleting your game data..." : _failed ? "Check your internet and try again." : "Type DELETE to confirm";
             if (Stale("del-note", note)) { var s = new UiSvg(CW, LH(NoteT)); s.Text(note, 0, 0, _failed ? WarnT : NoteT, CW, 0.5f); Draw(s, 2); }
             Show(c.X + dx, c.Y + 212, op);
 
@@ -559,21 +507,10 @@ namespace SquishSquad.Screens
         UiSvg ByeHead()
         {
             var s = new UiSvg(CW, CH);
-            Title(s, "Bye, " + _nick + "!", 38, 92);
-            s.Text("Your account is deleted.", 0, 172, T(Display, 18, INK), CW, 0.5f);
+            Title(s, "Bye, " + _nick + "!", 38, 92, CW);
+            s.Text("Your game data is deleted.", 0, 172, T(Display, 18, INK), CW, 0.5f);
             s.Text("Thank you for playing with us!", 0, 200, T(Body, 16, INK), CW, 0.5f);
             s.Text("Tap to close", 0, 300, SmallT, CW, 0.5f);
-            return s;
-        }
-
-        static UiSvg Button(string label, Frame at, string look, float size = 16)
-        {
-            var s = new UiSvg(at.W, at.H + 3);
-            if (look == "red") DevDashboardView.RedButton(s, at.W, at.H, false);
-            else Plaque(s, 0, 0, at.W, at.H, look, 15);
-            var (lw, lh) = LetteringSize(label, size);
-            if (look == "pearl") { var t = T(Display, size + 1, INK); s.Text(label, 0, (at.H - LH(t)) / 2 - 1, t, at.W, 0.5f); }
-            else Lettering(s, label, look == "gold" ? "whiteB" : "white", size, (at.W - lw) / 2, (at.H - lh) / 2);
             return s;
         }
 
@@ -584,7 +521,7 @@ namespace SquishSquad.Screens
             if (Stale("stayed"))
             {
                 var s = new UiSvg(CW, 130);
-                Title(s, "You're staying!", 40, 6);
+                Title(s, "You're staying!", 40, 6, CW);
                 s.Text("Your squad is safe and sound.", 0, 84, T(Display, 19, "#ffffff", 0, 0, TX_W), CW, 0.5f);
                 Draw(s);
             }

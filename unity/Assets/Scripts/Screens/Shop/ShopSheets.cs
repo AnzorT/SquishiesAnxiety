@@ -233,8 +233,8 @@ namespace SquishSquad.Screens
             }
             else
             {
-                afford = (gems ? w.gems : w.coins) >= C.T.Price;
-                label = afford ? $"Open · {Prof.Fmt(C.T.Price)}" : $"Get more {C.T.Cur}";
+                afford = (gems ? w.gems : w.coins) >= Costs(C.T.Price);
+                label = afford ? $"Open · {Prof.Fmt(Costs(C.T.Price))}" : $"Get more {C.T.Cur}";
                 bg = afford ? C.LookBg : ShopData.GREY_LOOK_BG; rim = afford ? C.LookRim : "#b8a8d4"; ink = afford ? C.LookInk : "#8a78b0"; ts = afford ? C.LookTs : null;
             }
             var b = new UiSvg(lw, 61);

@@ -1275,3 +1275,31 @@ The Characters page's buttons (the same day; `Menu/CharactersFilter.cs`, `Charac
 instead of the chips at the left and the row's labels. Each is one small picture drawn once, lit and not (up to 9 drawn on
 opening, 1-2 on a tap); a frame places them, and the lit one's shine is one more small piece for 0.6 s of every 3.4 s.
 Not measured on the phone: `perf/tours/` has the page's taps.
+
+## 16. The start without registering, a friend's cards, the birthday's half price (2027-01-01)
+
+Branch: claude/cool-meitner-uin3pc. **Not measured on the phone yet, and not built in Unity yet** (neither is available in
+that session): no before/after numbers here. Checked on the PC only (the type check and the test programs below).
+
+What went: the log in, register and "check your email" screens, with their code. The launch does less than before for somebody
+new, and the same for a player who's back.
+
+- **The start** (`Screens/Start/StartView.cs`) and **a friend's cards** (`FriendCardView.cs`) are `SlotView`s
+  (`Screens/Common/SlotView.cs`, the base Settings' "Delete my game data" was made on): every piece is drawn once, kept by its
+  name, and then only moves and fades. `Stale` / `Draw` / `Show`: copy it for a small full-screen page.
+- **The friends' row**: nine stills (`Characters/still/`, the Characters page's own) that only move. **One live rig**, the one
+  in the middle, asked for once the row has come to stand (`RigSlot.Later`), its still shown till it's up; never two at once.
+- The confetti is plain colours (`ScreenPiece.Solid`), 44 and 40 small pieces, no picture. It is the busiest moment here.
+- **Google Play Games starts only when it's asked for**: a launch with a player already on the phone never touches it. Somebody
+  new waits for it behind the loading screen, 6 s at most. A guest is asked quietly once a launch, on the menu.
+- The menu looks for a card to show twice a minute, when it stands alone (`MenuScreen.OfferFriendCard`).
+- The Shop's half prices: the buttons are drawn again once as the sale starts and once as it ends, by their key.
+
+**To measure:** a new player's start (a fresh install: loading screen to the intro's box), the swipe of the friends' row, the
+party's confetti; then `perf/tours/` `screens` and `menu` against the last round (nothing should have changed there).
+`adb logcat` with `[PlayGames]` says whether Google answered.
+
+Checked on the PC: `screens-test start` (every step tapped through, which screen shows when, the cards, the birthday's rules),
+`screens-test render scr-start... / scr-card-...`, `screens-test alloc`, `auth-test emu` and `screens-test emu` (a guest made and
+started on the local server, each of the nine friends, what the player can't change, half price), `shop-test render` with `SALE=1`,
+`functions/start.test.js`.

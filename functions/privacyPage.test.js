@@ -7,7 +7,7 @@ const { html, csp } = privacyPage({ deleteUrl: 'https://example.com/del', owner:
 assert(csp.startsWith("default-src 'none'") && !csp.includes('script-src'), 'nothing runs, nothing is fetched');
 assert(!/<script|src="http/.test(html), 'no scripts, no pictures from elsewhere');
 assert(html.includes('made by A &amp; &quot;B&quot;') && html.includes('mailto:a@example.com') && html.includes('https://example.com/del'));
-for (const w of ['AdMob', 'Firebase', 'Google Play', 'advertising ID', 'under Ad choices', '13 and over', 'Under 16', 'Delete account']) assert(html.includes(w), w);
+for (const w of ['AdMob', 'Firebase', 'Google Play', 'advertising ID', 'under Ad choices', 'under 13', 'Under 16', 'Delete my game data', 'birthday', 'no sign-up']) assert(html.includes(w), w);
 assert(!/undefined|NaN|\[object/.test(html.replace(/base64,[^)]*/g, '')));
 // (without them it still reads: the game's own Send feedback)
 assert(privacyPage({ deleteUrl: 'https://example.com/del', owner: '', email: '' }).html.includes('Use Settings, Send feedback'));

@@ -289,9 +289,10 @@ namespace SquishSquad.Screens
             var T = ShopData.Sizes[ShopData.SizeI(size)];
             var w = Wallet;
             double have = T.Cur == "gems" ? w.gems : w.coins;
-            if (have < T.Price && !(have >= 300 && TutorialChest(gk, size))) { OpenSheet(new Sheet { Type = "broke", Cur = T.Cur, Need = T.Price - have }); return; }
+            double cost = Costs(T.Price);
+            if (have < cost && !(have >= 300 && TutorialChest(gk, size))) { OpenSheet(new Sheet { Type = "broke", Cur = T.Cur, Need = cost - have }); return; }
             Audio.Snd.Play("sfx/purchase");
-            OpenGroup("groupChest", new Dictionary<string, object> { ["group"] = gk, ["size"] = size }, _ => T.Price - have, gk, size);
+            OpenGroup("groupChest", new Dictionary<string, object> { ["group"] = gk, ["size"] = size }, _ => cost - have, gk, size);
         }
 
         /// <summary>The first-run tutorial's chest, not bought yet: from 300 coins up the server takes what there is
@@ -313,10 +314,18 @@ namespace SquishSquad.Screens
         /// <summary>Date.now(): the clock in ms since 1970 UTC.</summary>
         double NowMs => (_now().ToUniversalTime() - new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalMilliseconds;
 
+        /// <summary>The free chest is the welcome one, with Mittens (functions/squad.js isWelcome): not for a player who chose their
+        /// first friend at the start.</summary>
+        bool Welcome => !Prof.Truthy(Prof.Get(_profile, "friend")) && !Prof.Owns(_profile, "1") && !Prof.Truthy(Prof.Get(_profile, "chestOpens"));
+
+        /// <summary>The birthday present's half price (functions/birthday.js salePrice): what costs `n` gems or coins costs now.</summary>
+        bool Sale => Backend.Birthday.SaleUntil(_profile) > NowMs;
+        double Costs(double n) => Sale ? Math.Ceiling(n / 2) : n;
+
         void FreeChest()
         {
             if (Prof.Num(Prof.Get(_profile, "freeAt")) > NowMs && !Prof.Truthy(Prof.Get(_profile, "freeBonus"))) { Flash(ERRORS["not_yet"]); return; }
-            bool welcome = !Prof.Owns(_profile, "1") && !Prof.Truthy(Prof.Get(_profile, "chestOpens"));
+            bool welcome = Welcome;
             OpenGroup("freeChest", null, null, welcome ? ShopData.ById["1"].Set : ShopData.Lineup(_day, _hidden)[0], "common");
         }
 
@@ -336,8 +345,9 @@ namespace SquishSquad.Screens
         {
             if (Prof.Str(Prof.Get(_profile, "dealDay")) == _day) { Flash(ERRORS["deal_used"]); return; }
             var w = Wallet;
-            if (w.gems < ShopData.DealGems) { OpenSheet(new Sheet { Type = "broke", Cur = "gems", Need = ShopData.DealGems - w.gems }); return; }
-            OpenGroup("dealChest", null, _ => ShopData.DealGems - w.gems, ShopData.Lineup(_day, _hidden)[0], ShopData.DealSize);
+            double cost = Costs(ShopData.DealGems);
+            if (w.gems < cost) { OpenSheet(new Sheet { Type = "broke", Cur = "gems", Need = cost - w.gems }); return; }
+            OpenGroup("dealChest", null, _ => cost - w.gems, ShopData.Lineup(_day, _hidden)[0], ShopData.DealSize);
         }
 
         /// <summary>The smash's COLLECT on a chest (its server result): the toast the app shows.</summary>
@@ -566,7 +576,7 @@ namespace SquishSquad.Screens
         {
             var now = _now();
             var hot = ShopData.Lineup(_day, _hidden);
-            bool welcome = !Prof.Owns(_profile, "1") && !Prof.Truthy(Prof.Get(_profile, "chestOpens"));
+            bool welcome = Welcome;
             int adsLeft = (int)Math.Max(0, ShopData.AdChests - AdsUsed);
             PageHead(list, "head", 110, null, null, "Today", $"Hot picks change in {ShopData.Hms(ShopData.UntilMidnight(now))}", HeadTimer, false);
             float x = (SW - (156 * 2 + 200 + 24)) / 2, y = CARDS_Y;   // (the Lucky meter was the fourth until 2026-11-16)
@@ -707,14 +717,14 @@ namespace SquishSquad.Screens
                 GoldBtn(list, "deal", null, x + 12, y + ys[4], 176, 38, 0, true, "gold", 1, 14, b =>
                 {
                     var wasT = T(Heavy, 12, "#8a4a06");
-                    string was = Prof.Fmt(ShopData.DealWas), price = Prof.Fmt(ShopData.DealGems);
+                    string was = Prof.Fmt(ShopData.DealWas), price = Prof.Fmt(Costs(ShopData.DealGems));
                     var (pw, ph) = LetteringSize(price, 19);
                     float rw2 = W(was, wasT) + 2 + 5 + 24 + 5 + pw, x0 = (176 - rw2) / 2;
                     Strike(b, was, x0, (38 - LH(wasT)) / 2, wasT);
                     x0 += W(was, wasT) + 2 + 5;
                     Contain(b, Gem(0), x0, 7, 24, 24);
                     Lettering(b, price, "whiteB", 19, x0 + 29, (38 - ph) / 2);
-                }, $"{ShopData.DealWas}|{ShopData.DealGems}");
+                }, $"{ShopData.DealWas}|{Costs(ShopData.DealGems)}");
         }
 
         // ---- Chests: a page per group ----------------------------------------------------------------------------------------
@@ -857,16 +867,19 @@ namespace SquishSquad.Screens
             }, x + 8 + 2 + 5, y + ys[0] + 2 + 5, 1, Shrink(held, wcx - (8 + 2 + 5), wcy - ys[0] - (2 + 5)), 2));
             // OPEN · price
             bool gems = C.T.Cur == "gems";
-            string price = Prof.Fmt(C.T.Price);
+            string price = Prof.Fmt(Costs(C.T.Price));
+            bool sale = Sale;   // (its birthday price: the usual one crossed out where OPEN is)
             GoldBtn(list, $"buy:{gk}:{size}", null, x + 10, y + ys[3], 140, 38, 0, false, "gold", 1, 14, b =>
             {
-                var (ow, oh) = LetteringSize("OPEN", 15);
+                var wasT = T(Heavy, 13, "#8a4a06");
+                string was = Prof.Fmt(C.T.Price);
+                var (ow, oh) = sale ? (W(was, wasT), LH(wasT)) : LetteringSize("OPEN", 15);
                 var (pw, ph) = LetteringSize(price, 15);
                 float rw = ow + 5 + 22 + 5 + pw, x0 = (140 - rw) / 2;
-                Lettering(b, "OPEN", "whiteB", 15, x0, (38 - oh) / 2);
+                if (sale) Strike(b, was, x0, (38 - oh) / 2, wasT); else Lettering(b, "OPEN", "whiteB", 15, x0, (38 - oh) / 2);
                 Contain(b, gems ? Gem(0) : Coin(0), x0 + ow + 5, 8, 22, 22);
                 Lettering(b, price, "whiteB", 15, x0 + ow + 32, (38 - ph) / 2);
-            }, price + "|" + gems);
+            }, price + "|" + gems + (sale ? "|sale" : ""));
         }
 
         void RainbowLine(List<ScreenPiece> list, string gk, float ox)

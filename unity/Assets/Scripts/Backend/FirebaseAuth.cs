@@ -1,12 +1,14 @@
-// Firebase Auth over its REST API (Identity Toolkit v1 + Secure Token), standing in for
-// @react-native-firebase/auth as src/firebase/auth.js and social.js use it:
-//   registerWithEmail / loginWithEmail / logout     → RegisterWithEmail / LoginWithEmail / SignOut
-//   subscribeToAuthUser (onAuthStateChanged, with the "Keep me signed in" rule) → Start + AuthStateChanged
-//   setKeepSignedIn                                  → SetKeepSignedIn
-//   needsVerification / sendVerification / reloadVerified → AuthUser.NeedsVerification / SendVerification / ReloadVerified
-//   signInWithCustomToken (social.js, after the OAuth web flow) → SignInWithCustomToken
-//   user.getIdToken(force)                           → GetIdToken(force): cached, refreshed 5 minutes before expiry
-// plus SendPasswordReset (the RN app has no reset screen; here "Forgot password?" on the log in screen. The SDK's REST call).
+// Firebase Auth over its REST API (Identity Toolkit v1 + Secure Token).
+//
+// Nobody registers or logs in (2027-01-01, the user): the game does it by itself (App/AppFlow).
+//   SignInWithPlayGames(code)   the phone's Google Play Games account (App/PlayGames gives the code): the same squad on any
+//                               phone with that Google account
+//   SignInAnonymously()         a guest: an account only this phone knows, made when the player has answered the start's
+//                               questions (Screens/Start)
+//   LinkPlayGames(code)         a guest's squad saved with their Google Play Games account from then on
+//   GetIdToken(force)           for Firestore and the functions: cached, refreshed 5 minutes before expiry
+// Email accounts and the older app's custom tokens (SignInWithCustomToken) still work: the test tools use them, and a phone
+// signed in from before stays so.
 //
 // The session (refresh token and the last ID token) is kept through IAuthStore; on Unity that's PlayerPrefs
 // (Backend/Unity/PlayerPrefsAuthStore.cs).
@@ -30,8 +32,8 @@ namespace SquishSquad.Backend
         /// build, and the testWallet function lets this account set its coins, gems and level.</summary>
         public bool Tester;
 
-        // auth.js needsVerification: an email/password account that hasn't confirmed its address
-        public bool NeedsVerification => !EmailVerified && ProviderIds.Contains("password");
+        /// <summary>The squad is kept with the phone's Google Play Games account: a new phone with it has it too.</summary>
+        public bool Saved => ProviderIds.Contains(FirebaseAuth.PlayGamesId);
 
         internal string IdToken;
         internal string RefreshToken;
@@ -59,7 +61,7 @@ namespace SquishSquad.Backend
     public sealed class FirebaseAuth
     {
         const string UserKey = "squish.auth.user";
-        const string KeepKey = "squish.auth.keepSignedIn";
+        public const string PlayGamesId = "playgames.google.com";
         static readonly TimeSpan RefreshEarly = TimeSpan.FromMinutes(5);
 
         readonly FirebaseConfig cfg;
@@ -85,54 +87,47 @@ namespace SquishSquad.Backend
         // SynchronizationContext this object was made on (Unity's main thread).
         public event Action<AuthUser> AuthStateChanged;
 
-        // --- start-up and "Keep me signed in" -------------------------------------------------------------------
-
-        // The login screen's box. A missing value means keep (accounts from before the box existed).
-        public void SetKeepSignedIn(bool keep)
-        {
-            try
-            {
-                store.Write(KeepKey, keep ? "1" : "0");
-            }
-            catch
-            {
-                // not fatal: they just stay signed in
-            }
-        }
-
-        public bool KeepSignedIn
-        {
-            get
-            {
-                try
-                {
-                    return store.Read(KeepKey) != "0";
-                }
-                catch
-                {
-                    return true;
-                }
-            }
-        }
-
-        // The app's first auth state (subscribeToAuthUser's first callback): the saved session, unless the box was
-        // left unticked last time, in which case it's dropped and this is null. Raises AuthStateChanged once either
-        // way. Works offline: the saved user comes back at once; its token is refreshed when first needed (a
-        // refresh the server refuses, say for a deleted account, then signs out).
+        // The app's first auth state: the saved session, or null. Raises AuthStateChanged once either way. Works offline: the
+        // saved user comes back at once; its token is refreshed when first needed (a refresh the server refuses, say for a
+        // deleted account, then signs out).
         public Task<AuthUser> Start()
         {
-            var saved = LoadSaved();
-            if (saved != null && !KeepSignedIn)
-            {
-                Clear();
-                saved = null;
-            }
-            user = saved;
+            user = LoadSaved();
             Raise();
             return Task.FromResult(user);
         }
 
         // --- sign-in / sign-out ---------------------------------------------------------------------------------
+
+        /// <summary>A new guest: an account only this phone has (Firebase console > Authentication > Anonymous).</summary>
+        public async Task<AuthUser> SignInAnonymously()
+        {
+            var r = await Post("accounts:signUp", new Dictionary<string, object> { { "returnSecureToken", true } }).ConfigureAwait(false);
+            return await SignedIn(r).ConfigureAwait(false);
+        }
+
+        /// <summary>The squad of the phone's Google Play Games account, or a new one of theirs. `code` from App/PlayGames, good
+        /// for one call.</summary>
+        public Task<AuthUser> SignInWithPlayGames(string code) => WithPlayGames(code, null);
+
+        /// <summary>The player signed in now is the Play Games account's from now on: the same account, kept with it too. Throws
+        /// auth/credential-already-in-use when that Google account already has a squad.</summary>
+        public async Task<AuthUser> LinkPlayGames(string code) => await WithPlayGames(code, await GetIdToken().ConfigureAwait(false)).ConfigureAwait(false);
+
+        async Task<AuthUser> WithPlayGames(string code, string idToken)
+        {
+            var body = new Dictionary<string, object>
+            {
+                { "postBody", "providerId=" + PlayGamesId + "&code=" + Uri.EscapeDataString(code ?? "") },
+                { "requestUri", "http://localhost" }, { "returnSecureToken", true }, { "returnIdpCredential", true },
+            };
+            if (idToken != null) body["idToken"] = idToken;
+            var r = await Post("accounts:signInWithIdp", body).ConfigureAwait(false);
+            // (with returnIdpCredential, "another account has it" comes as an answer, with no session in it)
+            var why = Json.Str(r, "errorMessage");
+            if (why != null) throw new FirebaseAuthException(AuthErrors.CodeForServer(why), why, 200);
+            return await SignedIn(r).ConfigureAwait(false);
+        }
 
         public async Task<AuthUser> RegisterWithEmail(string email, string password)
         {
@@ -152,7 +147,7 @@ namespace SquishSquad.Backend
             return await SignedIn(r).ConfigureAwait(false);
         }
 
-        // social.js: the token the `oauth` function's web flow hands back on com.plushcrush.app://auth?token=…
+        // (a test's, or the older app's)
         public async Task<AuthUser> SignInWithCustomToken(string token)
         {
             var r = await Post("accounts:signInWithCustomToken", new Dictionary<string, object>
@@ -228,30 +223,6 @@ namespace SquishSquad.Backend
             Save(u);
             return u.IdToken;
         }
-
-        // --- email verification / password reset ---------------------------------------------------------------
-
-        // auth.js sendVerification: mails the signed-in user a verification link.
-        public async Task SendVerification()
-        {
-            if (user == null) return;
-            string token = await GetIdToken().ConfigureAwait(false);
-            await Post("accounts:sendOobCode", new Dictionary<string, object> { { "requestType", "VERIFY_EMAIL" }, { "idToken", token } })
-                .ConfigureAwait(false);
-        }
-
-        // auth.js reloadVerified: asks Firebase again (the link was tapped in a browser); true once verified. A
-        // fresh ID token is fetched too once it is, so the rules see email_verified.
-        public async Task<bool> ReloadVerified()
-        {
-            if (user == null) return false;
-            var u = await Reload().ConfigureAwait(false);
-            if (u != null && u.EmailVerified) await GetIdToken(true).ConfigureAwait(false);
-            return user != null && user.EmailVerified;
-        }
-
-        public Task SendPasswordReset(string email) =>
-            Post("accounts:sendOobCode", new Dictionary<string, object> { { "requestType", "PASSWORD_RESET" }, { "email", email } });
 
         // user.reload(): the account's current details (accounts:lookup).
         public async Task<AuthUser> Reload()

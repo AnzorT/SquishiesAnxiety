@@ -37,13 +37,13 @@ namespace SquishSquad.Ui
         public static void AskBanner(int side = 0) { BannerAsked = true; BannerSide = side; }
 
         // ---- who the ads are for, and the ad permission popup (2026-12-28) ----
-        /// <summary>The ads a player gets, from the age they gave at sign-up (the profile's `age`; Google's sign-in gives
-        /// none): `child` under 13 (sign-up refuses them: AuthModel.MinSignupAge), `young` under 16 or not known. Both get
+        /// <summary>The ads a player gets, by their birthday (Backend/Birthday; asked at the start, 2027-01-01): `child` under
+        /// 13 (Google is told so: only ads made for children), `young` under 16 or not known. Both get
         /// ads that aren't personal and are fit for everyone, and are never asked for permission: they're too young to give
         /// it (Europe's age is 13 to 16, by country). Sixteen and over: asked where the law asks for it.</summary>
         public static (bool child, bool young) AudienceOf(IDictionary<string, object> profile)
         {
-            double age = profile != null && profile.TryGetValue("age", out var v) ? v is double d ? d : v is long l ? l : v is int i ? i : -1 : -1;
+            int age = Backend.Birthday.Age(profile);
             return (age >= 0 && age < 13, !(age >= 16));
         }
 

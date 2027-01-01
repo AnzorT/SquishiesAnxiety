@@ -121,7 +121,7 @@ namespace SquishSquad.EditorTools
             UnityEngine.Object.DestroyImmediate(root.gameObject);
         }
 
-        // the splash settled (7 s in, the app not ready: 90 %), log in, register, an error, and the verify screen
+        // the splash settled (7 s in, the app not ready: 90 %) and the start's first question
         static void StartupShots(string outDir, int w, int h, string size)
         {
             SquishSquad.Ui.UiFont.ReadJson = n => Resources.Load<TextAsset>("Fonts/" + n)?.text;
@@ -137,15 +137,12 @@ namespace SquishSquad.EditorTools
                     for (double t = 16; t <= 7000; t += 16) ticker.Tick(t);
                     return new SquishSquad.Ui.Screens.SplashArt(W, H).Pieces(m);
                 }),
-                ("login", () => Auth(W, H, m => { })),
-                ("login-error", () => Auth(W, H, m => m.Error = "Enter your email and password.")),
-                ("register", () => Auth(W, H, m => m.Register = true)),
-                ("register-error", () => Auth(W, H, m => { m.Register = true; m.Error = "Enter your age."; })),
-                ("verify", () =>
+                ("birthday", () =>
                 {
-                    var m = new SquishSquad.Ui.Screens.VerifyModel { Email = "new.player@example.com" };
-                    var art = new SquishSquad.Ui.Screens.VerifyArt(W, H);
-                    return art.Pieces(m, new SquishSquad.Ui.Screens.VerifyUi(), art.Layout(m));
+                    var ticker = new SquishSquad.Anim.Ticker(0);
+                    var v = new SquishSquad.Screens.StartView(false, W, H, ticker, 7);
+                    for (double t = 16; t <= 1500; t += 16) { ticker.Tick(t); v.Pieces(); }
+                    return v.Pieces();
                 }),
             };
             foreach (var (name, pieces) in shots)
@@ -161,15 +158,6 @@ namespace SquishSquad.EditorTools
                 host.Dispose();
                 UnityEngine.Object.DestroyImmediate(root.gameObject);
             }
-        }
-
-        static System.Collections.Generic.List<SquishSquad.Ui.Screens.ScreenPiece> Auth(float w, float h, Action<SquishSquad.Ui.Screens.AuthModel> set)
-        {
-            var m = new SquishSquad.Ui.Screens.AuthModel();
-            set(m);
-            var art = new SquishSquad.Ui.Screens.AuthArt(w, h);
-            var f = art.Layout(m, out _);
-            return art.Pieces(m, new SquishSquad.Ui.Screens.AuthUi { PillX = m.Register ? 1 : 0, CaretOn = false }, f);
         }
 
         static byte[] Render(Camera cam, int w, int h)

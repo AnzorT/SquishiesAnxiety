@@ -15,6 +15,7 @@
     <Compile Include="../../../unity/Assets/Scripts/Anim/*.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Audio/Snd.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Ui/AdHook.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Backend/Birthday.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Ui/Screens/Flex.cs;../../../unity/Assets/Scripts/Ui/Screens/TextFlow.cs;../../../unity/Assets/Scripts/ThirdParty/Yoga/**/*.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Games/Shared/*.cs" Exclude="../../../unity/Assets/Scripts/Games/Shared/GameScreenHost.cs;../../../unity/Assets/Scripts/Games/Shared/AccountSaves.cs;../../../unity/Assets/Scripts/Games/Shared/PosterCard.cs;../../../unity/Assets/Scripts/Games/Shared/HowToOverlay.cs;../../../unity/Assets/Scripts/Games/Shared/CardOverlay.cs" />
     <!-- StackGame (and its Blitz) runs on UnityStubs.cs; the screen and hub hosts are left out -->

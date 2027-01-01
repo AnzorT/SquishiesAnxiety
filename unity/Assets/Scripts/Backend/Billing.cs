@@ -33,6 +33,7 @@ namespace SquishSquad.Backend
             "unavailable" => "Google Play purchases aren't available here",
             "network" => "No connection to Google Play",
             "busy" => "Another purchase is still going",
+            "age" => "Real money is for 13 and up!",
             "verify" => "Paid! It'll be added as soon as the server confirms it",
             _ => "The purchase didn't go through",
         };
@@ -109,6 +110,19 @@ namespace SquishSquad.Backend
             return _pricing.TryGetValue(key, out var c) ? p.Base + "_" + c : p.Base;
         }
 
+        /// <summary>Its half-price product, for the birthday present (functions/birthday.js): the price level at half of today's
+        /// price, e.g. gems_950_499. Made in the Play Console; without it there, the normal one is sold (Billing.Selling).</summary>
+        public static string HalfId(string key)
+        {
+            var p = Of(key);
+            if (p?.Usd == null) return null;
+            int cents = _pricing.TryGetValue(key, out var c) ? c : (int)Math.Round(p.Usd.Value * 100);
+            return p.Base + "_" + cents / 2;
+        }
+
+        /// <summary>What the Shop sells for real money (not a creature's creation).</summary>
+        public static IEnumerable<string> ShopKeys() => Base.Keys.Where(k => !k.StartsWith("creation")).Concat(_offers.Keys);
+
         public static IEnumerable<string> ProductIds() => Base.Keys.Concat(_offers.Keys).Select(ProductId);
 
         /// <summary>"$1.49": the price set in Firebase (or the default), until the store's own has loaded.</summary>
@@ -127,7 +141,7 @@ namespace SquishSquad.Backend
         {
             var m = BaseId.Match(id ?? "");
             if (m.Success) return Base.FirstOrDefault(kv => kv.Value.Base == m.Groups[1].Value).Key;
-            return _offers.FirstOrDefault(kv => kv.Value.Base == (id ?? "")).Key;
+            return _offers.FirstOrDefault(kv => kv.Value.Base == (id ?? "") || Regex.IsMatch(id ?? "", "^" + kv.Value.Base + @"_[1-9]\d{0,5}$")).Key;
         }
 
         public static bool IsConsumable(string id) => Of(KeyOf(id))?.Consumable ?? false;
@@ -147,6 +161,23 @@ namespace SquishSquad.Backend
         static readonly Dictionary<string, string> Prices = new Dictionary<string, string>();   // product id → "$9.99"
         public static event Action PricesChanged;
         static FirebaseClient _fb;
+
+        /// <summary>The player's profile (App/AppFlow): under 13 nothing is sold for real money, and the birthday's half price.</summary>
+        public static Func<IDictionary<string, object>> Profile = () => null;
+        /// <summary>Whether real money is locked for this player (under 13).</summary>
+        public static bool Locked => Birthday.Child(Profile());
+        public static bool OnSale => Birthday.OnSale(Profile());
+
+        /// <summary>Whether the store has the half-price products (read while the birthday's half price is on), for a player who
+        /// may buy.</summary>
+        public static bool HalfSold => !Locked && Products.ShopKeys().Any(k => Products.HalfId(k) is string id && Prices.ContainsKey(id));
+
+        /// <summary>The product to sell for `key` now: the half-price one during the birthday's week, if the store has it.</summary>
+        static string Selling(string key)
+        {
+            var half = OnSale ? Products.HalfId(key) : null;
+            return half != null && (Prices.ContainsKey(half) || DevTools.FreeBuys) ? half : Products.ProductId(key);
+        }
 
 #if UNITY_ANDROID && !UNITY_EDITOR
         static AndroidJavaObject _plugin;
@@ -243,6 +274,7 @@ namespace SquishSquad.Backend
             try
             {
                 var ids = Products.ProductIds().Where(x => x != null).ToList();
+                if (OnSale) ids.AddRange(Products.ShopKeys().Select(Products.HalfId).Where(x => x != null));
                 var list = Json.Parse(await Native("getProducts", Json.Write(ids.Cast<object>().ToList()))) as IList<object> ?? new List<object>();
                 foreach (var p in list.OfType<IDictionary<string, object>>())
                     if (p.TryGetValue("id", out var id) && p.TryGetValue("price", out var price) && price is string label && label.Length > 0) Prices[(string)id] = label;
@@ -269,8 +301,9 @@ namespace SquishSquad.Backend
         /// <summary>The store's price for the product sold for `key` right now, or the set price until it has loaded.</summary>
         public static string PriceLabel(string key)
         {
+            if (Locked) return "13+";
             if (DevTools.FreeBuys) return "FREE";
-            var id = Products.ProductId(key);
+            var id = Selling(key);
             return id != null && Prices.TryGetValue(id, out var p) ? p : Products.FallbackPriceLabel(key);
         }
 
@@ -301,11 +334,12 @@ namespace SquishSquad.Backend
         public static async Task<IDictionary<string, object>> Buy(FirebaseClient fb, string uid, string key, string creatureId = "", bool retried = false)
         {
             _fb = fb ?? _fb;
-            var id = Products.ProductId(key);
+            if (Locked) throw new BillingException("age");
+            var id = Selling(key);
             if (id == null) throw new BillingException("failed", "Unknown product " + key);
             if (DevTools.FreeBuys) return await FreeBuy(id);
             if (!await Connect()) throw new BillingException("unavailable");
-            if (!Prices.ContainsKey(id)) await LoadProducts();
+            if (!Prices.ContainsKey(id)) { await LoadProducts(); id = Selling(key); }
             if (!Prices.ContainsKey(id)) throw new BillingException("unavailable");
             string json;
             try { json = await NativePurchase(id, uid, creatureId); }

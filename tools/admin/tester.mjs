@@ -4,8 +4,10 @@
 // the next time its sign-in token refreshes (sign out and in again to see it at once).
 //
 //   GOOGLE_APPLICATION_CREDENTIALS=<key.json> node tools/admin/tester.mjs                 (who has it)
-//   GOOGLE_APPLICATION_CREDENTIALS=<key.json> node tools/admin/tester.mjs <email>         (give it)
-//   GOOGLE_APPLICATION_CREDENTIALS=<key.json> node tools/admin/tester.mjs <email> --off   (take it away)
+//   GOOGLE_APPLICATION_CREDENTIALS=<key.json> node tools/admin/tester.mjs <who>         (give it)
+//   GOOGLE_APPLICATION_CREDENTIALS=<key.json> node tools/admin/tester.mjs <who> --off   (take it away)
+// <who>: the player's number (Settings > Developer mode shows it: nobody signs up with an email any more), or the email
+// of an older account.
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -20,18 +22,18 @@ if (!process.env.GOOGLE_APPLICATION_CREDENTIALS) {
   process.exit(1);
 }
 const auth = getAuth(initializeApp({ credential: applicationDefault(), projectId: 'squishy-app-61445' }));
-const [email, flag] = process.argv.slice(2);
-if (!email) {
+const [who, flag] = process.argv.slice(2);
+if (!who) {
   let page;
   do {
     page = await auth.listUsers(1000, page && page.pageToken);
     page.users.filter((u) => u.customClaims && u.customClaims.tester).forEach((u) => console.log(`${u.email || u.uid} (${u.uid})`));
   } while (page.pageToken);
 } else {
-  const u = await auth.getUserByEmail(email);
+  const u = await (who.includes('@') ? auth.getUserByEmail(who) : auth.getUser(who));
   const claims = { ...(u.customClaims || {}) };
   if (flag === '--off') delete claims.tester;
   else claims.tester = true;
   await auth.setCustomUserClaims(u.uid, claims);
-  console.log(`${email}: tester ${flag === '--off' ? 'off' : 'on'}`);
+  console.log(`${who}: tester ${flag === '--off' ? 'off' : 'on'}`);
 }

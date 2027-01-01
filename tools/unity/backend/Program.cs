@@ -153,11 +153,10 @@ static class Program
 
         await Check("auth: sign up (registerWithEmail)", async () =>
         {
-            fb.Auth.SetKeepSignedIn(true);
             var u = await fb.Auth.RegisterWithEmail(emailA, pw);
             uidA = u.Uid;
             Assert(!string.IsNullOrEmpty(u.Uid) && u.Email == emailA, "uid + email");
-            Assert(u.ProviderIds.Contains("password") && u.NeedsVerification, "password provider, needs verification");
+            Assert(u.ProviderIds.Contains("password") && !u.Saved, "password provider, not with Google Play Games");
             Assert(events.Last() == uidA, "AuthStateChanged(user)");
             return "uid " + uidA;
         });
@@ -216,38 +215,6 @@ static class Program
             var u = await again.Start();
             Assert(u != null && u.Uid == uidA && u.Email == emailA, "restored from the store");
             Assert(!string.IsNullOrEmpty(await again.GetIdToken()), "token usable");
-            again.SetKeepSignedIn(false);
-            var third = new FirebaseAuth(cfg, http, storeA);
-            string seen = "unset";
-            third.AuthStateChanged += x => seen = x?.Uid ?? "null";
-            Assert(await third.Start() == null && seen == "null", "dropped on start");
-            Assert(await new FirebaseAuth(cfg, http, storeA).Start() == null, "and stays gone");
-            // fb itself is still signed in (its own copy); keep it so for the rest, and save it again
-            fb.Auth.SetKeepSignedIn(true);
-            await fb.Auth.GetIdToken(true);
-            Assert(await new FirebaseAuth(cfg, http, storeA).Start() != null, "saved again after a refresh");
-            return "";
-        });
-
-        await Check("auth: email verification (sendOobCode + emulator link) and password reset", async () =>
-        {
-            await fb.Auth.SendVerification();
-            Assert(!await fb.Auth.ReloadVerified(), "not verified yet");
-            // the emulator keeps the mails' codes; applying one is what tapping the link does
-            var res = await http.Send(new HttpRequest { Url = $"http://{host}:9099/emulator/v1/projects/demo-squish/oobCodes" });
-            var codes = (List<object>)Json.Get(Json.Parse(res.Body), "oobCodes");
-            var code = codes.Cast<IDictionary<string, object>>().Last(c => (string)c["email"] == emailA && (string)c["requestType"] == "VERIFY_EMAIL");
-            var apply = await http.Send(new HttpRequest
-            {
-                Method = "POST",
-                Url = $"http://{host}:9099/identitytoolkit.googleapis.com/v1/accounts:update?key=fake-api-key",
-                Body = Json.Write(new Dictionary<string, object> { { "oobCode", code["oobCode"] } }),
-            });
-            Assert(apply.Ok, "link applied");
-            Assert(await fb.Auth.ReloadVerified() && !fb.Auth.CurrentUser.NeedsVerification, "verified after reload");
-            var claims = FirebaseAuth.DecodeJwtPayload(await fb.Auth.GetIdToken());
-            Assert(Json.Get(claims, "email_verified") is bool v && v, "fresh token says email_verified");
-            await fb.Auth.SendPasswordReset(emailA);
             return "";
         });
 
@@ -442,7 +409,7 @@ static class Program
             })) + ".";
             var c = new FirebaseClient(cfg, new MemoryAuthStore(), http);
             var u = await c.Auth.SignInWithCustomToken(jwt);
-            Assert(u.Uid == "social-" + run && !u.NeedsVerification, $"signed in as the token's uid, no verification needed ({u.Uid}, {string.Join("/", u.ProviderIds)}, {u.EmailVerified})");
+            Assert(u.Uid == "social-" + run, $"signed in as the token's uid ({u.Uid}, {string.Join("/", u.ProviderIds)}, {u.EmailVerified})");
             var bad = await Throws<FirebaseAuthException>(() => c.Auth.SignInWithCustomToken("garbage"));
             Assert(bad.Code == "auth/invalid-custom-token", "bad token (" + bad.Code + ")");
             return u.Uid;

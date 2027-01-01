@@ -71,6 +71,8 @@ namespace SquishSquad.Backend
             { "INVALID_API_KEY", "auth/invalid-api-key" },
             { "API_KEY_INVALID", "auth/invalid-api-key" },
             { "QUOTA_EXCEEDED", "auth/quota-exceeded" },
+            { "FEDERATED_USER_ID_ALREADY_LINKED", "auth/credential-already-in-use" },
+            { "ADMIN_ONLY_OPERATION", "auth/operation-not-allowed" },   // (anonymous sign-in off in the console)
         };
 
         public static string CodeForServer(string serverCode)

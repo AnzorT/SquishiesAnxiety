@@ -35,6 +35,7 @@
     <Compile Include="../vector-test/ReferenceRaster.cs" />
     <Compile Include="../vector-test/Png.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Ui/AdHook.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Backend/Birthday.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Screens/Common/IScreenView.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Ui/Screens/Pieces.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Ui/UiSvg.cs" />

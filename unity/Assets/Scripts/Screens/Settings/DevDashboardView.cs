@@ -54,6 +54,8 @@ namespace SquishSquad.Screens
         readonly Dictionary<string, bool> _on = new Dictionary<string, bool>();
         readonly Dictionary<string, string> _draft = new Dictionary<string, string>();
 
+        /// <summary>Who to make a tester (tools/admin/tester.mjs add <id>): nobody has an email any more.</summary>
+        public string PlayerId;
         public DevDashboardView(float screenW, float screenH, Ticker ticker, bool tester, double coins, double gems, int level, bool allLevels, bool god, bool fullNeeds, bool freeBuys, bool fps, bool europe = false)
         {
             _t = ticker; Tester = tester; Coins = coins; Gems = gems; Level = level;
@@ -385,7 +387,7 @@ namespace SquishSquad.Screens
                 var s = new UiSvg(_titleW, _titleH);
                 Lettering(s, "Developer mode", "gold", 30, 0, 0);
                 _title = s.Markup;
-                var tb = TextBox(Tester ? "Tester account" : "Not a tester account (tools/admin/tester.mjs): only the FPS counter works", NoteT);
+                var tb = TextBox(Tester ? "Tester account" : PlayerId != null ? "Not a tester yet. Your player id (copied): " + PlayerId : "Not a tester account (tools/admin/tester.mjs): only the FPS counter works", NoteT);
                 _note = tb.Markup; _noteW = tb.W; _noteH = tb.H;
             }
             list.Add(Piece("title", _title, _titleW, _titleH, 16 + 40 + 12, 12 + (46 - _titleH) / 2));

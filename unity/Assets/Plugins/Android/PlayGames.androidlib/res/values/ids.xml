@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Google Play Games' two ids (neither is a secret). Until both are filled in, the game plays without Google Play Games:
+     everybody is a guest, whose squad stays on their phone.
+       play_games_project_id     Play Console > Play Games Services > Setup and management > Configuration: the "Project ID"
+                                 under the game's name (only digits)
+       play_games_web_client_id  Firebase console > Authentication > Sign-in method > Play Games: the same "Client ID" as
+                                 typed there (it ends with .apps.googleusercontent.com) -->
+<resources>
+    <string name="play_games_project_id" translatable="false"></string>
+    <string name="play_games_web_client_id" translatable="false"></string>
+</resources>

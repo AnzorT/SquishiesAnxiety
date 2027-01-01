@@ -41,7 +41,10 @@
 //                        unlocked yet (COPIES: one unlocks at its rarity's
 //                        count, and leaves this list)
 //   ownedIds             (shared with the rest of the app) gets every unlock
+//   bday                 { y, until }: the birthday present (birthday.js), and
+//                        half price in the Shop until then
 // The app writes `xp` ({ [id]: n }, squish XP toward growing) itself.
+const { birthday, salePrice } = require('./birthday');
 
 // --- the roster --------------------------------------------------------------
 
@@ -899,16 +902,18 @@ function groupChest(p, args) {
   if (!chestPool(group, size, args.artIds || [], args.setRewards, args.rainbow).length) return bad('empty_chest');
   const T = SIZES[SIZE_I[size]];
   const tut = tutorialPick(p, group, size, args);
-  const paid = pay(p, T.price.cur, tut ? Math.min(T.price.n, Math.max(TUT_CHEST.least, num(p.coins))) : T.price.n);
+  const price = salePrice(T.price.n, p, args.now);
+  const paid = pay(p, T.price.cur, tut ? Math.min(price, Math.max(TUT_CHEST.least, num(p.coins))) : price);
   if (!paid) return bad(T.price.cur === 'gems' ? 'not_enough_gems' : 'not_enough_coins');
   if (tut) return openGroup({ ...p, ...paid }, group, size, { ...args, fixed: tut }, { ...paid, 'tutPaid.chest': true });
   return openGroup({ ...p, ...paid }, group, size, args, paid);
 }
 
 // A new player's first free chest is the welcome chest (the tutorial's): a
-// Common of Mittens' group that always holds Mittens.
+// Common of Mittens' group that always holds Mittens. (Not for a player who chose their first friend, start.js: that
+// one is the free one.)
 const WELCOME_ID = '1';
-const isWelcome = (p) => !owns(p, WELCOME_ID) && !num(p.chestOpens);
+const isWelcome = (p) => !p.friend && !owns(p, WELCOME_ID) && !num(p.chestOpens);
 
 // The free chest: a Common of today's first HOT group, every FREE_MS. A
 // streak's chest day adds one more (`freeBonus`), used while the timer runs.
@@ -965,7 +970,7 @@ function fillJar(p) {
 // half price, once a day.
 function dealChest(p, args) {
   if (p.dealDay === args.day) return bad('deal_used');
-  const paid = pay(p, 'gems', GDEAL.gems);
+  const paid = pay(p, 'gems', salePrice(GDEAL.gems, p, args.now));
   if (!paid) return bad('not_enough_gems');
   return openGroup({ ...p, ...paid, coins: num(p.coins) + GDEAL.coins }, lineup(args.day, args.hidden)[0], GDEAL.size, args, { ...paid, dealDay: args.day });
 }
@@ -986,12 +991,13 @@ function equip(p, { id, f }) {
   return { set: { [`col.${id}`]: { ...e, eq: f } }, result: { id, f } };
 }
 
-function swap(p, { i }) {
+function swap(p, { i, now }) {
   const s = SWAPS[i];
   if (!s) return bad('unknown_swap');
-  const paid = pay(p, 'gems', s.gems);
+  const gems = salePrice(s.gems, p, now);
+  const paid = pay(p, 'gems', gems);
   if (!paid) return bad('not_enough_gems');
-  return { set: { ...paid, coins: num(p.coins) + s.coins }, result: { coins: s.coins, gems: s.gems } };
+  return { set: { ...paid, coins: num(p.coins) + s.coins }, result: { coins: s.coins, gems } };
 }
 
 // Squishdoku's Blitz (2026-11-16, the user: a run goes on until a mistake, then "save it with watching an ad or spend
@@ -1039,7 +1045,7 @@ function dailyGift(p, { day, reward }) {
 const start = (p) => ({ set: {}, result: { gems: num(p.gems) } });
 
 // (no buyCreature: squishies aren't sold for coins any more, 2026-10-24)
-const MOVES = { start, dailyGift, buyChest, videoChest, openChest, grow, equip, swap, blitzSave, hintGems, groupChest, freeChest, adChest, dealChest, jarVideo, jarClaim, passClaim, streakClaim, levelClaim, levelClaimAll, rainbowChest };
+const MOVES = { start, dailyGift, buyChest, videoChest, openChest, grow, equip, swap, blitzSave, hintGems, groupChest, freeChest, adChest, dealChest, jarVideo, jarClaim, passClaim, streakClaim, levelClaim, levelClaimAll, rainbowChest, birthday };
 
 module.exports = {
   RARITY,

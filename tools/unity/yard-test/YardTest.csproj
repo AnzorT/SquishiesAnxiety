@@ -25,6 +25,7 @@
     <Compile Include="../../../unity/Assets/Scripts/Games/Yard/YardJs.cs;../../../unity/Assets/Scripts/Games/Yard/YardDefs.cs;../../../unity/Assets/Scripts/Games/Yard/YardSave.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Games/Yard/View/YardGameArt.cs" Condition="Exists('../../../unity/Assets/Scripts/Games/Yard/View/YardGameArt.cs')" />
     <Compile Include="../../../unity/Assets/Scripts/Ui/AdHook.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Backend/Birthday.cs" />
     <!-- (sprites mode) YardSprites itself; SpritesSim.cs stands in for Unity, UiPiece and YardWorldPic -->
     <Compile Include="../../../unity/Assets/Scripts/Games/Yard/View/YardSprites.cs" />
     <Compile Include="../vector-test/ReferenceRaster.cs;../vector-test/Png.cs" />

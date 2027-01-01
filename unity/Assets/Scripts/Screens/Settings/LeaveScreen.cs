@@ -1,9 +1,9 @@
-// Settings' Delete account in Unity (LeaveView on screen; 2026-12-27): why, what goes and the word DELETE, goodbye.
+// Settings' Delete my game data in Unity (LeaveView on screen; 2026-12-27): why, what goes and the word DELETE, goodbye.
 //   - the squad: the player's creature in use and up to two more of theirs (those with a teary cut-out: Squishdoku/bodies).
 //   - DELETE: UserData.DeleteAccount (functions/deleteAccount.js). The moment it's done this device's saves and sign-in are
-//     wiped (closed during the goodbye, the app opens at log in), and as the goodbye ends DevReset.AccountDeleted signs
+//     wiped (closed during the goodbye, the app opens at the start), and as the goodbye ends DevReset.AccountDeleted signs
 //     out and starts the app again.
-//   - its back, and staying: OnExit (Settings comes back, as from Stats); OnLogout, OnFeedback: Settings does them.
+//   - its back, and staying: OnExit (Settings comes back, as from Stats); OnFeedback: Settings does it.
 // Typing goes through App/TextEntry (the phone's keyboard).
 using System;
 using System.Collections.Generic;
@@ -17,7 +17,7 @@ namespace SquishSquad.Screens
 {
     public sealed class LeaveScreen : ScreenViewHost
     {
-        public Action OnLogout, OnFeedback;
+        public Action OnFeedback;
         IDictionary<string, object> _profile;
         FirebaseClient _fb;
         readonly TextEntry _entry = new TextEntry();
@@ -38,8 +38,7 @@ namespace SquishSquad.Screens
             return new LeaveView(Prof.Str(Prof.Get(_profile, "nickname")) ?? "Squisher", has, squad, w, h, Clock)
             {
                 OnBack = Exit,
-                OnLogout = () => OnLogout?.Invoke(),
-                OnFeedback = () => OnFeedback?.Invoke(),
+                OnFeedback = Birthday.Child(_profile) ? (Action)null : () => OnFeedback?.Invoke(),
                 OnDelete = Delete,
                 OnGone = () => DevReset.AccountDeleted(_fb),
             };

@@ -41,9 +41,11 @@ namespace SquishSquad.Screens
         protected override IScreenView Build(float w, float h)
         {
             DevSwitches.Follow(_fb?.Auth.CurrentUser);
+            if (!DevTools.Tester && !string.IsNullOrEmpty(_uid)) GUIUtility.systemCopyBuffer = _uid;
             return new DevDashboardView(w, h, Clock, DevTools.Tester, Prof.Num(Prof.Get(_profile, "coins")), Prof.Num(Prof.Get(_profile, "gems"), 30), Progression.Level(_profile),
                 DevTools.AllLevelsSwitch, DevTools.GodSwitch, DevTools.FullNeedsSwitch, DevTools.FreeBuysSwitch, FpsCounter.On, DevTools.EuropeAdsSwitch)
             {
+                PlayerId = string.IsNullOrEmpty(_uid) ? null : _uid,
                 OnBack = Exit,
                 OnCall = Call,
                 OnSwitch = (k, on) =>

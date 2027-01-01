@@ -1,4 +1,4 @@
-// The first-run tutorial (TUTORIAL_PLAN.md, agreed with the user 2026-12-15): Mittens shows a new player round, step by
+// The first-run tutorial (TUTORIAL_PLAN.md, agreed with the user 2026-12-15): the player's first friend (Mittens, until 2027-01-01) shows a new player round, step by
 // step, over whatever screen is up. Built so far: step 0 (hi, and the welcome gift: a treasure chest that bursts open
 // in a flash, the menu's wallet going from 0 to what the player has), step 1 (PLAY, the Game Park's cards, Squish Time in
 // 2D, earn 100 coins, back out), step 2 (home from the park, the Shop: the groups' chests and their rarities, a Snack
@@ -19,6 +19,7 @@
 //   nothing written (to measure it with tools/unity/perf/lab.sh).
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using SquishSquad.Anim;
 using SquishSquad.Menu;
 using SquishSquad.Screens;
@@ -186,7 +187,7 @@ namespace SquishSquad.App
             float w = Screen.width / UiPiece.PxPerDp, h = Screen.height / UiPiece.PxPerDp;
             _clock ??= new Ticker(NowMs);
             _clock.Tick(NowMs);
-            if (_view == null || w != _w || h != _h) { ScreenViewHost.EnsureLoaders(); _view = new TutorialView(w, h, _clock) { Forget = ScreenHost.ForgetPictures }; _w = w; _h = h; }
+            if (_view == null || w != _w || h != _h) { ScreenViewHost.EnsureLoaders(); _view = new TutorialView(w, h, _clock, GuideKey()) { Forget = ScreenHost.ForgetPictures }; _w = w; _h = h; }
             _host ??= new ScreenHost(transform, "tutorial pieces") { BaseOrder = 2 };
             Fit();
             _cam.enabled = true;
@@ -240,7 +241,7 @@ namespace SquishSquad.App
                     _allow = Nothing;
                     v.Dim(true); v.Light(null); v.Hand(null, null);
                     v.ShowGuide(true, false);
-                    v.Say("Hi, I'm *Mittens*! Welcome to Squish Squad!");
+                    v.Say("Hi, it's me, *" + (ShopData.ById.Values.FirstOrDefault(c => c.Key == v.Guide.Key)?.Name ?? "Mittens") + "*! Welcome to Squish Squad!");
                     break;
                 case "hi2":
                     v.Say("I'll show you around. But first... I have a *welcome gift* for you!");
@@ -2041,6 +2042,8 @@ namespace SquishSquad.App
             Go(hs.Room == "kitchen" ? "k-feed" : "k-go");
             return true;
         }
+        /// <summary>Who shows the player round: the squishy in use, at the start the first friend they chose.</summary>
+        static string GuideKey() => ShopScreen.BuddyKey(CharactersPageLink.Get()?.Profile) ?? "mittens";
         string FeedKey() => MenuScreen.Instance?.House?.SquadKey ?? "mittens";
         string SquadName() => MenuScreen.Instance?.House?.SquadName(FeedKey()) ?? "Mittens";
         static string FoodWord(string food) => (SquishSquad.House.HouseFood.NameOf(food) ?? food).ToLowerInvariant();

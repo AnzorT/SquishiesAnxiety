@@ -44,7 +44,7 @@ public static partial class Program
         if (args.Length > 1 && args[0] == "yhowtos") { Directory.CreateDirectory(dir); HowTos(dir, true); return 0; }
         // outs [game ...]: only the squishies that are out are in the games, and there are enough of them (Outs.cs)
         if (args.Length > 0 && args[0] == "outs") return Outs(args.Skip(1).ToArray());
-        if (args.Length > 0 && args[0] == "rigboxes") { RigBoxes(); return 0; }
+        if (args.Length > 0 && args[0] == "rigboxes") { RigBoxes(args); return 0; }
         if (args.Length > 0 && args[0] == "righeads") { RigHeads(); return 0; }
         if (args.Length > 1 && args[0] == "caps") { Directory.CreateDirectory(dir); Caps(dir); return 0; }
         if (args.Length > 2 && args[0] == "ssidea") { Directory.CreateDirectory(dir); SeesawIdea(dir, args[2]); return 0; }

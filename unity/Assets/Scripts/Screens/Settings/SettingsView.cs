@@ -5,7 +5,7 @@
 // of 2026-11-28; since 2026-12-08 also a tester account, or developer mode switched on by tapping the version 7 times),
 // DEVELOPER under it (FPS counter: App/FpsCounter; Developer mode: TestWalletView, the user's ask of 2026-12-08 "set my
 // gems, coins and my level", through the testWallet function, which still checks the account's tester claim); PROFILE (Nickname: its field and SAVE; Stats; Send
-// feedback; Log out; Delete account, 2026-12-27: LeaveScreen); PRIVACY under SOUND (2026-12-28: Privacy policy, its page in the
+// feedback, from 13; Save my squad, for a guest; Delete my game data: LeaveScreen; and Log out, for developers); PRIVACY under SOUND (2026-12-28: Privacy policy, its page in the
 // browser: OnPrivacy; Ad choices, where Google asks for it: OnAdChoices; with DEVELOPER there the two are PROFILE's). A row: a round candy badge with its icon, the name, then its switch or a chevron; thin lines
 // between rows. A whole row is the button: held, it shrinks to 92 % about its middle over a soft highlight (the menu's
 // Level crest); a switch row's knob squashes instead. The toast; the feedback box (a modal: CANCEL / SEND); the Test
@@ -35,7 +35,7 @@ namespace SquishSquad.Screens
         public readonly bool Dev;
         /// <summary>The version tapped 7 times (Android's build number): the host switches developer mode on.</summary>
         public Action OnDevMode;
-        public Action OnBack, OnLogout, OnReplayTutorial, OnOpenStats, OnToggleFps, OnDeleteAccount, OnPrivacy, OnAdChoices;
+        public Action OnBack, OnSaveSquad, OnLogout, OnReplayTutorial, OnOpenStats, OnToggleFps, OnDeleteAccount, OnPrivacy, OnAdChoices;
         /// <summary>(2026-12-17) "Developer mode" opens the full-screen page (DevDashboardScreen); unset, the old Test wallet
         /// popup over Settings (Wallet).</summary>
         public Action OnOpenDev;
@@ -84,7 +84,7 @@ namespace SquishSquad.Screens
         // each column's headings and rows, top to bottom (one of the two set)
         readonly List<(int col, Heading h, Row r)> _order = new List<(int, Heading, Row)>();
 
-        public SettingsView(string nickname, bool dev, float screenW, float screenH, Ticker ticker, bool music = true, bool effects = true, bool fps = false, bool account = true, bool adChoices = false)
+        public SettingsView(string nickname, bool dev, float screenW, float screenH, Ticker ticker, bool music = true, bool effects = true, bool fps = false, bool account = true, bool adChoices = false, bool feedback = true, bool? saved = null)
         {
             _t = ticker; Dev = dev; Nickname = nickname; Music = music; Effects = effects; Fps = fps;
             Audio.Snd.Play("popOpen");
@@ -130,12 +130,16 @@ namespace SquishSquad.Screens
             Head(1, "PROFILE");
             Add(1, "nick", Kind.Name, "Nickname", USER_D, BLUE);
             Add(1, "stats", Kind.Link, "Stats", STATS_D, GREEN);
-            Add(1, "feedback", Kind.Link, "Send feedback", FEEDBACK_D, TEAL);
+            // (2027-01-01, no more registering: a guest's squad is on this phone alone until it's saved; null: it can't be here)
+            if (saved != null) Add(1, "squad", Kind.Link, saved.Value ? "Your squad is saved" : "Save my squad", CLOUD_D, GREEN, saved.Value ? "With Google Play" : "To have it on a new phone too");
+            _saved = saved == true;
+            if (feedback) Add(1, "feedback", Kind.Link, "Send feedback", FEEDBACK_D, TEAL);
             if (dev) Privacy(1);
-            Add(1, "logout", Kind.Danger, "Log out", LOGOUT_D, RED);
-            if (account) Add(1, "delete", Kind.Danger, "Delete account", TRASH_D, RED);
+            if (dev) Add(1, "logout", Kind.Danger, "Log out", LOGOUT_D, RED);
+            if (account) Add(1, "delete", Kind.Danger, "Delete my game data", TRASH_D, RED);
         }
 
+        readonly bool _saved;
         static string Cut(string s) { s ??= ""; return s.Length > 10 ? s.Substring(0, 10) : s; }
         bool On(string k) => k == "music" ? Music : k == "effects" ? Effects : Fps;
 
@@ -176,8 +180,10 @@ namespace SquishSquad.Screens
         {
             if (string.IsNullOrWhiteSpace(Nick)) return;
             Focused = null;
-            OnSaveNickname?.Invoke(Nick.Trim());
-            Nickname = Nick.Trim();
+            var nick = Backend.Names.Clean(Nick, out var why);
+            if (nick == null) { Flash(why); Nick = Cut(Nickname); return; }
+            OnSaveNickname?.Invoke(nick);
+            Nickname = nick;
             Flash("Nickname updated!");
         }
 
@@ -240,6 +246,7 @@ namespace SquishSquad.Screens
         const string REPLAY_D = "M4 12a8 8 0 1 0 2.4-5.7 M4 4v4h4";
         const string WALLET_D = "M4 7h16v12H4Z M4 7l3-3h10l3 3 M15 13h2";
         const string LOGOUT_D = "M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4 M15.5 16l4-4-4-4 M19.5 12H9";
+        const string CLOUD_D = "M7 18.500h10.500a4 4 0 0 0 .600-7.950A6.200 6.200 0 0 0 6.200 9.200 4.700 4.700 0 0 0 7 18.500Z M9.300 13l2.100 2.100 3.600-3.700";
         const string TRASH_D = "M4.5 7h15 M9.5 7V4.5h5V7 M6.5 7l1 13h9l1-13 M10.3 11v5.5 M13.7 11v5.5";
         const string SHIELD_D = "M12 3l7.5 3v5.2c0 4.6-3.2 8.2-7.5 9.8c-4.3-1.6-7.5-5.2-7.5-9.8V6Z M8.8 12.2l2.2 2.2 4.4-4.4";
         const string SLIDERS_D = "M4 8h8 M17 8h3 M4 16h3 M12 16h8 M12 8a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0Z M7 16a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0Z";
@@ -364,6 +371,7 @@ namespace SquishSquad.Screens
                 case "input": Focused = "nick"; break;
                 case "save": Save(); break;
                 case "link-stats": OnOpenStats?.Invoke(); break;
+                case "link-squad": if (_saved) Flash("Your squad is safe and sound!"); else OnSaveSquad?.Invoke(); break;
                 case "link-feedback": OpenFeedback(); break;
                 case "link-tutorial": OnReplayTutorial?.Invoke(); Flash("The tutorial starts on the menu"); break;
                 case "link-wallet": if (OnOpenDev != null) OnOpenDev(); else WallOpen = true; break;

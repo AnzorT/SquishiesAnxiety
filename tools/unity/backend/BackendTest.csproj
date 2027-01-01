@@ -15,6 +15,7 @@
     <Compile Include="../../../unity/Assets/Scripts/Games/Stack/Levels.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Games/Stack/StackXp.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Games/Stack/Js.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Anim/DevTools.cs" />
     <Compile Include="Program.cs" />
   </ItemGroup>
 </Project>

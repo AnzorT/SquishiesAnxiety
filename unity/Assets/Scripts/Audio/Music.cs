@@ -3,7 +3,7 @@
 //   musicFor(stage, onGame) = stage === 'splash' || (onGame && stage !== 'home') ? null : 'theme'
 //   useEffect: if (stage === 'crib' && !onGame) return; sfx.music(fontsLoaded ? musicFor(stage, onGame) : null)
 //
-// So Velvet Map Study plays from the end of the splash on, on every screen (log in, the menu and its Game Park, the
+// So Velvet Map Study plays from the end of the splash on, on every screen (the start, the menu and its Game Park, the
 // Shop, Settings, Squish Time, the games), without restarting between them; the splash is silent and so is the new
 // design's house (stage 'crib' with the Menu on: onGame), which plays its own sounds. (The old Crib, 'crib' without
 // onGame, had its own music switch: it leaves the music alone. It isn't in the Unity app.)

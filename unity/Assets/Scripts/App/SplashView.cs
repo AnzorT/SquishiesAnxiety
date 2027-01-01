@@ -1,10 +1,10 @@
 // The launch (2026-11-30, the user): the game's own start-up loading screen (Ui/Screens/LoadingScreens.cs LaunchLoading:
 // ten squishies popping in, a tip) instead of the plain launch colour, until the
 // app is ready (sign-in known and, signed in, the profile here: AppFlow's Progress / SetReady), 10 s at most. Then
-// Finished: AppFlow puts the next screen up (the menu with its intro, or log in) and calls Leave; this fades away over it
+// Finished: AppFlow puts the next screen up (the menu with its intro, or the start) and calls Leave; this fades away over it
 // (the user: the game itself under it, not through black, as the Shop's) and takes itself away when gone (Gone).
 // Over the menu, which has a camera of its own, it's drawn by AppFlow's camera on a layer of its own (Layer: only that
-// camera draws it, over the menu's); over log in, the same camera draws both, it on top (its sorting order).
+// camera draws it, over the menu's); over the start, the same camera draws both, it on top (its sorting order).
 //
 // Its progress (Progress): the share of the waiting done, growing with the time (ExpectedMs for all of it) but never
 // past what's known: 20 % until sign-in is known, 90 % until the profile is here, 100 % once ready. Each of the ten
@@ -24,7 +24,7 @@ namespace SquishSquad.App
         public const string LaunchBg = "#000000";
         /// <summary>Its layer while it fades over the menu (the built-in "UI" layer: nothing else uses it).</summary>
         public const int Layer = 5;
-        /// <summary>Its sorting order: over log in's pieces (the same camera draws both as it fades).</summary>
+        /// <summary>Its sorting order: over the start's pieces (the same camera draws both as it fades).</summary>
         public const int Order = 30000;
         const float MaxSeconds = 10;
         public const double ExpectedMs = 2200;

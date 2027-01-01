@@ -1,5 +1,5 @@
 // The first-run tutorial's look (TUTORIAL_PLAN.md, the user's spec of 2026-12-15): the screen dimmed with the target lit
-// (a hole in the dim with a glowing ring round it), a hand tapping the target, the guide (the live Mittens rig, idle,
+// (a hole in the dim with a glowing ring round it), a hand tapping the target, the guide (the player's own squishy's live rig, idle,
 // his paws moving and his mouth talking while his line types out) at a side of the screen with a speech bubble by his
 // mouth, a goal bar (Squish Time's "earn 100 coins") and the welcome gift (a treasure chest that drops in, shakes
 // and bursts open in a white flash, heaped with coins and gems). App/Tutorial drives it step by step over every
@@ -40,7 +40,7 @@ namespace SquishSquad.Screens
         readonly List<ScreenPiece> _list = new List<ScreenPiece>();
         double Now => _t.Now;
 
-        public TutorialView(float w, float h, Ticker ticker) { W = w; H = h; _t = ticker; }
+        public TutorialView(float w, float h, Ticker ticker, string guide = "mittens") { W = w; H = h; _t = ticker; _guide = new RigSlot { Key = guide, Move = "idle" }; }
 
         // ---- a value easing to where it's told (250 ms, ease out) -------------------------------------------------------
         sealed class Ease
@@ -105,7 +105,7 @@ namespace SquishSquad.Screens
 
         // ---- the guide and his bubble -------------------------------------------------------------------------------------
         public const float GuideS = 170;   // the rig's 0-100 box on screen, dp
-        readonly RigSlot _guide = new RigSlot { Key = "mittens", Move = "idle" };
+        readonly RigSlot _guide;   // (2027-01-01: the player's own squishy, the first friend they chose)
         readonly Ease _guideIn = new Ease(0);
         bool _right;
         /// <summary>The guide's rig (the host reads nothing back; the view tells it its mouth and paws).</summary>

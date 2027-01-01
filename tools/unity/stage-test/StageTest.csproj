@@ -22,6 +22,7 @@
     <Compile Include="../vector-test/ReferenceRaster.cs;../vector-test/Png.cs" />
     <!-- sortlevel: a real Squish Sort level on the page (SortLevelCheck.cs), drawn with sort-test's Render -->
     <Compile Include="../../../unity/Assets/Scripts/Ui/UiFont.cs;../../../unity/Assets/Scripts/Ui/UiSvg.cs;../../../unity/Assets/Scripts/Ui/AdHook.cs;../../../unity/Assets/Scripts/Audio/Snd.cs;../../../unity/Assets/Scripts/Backend/OfflineWallet.cs" />
+    <Compile Include="../../../unity/Assets/Scripts/Backend/Birthday.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Ui/Cards/*.cs" Exclude="../../../unity/Assets/Scripts/Ui/Cards/CardPieces.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Ui/Blitz/*.cs" />
     <Compile Include="../../../unity/Assets/Scripts/Anim/*.cs" />

@@ -1,5 +1,5 @@
 // The game intro (develop's webgame/app/intro.js, "Squish wakes the house", 2026-11-16 and after) on the menu's own
-// house, after log in, once a launch: the night, a box drops ("Tap the box!"), Mittens jumps out of it and lands in front
+// house, once a launch: the night, a box drops ("Tap the box!"), Mittens jumps out of it and lands in front
 // of it (the open box stays behind him), looks left and right, three squishes of him light three rooms (sparks fly to
 // them, chimes), the rest of the house lights a room at a time with its chimes, dawn into a morning in today's weather,
 // the squad peeks out of the windows and waves, the plush SQUISH SQUAD logo drops in letter by letter, "TAP TO START".
@@ -45,9 +45,11 @@ namespace SquishSquad.Menu
         static readonly string[] IORDER = { "living", "bedroom", "bathroom" };
         static readonly (string key, string room, int wi, float cx)[] IPEEK =
         {
-            ("biscuit", "living", 0, 0), ("berri", "living", 1, 0), ("nibbles", "bedroom", 0, 0), ("appy", "bedroom", 1, 0), ("peachy", "bathroom", 0, 0),
+            ("biscuit", "living", 0, 0), ("berri", "living", 1, 0), ("nibbles", "bedroom", 0, 0), ("appy", "bedroom", 1, 0), ("quill", "bathroom", 0, 0),
             ("scoop", "bathroom", 1, 0), ("truffle", "kitchen", 0, 0), ("boba", "movie", 0, 628), ("bao", "movie", 0, 672),
         };
+        // (2027-01-01) the player's own squishy is outside, so Mittens peeks out in their place
+        string PeekKey(int i) => IPEEK[i].key == (_creatureKey ?? "mittens") ? "mittens" : IPEEK[i].key;
         // The rest's rooms in lit6 (kitchen, movie, the dance dome: intro.js REST, 280 ms apart): where lit6 differs from
         // lit3, cut in the exported pictures' px (x0, y0, x1, y1 from the top left; every weather's the same). Measured
         // (2026-12-12): each room's lit pixels inside its own cuts, none of another room's, nothing but JPEG noise (<= 2)
@@ -866,7 +868,7 @@ namespace SquishSquad.Menu
             }
             for (int i = 0; i < IPEEK.Length; i++)
             {
-                var (key, room, wi, pcx) = IPEEK[i];
+                var (_, room, wi, pcx) = IPEEK[i]; var key = PeekKey(i);
                 var w = IWIN[room][wi]; var bx = WBox(w);
                 int ord = Array.IndexOf(_peekOrder, i);
                 double d = ord * 150, u = Clamp01((t - PeekAt - d) / 700);

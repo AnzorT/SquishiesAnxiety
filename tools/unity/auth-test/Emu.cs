@@ -2,9 +2,9 @@
 // auth 9099, firestore 8080, functions 5001, project demo-squish). Every request goes through LocalOnly, which refuses
 // anything but 127.0.0.1 / localhost: this can never reach the live project.
 //
-//   AuthModel: the form's checks (no request is made for any of them), register (profile, verification mail, "Keep me
-//   signed in"), the server's errors in the app's words, log in; VerifyModel: not yet, send again, verified after the
-//   link; AppStage: which screen each account gets; HudValues: the new profile as the menu shows it.
+//   A guest made, the start's answers refused and taken (functions/start.js), the squad they get, what the player can't change
+//   themselves, a second start; Google Play Games: what's sent, a guest kept with it, an account that has a squad already
+//   (Google itself is played by a stand-in here); HudValues: the new profile as the menu shows it.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -12,6 +12,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using SquishSquad.Backend;
 using SquishSquad.Menu;
+using SquishSquad.Screens;
 using SquishSquad.Ui.Screens;
 
 static class Emu
@@ -42,6 +43,7 @@ static class Emu
     public static async Task<int> Run()
     {
         SynchronizationContext.SetSynchronizationContext(null);
+        Roster.ReadText = n => System.IO.File.Exists(Program.Res(n + ".json")) ? System.IO.File.ReadAllText(Program.Res(n + ".json")) : null;
         var http = new LocalOnly();
         var cfg = FirebaseConfig.Emulator("demo-squish", Host);
         var store = new MemoryAuthStore();
@@ -49,186 +51,111 @@ static class Emu
         var states = new List<AuthUser>();
         fb.Auth.AuthStateChanged += u => states.Add(u);
         await fb.Auth.Start();
-        string run = DateTime.UtcNow.Ticks.ToString("x");
-        string email = $"unity-auth-{run}@example.com", pwd = "secret12";
-        var backend = new FirebaseAuthBackend(fb);
-
-        Console.WriteLine("the form's checks (nothing sent):");
-        int before = http.Requests;
-        var m = new AuthModel();
-        await m.Submit(backend);
-        Check(m.Error == "Enter your email and password." && !m.Submitting, "log in, empty: " + m.Error);
-        m.SwitchMode(true);
-        await m.Submit(backend);
-        Check(m.Error == "Enter your age.", "register, no age: " + m.Error);
-        foreach (var bad in new[] { "abc", "0", "121", "-5" }) { m.Age = bad; await m.Submit(backend); Check(m.Error == "Enter your age." && !m.Blocked, $"register, age \"{bad}\": {m.Error}"); }
-        m.Age = "9"; m.Nickname = "Mia"; m.Email = email; m.Password = pwd;
-        await m.Submit(backend);
-        Check(m.Blocked && m.Error == "", "register, age 9: blocked (the parent line), nothing else looked at");
-        m.SwitchMode(false); m.SwitchMode(true);
-        Check(!m.Blocked && m.Age == "", "switching back to Register asks the age again");
-        m.Age = "13"; m.Nickname = " M ";
-        await m.Submit(backend);
-        Check(m.Error == "Pick a squad name of at least 2 letters.", "register, squad name \" M \": " + m.Error);
-        m.Nickname = " Mia "; m.Email = "  "; m.Password = pwd;
-        await m.Submit(backend);
-        Check(m.Error == "Enter your email and password.", "register, no email: " + m.Error);
-        m.Email = email; m.Password = "12345";
-        await m.Submit(backend);
-        Check(m.Error == "Password needs at least 6 characters.", "register, 5-letter password: " + m.Error);
-        m.Age = "13abc"; m.Password = pwd;   // parseInt reads 13, as the app's
-        Check(AuthModel.ParseIntJs("13abc", out var okp) == 13 && okp, "parseInt(\"13abc\") = 13, as the JS");
-        Check(http.Requests == before, $"no request for any of them ({http.Requests - before})");
-
-        Console.WriteLine("register:");
-        var bad1 = new AuthModel { Register = true, Age = "14", Nickname = "Mia", Email = "not-an-email", Password = pwd };
-        await bad1.Submit(backend);
-        Check(bad1.Error == "That email address doesn't look right." && !bad1.Submitting, "a malformed email: " + bad1.Error);
-        m.Age = "14"; m.Keep = false;
-        await m.Submit(backend);
-        var user = fb.Auth.CurrentUser;
-        Check(m.Error == "" && m.Submitting && user != null && user.Email == email, "signed up and in (the button stays on its dots until the screen goes)");
-        Check(states.Count >= 2 && states.Last()?.Uid == user?.Uid, "AuthStateChanged told the app");
-        Check(user != null && user.NeedsVerification, "a new email account needs verifying");
-        // (c88e276: the box is on the log in tab only; a new account always stays signed in, whatever it was before)
-        Check(store.Read("squish.auth.keepSignedIn") == "1", "a new account stays signed in (the box is the log in tab's)");
-        var profile = await fb.Data.GetProfile(user.Uid);
-        Check(profile != null && (string)profile["nickname"] == "Mia" && (double)profile["age"] == 14 && (string)profile["email"] == email && (double)profile["coins"] == 0 && (string)profile["tut"] == "0",
-            "createUserProfile: nickname \"Mia\" (trimmed), age 14, no coins (the tutorial's gift gives them), the tutorial's start");
-        var codes = await OobCodes(http);
-        Check(codes.Any(c => (string)c["email"] == email && (string)c["requestType"] == "VERIFY_EMAIL"), "the verification mail was sent");
-        Check(AppStage.Of(true, true, user, false) == AppStage.Verify, "AppStage: the verify screen");
-        Check(!AppStage.SplashReady(true, user, false) && AppStage.SplashReady(true, user, true) && AppStage.SplashReady(true, null, false), "AppStage: the splash waits for the profile when signed in");
-        var hud = HudValues.FromProfile(profile);
-        Check(hud.Coins == 0 && hud.Gems == 600 && hud.Level == 1 && hud.Into == 0 && hud.Need == 200 && hud.HasXp,
-            $"the menu shows {HudValues.Fmt(hud.Coins)} coins, {HudValues.Fmt(hud.Gems)} gems (no gems yet: 600), level {hud.Level}, {hud.Into}/{hud.Need} XP");
-
-        Console.WriteLine("the same email again:");
-        var dup = new AuthModel { Register = true, Age = "20", Nickname = "Again", Email = email, Password = pwd };
-        var other = new FirebaseClient(cfg, new MemoryAuthStore(), http);
-        await dup.Submit(new FirebaseAuthBackend(other));
-        Check(dup.Error == "That email is already registered — try logging in instead." && !dup.Submitting, dup.Error);
-
-        Console.WriteLine("verify:");
-        var vb = new FirebaseVerifyBackend(fb);
-        var v = new VerifyModel { Email = email };
-        Check(!await v.Check(vb) && v.Note == "Not yet — tap the link in the email first. Check your spam folder too." && !v.Busy, "I've verified, too early: " + v.Note);
-        await v.Resend(vb);
-        Check(v.Note == $"Sent again to {email}.", "Send it again: " + v.Note);
-        codes = await OobCodes(http);
-        var code = codes.Last(c => (string)c["email"] == email && (string)c["requestType"] == "VERIFY_EMAIL");
-        var apply = await http.Send(new HttpRequest
+        Console.WriteLine("a guest starts:");
+        Check(states.Count == 1 && states[0] == null, "nobody yet");
+        var u = await fb.Auth.SignInAnonymously();
+        Check(!string.IsNullOrEmpty(u.Uid) && u.Email == null && !u.Saved && states.Last()?.Uid == u.Uid, "a guest's account, no email, not saved");
+        Check(await fb.Data.GetProfile(u.Uid) == null, "no squad yet");
+        int y = DateTime.UtcNow.Year;
+        async Task<string> Try(string b, string n, string f) => await fb.Data.StartGame(b, n, f);
+        Check(await Try("2015-02-30", "Mia", "3") == "birthday" && await Try($"{y + 2}-01-01", "Mia", "3") == "birthday" && await Try("1850-01-01", "Mia", "3") == "birthday", "days nobody was born on: refused");
+        Check(await Try("2015-06-14", "sh1t", "3") == "nickname" && await Try("2015-06-14", "x", "3") == "nickname", "a rude name, a short one: refused");
+        var firsts = Roster.All.Where(c => Buddy.Firsts.Contains(c.Key)).ToList();
+        Check(firsts.Count == 9, "nine first friends");
+        string legend = Roster.All.First(c => c.Key == "bunbun").Id;
+        Check(await Try("2015-06-14", "Mia", legend) == "friend" && await Try("2015-06-14", "Mia", "nope") == "friend", "a Legendary, or nobody, as a first friend: refused");
+        Check(await fb.Data.GetProfile(u.Uid) == null, "still nothing made");
+        // every one of the nine, each by a guest of their own
+        foreach (var c in firsts)
         {
-            Method = "POST",
-            Url = $"http://{Host}:9099/identitytoolkit.googleapis.com/v1/accounts:update?key=fake-api-key",
-            Body = Json.Write(new Dictionary<string, object> { { "oobCode", code["oobCode"] } }),
-        });
-        Check(apply.Ok, "the link tapped (the emulator's oobCode applied)");
-        Check(await v.Check(vb) && !fb.Auth.CurrentUser.NeedsVerification, "I've verified: verified");
-        Check(AppStage.Of(true, true, fb.Auth.CurrentUser, false) == AppStage.Menu, "AppStage: the menu");
-
-        Console.WriteLine("keep me signed in, sign out, log in:");
-        Check((await new FirebaseAuth(cfg, http, store).Start())?.Email == email, "a new account: the next start is still signed in");
-        await fb.Auth.SignOut();
-        Check(fb.Auth.CurrentUser == null && states.Last() == null && AppStage.Of(true, true, null, false) == AppStage.Auth, "signed out: the log in screen");
-        var wrong = new AuthModel { Email = email, Password = "nope-nope" };
-        await wrong.Submit(backend);
-        Check((wrong.Error == "Incorrect email or password." || wrong.Error == "Incorrect password.") && !wrong.Submitting, "a wrong password: " + wrong.Error);
-        var nobody = new AuthModel { Email = $"nobody-{run}@example.com", Password = pwd };
-        await nobody.Submit(backend);
-        Check((nobody.Error == "No account found with that email." || nobody.Error == "Incorrect email or password.") && !nobody.Submitting, "no such account: " + nobody.Error);
-        var unticked = new AuthModel { Email = email, Password = pwd, Keep = false };
-        await unticked.Submit(backend);
-        Check(unticked.Error == "" && store.Read("squish.auth.keepSignedIn") == "0", "logged in, \"Keep me signed in\" unticked: saved");
-        Check(await new FirebaseAuth(cfg, http, store).Start() == null, "unticked: the next start begins signed out");
-        await fb.Auth.SignOut();
-        var login = new AuthModel { Email = "  " + email + " ", Password = pwd, Keep = true };
-        await login.Submit(backend);
-        Check(login.Error == "" && fb.Auth.CurrentUser?.Email == email && !fb.Auth.CurrentUser.NeedsVerification, "logged in (the email trimmed), verified");
-        Check(store.Read("squish.auth.keepSignedIn") == "1" && (await new FirebaseAuth(cfg, http, store).Start())?.Email == email, "ticked: the next start is still signed in");
-        Check(AppStage.Of(true, true, fb.Auth.CurrentUser, false) == AppStage.Menu, "AppStage: straight to the menu");
-
-        // "Forgot password?" (2026-12-28)
-        Console.WriteLine("forgot password:");
-        int sentNow = http.Requests;
-        var fg = new AuthModel { Password = "old" };
-        await fg.SendLink(backend);
-        Check(http.Requests == sentNow && !fg.LinkSent, "the panel not open: nothing sent");
-        fg.OpenForgot();
-        Check(fg.Forgot && fg.ButtonLabel == "SEND THE LINK", "the link opens the panel");
-        await fg.SendLink(backend);
-        Check(fg.Error == "Type your email first." && http.Requests == sentNow && !fg.Submitting, "no email: " + fg.Error);
-        fg.Email = "not-an-email";
-        await fg.SendLink(backend);
-        Check(!fg.LinkSent && fg.Error.Length > 0 && !fg.Submitting, "a malformed email: " + fg.Error);
-        fg.Email = $"nobody-{run}@example.com";
-        await fg.SendLink(backend);
-        Check(fg.LinkSent ? fg.Error == "" : fg.Error == "No account found with that email.", "no such account: " + (fg.LinkSent ? "says \"if it has a squad\" (the project hides which emails exist)" : fg.Error));
-        fg.OpenForgot();
-        fg.Email = " " + email + " ";
-        await fg.SendLink(backend);
-        Check(fg.LinkSent && !fg.SentAgain && fg.SentTo == email && fg.Error == "" && !fg.Submitting && fg.ButtonLabel == "BACK TO LOG IN", "the link sent to " + fg.SentTo);
-        await fg.SendLink(backend);
-        Check(fg.LinkSent && fg.SentAgain, "Send it again: sent again");
-        codes = await OobCodes(http);
-        var resets = codes.Where(c => (string)c["email"] == email && (string)c["requestType"] == "PASSWORD_RESET").ToList();
-        Check(resets.Count == 2, "two mails with a link (" + resets.Count + ")");
-        var chosen = await http.Send(new HttpRequest
-        {
-            Method = "POST",
-            Url = $"http://{Host}:9099/identitytoolkit.googleapis.com/v1/accounts:resetPassword?key=fake-api-key",
-            Body = Json.Write(new Dictionary<string, object> { { "oobCode", resets.Last()["oobCode"] }, { "newPassword", "brand-new-1" } }),
-        });
-        Check(chosen.Ok, "a new password chosen on the link's page");
-        fg.CloseForgot();
-        Check(!fg.Forgot && !fg.LinkSent && fg.Password == "" && fg.Email.Trim() == email && fg.ButtonLabel == "LOG IN", "back to log in: the email is still there, the old password gone");
-        await fb.Auth.SignOut();
-        fg.Password = pwd;
-        await fg.Submit(backend);
-        Check(fg.Error.Length > 0 && fb.Auth.CurrentUser == null, "the old password no longer works: " + fg.Error);
-        fg.Password = "brand-new-1";
-        await fg.Submit(backend);
-        Check(fg.Error == "" && fb.Auth.CurrentUser?.Email == email, "the new password logs in");
-        var onReg = new AuthModel { Register = true }; onReg.OpenForgot();
-        Check(!onReg.Forgot, "not from the Register tab");
-
-        // Google (App/WebSignIn opens the page; what it comes back with is given here by hand)
-        Console.WriteLine("Google:");
-        var ver = GoogleSignIn.NewVerifier();
-        Check(System.Text.RegularExpressions.Regex.IsMatch(ver, "^[A-Za-z0-9_-]{43}$") && ver != GoogleSignIn.NewVerifier(), "a new key each time, 43 letters");
-        Check(GoogleSignIn.Challenge("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk") == "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM", "the key's fingerprint (RFC 7636's example)");
-        Check(GoogleSignIn.StartUrl(cfg, ver).EndsWith("/oauth/start?provider=google&to=unity&c=" + GoogleSignIn.Challenge(ver)) && !GoogleSignIn.StartUrl(cfg, ver).Contains(ver), "the page's address carries the fingerprint, not the key");
-        Check(GoogleSignIn.Read("com.plushcrush.unity://auth?code=a%2Eb#x") == ("a.b", null) && GoogleSignIn.Read("com.plushcrush.unity://auth?error=off") == (null, "off") && GoogleSignIn.Read("https://example.com/?code=x") == (null, null), "the address it comes back to");
-        var kid = new AuthModel { Register = true, Age = "9" };
-        Check(!kid.StartGoogle() && kid.Blocked, "register, age 9: Google's page doesn't open");
-        var gs = new AuthModel();
-        Check(gs.StartGoogle() && gs.Submitting && !gs.StartGoogle(), "opened once; the buttons wait");
-        gs.CancelGoogle();
-        Check(!gs.Submitting && gs.Error == "", "the page closed: the buttons are back, no error");
-        await gs.FinishGoogle(backend, "com.plushcrush.unity://auth?error=off", ver, true);
-        Check(gs.Error == "Google sign-in isn't ready yet. Use your email for now." && !gs.Submitting, "not set up on the server: " + gs.Error);
-        await gs.FinishGoogle(backend, "com.plushcrush.unity://auth?error=cancelled", ver, true);
-        Check(gs.Error == "" && !gs.Submitting, "cancelled there: nothing said");
-        await gs.FinishGoogle(backend, "com.plushcrush.unity://auth?code=somebody-elses", ver, true);
-        Check(gs.Error == "Google sign-in didn't work. Please try again." && !gs.Submitting && fb.Auth.CurrentUser?.Email == email, "a code that isn't ours: " + gs.Error);
-
-        // A debug build (the editor, a Development Build: AppFlow sets SkipEmailVerify from Debug.isDebugBuild): a new
-        // account plays at once, no email is sent, no verify screen. A release build is everything above.
-        Console.WriteLine("debug build (no email verification):");
-        await fb.Auth.SignOut();
-        var devEmail = $"unity-dev-{run}@example.com";
-        AuthModel.SkipEmailVerify = true;
-        try
-        {
-            var dev = new AuthModel { Register = true, Age = "14", Nickname = "Dev", Email = devEmail, Password = pwd };
-            await dev.Submit(backend);
-            var du = fb.Auth.CurrentUser;
-            Check(dev.Error == "" && du?.Email == devEmail, "registered and signed in");
-            codes = await OobCodes(http);
-            Check(!codes.Any(c => (string)c["email"] == devEmail), "no verification mail sent");
-            Check(AppStage.Of(true, true, du, AuthModel.SkipEmailVerify) == AppStage.Menu, "AppStage: straight to the menu, no verify screen");
+            var g = new FirebaseClient(cfg, new MemoryAuthStore(), http);
+            var gu = await g.Auth.SignInAnonymously();
+            var err = await g.Data.StartGame("2000-01-31", "LuckyJam", c.Id);
+            var q = await g.Data.GetProfile(gu.Uid);
+            var owned = (q?["ownedIds"] as IEnumerable<object>)?.Select(o => o.ToString()).ToList();
+            Check(err == null && owned != null && owned.Contains(c.Id) && owned.Count == 2 && (q["lobby"] as IDictionary<string, object>)?["sel"]?.ToString() == c.Id, c.Name + ": in the squad and in use, err " + (err ?? "none"));
         }
-        finally { AuthModel.SkipEmailVerify = false; }
+        var dog = firsts.First(c => c.Key == "biscuit");
+        Check(await Try("2015-06-14", " Zoomy ", dog.Id) == null, "Biscuit, and Zoomy: in");
+        var prof = await fb.Data.GetProfile(u.Uid);
+        Check((string)prof["birthday"] == "2015-06-14" && (string)prof["nickname"] == "Zoomy" && !prof.ContainsKey("email"), "the profile: birthday, nickname, no email");
+        Check(AppStage.Asks(u, prof) == AppStage.Ask.Nothing && Birthday.Of(prof).HasValue, "nothing more is asked");
+        var hud = HudValues.FromProfile(prof);
+        Console.WriteLine($"       the menu: level {hud.Level}, {hud.Coins} coins, {hud.Gems} gems");
+        Check(hud.Level == 1 && hud.Gems > 0, "the menu's numbers");
+        Check(await Try("1990-01-01", "Other", legend) == null && (string)(await fb.Data.GetProfile(u.Uid))["birthday"] == "2015-06-14", "started again: nothing changes");
+        bool held = false;
+        try { await fb.Firestore.Update("users/" + u.Uid, new Dictionary<string, object> { { "birthday", "1990-01-01" } }); } catch (Exception) { held = true; }
+        Check(held, "the birthday can't be changed by the player");
+        bool sale = false;
+        try { await fb.Firestore.Update("users/" + u.Uid, new Dictionary<string, object> { { "bday", new Dictionary<string, object> { { "until", 9e15 } } } }); } catch (Exception) { sale = true; }
+        Check(sale, "nor the half price switched on");
+        var gift = await fb.Functions.Call("squad", new Dictionary<string, object> { { "move", "birthday" }, { "tzOffsetMinutes", 0.0 } });
+        Check(Json.Str(gift, "error") == "no_present", "no present on a squad's first day: " + Json.Str(gift, "error"));
+
+        // their birthday, a month on (the squad's first day and the birthday moved back by the emulator's admin)
+        Console.WriteLine("the birthday present:");
+        string born = "2015-" + DateTime.Now.ToString("MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+        var moved = await http.Send(new HttpRequest
+        {
+            Method = "PATCH",
+            Url = $"http://{Host}:8080/v1/projects/demo-squish/databases/(default)/documents/users/{u.Uid}?updateMask.fieldPaths=createdAt&updateMask.fieldPaths=birthday&updateMask.fieldPaths=coins",
+            Headers = { ["Authorization"] = "Bearer owner" },
+            Body = "{\"fields\":{\"createdAt\":{\"timestampValue\":\"" + DateTime.UtcNow.AddDays(-30).ToString("yyyy-MM-ddTHH:mm:ssZ") + "\"},\"birthday\":{\"stringValue\":\"" + born + "\"},\"coins\":{\"integerValue\":\"1000\"}}}",
+        });
+        prof = await fb.Data.GetProfile(u.Uid);
+        Check(moved.Ok && Birthday.Due(prof) && !Birthday.OnSale(prof), "today's the day: the card is due");
+        double Of(string k) => Convert.ToDouble(prof.TryGetValue(k, out var n) && n != null ? n : 0);
+        var tz = new Dictionary<string, object> { { "move", "birthday" }, { "tzOffsetMinutes", TimeZoneInfo.Local.GetUtcOffset(DateTime.Now).TotalMinutes } };
+        // (the server counts a squad's days by its own clock, which nothing here can turn back: functions/start.test.js has
+        // the present itself; the half price is set by the admin)
+        gift = await fb.Functions.Call("squad", tz);
+        Check(Json.Str(gift, "error") == "no_present", "a squad made today, whatever its profile says: no present");
+        async Task Sale(double until) => await http.Send(new HttpRequest
+        {
+            Method = "PATCH",
+            Url = $"http://{Host}:8080/v1/projects/demo-squish/databases/(default)/documents/users/{u.Uid}?updateMask.fieldPaths=bday",
+            Headers = { ["Authorization"] = "Bearer owner" },
+            Body = "{\"fields\":{\"bday\":{\"mapValue\":{\"fields\":{\"y\":{\"integerValue\":\"" + DateTime.Now.Year + "\"},\"until\":{\"doubleValue\":" + until.ToString("0", System.Globalization.CultureInfo.InvariantCulture) + "}}}}}}",
+        });
+        double nowMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        var swap = new Dictionary<string, object> { { "move", "swap" }, { "i", 0.0 }, { "tzOffsetMinutes", 0.0 } };
+        foreach (var (until, price) in new[] { (nowMs + 3600e3, 25.0), (nowMs - 1000, 50.0) })
+        {
+            await Sale(until);
+            prof = await fb.Data.GetProfile(u.Uid);
+            double g1 = prof.ContainsKey("gems") ? Of("gems") : 600, c1 = Of("coins");
+            bool on = Birthday.OnSale(prof); int shown = Birthday.Price(50, prof);
+            await fb.Functions.Call("squad", swap);
+            prof = await fb.Data.GetProfile(u.Uid);
+            Check(!Birthday.Due(prof) && on == (price == 25) && shown == price && g1 - Of("gems") == price && Of("coins") - c1 == 500, $"half price {(on ? "on" : "over")}: 500 coins for {g1 - Of("gems")} gems, shown {shown}");
+        }
+
+        Console.WriteLine("a player from before:");
+        var was = new FirebaseClient(cfg, new MemoryAuthStore(), http);
+        var wu = await was.Auth.RegisterWithEmail($"unity-old-{DateTime.UtcNow.Ticks:x}@example.com", "secret12");
+        await was.Data.CreateUserProfile(wu.Uid, wu.Email, 14, "Old");
+        prof = await was.Data.GetProfile(wu.Uid);
+        Check(AppStage.Asks(wu, prof) == AppStage.Ask.Birthday, "asked for the birthday alone");
+        Check(await was.Data.StartGame("2012-03-04", null, null) == null, "taken");
+        prof = await was.Data.GetProfile(wu.Uid);
+        Check((string)prof["birthday"] == "2012-03-04" && (string)prof["nickname"] == "Old" && AppStage.Asks(wu, prof) == AppStage.Ask.Nothing, "only that is new");
+
+        Console.WriteLine("Google Play Games (a stand-in for Google):");
+        var google = new Google { Inner = http };
+        var pg = new FirebaseClient(cfg, new MemoryAuthStore(), google);
+        var me = await pg.Auth.SignInAnonymously();
+        google.Answer = new Dictionary<string, object> { { "errorMessage", "FEDERATED_USER_ID_ALREADY_LINKED" } };
+        string code = null;
+        try { await pg.Auth.LinkPlayGames("a/b+c"); } catch (FirebaseAuthException e) { code = e.Code; }
+        Check(code == "auth/credential-already-in-use" && pg.Auth.CurrentUser.Uid == me.Uid && !pg.Auth.CurrentUser.Saved, "that account has a squad already: " + code + ", and the guest stays");
+        Check(google.Sent["postBody"].ToString() == "providerId=playgames.google.com&code=a%2Fb%2Bc" && google.Sent.ContainsKey("idToken"), "sent: " + google.Sent["postBody"] + ", with the guest's token");
+        google.Answer = null;
+        code = null;
+        try { await pg.Auth.SignInWithPlayGames("x"); } catch (Exception e) { code = e.GetType().Name; }
+        Check(code != null && !google.Sent.ContainsKey("idToken") && pg.Auth.CurrentUser.Uid == me.Uid, "a code Google doesn't know: an error, nobody signed out");
+        await fb.Auth.SignOut();
+        Check(states.Last() == null, "signed out (developers)");
 
         // The tester gate (Backend/AppVersion.cs): config/version's `latest`, read signed out by the loading screen.
         Console.WriteLine("version gate:");
@@ -267,9 +194,15 @@ static class Emu
         return fail == 0 ? 0 : 1;
     }
 
-    static async Task<List<IDictionary<string, object>>> OobCodes(IHttp http)
+    // what Google's servers would say to accounts:signInWithIdp; everything else goes to the emulators
+    sealed class Google : IHttp
     {
-        var res = await http.Send(new HttpRequest { Url = $"http://{Host}:9099/emulator/v1/projects/demo-squish/oobCodes" });
-        return ((List<object>)Json.Get(Json.Parse(res.Body), "oobCodes")).Cast<IDictionary<string, object>>().ToList();
+        public IHttp Inner; public IDictionary<string, object> Answer, Sent;
+        public Task<HttpResult> Send(HttpRequest r, CancellationToken cancel = default)
+        {
+            if (!r.Url.Contains("signInWithIdp")) return Inner.Send(r, cancel);
+            Sent = (IDictionary<string, object>)Json.Parse(r.Body);
+            return Answer == null ? Inner.Send(r, cancel) : Task.FromResult(new HttpResult { Status = 200, Body = Json.Write(Answer) });
+        }
     }
 }
