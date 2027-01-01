@@ -3,6 +3,7 @@
 //   gchest  a chest's (ShopChests.js ChestSheetBody `wide`, REDESIGN_V8): its art on the group's backdrop and the
 //           buy button on the left; its size and group, name, the upgrade chance, the odds, who's inside (with the
 //           copies found), what a duplicate pays on the right. An earned Rainbow chest: EarnedSheetBody.
+//   who     the new chest cards' window of who's inside (ShopChestCards.cs)
 //   odds    every size's drop odds (OddsSheetBody)
 //   broke   not enough coins / gems, GET COINS / GET GEMS (to the Coins / Gems tab)
 // The panel's content scrolls (a drag or the wheel) when it's taller than the panel allows.
@@ -45,6 +46,7 @@ namespace SquishSquad.Screens
 
         void SheetWheel(float dy)
         {
+            if (_sheet?.Type == "who") { _whoScroll += dy; return; }
             float s = Math.Max(0, Math.Min(_sheetMax, _sheetScroll + dy));
             if (s != _sheetScroll) { _sheetScroll = s; _sheetSvg = null; }
         }
@@ -66,6 +68,7 @@ namespace SquishSquad.Screens
             double up = _up.GetValue();
             list.Add(_kept.Piece("scrim", "", () => new UiSvg(SW, SH).Box(0, 0, SW, SH, new BoxStyle { Background = "rgba(30,0,60,0.55)" }), 0, 0, 1, null, 0));
             _hits.Add("scrim", 0, 0, SW, SH);
+            if (_sheet.Type == "who") { WhoPieces(list, up); return; }   // (ShopChestCards.cs)
             bool wide = _sheet.Type == "gchest";
             float pw = wide ? 700 : 540, maxH = wide ? 352 : 340, vw = pw - 36;
             var (content, ch) = SheetContent(vw);

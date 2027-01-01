@@ -1306,3 +1306,28 @@ Checked on the PC: `screens-test start` (every step tapped through, which screen
 `screens-test render scr-start... / scr-card-...`, `screens-test alloc`, `auth-test emu` and `screens-test emu` (a guest made and
 started on the local server, each of the nine friends, what the player can't change, half price), `shop-test render` with `SALE=1`,
 `functions/start.test.js`.
+
+## 17. The Chests tab's scene cards and "Who's inside?" (2027-01-02)
+
+Branch: claude/cool-meitner-uin3pc. **Not measured on the phone, and not built in Unity** (neither is available in that session).
+
+Snack Shack, Fruit Patch and Pet Shop: a scene a chest in the gem packs' frame (`Screens/Shop/ShopChestCards.cs`,
+`Resources/Shop/deals/card-*`, `tools/shop-cards/bake.cjs`), the same pattern as the Gems tab's packs. The other groups keep
+`ShopView.ChestCard`. The icon at a card's top right (and the card's picture) opens the window of who's in that chest.
+
+| at rest, on the PC (`shop-test chestsflow`) | pieces | drawn again | garbage a frame |
+|---|---|---|---|
+| the page before | 29 | 0 | 27.2 KB |
+| the page now | 33 | 0 | 13.5 KB |
+| the window up, 3 inside | 42 | 0 | 15.0 KB |
+| the window up, 21 inside | 73 | 0 | 21.0 KB |
+
+- **The window** opens by moving and fading its parts, each drawn once (the older chest sheet is composed again every frame as it
+  opens). Its cards out of view aren't in the list, and what scrolls is cut by `ScreenPiece.Clip`, nothing drawn again.
+- **The characters are their stills** (`Characters/still/`), decoded off the main thread as the window opens (`ScreenHost.DecodeAhead`),
+  kept till the Shop closes (`ShopScreen.Gone`): about 0.5 MB each, 30 of them at most today if every chest is looked into.
+- **Pictures:** twelve cards of 0.35 Mpx and the icon: 4.2 MB as ASTC 4x4, loaded and let go with the Deals scenes; 4.3 MB more in
+  the APK.
+
+**To measure:** the Chests tab in the Shop's tour: the swipe from group to group (eight pictures up at once), the window opened and
+closed on each rarity; and the Shop's opening, which now loads thirteen pictures more behind its loading screen.

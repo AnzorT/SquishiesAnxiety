@@ -79,6 +79,7 @@ namespace SquishSquad.Screens
             v.JarSaw = n => { PlayerPrefs.SetFloat(JarSeenKey, (float)n); PlayerPrefs.Save(); };
             // the Deals cards' scenes: loaded behind the loading screen, let go as the Shop closes (Gone)
             v.Preload = SquishSquad.App.ScreenHost.PreloadPictures;
+            v.Decode = SquishSquad.App.ScreenHost.DecodeAhead;   // (who's inside a chest: their stills, as its window opens)
             v.Sells = SquishSquad.Backend.Billing.Sold;
             v.PreloadDeals();
             Shop = v;
@@ -148,6 +149,7 @@ namespace SquishSquad.Screens
         {
             if (Billing.AskParent == _asking) Billing.AskParent = null;
             SquishSquad.App.ScreenHost.ForgetPictures(ShopView.DealsDir);
+            SquishSquad.App.ScreenHost.ForgetPictures(ShopView.StillsDir);
         }
 
         protected override void Back() { if (_stack?.Over is GrownUpFlow ask) { ask.Back(); return; } if (_stack?.Opening == null) Exit(); }

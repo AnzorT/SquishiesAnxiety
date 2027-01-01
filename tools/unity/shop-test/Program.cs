@@ -24,6 +24,8 @@
 //   dotnet run -c Release --project tools/unity/shop-test -- packsflow
 //   dotnet run -c Release --project tools/unity/shop-test -- packframes [dir] [pack,...]
 //     the Gems tab: every pack buys its own, the first buys' 2X, nothing drawn again at rest (PacksTab.cs)
+//   dotnet run -c Release --project tools/unity/shop-test -- chestsflow
+//       the Chests tab's scene cards and their window of who's inside (ChestsTab.cs)
 //   dotnet run -c Release --project tools/unity/shop-test -- coinsflow
 //       the Coins tab: the taps that lead to it, its swaps, nothing drawn again at rest (CoinsTab.cs)
 //   dotnet run --project tools/unity/shop-test -- emu
@@ -70,9 +72,9 @@ static partial class Program
         if (mode == "packframes") { ShopData.Ensure(); return PackFrames(args.Length > 1 ? args[1] : "-", args.Length > 2 ? args[2] : null); }
         if (mode == "chestsmash") { ShopData.Ensure(); return ChestSmash(args.Length > 1 ? args[1] : null); }
         if (mode == "grownfilm") { ShopData.Ensure(); return GrownFilm(args[1], args.Length > 2 ? double.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture) : 50, args.Length > 3 ? float.Parse(args[3], System.Globalization.CultureInfo.InvariantCulture) : 1); }
-        if (mode == "insidepic") { ShopData.Ensure(); return InsidePic(args[1], args.Length > 2 ? float.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture) : 2); }
         if (mode == "regionfilm") { ShopData.Ensure(); return RegionFilm(args[1], args.Length > 2 ? double.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture) : 50, args.Length > 3 ? float.Parse(args[3], System.Globalization.CultureInfo.InvariantCulture) : 1); }
         if (mode == "packsflow") { ShopData.Ensure(); return PacksFlow(); }
+        if (mode == "chestsflow") { ShopData.Ensure(); return ChestsFlow(); }
         if (mode == "coinsflow") { ShopData.Ensure(); return CoinsFlow(); }
         if (mode == "jarflow") return JarFlow();
         if (mode == "dealscost") return DealsCost();

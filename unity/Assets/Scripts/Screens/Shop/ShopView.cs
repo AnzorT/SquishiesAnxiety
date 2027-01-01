@@ -186,6 +186,7 @@ namespace SquishSquad.Screens
         {
             if (!_down) return;
             x /= K; y /= K;
+            if (WhoDrag(x, y)) return;
             if (_sheet != null || _pour != null) return;
             if (!_dragging && Math.Abs(x - _downX) > 8 && _downY > 108 && (Tab == "chests" || Tab == "deals")) { _dragging = true; _pressed = null; StopPaging(); }
             if (!_dragging) return;
@@ -198,6 +199,7 @@ namespace SquishSquad.Screens
             if (!_down) return;
             _down = false;
             x /= K; y /= K;
+            _whoDrag = false;
             if (_dragging)
             {
                 _dragging = false;
@@ -232,6 +234,7 @@ namespace SquishSquad.Screens
             if (h == "odds") { OpenSheet(new Sheet { Type = "odds" }); return; }
             if (h == "arrow-left") { GoPage(_at - 1); return; }
             if (h == "arrow-right") { GoPage(_at + 1); return; }
+            if (h.StartsWith("who:") || h.StartsWith("art:") && CHEST_SCENES.ContainsKey(h.Split(':')[1])) { var a = h.Split(':'); OpenWho(a[1], a[2]); return; }
             if (h.StartsWith("art:")) { var a = h.Split(':'); OpenSheet(new Sheet { Type = "gchest", Gk = a[1], Size = a[2] }); return; }
             if (h.StartsWith("buy:")) { var a = h.Split(':'); BuyGroup(a[1], a[2]); return; }
             if (h == "sheet-buy" && _sheet != null) { BuyGroup(_sheet.Gk, _sheet.Size); return; }
@@ -792,6 +795,14 @@ namespace SquishSquad.Screens
 
         void GroupPage(List<ScreenPiece> list, ShopData.GroupPageInfo g, float ox, bool first)
         {
+            if (CHEST_SCENES.ContainsKey(g.K))
+            {
+                PageHead(list, "head-" + g.K, 110, null, null, ShopData.GROUP_LABEL.TryGetValue(g.K, out var name) ? name : g.K, null, null, false);
+                Shift(list, ox);
+                ChestScenes(list, g.K, ox);   // (ShopChestCards.cs)
+                RainbowLine(list, g.K, ox);
+                return;
+            }
             // each chest holds only its own rarity, so a group shows only the chests it can fill
             var sold = new List<(int ti, ChestInfo info)>();
             for (int ti = 0; ti < 4; ti++) { var info = ShopData.Chest(g.K, SOLD[ti], _profile, _artIds); if (info.Pool.Count > 0) sold.Add((ti, info)); }

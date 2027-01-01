@@ -6,7 +6,7 @@
 //   scrolled that far: past the gem jar to the bundles, Special offers' until 2026-12-08; scroll-9999 its end), owned-<dp>
 //   (the same for a player with ads off and the Starter pack bought: no Remove Ads card, the thank-you line at the end).
 //   streak-<n> and streak-<n>-done: n days in a row (0: the fire's out), today's gift not claimed / claimed.
-//   sheet-<size> (a Snack Shack chest's sheet: its price, what it can upgrade to).
+//   sheet-<size> (a Snack Shack chest's sheet), chests-<group> (a group's page), who-<group>-<size>[-<n>] (who's inside).
 //   jarwait (its videos watched: the time to the next ones), jarpour-<from>-<ms> (2026-12-24): a video watched with
 //   <from> gems in the jar, <ms> after its gems came: the pop-up; it prints how often its count was drawn and how many pieces it had at most.
 //   jardev-<from>-<ms> (2026-12-27): Developer mode's "Fill it up", <ms> into its pop-up, from <from> gems to 1500.
@@ -44,7 +44,7 @@ static partial class Program
         {
             bool owned = name.StartsWith("owned-"), scrolled = name.StartsWith("scroll-") || owned, fill = name.StartsWith("jarfill-");
             bool jarShot = name.StartsWith("jar-") || name == "jarwait" || name.StartsWith("jarpour-"), dev = name.StartsWith("jardev-");
-            string tab = jarShot || dev || scrolled || fill ? "deals" : name.StartsWith("sheet-") ? "chests" : name;
+            string tab = jarShot || dev || scrolled || fill ? "deals" : name.StartsWith("sheet-") || name.StartsWith("chests-") || name.StartsWith("who-") ? "chests" : name;
             var t = new Ticker(0);
             Ticker.Default = t;
             var player = ShopPlayer(20000);
@@ -90,6 +90,7 @@ static partial class Program
             // gems-bought: every pack bought once (no 2X, no bonus line)
             if (name == "gems-bought") { tab = "gems"; player["gemFirst"] = ShopData.Packs(null).ToDictionary(x => (string)x["product"], x => (object)true); }
             if (owned) { player["adsFree"] = true; player["offersBought"] = new Dictionary<string, object> { ["starter"] = true }; }
+            if (name.StartsWith("who-") && name.Split('-').Length > 3) ManyInside(int.Parse(name.Split('-')[3]));
             var view = new ShopView(player, null, tab, W, H, t, () => T0.AddMilliseconds(t.Now));
             view.ShowAd = () => Task.FromResult(true);
             view.OnSquad = (m, a) => Task.FromResult(FakeSquad(m, a, T0));
@@ -130,6 +131,18 @@ static partial class Program
                     most = Math.Max(most, n);
                 }
                 Console.WriteLine($"{name}: the pop-up's count drawn {meters}x, {most} pieces at most");
+            }
+            // chests-<group>: that group's page; who-<group>-<size>[-<n>]: its chest's window of who's inside (n: with that many in
+            // Snack Shack's Common)
+            if (name.StartsWith("chests-")) { view.ShowGroup(name.Substring(7)); for (int i = 0; i < 10; i++) { t.Tick(t.Now + 16); Frame(view); } }
+            if (name.StartsWith("who-"))
+            {
+                var a = name.Split('-');
+                view.ShowGroup(a[1]);
+                for (int i = 0; i < 10; i++) { t.Tick(t.Now + 16); Frame(view); }
+                var b = view.BoxOf($"who:{a[1]}:{a[2]}").Value;
+                view.Down(b.Cx, b.Cy); view.Up(b.Cx, b.Cy);
+                for (int i = 0; i < 70; i++) { t.Tick(t.Now + 16); Frame(view); }
             }
             // sheet-<size>: a Snack Shack chest's sheet
             if (name.StartsWith("sheet-"))

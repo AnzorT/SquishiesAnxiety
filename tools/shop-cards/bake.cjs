@@ -4,9 +4,10 @@
 //   node tools/shop-cards/bake.cjs [name ...]      (no name: all of them)
 //     → unity/Assets/Resources/Shop/deals/*.png    the cards' scenes in their gold frames (pack-*: the Gems tab's), the jar's layers, the pop-up's parts;
 //                                                  coin-*: the Coins tab's (2026-12-27)
+//                                                  card-*, who: the Chests tab's cards and the icon on them (2027-01-02)
 //     → unity/Assets/Resources/Chests/gemcard/*.png the +1,500 gems card
 //
-// What can change is left out and drawn by the app over them (ShopScenes.cs, ShopPacks.cs, ShopCoins.cs, ShopJar.cs, ChestSmashView.cs): the buttons and
+// What can change is left out and drawn by the app over them (ShopScenes.cs, ShopPacks.cs, ShopCoins.cs, ShopChestCards.cs, ShopJar.cs, ChestSmashView.cs): the buttons and
 // prices, a bundle's name, amounts, tag and timer, the streak's days and count, the jar's count and sign.
 // src/: the characters (stills of their own rigs), the game's own backdrops, coins, gems and chests, at the size used.
 // Then node tools/shop-cards/meta.mjs: the .meta of any new picture (their import: Editor/ProjectSetup.cs MenuArtImport).
@@ -500,6 +501,149 @@ c+=MT.slice(0,BK).map(([x,y,q,a],i)=>cn(i*5%6,x,y,q*.98,a)).join('')+`<ellipse c
 c+=star(48,-74,13)+star(-52,-52,9)+star(-30,20,7)+star(60,16,8)+`<rect x="-100" y="-140" width="200" height="280" fill="url(#kDn)"/></g><path d="${rrect(HW-9.5,HH-9.5,12.5)}" fill="none" stroke="#4a1a08" stroke-width="2"/>`;
 c+=[[-HW+7,-HH+7],[HW-7,-HH+7]].map(([x,y])=>stud(x,y,1,'g')).join('');
 return c+kribbon(-HH-11,66,24,'',14.5)};
+// ---------------------------------------------------------------- the Chests tab's cards: a scene a chest (150 x 192)
+// (2027-01-02, the user picked them from mockups: Snack Shack, Fruit Patch and Pet Shop; the rarer the chest, the fancier its place.
+// BB: where the chest itself lies in its 480 x 400 picture, Resources/Shop/img/gc)
+const H={};
+const BB={'snack-common':[106,80,361,386],'snack-rare':[51,55,410,393],'snack-epic':[39,70,442,396],'fruit-common':[110,106,350,383],'fruit-rare':[74,131,390,390],'fruit-epic':[61,102,417,392],'pet-common':[104,87,352,385],'pet-rare':[53,107,408,393],'pet-epic':[36,92,442,396]};
+// a chest `w` wide to the eye, standing at (x, yb)
+const chest=(k,x,yb,w,op={})=>{const b=BB[k];if(!b)return thing(k+'-grow.png',x,yb,w,{shadow:0,la:.6,...op});const f='@'+k+'-grow.png',q=w/(b[2]-b[0]);Z[f]=[480,400];return thing(f,x+(240-(b[0]+b[2])/2)*q,yb+(400-b[3]+3)*q,480*q,{shadow:0,la:.55,sa:.35,ol:.01,...op})};
+const hillc=(d,a,b,s='#1f7a2a')=>{const[g,dd]=lg([[0,a],[1,b]]);return`${dd}<path d="${d}" fill="url(#${g})" stroke="${s}" stroke-width="1.1"/>`};
+const bush=(x,y,w,c)=>puff(x,y,w,'#3aa83a','#9ae860','#1a6a2c')+Array.from({length:Math.round(w/5)},()=>{const a=rr(0,6.28),q=rr(.1,.38)*w,X=x+q*Math.cos(a),Y=y+q*.8*Math.sin(a);return`<circle cx="${X}" cy="${Y}" r="2.7" fill="${c[R()*c.length|0]}" stroke="#4a0a20" stroke-width=".8"/><circle cx="${X-.8}" cy="${Y-.9}" r=".8" fill="#fff"/>`}).join('');
+const apl=(x,y,q,c='#f0243f')=>sh(x,y+q*.9,q,q*.3,.4)+`<circle cx="${x}" cy="${y}" r="${q}" fill="${c}" stroke="#4a1a10" stroke-width="1"/><circle cx="${x-q*.32}" cy="${y-q*.35}" r="${q*.28}" fill="#fff" opacity=".85"/><path d="M${x} ${y-q}q.5 -2.4 2.4 -3" stroke="#3a7a1a" stroke-width="1.4" fill="none"/>`;
+const bulbs=(x0,y0,x1,y1,sag,n,cs)=>{let o=`<path d="M${x0} ${y0}Q${(x0+x1)/2} ${(y0+y1)/2+sag*2} ${x1} ${y1}" fill="none" stroke="#2a1030" stroke-width="1.2"/>`;for(let i=1;i<n;i++){const t=i/n,x=(1-t)*(1-t)*x0+2*t*(1-t)*(x0+x1)/2+t*t*x1,y=(1-t)*(1-t)*y0+2*t*(1-t)*((y0+y1)/2+sag*2)+t*t*y1,c=cs[i%cs.length];o+=glow(x,y+3,10,c,.9)+`<ellipse cx="${x}" cy="${y+3.4}" rx="2.3" ry="3" fill="${c}" stroke="#2a1030" stroke-width=".7"/><circle cx="${x-.6}" cy="${y+2.6}" r=".8" fill="#fff"/>`}return o};
+const gingham=(d,c,id='gc'+uid++)=>`<pattern id="${id}" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="skewX(-18)"><rect width="12" height="12" fill="#fff8f0"/><rect width="6" height="12" fill="${c}" opacity=".55"/><rect width="12" height="6" fill="${c}" opacity=".55"/></pattern><path d="${d}" fill="url(#${id})" stroke="#4a1020" stroke-width="1.4" stroke-linejoin="round"/>`;
+const soda=(x,y,k,c)=>sh(x,y,7*k,2,.45)+`<g transform="translate(${x} ${y}) scale(${k})"><path d="M3 -24l4 -9h4" stroke="#fff" stroke-width="3.4" fill="none"/><path d="M3 -24l4 -9h4" stroke="${c}" stroke-width="2" fill="none"/><path d="M-7.500 -22H7.500L5.500 0H-5.500Z" fill="${c}" stroke="#4a1020" stroke-width="1.3" stroke-linejoin="round"/><path d="M-7 -15H7L6.300 -8H-6.300Z" fill="#fff" opacity=".9"/><rect x="-8.600" y="-25" width="17.200" height="4" rx="1.6" fill="#fff" stroke="#4a1020" stroke-width="1.2"/></g>`;
+const bottle=(x,y,c)=>sh(x,y,5,1.6,.4)+`<path d="M${x-1.4} ${y-22}H${x+1.4}L${x+2} ${y-17}Q${x+5} ${y-15} ${x+5} ${y-11}V${y-2}Q${x+5} ${y} ${x+3} ${y}H${x-3}Q${x-5} ${y} ${x-5} ${y-2}V${y-11}Q${x-5} ${y-15} ${x-2} ${y-17}Z" fill="${c}" stroke="#4a1020" stroke-width="1.2" stroke-linejoin="round"/><path d="M${x-2.600} ${y-12}V${y-4}" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".8"/>`;
+const donut=(x,y,q,c,r=0)=>`<g transform="translate(${x} ${y}) rotate(${r}) scale(${q/10})"><circle r="10" fill="#e0a050" stroke="#4a1a08" stroke-width="1.3"/><path d="M-9 0A9 9 0 0 1 9 0Q7.500 3.500 5 2Q2.500 5.500 0 3Q-3 6 -5 2.500Q-8 4 -9 0Z" fill="${c}"/><circle r="3.200" fill="#8a3a2a" stroke="#4a1a08" stroke-width="1"/>${[[-5,-3,'#fff'],[-1,-6.500,'#ffe03a'],[4.500,-4,'#5ae0ff'],[6.500,0,'#fff'],[-6.500,0,'#ffe03a']].map(([a,b,k])=>`<rect x="${a-1.300}" y="${b-.5}" width="2.600" height="1.100" rx=".5" fill="${k}" transform="rotate(${a*22} ${a} ${b})"/>`).join('')}</g>`;
+const ballp=(x,y,r,a,b)=>sh(x,y+r*.95,r*.95,r*.3,.45)+`<circle cx="${x}" cy="${y}" r="${r}" fill="${a}" stroke="#4a1030" stroke-width="1.3"/><path d="M${x-r*.95} ${y-r*.1}Q${x} ${y+r*.7} ${x+r*.95} ${y-r*.1}" stroke="${b}" stroke-width="${r*.34}" fill="none"/><circle cx="${x-r*.35}" cy="${y-r*.45}" r="${r*.2}" fill="#fff" opacity=".9"/>`;
+const bone=(x,y,k,r)=>`<g transform="translate(${x} ${y}) rotate(${r}) scale(${k})"><path d="M-7 -2.400H7A3.400 3.400 0 1 1 11 0A3.400 3.400 0 1 1 7 2.400H-7A3.400 3.400 0 1 1 -11 0A3.400 3.400 0 1 1 -7 -2.400Z" fill="#fffaf0" stroke="#5a3a2a" stroke-width="1.3"/></g>`;
+const sparkle=(a)=>a.map(([x,y,s])=>star(x,y,s)).join('');
+const coinsat=(pts,s=15)=>roll('coin',pts,s);
+
+// ---- Snack Shack
+// Common: the paper bag on a picnic table in the park
+H['snack-common']=()=>{let o=cover(-120,-26,360,'forest-sunny-0.jpg',.46)+rect(0,0,150,60,[[0,'#2aa8ff',.45],[1,'#8ae8ff',0]])+glow(112,16,80,'#fff2a0',.8);
+o+=rect(0,118,150,76,[[0,'#6ad83a'],[1,'#1a7a34']]);
+o+=`<path d="M22 140L10 196M128 140L140 196" stroke="#4a2208" stroke-width="10"/><path d="M22 140L10 196M128 140L140 196" stroke="#b06a2c" stroke-width="7"/>`;
+o+=rect(-6,112,162,34,[[0,'#e8ac64'],[1,'#a8642c']],'rx="3" stroke="#4a2208" stroke-width="1.5"')+gingham('M24 104H126L142 138Q134 145 126 139Q118 146 108 139Q99 146 89 139Q80 146 71 139Q62 146 52 139Q43 146 33 139Q25 145 16 138Z','#ff3a4a');
+o+=sh(75,121,32,6,.45)+soda(122,122,1,'#ff5a4a')+bottle(24,122,'#f0243f')+bottle(36,125,'#ffc02a')+chest('snack-common',75,124,62);
+return o+sparkle([[46,58,4.5],[108,66,4],[100,44,3]])+motes(8,20,130,36,100,'#fff6a0',.9)};
+// Rare: the takeout box on the diner's counter
+H['snack-rare']=()=>{let o=rect(0,0,150,120,[[0,'#1a6ad8'],[.6,'#3ab8f0'],[1,'#a8f0ff']]);
+for(let x=0;x<150;x+=15)for(let y=0;y<8;y++)o+=`<rect x="${x+(y%2?-7.5:0)}" y="${y*14}" width="14.200" height="13.200" rx="2" fill="#fff" opacity=".13"/>`;
+o+=glow(75,70,80,'#eaffff',.95)+rays(75,76,150,'#ffffff',.35,16,0,360,8);
+o+=`<rect x="6" y="66" width="36" height="4.500" rx="2" fill="#fff" stroke="#1a2a5a" stroke-width="1.2"/><rect x="108" y="66" width="36" height="4.500" rx="2" fill="#fff" stroke="#1a2a5a" stroke-width="1.2"/>`+soda(15,66,.78,'#ff5ab0')+soda(32,66,.78,'#ffb02a')+soda(118,66,.78,'#5ad86a')+soda(135,66,.78,'#ff5a4a');
+o+=rect(-2,120,154,74,[[0,'#ff4a5a'],[1,'#8a0a2a']]);for(let x=0;x<150;x+=15)for(let y=0;y<5;y++)o+=`<rect x="${x+1}" y="${130+y*13}" width="13" height="11.500" rx="1.600" fill="${(x/15+y)%2?'#fff6ee':'#ff7a80'}" opacity=".35"/>`;
+o+=rect(-3,112,156,13,[[0,'#ffffff'],[.45,'#c0d0e8'],[1,'#6a7aa0']],'rx="2.500" stroke="#1a2040" stroke-width="1.400"');
+o+=awn(-4,0,158,7,10,'#f0243f','#fff');
+o+=sh(75,121,42,5,.5)+donut(20,112,8.500,'#ff7ac0',-10)+donut(131,113,8.500,'#7a4a2a',12)+chest('snack-rare',75,123,80);
+return o+sparkle([[36,50,4.5],[114,46,4],[120,92,3.6]])};
+// Epic: the crate at a food court in the evening, lights over it
+H['snack-epic']=()=>{let o=rect(0,0,150,130,[[0,'#2a0a78'],[.45,'#8a2ad0'],[.8,'#ff5ab8'],[1,'#ffb06a']]);
+for(let k=0;k<26;k++)o+=`<circle cx="${rr(0,150)}" cy="${rr(0,56)}" r="${rr(.4,1)}" fill="#fff" opacity="${rr(.5,1)}"/>`;
+for(const[x,w,h]of[[-4,26,52],[20,18,70],[38,22,44],[92,20,58],[110,18,76],[126,28,50]]){o+=`<rect x="${x}" y="${116-h}" width="${w}" height="${h+4}" fill="#3a1478" stroke="#1e0648" stroke-width="1"/>`;for(let a=x+4;a<x+w-4;a+=6)for(let b=120-h;b<108;b+=8)if(R()>.35)o+=`<rect x="${a}" y="${b}" width="3.200" height="4.200" fill="#ffe07a" opacity="${rr(.6,1)}"/>`}
+o+=glow(75,86,70,'#ff9af0',.95)+rays(75,84,140,'#ffe0ff',.35,16,0,360,8);
+o+=floor(114,75,70,34,6,'#8a3ac8','#5a1ea0','#2a0a60')+rect(0,112,150,82,[[0,'#ff7ad0',.25],[1,'#1a0440',.7]]);
+o+=`<g><path d="M8 62H40V46Q24 38 8 46Z" fill="#1e0648"/><rect x="5" y="44" width="36" height="17" rx="5" fill="#2a0648" stroke="#5af0ff" stroke-width="1.800"/>${glow(23,52,24,'#5af0ff',.6)}${tx('YUM!',23,57,11.5,{c:'#fff',o:'#ff2ab0',w:2.6})}</g>`;
+o+=bulbs(-4,34,154,34,7,11,['#ffe04a','#ff6ad0','#5af0ff','#8aff7a']);
+o+=sh(75,126,48,7,.6,'#1a0440')+chest('snack-epic',75,128,88)+donut(20,134,10,'#ff7ac0',-16)+donut(133,133,9,'#5ae0ff',14);
+return o+sparkle([[40,74,5],[112,66,5],[122,98,4],[28,104,3.6]])+motes(8,10,140,60,120,'#ffb0f0',.9)};
+// Legendary: the vault on a golden stage
+H['snack-legendary']=()=>{let o=rect(0,0,150,192,[[0,'#ff8a1a'],[.4,'#ffd23a'],[.75,'#ff9a2a'],[1,'#8a1a1a']])+glow(75,76,90,'#fffbe0',1)+rays(75,80,190,'#fffbd0',.8,20,0,360,9);
+const cu=(x0,q)=>{let c='';for(let k=0;k<3;k++){const x=x0+q*k*9,[g,d]=lg([[0,'#7a0820'],[.4,'#ff3a4a'],[.6,'#e01a38'],[1,'#5a0418']],1,0);c=d+`<path d="M${x} -2H${x+q*11}Q${x+q*9} 70 ${x+q*(4-k)} ${132-k*8}H${x-q*2}Z" fill="url(#${g})" stroke="#4a0212" stroke-width="1"/>`+c}return c};
+o+=cu(-3,1)+cu(153,-1);let v='';for(let k=0;k<5;k++){const x=k*30,[g,d]=lg([[0,'#ff4a55'],[.6,'#c81230'],[1,'#7a0820']]);v+=d+`<path d="M${x-1} -4H${x+31}V4Q${x+15} 17 ${x-1} 4Z" fill="url(#${g})" stroke="#4a0212" stroke-width="1.100"/><path d="M${x} 6Q${x+15} 19 ${x+30} 6" fill="none" stroke="#ffd04a" stroke-width="2"/>`}o+=v;
+const[g,d]=lg([[0,'#fff2a0'],[.4,'#ffc42a'],[1,'#b0600c']]);o+=sh(75,142,66,9,.5,'#5a0a10')+d+`<path d="M14 130V142Q75 158 136 142V130Z" fill="url(#${g})" stroke="#5a2404" stroke-width="1.500"/><ellipse cx="75" cy="130" rx="61" ry="11" fill="#ffe88a" stroke="#5a2404" stroke-width="1.500"/><ellipse cx="75" cy="129.500" rx="53" ry="8" fill="#e01a38" stroke="#8a0a20" stroke-width="1"/>`;
+o+=sh(75,131,44,6,.5,'#3a0410')+chest('snack-legendary',75,134,92,{lc:'#fffbd0',sc:'#8a1a2a'});
+o+=coinsat([[30,151],[120,151],[44,154],[107,154]],15)+donut(13,138,9,'#ff7ac0',-16)+donut(137,138,9,'#7a4a2a',18);
+return o+sparkle([[32,60,6],[118,62,6],[24,92,4.5],[128,96,5],[75,36,4.5]])+motes(14,10,140,34,130,'#fff2a0',1)};
+
+// ---- Fruit Patch
+// Common: among the berry bushes
+H['fruit-common']=()=>{let o=rect(0,0,150,110,[[0,'#2aa8ff'],[.6,'#9aeaff'],[1,'#eaffe0']])+glow(26,14,80,'#fff6b0',.95)+rays(26,14,170,'#fffbe0',.4,14,10,100,7)+cld(108,44,38,.95)+cld(54,56,24,.7);
+o+=hillc('M-4 92Q34 66 76 84T154 78V140H-4Z','#b8f07a','#5ac03a')+hillc('M-4 108Q40 92 84 102T154 98V196H-4Z','#8ae04a','#1a7a30');
+o+=bush(14,96,40,['#f0243f','#ff5a6a'])+bush(138,94,42,['#4a5af0','#7a8aff'])+bush(112,92,24,['#f0243f'])+bush(40,94,24,['#4a5af0']);
+o+=glow(75,90,56,'#fffbd0',.8)+sh(75,127,38,7,.5,'#0a3a14')+chest('fruit-common',75,129,68);
+o+=grass(-2,36,136,'#2f9a2a','#8ae83a',10)+grass(114,154,136,'#2f9a2a','#8ae83a',10)+grass(-2,154,196,'#14702a','#3ab83a',18);
+[[14,142,'#ff6fb0'],[134,143,'#fff'],[28,148,'#fff'],[122,150,'#ffb02a'],[8,160,'#ffb02a'],[142,162,'#ff6fb0']].forEach(a=>o+=flower(...a,2.8));
+o+=`<g stroke="#f0243f">${[[40,131],[106,132]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="3.400" fill="#4a5af0" stroke="#1a1a6a" stroke-width="1"/><circle cx="${x-1}" cy="${y-1.200}" r="1" fill="#fff" stroke="none"/>`).join('')}</g>`;
+return o+sparkle([[46,62,4.4],[106,66,4]])};
+// Rare: under the apple trees, a ladder in the best one
+H['fruit-rare']=()=>{let o=cover(-60,-26,360,'forest-sunny-2.jpg',.46)+rect(0,0,150,64,[[0,'#1a8aff',.7],[1,'#8ae8ff',0]])+glow(120,20,90,'#fff6b0',.9)+rays(120,16,190,'#fffbe0',.4,12,90,190,8);
+o+=rect(0,112,150,82,[[0,'#8ae84a',0],[.15,'#5ac82a',.9],[1,'#14702a']]);
+o+=tree(14,128,70,'#3ab03a','#b0f060','#145a24','#8a5228')+[[2,50],[18,38],[34,52],[12,66],[30,70],[42,60]].map(([x,y])=>apl(x,y,4)).join('');
+o+=`<g transform="rotate(14 46 128)"><path d="M42 62V130M54 62V130" stroke="#4a2208" stroke-width="5"/><path d="M42 62V130M54 62V130" stroke="#e8ac64" stroke-width="2.800"/>${[72,84,96,108,120].map(y=>`<path d="M42 ${y}H54" stroke="#4a2208" stroke-width="4.400"/><path d="M42 ${y}H54" stroke="#e8ac64" stroke-width="2.400"/>`).join('')}</g>`;
+o+=tree(140,124,54,'#3ab03a','#b0f060','#145a24','#8a5228')+[[130,58],[142,70],[146,54],[126,72]].map(([x,y])=>apl(x,y,3.600)).join('');
+o+=glow(80,92,60,'#fffbd0',.75)+sh(80,127,46,7,.5,'#0a3a14')+chest('fruit-rare',80,129,84)+apl(22,134,6.400)+apl(34,139,5.600,'#8ad83a')+apl(130,135,6.400);
+o+=grass(-2,26,146,'#2f9a2a','#7ad83a',10)+grass(122,154,148,'#2f9a2a','#7ad83a',10)+grass(-2,154,196,'#14702a','#3ab83a',18);
+return o+sparkle([[62,58,4.6],[112,80,4],[92,46,3.4]])+motes(8,40,140,40,110,'#fff6a0',.9)};
+// Epic: a picnic at sundown, lanterns in the trees
+H['fruit-epic']=()=>{let o=rect(0,0,150,120,[[0,'#3a1a9a'],[.35,'#b03ac0'],[.68,'#ff7a7a'],[1,'#ffd27a']])+glow(75,92,84,'#fff0a0',1)+`<circle cx="75" cy="92" r="20" fill="#fffbe0"/>`+rays(75,92,170,'#fff0c0',.5,18,180,360,8);
+for(let k=0;k<16;k++)o+=`<circle cx="${rr(0,150)}" cy="${rr(0,34)}" r="${rr(.4,.9)}" fill="#fff"/>`;
+o+=hillc('M-4 102Q34 82 76 96T154 90V140H-4Z','#c86ab0','#7a2a90','#4a1460')+hillc('M-4 114Q40 102 84 109T154 105V196H-4Z','#7ac05a','#1a4a4a','#1a4a3a');
+o+=tree(2,128,58,'#4a7a5a','#ffb07a','#2a1a4a','#5a2a3a')+tree(150,126,58,'#4a7a5a','#ffb07a','#2a1a4a','#5a2a3a')+bulbs(6,48,146,46,10,9,['#ffe04a','#ffb02a','#ff8ad0']);
+o+=gingham('M24 116H126L148 148Q75 160 2 148Z','#ff4a8a');
+o+=sh(75,130,46,7,.5,'#3a0a30')+chest('fruit-epic',75,132,84);
+o+=sh(20,140,13,3,.4)+`<path d="M6 132A14 14 0 0 0 34 132Z" fill="#2a9a3a" stroke="#1a3a20" stroke-width="1.300"/><path d="M8.500 132A11.500 11.500 0 0 0 31.500 132Z" fill="#fff"/><path d="M10 132A10 10 0 0 0 30 132Z" fill="#ff3a5a"/>${[[15,135],[20,138],[25,135]].map(([x,y])=>`<ellipse cx="${x}" cy="${y}" rx=".9" ry="1.400" fill="#2a0a10"/>`).join('')}`+soda(130,142,.82,'#ffc02a');
+return o+sparkle([[38,76,5],[112,74,5],[75,54,4]])+motes(12,10,140,50,125,'#ffe08a',1)};
+// Legendary: the golden harvest
+H['fruit-legendary']=()=>{let o=rect(0,0,150,120,[[0,'#ff9a1a'],[.5,'#ffd84a'],[1,'#fffbd0']])+glow(75,78,90,'#ffffff',1)+`<circle cx="75" cy="74" r="44" fill="#fffbe0" opacity=".55"/>`+rays(75,78,190,'#fffbd8',.85,20,0,360,9);
+o+=hillc('M-4 98Q34 82 76 92T154 86V150H-4Z','#ffe07a','#e09a2a','#a8601a')+hillc('M-4 112Q40 100 84 108T154 102V196H-4Z','#ffd04a','#a8540c','#8a4a0c');
+const wheat=(x,y,h,l,c)=>{let q=`<path d="M${x} ${y}Q${x+l*.3} ${y-h*.6} ${x+l} ${y-h}" fill="none" stroke="#a8600c" stroke-width="1.500"/>`;for(let k=0;k<5;k++){const X=x+l*(1-k*.06),Y=y-h+k*4.200;q+=`<ellipse cx="${X-2.200}" cy="${Y+1}" rx="1.700" ry="3.300" transform="rotate(-28 ${X-2.200} ${Y+1})" fill="${c}" stroke="#8a4a08" stroke-width=".6"/><ellipse cx="${X+2.200}" cy="${Y+1}" rx="1.700" ry="3.300" transform="rotate(28 ${X+2.200} ${Y+1})" fill="${c}" stroke="#8a4a08" stroke-width=".6"/>`}return q};
+for(let k=0;k<13;k++)o+=wheat(rr(0,150),rr(112,120),rr(20,32),rr(-4,4),'#ffe27a');
+for(const[x,l]of[[4,-3],[13,2],[22,-2],[30,4],[120,-4],[128,2],[137,-2],[146,3]])o+=wheat(x,138,rr(40,54),l,x%2?'#ffd23a':'#ffea8a');
+o+=sh(75,130,48,8,.5,'#5a2404')+chest('fruit-legendary',75,134,92,{lc:'#fffbd0',sc:'#6a3a0a'});
+const pump=(x,y,q)=>sh(x,y+q*.7,q*1.100,q*.3,.45)+`<g stroke="#7a2a04" stroke-width="1.200"><ellipse cx="${x-q*.5}" cy="${y}" rx="${q*.55}" ry="${q*.75}" fill="#ff8a1a"/><ellipse cx="${x+q*.5}" cy="${y}" rx="${q*.55}" ry="${q*.75}" fill="#ff8a1a"/><ellipse cx="${x}" cy="${y}" rx="${q*.55}" ry="${q*.8}" fill="#ffa83a"/><path d="M${x-1.500} ${y-q*.7}q0 -4 3 -6l2 2q-2 1 -2 4Z" fill="#3a8a2a"/></g>`;
+o+=pump(17,138,11)+pump(134,139,10)+apl(36,145,5.400)+apl(116,146,5,'#8ad83a')+coinsat([[48,149],[102,150]],14);
+return o+sparkle([[30,54,6],[120,56,6],[22,88,4.500],[128,92,5],[75,34,4.600]])+motes(14,10,140,34,130,'#fffbd0',1)};
+
+// ---- Pet Shop
+// Common: in the shop, by the window
+const pwall=(a,b,c)=>{let o=rect(0,0,150,130,[[0,a],[1,b]]);for(let x=0;x<150;x+=20)o+=`<rect x="${x}" width="10" height="124" fill="#fff" opacity=".18"/>`;return o+[[14,44],[134,40],[30,92],[120,96],[62,30]].map(([x,y],k)=>paw(x,y,.9,c,.45)).join('')};
+H['pet-common']=()=>{let o=pwall('#ff9ac8','#ffe0c0','#ff6aa8');
+o+=`<rect x="44" y="36" width="62" height="60" rx="31" fill="#a8602c" stroke="#4a2208" stroke-width="1.800"/><clipPath id="pcw"><rect x="49" y="41" width="52" height="50" rx="25"/></clipPath><g clip-path="url(#pcw)">${rect(48,40,54,52,[[0,'#3ab0ff'],[.7,'#c8f6ff'],[1,'#e8ffe0']])}<ellipse cx="62" cy="92" rx="26" ry="14" fill="#6ad84a"/><ellipse cx="92" cy="94" rx="24" ry="16" fill="#4ac03a"/>${cld(66,60,20)}</g><path d="M75 41V91M49 66H101" stroke="#4a2208" stroke-width="3.400"/><path d="M75 41V91M49 66H101" stroke="#d8944c" stroke-width="1.900"/>`+glow(75,66,60,'#fffbe0',.7)+rays(75,62,150,'#fffbe0',.35,12,30,150,9);
+o+=floor(118,75,60,26,5,'#e8a058','#d88a44','#8a4a1c',1)+`<rect y="114" width="150" height="5.500" fill="#fff4e4" stroke="#8a4a1c" stroke-width="1"/>`;
+{const[g,d]=lg([[0,'#8ad8ff'],[1,'#2a8ae0']]);o+=d+`<ellipse cx="75" cy="134" rx="66" ry="15" fill="url(#${g})" stroke="#0a3a7a" stroke-width="1.500"/><ellipse cx="75" cy="134" rx="59" ry="12" fill="none" stroke="#fff" stroke-width="1.400" stroke-dasharray="5 4" opacity=".85"/>`}
+o+=sh(75,130,32,6,.45)+chest('pet-common',75,133,60)+ballp(24,134,9,'#ff4a6a','#fff')+bone(125,137,1,-18);
+return o+sparkle([[38,62,4.400],[116,70,4.200]])};
+// Rare: the doghouse in its garden
+H['pet-rare']=()=>{let o=rect(0,0,150,110,[[0,'#1a8af8'],[.6,'#7ad8ff'],[1,'#e8fdff']])+glow(118,18,84,'#fff6b0',.95)+rays(118,16,180,'#fffbe0',.4,14,70,190,8)+cld(38,46,44,.95)+cld(112,60,28,.8);
+o+=puff(8,92,40,'#3ab04a','#a8ec6a','#1a6a30')+puff(144,90,44,'#3ab04a','#a8ec6a','#1a6a30')+puff(110,98,26,'#4ac04a','#b0f07a','#1f7a34');
+o+=rect(-2,88,154,6,[[0,'#ffffff'],[1,'#c0d0e0']],'stroke="#5a7090" stroke-width="1"')+rect(-2,104,154,6,[[0,'#ffffff'],[1,'#c0d0e0']],'stroke="#5a7090" stroke-width="1"');for(let x=-2;x<152;x+=13)o+=`<path d="M${x} 118V82L${x+4.500} 76L${x+9} 82V118Z" fill="#fff" stroke="#5a7090" stroke-width="1.100"/><path d="M${x+2} 84V116" stroke="#d0dcec" stroke-width="1.600"/>`;
+o+=hillc('M-4 116Q40 108 84 113T154 110V196H-4Z','#8ae84a','#14702a');
+o+=glow(75,92,56,'#fffbe0',.6)+sh(75,130,46,7,.5,'#0a3a14')+chest('pet-rare',75,133,90);
+o+=grass(-2,26,140,'#2f9a2a','#8ae83a',10)+grass(126,154,140,'#2f9a2a','#8ae83a',10)+ballp(20,140,8,'#ffb02a','#fff')+bone(130,142,1,16)+grass(-2,154,196,'#14702a','#3ab83a',18);
+[[8,150,'#ff6fb0'],[40,148,'#fff'],[112,150,'#ffb02a'],[144,154,'#fff']].forEach(a=>o+=flower(...a,2.800));
+return o+sparkle([[34,66,4.400],[116,58,4.200],[126,104,3.400]])};
+// Epic: a velvet room at night
+H['pet-epic']=()=>{let o=rect(0,0,150,130,[[0,'#0a1470'],[.6,'#1f58d0'],[1,'#7ac0ff']]);for(let y=0;y<6;y++)for(let x=0;x<8;x++)o+=paw(x*22+(y%2?11:0),16+y*20,.72,'#9ad0ff',.3);
+o+=glow(75,84,74,'#fff0c8',1)+rays(75,84,150,'#fff6d8',.4,18,0,360,8);
+const cu=(x0,q)=>{const[g,d]=lg([[0,'#8a0a50'],[.4,'#ff6ab0'],[.65,'#e01a80'],[1,'#5a0434']],1,0);return d+`<path d="M${x0} -2H${x0+q*36}Q${x0+q*34} 50 ${x0+q*9} 78Q${x0+q*16} 104 ${x0+q*13} 122H${x0-q*4}Z" fill="url(#${g})" stroke="#3e0424" stroke-width="1.300"/><path d="M${x0+q*-2} 78H${x0+q*13}" stroke="#5a2a04" stroke-width="6"/><path d="M${x0+q*-2} 78H${x0+q*13}" stroke="#ffd04a" stroke-width="3.600"/>`};
+o+=cu(0,1)+cu(150,-1)+bulbs(-2,32,152,32,6,10,['#ffe04a','#ff9af0','#8af0ff']);
+o+=floor(118,75,60,26,5,'#3a62d8','#2a4ab8','#0a1450',1)+rect(0,116,150,78,[[0,'#8ac0ff',.2],[1,'#060a40',.65]]);
+{const[g,d]=lg([[0,'#ff8ae0'],[.5,'#e03ab8'],[1,'#8a1480']]);o+=sh(75,146,64,8,.5,'#1a0440')+d+`<path d="M16 128Q10 138 18 146Q75 154 132 146Q140 138 134 128Q75 122 16 128Z" fill="url(#${g})" stroke="#4a0450" stroke-width="1.500"/><path d="M17 132Q75 126 133 132" fill="none" stroke="#ffe0fa" stroke-width="1.600" opacity=".8"/>`+[[15,130],[135,130],[17,146],[133,146]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="3.400" fill="#ffd04a" stroke="#5a2a04" stroke-width="1"/>`).join('')}
+o+=sh(75,133,46,6,.5,'#2a0440')+chest('pet-epic',75,136,88);
+return o+sparkle([[40,62,5],[112,60,5],[34,104,4],[120,102,4],[75,46,4]])+motes(10,10,140,50,120,'#ffc8ff',.9)};
+// Legendary: the palace over the clouds
+H['pet-legendary']=()=>{let o=rect(0,0,150,192,[[0,'#1a5af0'],[.3,'#5ab8ff'],[.55,'#ffe8a0'],[1,'#ffb04a']])+glow(75,80,90,'#fffbe0',1)+rays(75,82,190,'#fff6c0',.8,20,0,360,9);
+const tw=(x,y,w,h,c)=>{const[g,d]=lg([[0,'#e8d0a0'],[.4,'#fffbf0'],[1,'#d0a868']],1,0),[g2,d2]=lg([[0,c[0]],[1,c[1]]]);return d+d2+`<rect x="${x-w/2}" y="${y}" width="${w}" height="${h}" fill="url(#${g})" stroke="#8a5a1a" stroke-width="1.100"/><path d="M${x-w/2-3} ${y}L${x} ${y-w*1.300}L${x+w/2+3} ${y}Z" fill="url(#${g2})" stroke="#1a2a7a" stroke-width="1.200" stroke-linejoin="round"/><path d="M${x} ${y-w*1.300}v-9" stroke="#8a5a1a" stroke-width="1.300"/><path d="M${x} ${y-w*1.300-9}l9 3l-9 3Z" fill="#ff3a5a" stroke="#7a0a20" stroke-width=".8"/><path d="M${x-2.600} ${y+15}v-5a2.600 2.600 0 0 1 5.200 0v5Z" fill="#5a3ab0" stroke="#8a5a1a" stroke-width=".8"/>`};
+const B=['#6a9aff','#2a4ae0'];o+=tw(20,70,18,60,B)+tw(130,70,18,60,B)+tw(42,56,15,70,B)+tw(108,56,15,70,B)+rect(28,84,94,40,[[0,'#fffbf0'],[1,'#e0c080']],'stroke="#8a5a1a" stroke-width="1.100"');
+for(let x=28;x<120;x+=12)o+=`<rect x="${x}" y="79" width="7" height="7" fill="#fffbf0" stroke="#8a5a1a" stroke-width="1"/>`;
+o+=glow(75,88,52,'#fffbe0',.9)+cld(10,120,60,1)+cld(142,120,60,1)+cld(74,124,90,1);
+{const[g,d]=lg([[0,'#fff2a0'],[.4,'#ffc42a'],[1,'#b0600c']]);o+=sh(75,146,62,8,.4,'#5a2a04')+d+`<path d="M14 132V144Q75 158 136 144V132Z" fill="url(#${g})" stroke="#5a2404" stroke-width="1.500"/><ellipse cx="75" cy="132" rx="61" ry="11" fill="#ffe88a" stroke="#5a2404" stroke-width="1.500"/><ellipse cx="75" cy="131.500" rx="53" ry="8" fill="#3a6af0" stroke="#1a2a8a" stroke-width="1"/>`}
+o+=sh(75,133,42,6,.5,'#0a1040')+chest('pet-legendary',75,136,86,{lc:'#fffbd0',sc:'#1a1a7a'});
+o+=rect(0,150,150,42,[[0,'#fff',0],[.5,'#fff',.5],[1,'#ffe0b0',.9]])+cld(18,160,64,1)+cld(132,162,64,1)+cld(75,172,110,1)+coinsat([[20,146],[131,146],[33,151],[117,151]],14);
+return o+sparkle([[30,48,5.500],[120,50,5.500],[16,98,4.500],[134,98,4.800],[75,36,4.600]])+motes(12,10,140,34,130,'#fffbd0',1)};
+const catface=(x,y,q,c)=>'<g transform="translate('+x+' '+y+') scale('+q+')"><path d="M-7.500 -1.500L-7 -8.500L-2.600 -5.600H2.600L7 -8.500L7.500 -1.500Q8.500 6.500 0 6.800Q-8.500 6.500 -7.500 -1.500Z" fill="'+c+'" stroke="'+c+'" stroke-width="1.200" stroke-linejoin="round"/><circle cx="-3" cy="0" r="1.250" fill="#fff8ea"/><circle cx="3" cy="0" r="1.250" fill="#fff8ea"/><path d="M-1.700 2.600Q0 4.400 1.700 2.600" stroke="#fff8ea" stroke-width="1.100" fill="none" stroke-linecap="round"/></g>';
+const RAR={common:['#d8b48c','#a8744a'],rare:['#6ac0ff','#1a72e8'],epic:['#d88aff','#9a2ae8'],legendary:['#ffe04a','#ff9a0a']};
+// the top's shade under each name, in the name's own ink (ShopChestCards.cs writes the name)
+const CINK={'snack-common':'#7a2a0a','snack-rare':'#7a0a24','snack-epic':'#3a0a78','snack-legendary':'#7a1404','fruit-common':'#0e5a2a','fruit-rare':'#0e5a2a','fruit-epic':'#5a0a6a','fruit-legendary':'#7a3a00','pet-common':'#8a1458','pet-rare':'#0a4a8a','pet-epic':'#3a0a78','pet-legendary':'#0a2a88'};
+const chestCard=k=>{seed=7;const z=k.split('-')[1],r=RAR[z],c='c'+uid++,[fr,fd]=lg([[0,'#fff0b0'],[.25,'#f0b040'],[.7,'#c0761c'],[1,'#8a4a10']]),s='★ '+z.toUpperCase()+' ★',tw=z.length*7+38,[tg,td]=lg([[0,r[0]],[1,r[1]]]);
+return`<rect x="2" y="7" width="156" height="203" rx="21" fill="#3a1500" opacity=".45" filter="url(#b2)"/><rect x="-1.5" y="-1.5" width="163" height="209" rx="22" fill="#5e3410"/>${fd}<rect width="160" height="202" rx="20.5" fill="url(#${fr})"/><rect x="3.4" y="3.4" width="153.2" height="195.2" rx="17.6" fill="#5e3410"/><g transform="translate(5 5)"><clipPath id="${c}"><rect width="150" height="192" rx="16"/></clipPath><g clip-path="url(#${c})" style="isolation:isolate"><g transform="translate(75 0) scale(1.07) translate(-75 -3)">${H[k]()}</g>${rect(0,0,150,36,[[0,CINK[k],.55],[1,CINK[k],0]])}<rect x=".8" y=".8" width="148.4" height="190.4" rx="15.4" fill="none" stroke="#fff" stroke-opacity=".4" stroke-width="1.3"/></g></g>`
++`${td}<rect x="${80-tw/2}" y="-7.5" width="${tw}" height="18" rx="9" fill="#3a1500" opacity=".5"/><rect x="${80-tw/2}" y="-9" width="${tw}" height="18" rx="9" fill="url(#${tg})" stroke="#fff" stroke-width="1.6"/>`+tx(s,80,3.7,9.6,{f:'N',c:z=='legendary'?'#6a2a00':'#fff',w:0})};
+// the icon at a card's top right: who's inside
+const whoIcon=()=>{const[g,d]=lg([[0,'#fffdf2'],[1,'#ffdf9a']]),r=14.5;return`${d}<circle cy="2.4" r="${r+1.6}" fill="#3a1500" opacity=".75"/><circle r="${r+1.6}" fill="#5e3410"/><circle r="${r+.2}" fill="#f0b040"/><circle r="${r-2}" fill="url(#${g})"/>`+catface(-4.6,1,.58,'#c98a4a')+catface(4.6,1,.58,'#c98a4a')+catface(0,1.4,.86,'#6a2f10')};
+
 // ---- the pictures: [name, folder, x, y, w, h (the box drawn), pixels a unit, its drawing]
 const GEMS=`<defs>${Array.from({length:8},(_,i)=>`<image id="G${i}" href="src/gem-${i}.png" x="-50" y="-50" width="100" height="100"/>`).join('')}</defs>`;
 const D='Shop/deals/',C='Chests/gemcard/',P=[];
@@ -513,6 +657,9 @@ add('mega-front',D,[6,150,318,106],3,()=>{PART.v='front';seed=7;const h=`<clipPa
 for(const k in G)add('pack-'+k,D,[-5,-4,134,220],3,()=>packCard(k));
 // the Coins tab's
 for(const k in M)add('coin-'+k,D,[-5,-4,200,220],3,()=>coinCard(k));
+// the Chests tab's: the cards, and the icon on them
+for(const k in H)add('card-'+k,D,[-5,-12,170,228],3,()=>chestCard(k));
+add('who',D,[-17,-17,34,37],4,whoIcon);
 // a bundle's chest, of any group: 100 wide, standing at (60, 100)
 for(const f of fs.readdirSync(path.join(RES,'Shop/img/gc')).filter(f=>/-(epic|legendary)-grow\.png$/.test(f)))add('chest-'+f.replace('-grow.png',''),D,[0,0,120,108],3.2,()=>{const b=fs.readFileSync(path.join(RES,'Shop/img/gc',f));Z['@'+f]=[b.readUInt32BE(16),b.readUInt32BE(20)];return thing('@'+f,60,100,100,{lc:'#fffbd0',sc:'#5a3a9a',la:.5,sa:.42,d:-1,sc2:'#2a1030',ca:.5})});
 // the gem jar: the cave with the jar's back, the gems in it (a picture every 100), the gems on their way, all that's in front

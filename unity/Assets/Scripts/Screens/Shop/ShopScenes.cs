@@ -28,8 +28,8 @@ namespace SquishSquad.Screens
         public Func<string, bool> Sells;
 
         static readonly string[] SceneNames = { "noads", "streak", "streak0", "starter", "snack", "fruit", "pet", "mega" };
-        /// <summary>The cards' scenes (and the gem packs', ShopPacks.cs, and the coin packs', ShopCoins.cs), loaded behind the Shop's loading screen.</summary>
-        public void PreloadDeals() => Preload?.Invoke(SceneNames.Select(n => DealsDir + n).Concat(new[] { "mega-front", "jar", "jar-front", "jar-arc" }.Select(n => DealsDir + n)).Concat(PACK_SCENES.Values).Concat(COIN_SCENES.Select(c => c.pic)));
+        /// <summary>The cards' scenes (and the gem packs', ShopPacks.cs, and the coin packs', ShopCoins.cs, and the chests', ShopChestCards.cs), loaded behind the Shop's loading screen.</summary>
+        public void PreloadDeals() => Preload?.Invoke(SceneNames.Select(n => DealsDir + n).Concat(new[] { "mega-front", "jar", "jar-front", "jar-arc" }.Select(n => DealsDir + n)).Concat(PACK_SCENES.Values).Concat(COIN_SCENES.Select(c => c.pic)).Concat(ChestScenePics));
 
         // the scene's place in its card
         const float SX = 6, SY = 6, SCENE_W = 318, SCENE_H = 250;
