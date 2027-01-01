@@ -25,7 +25,7 @@
 //        pictures in look 2; 1 shading only, 2 thin ink line, 3 bold ink line, 4 bold colour line (the default),
 //        0 the old pictures; src/squad/looks.js. One creature in another look: --look 3 mittens  (or its id; --look
 //        default mittens puts it back on the rest's look)
-// The three launch groups' other 29 creatures (squad.js LATER) stay out of the game until they're shown: --show 92 writes
+// The three launch groups' other 29 creatures (squad.js LATER) stay out of the game until they're shown: --show 97 writes
 // them to config/roster { shown: [creature id] } (and --hide 92 takes them off it).
 // --show / --hide take group keys (heroes, elemental, spooky…) or creature ids (79), several at once.
 import { createRequire } from 'node:module';

@@ -268,8 +268,8 @@ assert.deepStrictEqual(S.hiddenOf({ hidden: 'x' }), S.HIDDEN.concat(S.OFF, S.RET
     assert.deepStrictEqual([0, 1, 2, 3, 4].map((r) => out.filter((c) => c.set === k && c.rar === r).length), [3, 3, 2, 2, 0], k);
     for (const size of ['common', 'rare', 'epic', 'legendary']) assert.ok(S.chestPool(k, size, out.map((c) => c.id)).length, k + ' ' + size);
   }
-  assert.ok(['bunbun', 'pitaya', 'choco', 'melo'].every((k) => out.some((c) => c.key === k)) && !out.some((c) => ['sunny', 'noodle', 'avo', 'corny', 'tutti', 'churro', 'razzy'].includes(c.key)));
-  assert.ok(!S.hiddenOf({ ...launch, shown: ['92'] }).includes('92') && S.hiddenOf({ ...launch, shown: ['92'] }).includes('97'));
+  assert.ok(['bunbun', 'boba', 'sunny', 'pitaya', 'melo'].every((k) => out.some((c) => c.key === k)) && !out.some((c) => ['choco', 'noodle', 'avo', 'corny', 'tutti', 'churro', 'razzy'].includes(c.key)));
+  assert.ok(!S.hiddenOf({ ...launch, shown: ['94'] }).includes('94') && S.hiddenOf({ ...launch, shown: ['94'] }).includes('97'));
 }
 assert.ok(!S.groupOut('elemental') && S.groupOut('elemental', []) && S.groupOut('ocean'));
 assert.deepStrictEqual(S.outIds(['1', '79', '80', '85', 'x']), ['1']);

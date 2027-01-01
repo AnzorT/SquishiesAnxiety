@@ -80,7 +80,7 @@ const SEASON = { key: 'spooky', name: 'Spooky Squish' };
 const R = [
   [0, 'nimbo', 'Nimbo', 'sky', 0], [1, 'mittens', 'Mittens', 'pet', 0], [2, 'mallow', 'Mallow', 'snack', 3],
   [3, 'bao', 'Bao', 'snack', 1], [4, 'dunkie', 'Dunkie', 'snack', 0], [5, 'frybo', 'Frybo', 'snack', 0],
-  [6, 'pip', 'Pip', 'ocean', 0], [7, 'bunbun', 'Bunbun', 'snack', 0], [8, 'jelli', 'Jelli', 'ocean', 2],
+  [6, 'pip', 'Pip', 'ocean', 0], [7, 'bunbun', 'Bunbun', 'snack', 3], [8, 'jelli', 'Jelli', 'ocean', 2],
   [9, 'pina', 'Pina', 'fruit', 2], [10, 'finn', 'Finn', 'ocean', 0], [11, 'sealy', 'Sealy', 'ocean', 1],
   [12, 'biscuit', 'Biscuit', 'pet', 0], [13, 'hana', 'Hana', 'dream', 0], [14, 'choco', 'Choco', 'snack', 3],
   [15, 'prickle', 'Prickle', 'pet', 2], [16, 'lumi', 'Lumi', 'sky', 3], [17, 'kiko', 'Kiko', 'forest', 3],
@@ -166,11 +166,12 @@ const OFF = ['ocean', 'forest', 'sky', 'dream', 'bakery', 'spooky'];
 // a player who owns one keeps him.
 const RETIRED = ['15'];
 // The launch's 30 (user, 2027-01-01): Snack Shack, Fruit Patch and Pet Shop with 10 creatures each: 3 Common, 3 Rare,
-// 2 Epic and 2 Legendary (Bunbun is a Common since then, for Sunny). The three groups' other 29 come later: they aren't
-// out until config/roster { shown: [creature id] } lists them (tools/admin/roster.mjs --show 92), whatever its groups
+// 2 Epic and 2 Legendary, each with the rarity it always had (the user: "do not change their rarities"). The three
+// groups' other 29 come later: they aren't out until config/roster { shown: [creature id] } lists them
+// (tools/admin/roster.mjs --show 97), whatever its groups
 // and its hidden list say. Their Rainbows (Tutti, Corny) are among them: no Rainbow creature for now.
 const LATER = [
-  '2', '29', '31', '32', '34', '36', '44', '87', '89', '90', '91', '92', '94', '95', '96',
+  '2', '14', '29', '31', '32', '34', '36', '44', '87', '89', '90', '91', '94', '95', '96',
   '97', '98', '99', '101', '102', '103', '104', '105', '107', '110', '111', '114', '116', '118',
 ];
 // config/roster { groups: { snack: true, ... } }: the admin's switch per group. Only the groups switched on
