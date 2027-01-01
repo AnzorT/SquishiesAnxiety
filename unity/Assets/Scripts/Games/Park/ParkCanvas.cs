@@ -170,12 +170,16 @@ namespace SquishSquad.Games.Park
         /// <summary>Whether the games may show the creature with this key (config/roster: Screens/RosterConfig sets it in
         /// Unity; null, in tools/unity's tests: every one).</summary>
         public static Func<string, bool> InGames;
-        /// <summary>The ones of `keys` that are out (all of them, should that leave too few for a game).</summary>
+        /// <summary>The ones of `keys` that are out; too few for a game (2027-01-01: only 30 creatures are out): the others
+        /// of `All` that are out too, and every one of `keys` only should even that leave too few.</summary>
         public static string[] Out(string[] keys)
         {
             if (InGames == null) return keys;
             var o = Array.FindAll(keys, k => InGames(k));
-            return o.Length >= 12 ? o : keys;
+            if (o.Length >= 12) return o;
+            var more = new List<string>(o);
+            foreach (var k in All) if (InGames(k) && Array.IndexOf(o, k) < 0) more.Add(k);
+            return more.Count >= 12 ? more.ToArray() : keys;
         }
         /// <summary>The squishies the games may use: only those that are out.</summary>
         public static string[] Keys => Out(All);

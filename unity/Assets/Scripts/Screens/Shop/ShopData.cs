@@ -128,6 +128,9 @@ namespace SquishSquad.Screens
         static readonly string[] OffUntilRead = { "ocean", "forest", "sky", "dream", "bakery", "spooky", "heroes", "elemental" };
         // functions/squad.js RETIRED: out of the design (Prickle, id 15), never out again (one owned stays the player's)
         static readonly string[] RETIRED = { "15" };
+        // functions/squad.js LATER: the three groups' creatures that aren't in the launch's 30 (the user, 2027-01-01), not
+        // out until config/roster's `shown` lists them
+        static readonly string[] LATER = { "2", "14", "29", "31", "32", "33", "34", "36", "44", "87", "89", "90", "91", "92", "95", "96", "97", "98", "99", "101", "102", "103", "104", "105", "107", "110", "111", "114", "116" };
 
         /// <summary>The roster's switches from config/roster (null: none yet, the defaults): what's not out (hiddenOf),
         /// the copies a creature needs (copiesOf), the Rainbow creatures' way (rainbowOf), set rewards (setRewardsOf).</summary>
@@ -156,7 +159,8 @@ namespace SquishSquad.Screens
             }
             else if (cfg != null && cfg.TryGetValue("hidden", out hl) && hl is IList<object> list) h = list.Select(S).ToList();
             else h = _hiddenDefault.ToList();
-            return h.Concat(RETIRED).Distinct().ToArray();
+            var shown = cfg != null && cfg.TryGetValue("shown", out var sh) && sh is IList<object> sl ? sl.Select(S).ToList() : new List<string>();
+            return h.Concat(RETIRED).Concat(LATER.Where(id => !shown.Contains(id))).Distinct().ToArray();
         }
 
         // copiesOf: 4 counts (an old list of 5: its 5th ignored), each a whole number 1..99, else the defaults

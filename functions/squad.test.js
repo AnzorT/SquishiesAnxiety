@@ -40,7 +40,7 @@ assert.deepStrictEqual(S.ROSTER.filter((c) => c.rar === 4).map((c) => c.key).sor
 // Prickle left the design: never out again (a player who owns him keeps him)
 assert.ok(S.hiddenOf(null).includes('15') && !S.isOut(S.BY_ID['15'], S.hiddenOf({ groups: { pet: true } })));
 // config/roster { groups }: only the groups switched on are out
-assert.deepStrictEqual(S.hiddenOf({ groups: { snack: true, pet: true }, hidden: ['3', 'fruit'] }).sort(),
+assert.deepStrictEqual(S.hiddenOf({ groups: { snack: true, pet: true }, hidden: ['3', 'fruit'], shown: S.LATER }).sort(),
   ['15', '3', 'bakery', 'dream', 'elemental', 'forest', 'fruit', 'heroes', 'ocean', 'sky', 'spooky']);
 assert.deepStrictEqual(S.SET_OF.elemental.ids, ['80', '81', '82', '83', '84', '85']);
 // Ids are permanent (the collection is keyed by them): this list only ever
@@ -255,9 +255,23 @@ assert.deepStrictEqual(S.lineup(D20), L20);
 assert.notDeepStrictEqual(S.lineup('2026-10-21'), L20);
 
 // not out yet: the Heroes groups (squad.js HIDDEN, or config/roster's list), and the retired creatures always
-assert.deepStrictEqual(S.hiddenOf(null), ['heroes', 'elemental', '15']);
-assert.deepStrictEqual(S.hiddenOf({ hidden: [] }), ['15']);
-assert.deepStrictEqual(S.hiddenOf({ hidden: 'x' }), S.HIDDEN.concat(S.RETIRED));
+assert.deepStrictEqual(S.hiddenOf(null), ['heroes', 'elemental', ...S.OFF, '15', ...S.LATER]);
+assert.deepStrictEqual(S.hiddenOf({ hidden: [] }), ['15', ...S.LATER]);
+assert.deepStrictEqual(S.hiddenOf({ hidden: 'x' }), S.HIDDEN.concat(S.OFF, S.RETIRED, S.LATER));
+// the launch's 30: 10 of each of the three groups, 10 Common, 10 Rare, 5 Epic, 5 Legendary, no Rainbow; every chest of a
+// group has something in it; config/roster's `shown` brings one of the others out
+{
+  const launch = { groups: { snack: true, fruit: true, pet: true } };
+  const out = S.ROSTER.filter((c) => S.isOut(c, S.hiddenOf(launch)));
+  assert.strictEqual(out.length, 30);
+  for (const k of ['snack', 'fruit', 'pet']) {
+    assert.strictEqual(out.filter((c) => c.set === k).length, 10, k);
+    for (const size of ['common', 'rare', 'epic', 'legendary']) assert.ok(S.chestPool(k, size, out.map((c) => c.id)).length, k + ' ' + size);
+  }
+  assert.deepStrictEqual([0, 1, 2, 3, 4].map((r) => out.filter((c) => c.rar === r).length), [10, 10, 5, 5, 0]);
+  assert.ok(['bunbun', 'pitaya'].every((k) => out.some((c) => c.key === k)) && !out.some((c) => ['sunny', 'noodle', 'avo', 'corny', 'tutti'].includes(c.key)));
+  assert.ok(!S.hiddenOf({ ...launch, shown: ['92'] }).includes('92') && S.hiddenOf({ ...launch, shown: ['92'] }).includes('97'));
+}
 assert.ok(!S.groupOut('elemental') && S.groupOut('elemental', []) && S.groupOut('ocean'));
 assert.deepStrictEqual(S.outIds(['1', '79', '80', '85', 'x']), ['1']);
 assert.deepStrictEqual(S.outIds(['1', '79', '80'], ['80']), ['1', '79']); // one creature by id

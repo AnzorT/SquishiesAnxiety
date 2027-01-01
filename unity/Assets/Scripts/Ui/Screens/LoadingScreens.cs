@@ -46,7 +46,7 @@ namespace SquishSquad.Ui.Screens
             "Open the daily chest every day to grow your streak",
             "Spin the Daily Spin once a day for coins, gems or a chest",
             "A free chest waits in the Shop every 4 hours",
-            "Unlock every pal in a group to open its rainbow chest",
+            "Collect enough copies of a pal to unlock it",
             "Level up to open more rooms in your house",
             "The Backyard unlocks the mini games",
         };
@@ -57,7 +57,7 @@ namespace SquishSquad.Ui.Screens
             "Legendary chests hold only Legendary pals",
             "A pal you already have turns into coins",
             "Claim the Deals streak every day for bigger rewards",
-            "Unlock every pal in a group to open its rainbow chest",
+            "Collect enough copies of a pal to unlock it",
         };
 
         public const double Every = 3000, Fade = 300;

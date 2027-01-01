@@ -141,8 +141,9 @@ namespace SquishSquad.Screens
             // ---- My Squad ----
             A("squad", "own5", "Squad of Five", "Own 5 squishies", owned, 5, 1, "5");
             A("squad", "own15", "Growing Gang", "Own 15 squishies", owned, 15, 2, "15");
-            A("squad", "own30", "Big Family", "Own 30 squishies", owned, 30, 3, "30");
-            A("squad", "own60", "Squish Crowd", "Own 60 squishies", owned, 60, 4, "60");
+            // (only while there are more than that to own: with 30 out, owning 30 is "Own all 30")
+            if (total > 30) A("squad", "own30", "Big Family", "Own 30 squishies", owned, 30, 3, "30");
+            if (total > 60) A("squad", "own60", "Squish Crowd", "Own 60 squishies", owned, 60, 4, "60");
             A("squad", "ownAll", "Collector Supreme", $"Own all {total} squishies", owned, Math.Max(1, total), 5, "ALL");
             A("squad", "rare1", "Rare Find", "Own a Rare squishy", OwnedOf("Rare"));
             A("squad", "epic1", "Epic Pal", "Own an Epic squishy", OwnedOf("Epic"));

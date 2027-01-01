@@ -35,6 +35,8 @@ namespace SquishSquad.Menu
             CharactersLayout l;
             using (SquishSquad.App.PerfLog.Span("chars: roster"))
                 l = LevelPassPage.Roster?.Only(c => SquishSquad.Screens.RosterConfig.IdOut(c.appId));
+            // (no tip about Rainbow creatures while none can be had: Screens/Common/Unlocks)
+            if (l?.gs?.tips != null && !SquishSquad.Screens.Unlocks.Rainbow) l.gs.tips = Array.FindAll(l.gs.tips, t => t.text == null || t.text.IndexOf("Rainbow", StringComparison.OrdinalIgnoreCase) < 0);
             using (SquishSquad.App.PerfLog.Span("chars: page made"))
                 return l == null ? null : new CharactersPage(l, parent, w, h, nowMs, order);
         }

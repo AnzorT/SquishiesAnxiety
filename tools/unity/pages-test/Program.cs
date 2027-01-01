@@ -131,7 +131,9 @@ static partial class Program
         yield return Scene($"shape-ch-epicfruit-{W}x{H}", null, null, "Characters", both.Draw(9000), new[] { W, H });
         yield return Scene($"shape-ch-none-{W}x{H}", null, null, "Characters", Filtered(C, "r4", "g3").Draw(9000), new[] { W, H });
         yield return Scene($"shape-ch-fading-{W}x{H}", null, null, "Characters", Filtered(C, "r1").Draw(5060), new[] { W, H });
-        var three = C.Only(c1 => c1.set == "snack" || c1.set == "fruit" || c1.set == "pet");
+        // (functions/squad.js LATER: the three groups' creatures that aren't among the launch's 30)
+        var later = System.Text.RegularExpressions.Regex.Matches(System.Text.RegularExpressions.Regex.Match(File.ReadAllText(Path.Combine(Root, "functions/squad.js")), @"const LATER = \[([^\]]*)\]").Groups[1].Value, @"\d+").Select(x => x.Value).ToHashSet();
+        var three = C.Only(c1 => (c1.set == "snack" || c1.set == "fruit" || c1.set == "pet") && !later.Contains(c1.appId));
         yield return Scene($"shape-ch-three-{W}x{H}", null, null, "Characters", Filtered(three).Draw(9000), new[] { W, H });
         yield return Scene($"shape-ch-three-pets-{W}x{H}", null, null, "Characters", Filtered(three, "g2").Draw(9000), new[] { W, H });
         // MOVES open (moves-mittens.txt: native-host.js moves("mittens")), a move playing, then scrolled into the House

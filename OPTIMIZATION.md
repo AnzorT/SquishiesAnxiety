@@ -1007,3 +1007,7 @@ How a locked card is drawn, and why it should cost nothing while it's up:
 
 Checked on the PC: `levelup-test check` (the table, the level road and the park's order agree), `house-test levels`,
 `squishdoku-test shots` (`hub-blitz-locked`), `club-page-test` (`2b-level-locked`), `shop-test render` with `LV=N`.
+
+The launch's 30 creatures (the same day; `functions/squad.js` LATER): fewer cards on the Characters page and fewer
+pictures loaded by the games, nothing new per frame. Squish Sort tops its deal up from the other theme when a level holds
+more squishies than its own has out (`SortLevel.PoolFor`, once a round; `sort-test launch`). Not measured on the phone.

@@ -42,11 +42,12 @@ namespace SquishSquad.Screens
         public static string TierOf(string id) { Load(); var c = ById(id); return c == null ? null : _rarity[c.Rar]; }
 
         /// <summary>App.js `counted`: the roster without what isn't out yet (config/roster, RosterConfig: by default the
-        /// Masked and Elemental Heroes, and Prickle, retired), unless the player owns it.</summary>
+        /// Masked and Elemental Heroes, and Prickle, retired), unless the player owns it. (2027-01-01: not Nimbo, whom
+        /// every new account owns: while his group isn't out, "all" is the 30 that are.)</summary>
         public static List<Creature> Counted(IDictionary<string, object> profile)
         {
             Load();
-            return _all.Where(c => RosterConfig.IsOut(c.Set, c.Id) || Prof.Owns(profile, c.Id)).ToList();
+            return _all.Where(c => RosterConfig.IsOut(c.Set, c.Id) || (c.Id != "0" && Prof.Owns(profile, c.Id))).ToList();
         }
 
         // ---- pictures ------------------------------------------------------------------------------------------------

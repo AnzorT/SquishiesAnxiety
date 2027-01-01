@@ -25,6 +25,8 @@
 //        pictures in look 2; 1 shading only, 2 thin ink line, 3 bold ink line, 4 bold colour line (the default),
 //        0 the old pictures; src/squad/looks.js. One creature in another look: --look 3 mittens  (or its id; --look
 //        default mittens puts it back on the rest's look)
+// The three launch groups' other 29 creatures (squad.js LATER) stay out of the game until they're shown: --show 92 writes
+// them to config/roster { shown: [creature id] } (and --hide 92 takes them off it).
 // --show / --hide take group keys (heroes, elemental, spooky…) or creature ids (79), several at once.
 import { createRequire } from 'node:module';
 import path from 'node:path';
@@ -34,7 +36,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const require = createRequire(path.join(ROOT, 'functions', 'package.json'));
 const { initializeApp, applicationDefault } = require('firebase-admin/app');
 const { getFirestore } = require('firebase-admin/firestore');
-const { GROUPS, BY_ID, hiddenOf, setRewardsOf, rainbowOf } = require(path.join(ROOT, 'functions', 'squad.js'));
+const { GROUPS, BY_ID, LATER, hiddenOf, setRewardsOf, rainbowOf } = require(path.join(ROOT, 'functions', 'squad.js'));
 
 if (!process.env.GOOGLE_APPLICATION_CREDENTIALS) {
   console.error('Set GOOGLE_APPLICATION_CREDENTIALS to the service-account key.');
@@ -98,13 +100,17 @@ if (flag === '--set-rewards') {
 } else if (flag === '--groups' || (flag && names.length)) {
   const groups = groupsOf(cfg);
   let ids = idsOf(cfg);
+  let shown = cfg && Array.isArray(cfg.shown) ? cfg.shown.map(String) : [];
   for (const n of names) {
     if (GROUP_KEYS.includes(n)) groups[n] = flag === '--show';
-    else ids = flag === '--show' ? ids.filter((x) => x !== n) : [...new Set([...ids, n])];
+    else {
+      ids = flag === '--show' ? ids.filter((x) => x !== n) : [...new Set([...ids, n])];
+      shown = flag === '--show' && LATER.includes(n) ? [...new Set([...shown, n])] : shown.filter((x) => x !== n);
+    }
   }
   for (const k of GROUP_KEYS) if (typeof groups[k] !== 'boolean') groups[k] = false;
-  await ref.set({ groups, hidden: ids }, { merge: true });
-  hidden = hiddenOf({ ...cfg, groups, hidden: ids });
+  await ref.set({ groups, hidden: ids, shown }, { merge: true });
+  hidden = hiddenOf({ ...cfg, groups, hidden: ids, shown });
   console.log('config/roster written');
 }
 console.log('Groups: ' + GROUP_KEYS.map((k) => `${k} ${!hidden.includes(k) ? 'ON' : 'off'}`).join(', '));

@@ -22,7 +22,7 @@ using SquishSquad.Vector;
 
 static class Program
 {
-    static string Root => Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../../"));
+    public static string Root => Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../../"));
     public static string Res(string p) => Path.Combine(Root, "unity/Assets/Resources", p);
 
     static int Main(string[] args)
@@ -40,6 +40,7 @@ static class Program
         if (args[0] == "newsflow") return NewsFlow.Run();
         if (args[0] == "twistshots") return TwistShots.Run(args.Length > 1 && !args[1].StartsWith("--") ? args[1] : null, args.Contains("--full"));
         if (args[0] == "geo") return Geo();
+        if (args[0] == "launch") return LaunchTest.Run();
         if (args[0] == "doors") return Doors(args[1], args.Skip(2).Select(int.Parse).ToArray());
         return Level(args[0], args.Length > 1 ? args[1] : "");
     }

@@ -72,6 +72,14 @@ static class Emu
         var writes = ShopData.All.Select(c => (object)new Dictionary<string, object> { ["update"] = new Dictionary<string, object> { ["name"] = $"projects/demo-squish/databases/(default)/documents/creatures/{c.Id}", ["fields"] = new Dictionary<string, object> { ["name"] = new Dictionary<string, object> { ["stringValue"] = c.Name } } } }).ToList();
         var seeded = await http.Send(new HttpRequest { Method = "POST", Url = "http://127.0.0.1:8080/v1/projects/demo-squish/databases/(default)/documents:commit", Headers = { ["Authorization"] = "Bearer owner" }, Body = Json.Write(new Dictionary<string, object> { ["writes"] = writes }) });
         Check(seeded.Ok, $"the catalog: {writes.Count} creatures seeded");
+        // the launch's switches (config/roster): the three groups, and the 30 of functions/squad.js LATER, on both sides
+        var roster = new Dictionary<string, object> { ["groups"] = new Dictionary<string, object> { ["snack"] = true, ["fruit"] = true, ["pet"] = true } };
+        object On(string k) => new Dictionary<string, object> { ["booleanValue"] = true };
+        var rosterDoc = new Dictionary<string, object> { ["fields"] = new Dictionary<string, object> { ["groups"] = new Dictionary<string, object> { ["mapValue"] = new Dictionary<string, object> { ["fields"] = new[] { "snack", "fruit", "pet" }.ToDictionary(k => k, On) } } } };
+        var put = await http.Send(new HttpRequest { Method = "PATCH", Url = "http://127.0.0.1:8080/v1/projects/demo-squish/databases/(default)/documents/config/roster", Headers = { ["Authorization"] = "Bearer owner" }, Body = Json.Write(rosterDoc) });
+        RosterConfig.Set(roster);
+        int launch = ShopData.All.Count(c => ShopData.IsOut(c, ShopData.Hidden));
+        Check(put.Ok && launch == 30, $"config/roster's three groups: {launch} creatures out");
         Console.WriteLine("chests:");
         var hot = ShopData.Lineup(today);
         // the free chest first: a new player's is the welcome chest (Mittens, whole)

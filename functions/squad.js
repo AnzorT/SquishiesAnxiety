@@ -80,7 +80,7 @@ const SEASON = { key: 'spooky', name: 'Spooky Squish' };
 const R = [
   [0, 'nimbo', 'Nimbo', 'sky', 0], [1, 'mittens', 'Mittens', 'pet', 0], [2, 'mallow', 'Mallow', 'snack', 3],
   [3, 'bao', 'Bao', 'snack', 1], [4, 'dunkie', 'Dunkie', 'snack', 0], [5, 'frybo', 'Frybo', 'snack', 0],
-  [6, 'pip', 'Pip', 'ocean', 0], [7, 'bunbun', 'Bunbun', 'snack', 3], [8, 'jelli', 'Jelli', 'ocean', 2],
+  [6, 'pip', 'Pip', 'ocean', 0], [7, 'bunbun', 'Bunbun', 'snack', 0], [8, 'jelli', 'Jelli', 'ocean', 2],
   [9, 'pina', 'Pina', 'fruit', 2], [10, 'finn', 'Finn', 'ocean', 0], [11, 'sealy', 'Sealy', 'ocean', 1],
   [12, 'biscuit', 'Biscuit', 'pet', 0], [13, 'hana', 'Hana', 'dream', 0], [14, 'choco', 'Choco', 'snack', 3],
   [15, 'prickle', 'Prickle', 'pet', 2], [16, 'lumi', 'Lumi', 'sky', 3], [17, 'kiko', 'Kiko', 'forest', 3],
@@ -158,10 +158,21 @@ const SET_OF = Object.fromEntries(
 // list) needs no app update or deploy: the next chest can drop it
 // (tools/admin/roster.mjs).
 const HIDDEN = ['heroes', 'elemental'];
+// The groups that come later (user, 2026-12-24: only Snack Shack, Fruit Patch and Pet Shop are in the game): not out
+// either while config/roster has no switches at all (the app's ShopData.OffUntilRead).
+const OFF = ['ocean', 'forest', 'sky', 'dream', 'bakery', 'spooky'];
 // config/roster's list as read (missing or broken: the one above)
 // Creatures out of the design (Prickle, id 15: the Nov 13 design put Truffle in his place). Never out again;
 // a player who owns one keeps him.
 const RETIRED = ['15'];
+// The launch's 30 (user, 2027-01-01): Snack Shack, Fruit Patch and Pet Shop with 10 creatures each, 10 Common, 10 Rare,
+// 5 Epic and 5 Legendary (Bunbun is a Common since then, for Sunny). The three groups' other 29 come later: they aren't
+// out until config/roster { shown: [creature id] } lists them (tools/admin/roster.mjs --show 92), whatever its groups
+// and its hidden list say. Their Rainbows (Tutti, Corny) are among them: no Rainbow creature for now.
+const LATER = [
+  '2', '14', '29', '31', '32', '33', '34', '36', '44', '87', '89', '90', '91', '92', '95',
+  '96', '97', '98', '99', '101', '102', '103', '104', '105', '107', '110', '111', '114', '116',
+];
 // config/roster { groups: { snack: true, ... } }: the admin's switch per group. Only the groups switched on
 // (true) are out; a group not listed isn't. Its `hidden` list can still hide single creatures (ids).
 // Without `groups`, the older `hidden` list of groups and ids (else HIDDEN) is what's not out.
@@ -170,8 +181,9 @@ const hiddenOf = (cfg) => {
   if (cfg && cfg.groups && typeof cfg.groups === 'object' && !Array.isArray(cfg.groups)) {
     h = GROUPS.map((g) => g.key).filter((k) => cfg.groups[k] !== true);
     if (Array.isArray(cfg.hidden)) h = h.concat(cfg.hidden.map(String).filter((x) => !GROUPS.some((g) => g.key === x)));
-  } else h = cfg && Array.isArray(cfg.hidden) ? cfg.hidden.map(String) : HIDDEN;
-  return [...new Set(h.concat(RETIRED))];
+  } else h = cfg && Array.isArray(cfg.hidden) ? cfg.hidden.map(String) : HIDDEN.concat(OFF);
+  const shown = cfg && Array.isArray(cfg.shown) ? cfg.shown.map(String) : [];
+  return [...new Set(h.concat(RETIRED, LATER.filter((id) => !shown.includes(id))))];
 };
 const isOut = (c, hidden = HIDDEN) => !hidden.includes(c.set) && !hidden.includes(c.id);
 // a group is out while a chest of it has something out to drop
@@ -1011,7 +1023,9 @@ module.exports = {
   BY_ID,
   SET_OF,
   HIDDEN,
+  OFF,
   RETIRED,
+  LATER,
   REWARD_KEYS,
   hiddenOf,
   isOut,

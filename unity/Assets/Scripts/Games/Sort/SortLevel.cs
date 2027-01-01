@@ -140,6 +140,18 @@ namespace SquishSquad.Games.Sort
             var l = pool.FindAll(p => IdIsOut(p.Id));
             return l.Count > 0 ? l : pool;
         }
+        /// <summary>The theme's squishies that are out; with fewer than `need` (2027-01-01: only 30 are out, and the big
+        /// fridges hold up to 16), the other theme's too, so a level never deals fewer than it says.</summary>
+        List<PoolEntry> PoolFor(string theme, int need)
+        {
+            var own = OutPool(_data.Pools[theme]);
+            if (own.Count >= need) return own;
+            var l = new List<PoolEntry>(own);
+            foreach (var kv in _data.Pools)
+                if (kv.Key != theme && IdIsOut != null)
+                    foreach (var e in kv.Value) if (l.Count < need && IdIsOut(e.Id) && !l.Exists(q => q.Id == e.Id)) l.Add(e);
+            return l;
+        }
         public Func<double> Random = new System.Random().NextDouble;
 
         string _theme;   // (Blitz: the round's, fridge and cupboard taking turns)
@@ -911,7 +923,13 @@ namespace SquishSquad.Games.Sort
             var rec = Levels.Record(Profile);
             if (_blitz) Spec = Levels.BlitzSpec(_idx, rec.BSkill);
             else Spec = Levels.LevelSpec(_lv, rec.Of(_theme).Skill);
-            Board = MakeBoardHook != null ? MakeBoardHook(Spec) : Sort.Board.MakeBoard(Spec, OutPool(_data.Pools[_theme]), Random, Props.Kinds);
+            if (MakeBoardHook != null) Board = MakeBoardHook(Spec);
+            else
+            {
+                var pool = PoolFor(_theme, Spec.Count + Spec.Decoys);
+                Spec.Decoys = Math.Max(0, Math.Min(Spec.Decoys, pool.Count - Spec.Count));   // (never more impostors said than dealt)
+                Board = Sort.Board.MakeBoard(Spec, pool, Random, Props.Kinds);
+            }
             _m = SortModels.ModelOf(_theme, Spec.Model);
             _tg = TrayWide(AreaW, AreaH, Board.TrayCap);
             // (the shelves start under the top HUD, 2026-12-12: SortArt.TopBand)
