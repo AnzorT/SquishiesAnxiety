@@ -18,8 +18,12 @@ service firebase.storage {
     // this also means `write` (which covers delete, where request.resource
     // is null) no longer needs a `request.resource`-based condition, so
     // deleteCustomAssets's cleanup delete works too.
+    //
+    // No uploads while the creature maker is off (2027-01-01;
+    // functions/index.js CREATOR_ON): then it was `allow read, write`.
     match /customUploads/{uid}/{file} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if false;
     }
 
     // Generated .glb models. Written only by generateCustomModel (admin

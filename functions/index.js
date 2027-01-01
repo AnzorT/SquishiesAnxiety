@@ -67,6 +67,13 @@ const { spendCredit } = require('./purchases');
 admin.initializeApp();
 setGlobalOptions({ region: 'us-central1', maxInstances: 10 });
 
+// The creature maker is off (2027-01-01, the user: "for now, no option to create a creature"): every new account gets
+// one free creature and Tripo is paid for each, while the Unity app doesn't offer it. Nothing is asked of Tripo while
+// this is false. Back on: true here, and the rules that go with it (firestore.rules customCreatures, storage.rules
+// customUploads), then deploy functions, firestore:rules and storage.
+const CREATOR_ON = false;
+const CREATOR_OFF_MESSAGE = 'Making your own squishy is closed for now. You have not been charged.';
+
 const TRIPO_API_KEY = defineSecret('TRIPO_API_KEY');
 const TRIPO_TASK_BASE = 'https://api.tripo3d.ai/v2/openapi';
 const TRIPO_ACCOUNT_BASE = 'https://openapi.tripo3d.ai/v3';
@@ -125,6 +132,7 @@ const spendCreditUpdate = (snap) => spendCredit(snap.exists ? snap.data() : {});
 exports.checkTripoBalance = onSchedule(
   { schedule: 'every 60 minutes', secrets: [TRIPO_API_KEY] },
   async () => {
+    if (!CREATOR_ON) return;
     const res = await fetch(`${TRIPO_ACCOUNT_BASE}/account/balance`, {
       headers: { Authorization: `Bearer ${TRIPO_API_KEY.value()}` },
     });
@@ -162,6 +170,11 @@ exports.generateCustomModel = onDocumentWritten(
     const after = event.data?.after?.data();
     if (!after) return; // deleted
     const { uid, id } = event.params;
+    if (!CREATOR_ON) {
+      // (no credit spent; the rules don't let the app write one either: this is for one already on its way)
+      if (after.status === 'pending') await event.data.after.ref.set({ status: 'blocked', error: CREATOR_OFF_MESSAGE }, { merge: true });
+      return;
+    }
     const userRef = admin.firestore().doc(`users/${uid}`);
 
     // Assemble-path creatures are born 'ready' client-side straight away —

@@ -40,9 +40,12 @@ service cloud.firestore {
         && !request.resource.data.keys().hasAny(['paidCredits', 'creationDiscountPct', 'lastSpinDay', 'adSpins', 'spins', 'wheelJackpot', 'gems', 'col', 'pity', 'epic', 'chestBag', 'chestVideos', 'dealDay', 'giftDay', 'gemFirst', 'chestOpens', 'tierPulls', 'freeAt', 'adChests', 'passXp', 'passGot', 'passPrem', 'levelGot', 'shopStreak', 'jarBase', 'gemJar', 'offersBought', 'copies', 'invite']);
 
       // Player-made creatures (image-to-3D via the creator flow). Fully
-      // owned by that user — nobody else reads or writes them.
+      // owned by that user — nobody else reads or writes them. None can be
+      // made while the creature maker is off (2027-01-01; functions/index.js
+      // CREATOR_ON): then it was `allow read, write`.
       match /customCreatures/{creatureId} {
-        allow read, write: if request.auth != null && request.auth.uid == userId;
+        allow read, delete: if request.auth != null && request.auth.uid == userId;
+        allow create, update: if false;
       }
 
       // The Squad Crib's home (src/crib/): the squad's rooms, stats and
