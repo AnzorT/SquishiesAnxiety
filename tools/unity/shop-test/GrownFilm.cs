@@ -3,6 +3,9 @@
 //   in, Google Play's payment (not drawn: a plain note stands where its own window opens), the pack smashed open, the gems in the
 //   pill. Frames f00000.png...; FILM_FROM / FILM_UPTO: only those drawn. A ring shows each tap.
 //   FILM_SAY=<words>: a note at the top; FILM_STOP=pay: it ends at the payment.
+// ... insidepic <out.png> [scale]
+//   An idea shown, not in the game (2027-01-01): the Pet Shop's chests as they are, and under them the same with who's inside
+//   told before the price (Brazil, Belgium: nothing random to pay for).
 // ... regionfilm <out dir> [every ms] [scale]
 //   An idea shown, not in the game (2027-01-01): the Shop where chests can't be sold for gems (Brazil, Belgium). Epic and
 //   Legendary chests, the daily deal and the bundles with chests in them taken out of the pictures here, the rest moved up.
@@ -191,4 +194,42 @@ static partial class Program
         return 0;
     }
     static ScreenPiece Moved(ScreenPiece p, float dx) => new ScreenPiece { Id = p.Id, Svg = p.Svg, Picture = p.Picture, Solid = p.Solid, W = p.W, H = p.H, Margin = p.Margin, Opacity = p.Opacity, Transform = Affine.Translate(dx, 0) * p.Transform };
+
+    static int InsidePic(string path, float scale)
+    {
+        var who = new Dictionary<string, (string key, string name)> { ["common"] = ("biscuit", "Biscuit"), ["rare"] = ("quill", "Quill"), ["epic"] = ("poppy", "Poppy"), ["legendary"] = ("waffles", "Waffles") };
+        var t = new Ticker(0);
+        Ticker.Default = t;
+        var shop = new ShopView(ShopPlayer(0), null, "chests", W, H, t, () => T0.AddMilliseconds(t.Now));
+        shop.ShowGroup("pet");
+        for (int i = 0; i < 40; i++) { t.Tick(t.Now + 16); shop.Pieces(); }
+        int w = (int)(W * scale), h = (int)(H * scale);
+        for (int k = 0; k < 2; k++)
+        {
+            var list = new List<ScreenPiece>();
+            foreach (var p in shop.Pieces())
+            {
+                string size = p.Id.Substring(p.Id.LastIndexOf('-') + 1);
+                if (k == 0 || !who.TryGetValue(size, out var c)) { list.Add(p); continue; }
+                if (p.Id == "art-pet-" + size)
+                {
+                    // the chest behind, its pal in front of it, the pal's name under them
+                    var a = new UiSvg(144, 112);
+                    ShopArt.Contain(a, ShopArt.Chest("pet", size + "-grow"), 2, 14, 80, 72);
+                    ShopView.CreaturePicPublic(a, c.key, 56, 6, 84);
+                    string say = c.name + " is inside!";
+                    var f = Kit.T(Kit.Display, 12.5f, "#ffffff");
+                    float tw = Kit.W(say, f) + 20;
+                    a.Box((144 - tw) / 2, 87, tw, 20, new BoxStyle { Radius = 10, Background = "#3b2a86", BorderWidth = 1.5f, BorderColor = "#ffffff" });
+                    a.Text(say, (144 - tw) / 2 + 10, 87 + (20 - Kit.LH(f)) / 2, f);
+                    var card = shop.BoxOf("art:pet:" + size).Value;
+                    list.Add(Kit.Piece(p.Id, a, card.X, card.Y, 1, null, 2));
+                }
+                else list.Add(p);
+            }
+            list.Add(k == 0 ? Note("Now: you don't know who") : Note("Idea: you see who's inside", "#1f7a3a"));
+            Png.Write(path.Replace(".png", $"-{k + 1}.png"), w, h, Draw(Pieces.Compose(list, W, H), w, h));
+        }
+        return 0;
+    }
 }

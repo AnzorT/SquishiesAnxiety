@@ -70,6 +70,7 @@ static partial class Program
         if (mode == "packframes") { ShopData.Ensure(); return PackFrames(args.Length > 1 ? args[1] : "-", args.Length > 2 ? args[2] : null); }
         if (mode == "chestsmash") { ShopData.Ensure(); return ChestSmash(args.Length > 1 ? args[1] : null); }
         if (mode == "grownfilm") { ShopData.Ensure(); return GrownFilm(args[1], args.Length > 2 ? double.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture) : 50, args.Length > 3 ? float.Parse(args[3], System.Globalization.CultureInfo.InvariantCulture) : 1); }
+        if (mode == "insidepic") { ShopData.Ensure(); return InsidePic(args[1], args.Length > 2 ? float.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture) : 2); }
         if (mode == "regionfilm") { ShopData.Ensure(); return RegionFilm(args[1], args.Length > 2 ? double.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture) : 50, args.Length > 3 ? float.Parse(args[3], System.Globalization.CultureInfo.InvariantCulture) : 1); }
         if (mode == "packsflow") { ShopData.Ensure(); return PacksFlow(); }
         if (mode == "coinsflow") { ShopData.Ensure(); return CoinsFlow(); }
