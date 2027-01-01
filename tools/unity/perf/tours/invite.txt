@@ -23,14 +23,14 @@ shot characters
 swipe 1600 940 700 940 400
 wait 2
 step filter-epic open=1
-tap 220 424
+tap 855 772
 wait 3
 step filter-group open=1
-tap 220 614
+tap 2155 772
 wait 3
 shot filtered
 step filter-all open=1
-tap 400 236
+tap 130 772
 wait 3
 swipe 1600 940 300 940 250
 wait 3

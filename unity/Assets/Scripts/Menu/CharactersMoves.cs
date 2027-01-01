@@ -42,7 +42,7 @@ namespace SquishSquad.Menu
 
         // the panel (pu): Edge from the page's right edge, from `top` (under the button) down to Bottom (clear of the card
         // row's labels); the list in its well (Frame in from the panel's edge), the rows Pad in from the well's sides
-        public const double Edge = 16, PanelW = 214, Bottom = 270, Frame = 8, Pad = 6, LabelH = 22, LabelGap = 5, ChipH = 30, Gap = 5, GroupGap = 10;
+        public const double Edge = 16, PanelW = 214, Bottom = 262, Frame = 8, Pad = 6, LabelH = 22, LabelGap = 5, ChipH = 30, Gap = 5, GroupGap = 10;
         const string Well = "#b9793f";
         static readonly TextStyle ChipText = new TextStyle { Font = "Nunito_800ExtraBold", Size = 12.5f, LetterSpacing = 0.2f, Color = PageText.Ink };
         static readonly TextStyle LabelText = new TextStyle { Font = "Fredoka_700Bold", Size = 12.5f, LetterSpacing = 0.4f, Color = PageText.Ink };

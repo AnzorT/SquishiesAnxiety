@@ -1011,3 +1011,8 @@ Checked on the PC: `levelup-test check` (the table, the level road and the park'
 The launch's 30 creatures (the same day; `functions/squad.js` LATER): fewer cards on the Characters page and fewer
 pictures loaded by the games, nothing new per frame. Squish Sort tops its deal up from the other theme when a level holds
 more squishies than its own has out (`SortLevel.PoolFor`, once a round; `sort-test launch`). Not measured on the phone.
+
+The Characters page's buttons (the same day; `Menu/CharactersFilter.cs`, `CharactersButtons.cs`): one line over the cards
+instead of the chips at the left and the row's labels. Each is one small picture drawn once, lit and not (up to 9 drawn on
+opening, 1-2 on a tap); a frame places them, and the lit one's shine is one more small piece for 0.6 s of every 3.4 s.
+Not measured on the phone: `perf/tours/` has the page's taps.

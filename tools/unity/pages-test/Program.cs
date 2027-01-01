@@ -35,6 +35,7 @@ static partial class Program
         Directory.CreateDirectory(Path.Combine(_out, "svg"));
         var which = args.Length > 0 ? args[0] : "lp,ch";
         var jobs = new List<object>();
+        if (which == "buttons") return Buttons();
         if (which == "smoke") { jobs.AddRange(Smoke()); which = ""; }
         if (which == "shape")
         {
@@ -118,8 +119,7 @@ static partial class Program
         var C = JsonSerializer.Deserialize<CharactersLayout>(File.ReadAllText(Res("Characters/characters.json")), Opts);
         var c = new CharactersModel(C, W, H, C.demo.owned, C.demo.sel, 0);
         yield return Scene($"shape-ch-{W}x{H}", null, null, "Characters", c.Draw(9000), new[] { W, H });
-        // the filters: a rarity, a group, both (its chip held), a pair with none; then only the three groups that are out,
-        // and the 30 creatures proposed for the launch (2026-12-31)
+        // the buttons over the row: a rarity; a group after it, held; the row fading in; then only the launch's 30 creatures
         CharactersModel Filtered(CharactersLayout l, params string[] taps)
         {
             var f = new CharactersModel(l, W, H, l.demo.owned, l.demo.sel, 0);
@@ -127,15 +127,16 @@ static partial class Program
             return f;
         }
         yield return Scene($"shape-ch-epic-{W}x{H}", null, null, "Characters", Filtered(C, "r2").Draw(9000), new[] { W, H });
-        var both = Filtered(C, "r2", "g1"); both.Held = CharactersModel.HitKind.Filter; both.HeldChip = "g1";
-        yield return Scene($"shape-ch-epicfruit-{W}x{H}", null, null, "Characters", both.Draw(9000), new[] { W, H });
-        yield return Scene($"shape-ch-none-{W}x{H}", null, null, "Characters", Filtered(C, "r4", "g3").Draw(9000), new[] { W, H });
+        var held = Filtered(C, "r2", "g1"); held.Held = CharactersModel.HitKind.Filter; held.HeldChip = "g1";
+        yield return Scene($"shape-ch-fruit-{W}x{H}", null, null, "Characters", held.Draw(9000), new[] { W, H });
         yield return Scene($"shape-ch-fading-{W}x{H}", null, null, "Characters", Filtered(C, "r1").Draw(5060), new[] { W, H });
         // (functions/squad.js LATER: the three groups' creatures that aren't among the launch's 30)
         var later = System.Text.RegularExpressions.Regex.Matches(System.Text.RegularExpressions.Regex.Match(File.ReadAllText(Path.Combine(Root, "functions/squad.js")), @"const LATER = \[([^\]]*)\]").Groups[1].Value, @"\d+").Select(x => x.Value).ToHashSet();
         var three = C.Only(c1 => (c1.set == "snack" || c1.set == "fruit" || c1.set == "pet") && !later.Contains(c1.appId));
         yield return Scene($"shape-ch-three-{W}x{H}", null, null, "Characters", Filtered(three).Draw(9000), new[] { W, H });
-        yield return Scene($"shape-ch-three-pets-{W}x{H}", null, null, "Characters", Filtered(three, "g2").Draw(9000), new[] { W, H });
+        foreach (var b in Filtered(three).Filter.Chips.Skip(1))
+            yield return Scene($"shape-ch-three-{b.Key}-{W}x{H}", null, null, "Characters", Filtered(three, b.Key).Draw(8700), new[] { W, H });
+        yield return Scene($"shape-ch-three-pop-{W}x{H}", null, null, "Characters", Filtered(three, "r1").Draw(5110), new[] { W, H });
         // MOVES open (moves-mittens.txt: native-host.js moves("mittens")), a move playing, then scrolled into the House
         var list = Path.Combine(Root, "tools/unity/pages-test/moves-mittens.txt");
         if (File.Exists(list))

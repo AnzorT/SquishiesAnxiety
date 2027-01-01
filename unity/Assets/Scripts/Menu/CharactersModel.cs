@@ -11,10 +11,9 @@
 // its rarity under the name, smaller (2026-12-12, the user: "remove [the group], and put the rarity of the character
 // below his name and smaller than the size of the name"; the spotlight lifted 30 pu to make room: Lift); CHOOSE
 // (owned, not in use) or "Find it in chests" (not owned) at (565, 118 - Lift); the row of cards at 284 to the bottom
-// (rarity by rarity, Common first, since 2026-12-31: the user, "show everyone together", it was group by group; a
-// rarity's label sticking to the row's left edge while its cards pass under it, a line between two), dragged sideways
-// (dragRow), the arrows at its ends jumping a rarity (380 ms ease-in-out), and the chips at the page's left that show
-// one rarity, one group or both (CharactersFilter). A tap on a card
+// (rarity by rarity, Common first, since 2026-12-31: the user, "show everyone together", it was group by group; a line
+// between two), dragged sideways (dragRow), the arrows at its ends jumping a rarity (380 ms ease-in-out), and over it one
+// line of buttons, All, the rarities and the groups, that show one of them (CharactersFilter, 2027-01-01). A tap on a card
 // picks it; CHOOSE puts it in front of the house (the app's toast at the bottom right for 2.4 s) and the page stays
 // (CharactersPage: the creature cheers, IN USE moves to its card). MOVES at the top right opens the creature's moves
 // as a list down the right side (CharactersMoves).
@@ -54,7 +53,7 @@ namespace SquishSquad.Menu
         int _tip;
         readonly List<CharactersLayout.Creature> _all = new List<CharactersLayout.Creature>();
         readonly Dictionary<string, CharactersLayout.Creature> _byKey = new Dictionary<string, CharactersLayout.Creature>();
-        /// <summary>The row's sections (a rarity each) and the chips that filter it (CharactersFilter).</summary>
+        /// <summary>The row's sections (a rarity each) and the buttons over it (CharactersFilter).</summary>
         public readonly CharactersFilter Filter;
         string _pressed; double _pressAt, _releaseAt = double.NegativeInfinity; string _released;
 
@@ -109,6 +108,8 @@ namespace SquishSquad.Menu
             if (In(G.PgW - 10 - 34, 330, 34, 34, x, y)) return HitKind.Next;
             var act = Moves == null ? ActPic() : null;
             if (act != null && PageGeom.In(new double[] { act.box[0] + Mid, act.box[1] - Lift, act.box[2], act.box[3] }, x, y)) return HitKind.Act;
+            key = Filter.HitTest(x, y);
+            if (key != null) return HitKind.Filter;
             if (y >= 284)
             {
                 foreach (var s in Filter.Sections)
@@ -116,8 +117,7 @@ namespace SquishSquad.Menu
                         if (In(c.X - Row.Value, 284 + c.Y, c.W, c.H, x, y)) { key = c.Who.key; return HitKind.Card; }
                 return HitKind.None;
             }
-            key = Filter.HitTest(x, y);
-            return key != null ? HitKind.Filter : HitKind.None;
+            return HitKind.None;
         }
 
         static bool In(double bx, double by, double w, double h, double x, double y) => x >= bx && y >= by && x < bx + w && y < by + h;
@@ -154,10 +154,10 @@ namespace SquishSquad.Menu
             Confirm(now);
         }
 
-        /// <summary>A filter chip tapped: the row shows what it says from its start, fading in (RowIn).</summary>
+        /// <summary>A button over the row tapped: the row shows what it says from its start, fading in (RowIn).</summary>
         public void TapFilter(string key, double now)
         {
-            if (!Filter.Tap(key)) return;
+            if (!Filter.Tap(key, now)) return;
             Row.StopGlide();
             Row.Value = 0;
             Laid();
@@ -350,10 +350,9 @@ namespace SquishSquad.Menu
             var c = _byKey.TryGetValue(Pick ?? "", out var cc) ? cc : null;
             if (c != null)
             {
-                var rt = Array.Find(L.rarTags, q => q.rar == Math.Max(0, Math.Min(4, c.rar)));
                 var pl = Array.Find(L.plates, q => q.key == c.key);
                 if (pl != null) d.Add(g.Pic("plate", pl, G.PgW / 2 - pl.box[2] / 2, PlateY));
-                if (rt != null) d.Add(g.Pic("rar", rt, G.PgW / 2 - rt.box[2] / 2, RarY, 1, PageGeom.About(rt.box[2] / 2, 0, Affine.ScaleBy(RarScale, RarScale))));
+                d.Add(RarTag(Math.Max(0, Math.Min(4, c.rar))));
             }
             var act = Moves == null ? ActPic() : null;   // (hidden while MOVES' list is over its place)
             if (act != null)
@@ -375,7 +374,7 @@ namespace SquishSquad.Menu
                 if (Held == HitKind.Moves) G.Shrink(d, d.Count - 1, mb[0] + mb[2] / 2, mb[1] + mb[3] / 2);
             }
 
-            Filter.Draw(d, Held == HitKind.Filter ? HeldChip : null);
+            Filter.Draw(d, Held == HitKind.Filter ? HeldChip : null, now);
 
             // the row
             int from = d.Count;
@@ -400,21 +399,12 @@ namespace SquishSquad.Menu
                         var css = ps == 1 ? Affine.Identity : PageGeom.About(cw / 2, ch / 2, Affine.ScaleBy(ps, ps));
                         if (ck == Pick && L.pv != null) d.Add(g.Pic("pv", L.pv, cx, cy, kin, css));
                         d.Add(g.Pic(c1.DrawKey, Owns(ck) ? c1.Set.card : c1.Set.locked, cx, cy, kin, css));
-                        if (ck == InUse && L.me != null)   // (z-index 3: over the labels; MeDrop lower, clear of its label)
+                        if (ck == InUse && L.me != null)   // (MeDrop lower than the app's, clear of the buttons)
                             meTag = g.Pic("me", L.me, cx, cy + MeDrop, kin, ps == 1 ? Affine.Identity : PageGeom.About(cw / 2, ch / 2 - MeDrop, Affine.ScaleBy(ps, ps)));
                     }
                 }
-                // the rarities' labels (sticky: at the row's left edge while their cards pass, within their section)
-                for (int si = 0; si < secs.Count; si++)
-                {
-                    var sec = secs[si];
-                    double lx = Math.Max(sec.X, Math.Min(Row.Value + StickyEdge, sec.X + sec.W - sec.LabelW));
-                    if (lx + sec.LabelW + sx < -20 || lx + sx > G.PgW + 20) continue;
-                    Filter.Put(d, sec.Label, lx + sx, top + LabelTop, kin);
-                }
                 if (meTag.HasValue) d.Add(meTag.Value);
-                if (secs.Count == 0) Filter.DrawNone(d, 336, kin);
-                g.ClipTo(d, from, 0, 284 + LabelTop - 2, G.PgW, 393 - 284 - LabelTop + 2);
+                g.ClipTo(d, from, 0, 284, G.PgW, 393 - 284);
             }
             d.Add(g.Pic("prev", L.prev, 10, 330, PrevOff ? 0.4 : 1));
             if (Held == HitKind.Prev) g.Shrink(d, d.Count - 1, 10 + 17, 330 + 17);
@@ -446,14 +436,22 @@ namespace SquishSquad.Menu
 
         /// <summary>How far the spotlight (the rays, the platform, the creature, CHOOSE) is drawn above the app's place,
         /// pu: room under the name plate for the rarity (the user, 2026-12-12), and air between the rarity and the row's
-        /// group labels (~11 pu). The name plate's and the rarity's tops (pu), and the rarity's size (its tag as cut, 22
-        /// pu tall: its text 10.5 against the name's 19).</summary>
-        public const double Lift = 30, PlateY = 216, RarY = 250, RarScale = 0.7;
+        /// buttons (36 since 2027-01-01, 30 before them). The name plate's and the rarity's tops (pu).</summary>
+        public const double Lift = 36, PlateY = 210, RarY = 244;
 
-        /// <summary>The row's labels' top from the row's (pu), and IN USE this much lower over its card's top edge than
-        /// the app's: in the app the badge's top sat 4 pu over the label of a group's first card, and the two read as one
-        /// smudge.</summary>
-        public const double LabelTop = -5, MeDrop = 2;
+        // the rarity under the name, in its card's own colours (each drawn once)
+        readonly PageDraw?[] _rarTags = new PageDraw?[5];
+        PageDraw RarTag(int r)
+        {
+            if (_rarTags[r].HasValue) return _rarTags[r].Value;
+            string name = L.rar[r].label; var (w, h) = CharactersButtons.TagSize(name);
+            var p = G.Svg(PageDraw.Keyed + "rartag|" + r, G.PgW / 2 - w / 2, RarY, w, h, (s, ox, oy) => CharactersButtons.DrawTag(s, ox, oy, r, name));
+            _rarTags[r] = p;
+            return p;
+        }
+
+        /// <summary>IN USE this much lower over its card's top edge than the app's (pu): clear of the buttons.</summary>
+        public const double MeDrop = 5;
 
         // The platform's side (its gold thickness under the plate: .ring .side, the app's ellipse 224 x 44 pu 7 pu under
         // the plate with a 2.5 pu ink outline and a soft drop), drawn as a disc's side: from the rim's front edge straight

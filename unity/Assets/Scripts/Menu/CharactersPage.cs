@@ -285,12 +285,13 @@ namespace SquishSquad.Menu
             {
                 _pressing = true;
                 _downHit = _m.HitTest(px.x, px.y, out _downKey);
-                _drag = _m.Loading(nowMs) ? null : inList ? _m.Moves.Row : rowY ? _m.Row : null;
+                _drag = _m.Loading(nowMs) ? null : inList ? _m.Moves.Row : _downHit == CharactersModel.HitKind.Filter ? (_m.Filter.Bar.Max > 0 ? _m.Filter.Bar : null) : rowY ? _m.Row : null;
                 _dragY = inList;
                 _drag?.Down(_dragY ? uy : ux, nowMs);
                 if (_downHit == CharactersModel.HitKind.Card) _m.Press(_downKey, nowMs);
             }
             var row = _drag;
+            if (held && _pressing && row == _m.Filter.Bar) row.Move(ux, nowMs);   // (the buttons: dragged when they don't all fit)
             bool dragged = row != null && row.Moved;
             bool inRowHit = _downHit == CharactersModel.HitKind.Card || _downHit == CharactersModel.HitKind.Move;
             // a button (not a card or a move: those are in the row / the list, dragged with it) shrinks while the finger

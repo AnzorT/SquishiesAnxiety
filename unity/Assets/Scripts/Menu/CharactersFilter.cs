@@ -1,12 +1,14 @@
-// The Characters page's filters and its row's sections (2026-12-31, the user: "don't show like Snack Shack, fruits, and
-// etc. I want to show everyone together, like first the common, then the rare, then epic, then legendary, and then have
-// filters ... common, rare, legendary, epic, and then like the groups themselves"): the row holds every creature that's
-// out, a section a rarity (within one, the groups' own order), and the chips at the page's left, under its title, show
-// ALL, one rarity, one group, or one rarity of one group (a lit chip tapped again goes out; ALL puts both out). Only the
-// rarities and the groups with a creature out get a chip. Plain C#, as CharactersModel (tools/unity/pages-test draws it).
+// The Characters page's row of cards and the buttons over it (the user, 2027-01-01: "display all the characters at first,
+// above the characters will be a list of the groups / rarities all in a list row that once clicked displays the characters
+// relevant to the section", "make the buttons look really cool"; they were plain chips in a block at the page's left,
+// 2026-12-31). One line of buttons right over the cards: All, the rarities, the groups. One is lit at a time and the row
+// holds its creatures (All: every one that's out, rarity by rarity, within one the groups' own order). Only the rarities
+// and the groups with a creature out get a button. How a button looks: CharactersButtons.cs. Plain C#, as CharactersModel
+// (tools/unity/pages-test draws it).
 //
-// Speed (OPTIMIZATION.md, "Many small drawn pieces on a page"): every chip, label and the empty row's line is one small
-// SVG made and drawn once (CharactersPageView keeps them by their "#" keys); a frame only places them.
+// Speed (OPTIMIZATION.md, "Many small drawn pieces on a page"): every button is one small SVG made and drawn once, lit and
+// not (CharactersPageView keeps them by their "#" keys); a frame only places them, and the lit one's shine is one more
+// small picture moved across it.
 using System;
 using System.Collections.Generic;
 using SquishSquad.Ui;
@@ -27,34 +29,34 @@ namespace SquishSquad.Menu
             public double X, Y, W, H;
         }
 
-        /// <summary>A rarity's cards in the row: its left edge and width (pu), and its label.</summary>
+        /// <summary>A rarity's cards in the row: its left edge and width (pu).</summary>
         public sealed class Section
         {
             public int Rar;
-            public double X, W, LabelW;
+            public double X, W;
             public readonly List<Card> Cards = new List<Card>();
-            internal string LabelText;
-            internal PageDraw Label;
         }
 
         public enum ChipKind { All, Rarity, Group }
 
-        /// <summary>A chip: its box (pu) and its two pictures (out, lit) once made.</summary>
+        /// <summary>A button: its box (pu) and its two pictures (out, lit) once made.</summary>
         public sealed class Chip
         {
             public ChipKind Kind;
             public int Value;            // the rarity, or the group's index
             public string Key, Name;     // Key: what a tap says (CharactersModel.HitTest)
             public double X, Y, W, H;
-            internal string Text;        // what its pictures say (ALL's count changes)
+            internal string Set;         // a group's key (its emblem and colours)
+            internal string Count;       // "5/10": owned, of its creatures
             internal PageDraw? Off, On;
         }
 
         public readonly List<Chip> Chips = new List<Chip>();
         public readonly List<Section> Sections = new List<Section>();
-        /// <summary>The rarity and the group shown (-1: every one).</summary>
-        public int Rarity { get; private set; } = -1;
-        public int Group { get; private set; } = -1;
+        /// <summary>The line of buttons dragged sideways, when more groups are out than fit (Max 0: they all fit).</summary>
+        public readonly DragScroll Bar = new DragScroll();
+        /// <summary>The button that's lit: what the row shows.</summary>
+        public Chip Lit { get; private set; }
         /// <summary>The row's content, pu (its room at both ends in it).</summary>
         public double ContentW { get; private set; }
 
@@ -66,14 +68,9 @@ namespace SquishSquad.Menu
 
         // the row as the app's was: the cards 63 apart, 22 between two sections, 54 at both ends (clear of the arrows)
         const double Step = 63, SectionGap = 22, End = 54;
-        // the chips (pu): from the back orb's edge, under the title, down to over the row's labels, two side by side
-        const double Left = 16, Top = 72, Bottom = 268, MaxW = 262, MaxH = 28, ChipGap = 6, BlockGap = 5;
-        /// <summary>A section's label, pu high.</summary>
-        public const double LabelH = 18;
+        // the buttons (pu): one line between the rarity under the name and the cards (at 305)
+        const double Side = 16, Top = 266, H = 30, Gap = 6, Text = 12.5, MinK = 0.74, MaxK = 1.12;
         static readonly string[] Names = { "Common", "Rare", "Epic", "Legendary", "Rainbow" };
-        const string Ink = PageText.Ink;
-        static readonly TextStyle ChipStyle = new TextStyle { Font = "Fredoka_700Bold", Size = 13, LetterSpacing = 0.3f, Color = Ink };
-        static readonly TextStyle LabelStyle = new TextStyle { Font = "Nunito_800ExtraBold", Size = 10.5f, LetterSpacing = 0.2f, Color = Ink };
 
         public CharactersFilter(CharactersLayout l, PageGeom g, double clientW, Func<string, bool> owns)
         {
@@ -105,35 +102,41 @@ namespace SquishSquad.Menu
         /// <summary>Every creature out, in the row's order when nothing is filtered.</summary>
         public IReadOnlyList<Card> All => _all;
 
-        /// <summary>A chip tapped: true if the row changed.</summary>
-        public bool Tap(string key)
+        /// <summary>A button tapped: true if the row changed.</summary>
+        public bool Tap(string key, double now)
         {
             var c = Chips.Find(q => q.Key == key);
             if (c == null) return false;
-            int r = Rarity, g = Group;
-            if (c.Kind == ChipKind.All) r = g = -1;
-            else if (c.Kind == ChipKind.Rarity) r = r == c.Value ? -1 : c.Value;
-            else g = g == c.Value ? -1 : c.Value;
-            if (r == Rarity && g == Group) return false;
-            Rarity = r; Group = g;
+            _popAt = now;
+            if (c == Lit) return false;
+            Lit = c;
+            if (Bar.Max > 0) Bar.TweenTo(Math.Max(0, Math.Min(Bar.Max, c.X + c.W / 2 - _g.PgW / 2)), now, 260, t => t * (2 - t));
             Lay();
             return true;
         }
+        double _popAt = double.NegativeInfinity;
 
         /// <summary>The player's creatures changed: the counts said again.</summary>
         public void Recount()
         {
-            foreach (var s in Sections) MakeLabel(s);
-            foreach (var c in Chips) if (c.Kind == ChipKind.All) { string t = AllText(); if (t != c.Text) { c.Text = t; c.Off = c.On = null; } }
+            foreach (var c in Chips) { string t = CountOf(c); if (t != c.Count) { c.Count = t; c.Off = c.On = null; } }
         }
 
-        public bool Lit(Chip c) => c.Kind == ChipKind.All ? Rarity < 0 && Group < 0 : c.Kind == ChipKind.Rarity ? Rarity == c.Value : Group == c.Value;
+        static bool Has(Chip b, Card c) => b.Kind == ChipKind.All || (b.Kind == ChipKind.Rarity ? c.Rar : c.Group) == b.Value;
 
-        /// <summary>The chip under (x, y) pu (the gaps between chips are the nearest one's), or null.</summary>
+        string CountOf(Chip b)
+        {
+            int have = 0, all = 0;
+            foreach (var c in _all) if (Has(b, c)) { all++; if (_owns(c.Who.key)) have++; }
+            return have + "/" + all;
+        }
+
+        /// <summary>The button under (x, y) pu (the gaps between two are the nearest one's), or null.</summary>
         public string HitTest(double x, double y)
         {
-            const double m = ChipGap / 2;
-            foreach (var c in Chips) if (x >= c.X - m && y >= c.Y - m && x < c.X + c.W + m && y < c.Y + c.H + m) return c.Key;
+            if (y < Top - 4 || y >= Top + H + 6) return null;
+            x += Bar.Value;
+            foreach (var c in Chips) if (x >= c.X - Gap / 2 && x < c.X + c.W + Gap / 2) return c.Key;
             return null;
         }
 
@@ -145,7 +148,7 @@ namespace SquishSquad.Menu
             double x = End;
             foreach (var c in _all)
             {
-                if (Rarity >= 0 && c.Rar != Rarity || Group >= 0 && c.Group != Group) continue;
+                if (!Has(Lit, c)) continue;
                 if (cur == null || cur.Rar != c.Rar)
                 {
                     if (cur != null) x += SectionGap - (Step - cur.Cards[0].W);
@@ -157,8 +160,7 @@ namespace SquishSquad.Menu
                 x += Step;
             }
             ContentW = cur == null ? 0 : cur.X + cur.W + End;
-            foreach (var s in Sections) MakeLabel(s);
-            // (a short row stands in the page's middle; its label can be wider than one card)
+            // (a short row stands in the page's middle)
             if (cur != null && ContentW < _clientW)
             {
                 double dx = Math.Floor((_clientW - ContentW) / 2);
@@ -166,101 +168,74 @@ namespace SquishSquad.Menu
             }
         }
 
-        void MakeLabel(Section s)
-        {
-            int have = 0;
-            foreach (var c in s.Cards) if (_owns(c.Who.key)) have++;
-            string name = Names[s.Rar], count = have + "/" + s.Cards.Count, all = name + "  " + count;
-            if (s.LabelText == all) return;
-            s.LabelText = all;
-            double tw = PageText.Width(name, LabelStyle), w = Math.Ceiling(tw + PageText.Width(count, LabelStyle) + 32);
-            s.LabelW = w;
-            string dot = _l.rar[s.Rar].dot;
-            s.Label = _g.Svg(PageDraw.Keyed + "cs|" + all, 0, 0, w, LabelH, (sv, ox, oy) =>
-            {
-                float W = (float)w, H = (float)LabelH, ty = oy + (H - (float)PageText.Line(LabelStyle)) / 2;
-                sv.Box(ox, oy, W, H, new BoxStyle { Background = "#fff6e2", Radius = H / 2, BorderWidth = 1.5f, BorderColor = Ink });
-                Dot(sv, ox + 11, oy + H / 2, 3.6f, dot);
-                sv.Text(name, ox + 18, ty, LabelStyle);
-                sv.Text(count, ox + 18 + (float)tw + 5, ty, new TextStyle { Font = LabelStyle.Font, Size = LabelStyle.Size, LetterSpacing = LabelStyle.LetterSpacing, Color = "#a0713f" });
-            });
-        }
-
-        static void Dot(UiSvg sv, float cx, float cy, float r, string colour) =>
-            sv.Raw($"<circle cx=\"{UiSvg.F(cx)}\" cy=\"{UiSvg.F(cy)}\" r=\"{UiSvg.F(r)}\" fill=\"{colour}\" stroke=\"{Ink}\" stroke-width=\"1.4\"/>");
-
-        // ---- the chips ---------------------------------------------------------------------------------------------------
-        string AllText()
-        {
-            int have = 0;
-            foreach (var c in _all) if (_owns(c.Who.key)) have++;
-            return "All  " + have + "/" + _all.Count;
-        }
-
+        // ---- the buttons -------------------------------------------------------------------------------------------------
         void MakeChips()
         {
-            var rars = new List<Chip>();
-            var groups = new List<Chip>();
+            Chips.Add(Lit = new Chip { Kind = ChipKind.All, Key = "all", Name = "All" });
             for (int r = 0; r < Names.Length; r++)
-                if (_all.Exists(c => c.Rar == r)) rars.Add(new Chip { Kind = ChipKind.Rarity, Value = r, Key = "r" + r, Name = Names[r], Text = Names[r] });
+                if (_all.Exists(c => c.Rar == r)) Chips.Add(new Chip { Kind = ChipKind.Rarity, Value = r, Key = "r" + r, Name = Names[r] });
             for (int gi = 0; gi < _l.groups.Length; gi++)
-                if (_all.Exists(c => c.Group == gi)) groups.Add(new Chip { Kind = ChipKind.Group, Value = gi, Key = "g" + gi, Name = _l.groups[gi].name, Text = _l.groups[gi].name });
-            // the room left of the platform (its rim 112 from the page's middle, its glow round it)
-            double w = Math.Max(96, Math.Min(MaxW, _g.PgW / 2 - 112 - 20 - Left));
-            int cols = w >= 180 ? 2 : 1;
-            if (cols == 1 && 1 + rars.Count + groups.Count > 9) cols = 2;   // (too many for one column: small ones)
-            int rows = 1 + (rars.Count + cols - 1) / cols + (groups.Count + cols - 1) / cols;
-            double h = Math.Min(MaxH, (Bottom - Top - 2 * BlockGap - (rows - 1) * ChipGap) / rows), cw = (w - (cols - 1) * ChipGap) / cols, y = Top;
-            Chips.Add(new Chip { Kind = ChipKind.All, Key = "all", Name = "All", Text = AllText(), X = Left, Y = y, W = w, H = h });
-            y += h + ChipGap + BlockGap;
-            foreach (var block in new[] { rars, groups })
+                if (_all.Exists(c => c.Group == gi))
+                    Chips.Add(new Chip { Kind = ChipKind.Group, Value = gi, Key = "g" + gi, Name = _l.groups[gi].name, Set = Array.Find(_l.sets, q => q.name == _l.groups[gi].name)?.key });
+            // the line filled edge to edge: the names as big as fit, what's left over shared out round them (a wide page's
+            // names stop at MaxK; with many groups out they stop at MinK and the line is dragged: Bar)
+            double room = _g.PgW - 2 * Side - (Chips.Count - 1) * Gap, names = 0, fixedW = Chips.Count * CharactersButtons.Around(H);
+            foreach (var c in Chips) { c.Count = CountOf(c); names += CharactersButtons.TextW(c.Name, Text); }
+            double k = Math.Max(MinK, Math.Min(MaxK, (room - fixedW) / names)), spare = Math.Max(0, room - fixedW - names * k) / Chips.Count, x = Side;
+            _size = Text * k;
+            foreach (var c in Chips)
             {
-                if (block.Count == 0) continue;
-                for (int i = 0; i < block.Count; i++)
-                {
-                    var c = block[i];
-                    c.X = Left + i % cols * (cw + ChipGap); c.Y = y + i / cols * (h + ChipGap); c.W = cw; c.H = h;
-                    Chips.Add(c);
-                }
-                y += (block.Count + cols - 1) / cols * (h + ChipGap) + BlockGap;
+                c.X = x; c.Y = Top; c.H = H;
+                c.W = CharactersButtons.Around(H) + CharactersButtons.TextW(c.Name, Text) * k + spare;
+                x += c.W + Gap;
             }
+            Bar.Max = Math.Max(0, Math.Floor(x - Gap + Side - _g.PgW));   // (floor: a rounding isn't a drag)
         }
+        double _size;
 
         PageDraw Picture(Chip c, bool on)
         {
             var have = on ? c.On : c.Off;
             if (have.HasValue) return have.Value;
-            string dot = c.Kind == ChipKind.Rarity ? _l.rar[c.Value].dot : null, text = c.Text;
-            double w = c.W, h = c.H, pad = dot != null ? 34 : 20, fit = PageText.Width(text, ChipStyle);
-            double size = Math.Min(ChipStyle.Size, h * 0.5);
-            size = Math.Max(6, Math.Min(size, ChipStyle.Size * (w - pad) / Math.Max(1, fit)));
-            var ts = new TextStyle { Font = ChipStyle.Font, Size = (float)size, LetterSpacing = ChipStyle.LetterSpacing, Color = Ink };
-            var p = _g.Svg(PageDraw.Keyed + "cf" + (on ? "1|" : "0|") + text, 0, 0, w, h + 3, (sv, ox, oy) =>
-            {
-                float W = (float)w, H = (float)h;
-                sv.Box(ox, oy, W, H, new BoxStyle
-                {
-                    Gradient = on ? new[] { "#fff3a8", "#ffd34d", "#f6a723" } : new[] { "#fffdf6", "#fff1dc" },
-                    Radius = H / 2, BorderWidth = 2, BorderColor = on ? Ink : "#9a6a3e",
-                    Shadows = new[] { new Shadow(on ? Ink : "#9a6a3e", 0, 3, 0) },
-                });
-                sv.Raw($"<path d=\"M{UiSvg.F(ox + H / 2)} {UiSvg.F(oy + 5)}h{UiSvg.F(W - H)}\" stroke=\"#ffffff\" stroke-opacity=\"{(on ? "0.6" : "0.85")}\" stroke-width=\"2\" stroke-linecap=\"round\" fill=\"none\"/>");
-                float tw = (float)PageText.Width(text, ts), r = (float)(size * 0.36), x = ox + (W - tw - (dot != null ? 2 * r + 6 : 0)) / 2;
-                if (dot != null) { Dot(sv, x + r, oy + H / 2, r, dot); x += 2 * r + 6; }
-                sv.Text(text, x, oy + (H - (float)PageText.Line(ts)) / 2, ts);
-            });
+            string look = c.Kind == ChipKind.All ? "all" : c.Kind == ChipKind.Rarity ? "r" + c.Value : c.Set;
+            var p = _g.Svg(PageDraw.Keyed + "cb" + (on ? "1|" : "0|") + c.Key + "|" + c.Count, 0, 0, c.W, c.H + 8, (sv, ox, oy) =>
+                CharactersButtons.Draw(sv, ox, oy, (float)c.W, (float)c.H, look, c.Name, c.Count, (float)_size, on), 6);
             if (on) c.On = p; else c.Off = p;
             return p;
         }
 
         // ---- drawing -----------------------------------------------------------------------------------------------------
-        /// <summary>Adds the chips to `d`, the one under a finger (`held`, its Key) shrunk.</summary>
-        public void Draw(List<PageDraw> d, string held)
+        /// <summary>Adds the buttons to `d`: the one under a finger (`held`, its Key) shrunk, the lit one popped as it's
+        /// tapped, with a shine crossing it every few seconds.</summary>
+        public void Draw(List<PageDraw> d, string held, double now)
         {
-            foreach (var c in Chips)
+            Bar.Tick(now);
+            foreach (var c in Chips) if (c != Lit && c.X + c.W - Bar.Value > -6 && c.X - Bar.Value < _g.PgW + 6) One(d, c, held, now);
+            One(d, Lit, held, now);   // (last: its glow over its neighbours)
+            double t = (now - _popAt) % ShineEvery;
+            if (double.IsInfinity(_popAt) || double.IsNaN(t)) t = now % ShineEvery;
+            if (t < 0 || t >= ShineMs || held == Lit.Key) return;
+            if (!_shine.HasValue) _shine = _g.Svg(PageDraw.Keyed + "cbshine", 0, 0, ShineW, H, CharactersButtons.Shine, 0);
+            int from = d.Count;
+            double lx = Lit.X - Bar.Value;
+            Put(d, _shine.Value, lx - ShineW + (Lit.W + ShineW) * (t / ShineMs), Lit.Y - CharactersButtons.Up, 1);
+            _g.ClipTo(d, from, lx + 3, Lit.Y - CharactersButtons.Up + 2, Lit.W - 6, H - 4);
+        }
+        const double ShineEvery = 3400, ShineMs = 620, ShineW = 34;
+        PageDraw? _shine;
+
+        void One(List<PageDraw> d, Chip c, string held, double now)
+        {
+            double x = c.X - Bar.Value;
+            Put(d, Picture(c, c == Lit), x, c.Y, 1);
+            double k = (now - _popAt) / 300;
+            if (c.Key == held) _g.Shrink(d, d.Count - 1, x + c.W / 2, c.Y + c.H / 2);
+            else if (c == Lit && k >= 0 && k < 1)
             {
-                Put(d, Picture(c, Lit(c)), c.X, c.Y, 1);
-                if (c.Key == held) _g.Shrink(d, d.Count - 1, c.X + c.W / 2, c.Y + c.H / 2);
+                var p = d[d.Count - 1];
+                double s = 1 + 0.09 * Math.Sin(k * Math.PI) * (1 - k * 0.4);
+                p.M = PageGeom.About((x + c.W / 2) * _g.Pu, (c.Y + c.H / 2) * _g.Pu, Affine.ScaleBy(s, s)) * p.M;
+                d[d.Count - 1] = p;
             }
         }
 
@@ -272,19 +247,5 @@ namespace SquishSquad.Menu
             d.Add(p);
         }
 
-        PageDraw _none; string _noneText;
-        /// <summary>The row's line when no creature is of the rarity and the group both, in the row's middle.</summary>
-        public void DrawNone(List<PageDraw> d, double y, double opacity)
-        {
-            var ts = PageText.White(15);
-            string text = "No " + Names[Math.Max(0, Rarity)] + " in " + _l.groups[Math.Max(0, Group)].name + " yet";
-            double w = PageText.Width(text, ts);
-            if (_noneText != text)
-            {
-                _noneText = text;
-                _none = _g.Svg(PageDraw.Keyed + "cn|" + text, 0, 0, w, PageText.Line(ts), (sv, ox, oy) => sv.Text(text, ox, oy, ts));
-            }
-            Put(d, _none, (_g.PgW - w) / 2, y, opacity);
-        }
     }
 }
