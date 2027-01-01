@@ -1293,7 +1293,7 @@ new, and the same for a player who's back.
 - **Google Play Games starts only when it's asked for**: a launch with a player already on the phone never touches it. Somebody
   new waits for it behind the loading screen, 6 s at most. A guest is asked quietly once a launch, on the menu.
 - The menu looks for a card to show twice a minute, when it stands alone (`MenuScreen.OfferFriendCard`).
-- **"Ask a grown-up!" and the parent's form** (`Screens/Shop/GrownUpView.cs`, before a real-money purchase under 13) are two more
+- **"Ask a grown-up!" and the parent's form** (`Screens/Shop/GrownUpView.cs`, before a real-money purchase under 16) are two more
   `SlotView`s, opaque, over the Shop (`WithChests.Over`): the Shop isn't drawn meanwhile. 0 bytes a frame at rest.
 - On squarer tablets these pages are drawn a little smaller, so they fit (`SlotView` `minW`).
 - The Shop's half prices: the buttons are drawn again once as the sale starts and once as it ends, by their key.

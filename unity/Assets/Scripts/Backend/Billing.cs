@@ -162,12 +162,12 @@ namespace SquishSquad.Backend
         public static event Action PricesChanged;
         static FirebaseClient _fb;
 
-        /// <summary>The player's profile (App/AppFlow): under 13 a parent buys (AskParent), and the birthday's half price.</summary>
+        /// <summary>The player's profile (App/AppFlow): under 16 a parent buys (AskParent), and the birthday's half price.</summary>
         public static Func<IDictionary<string, object>> Profile = () => null;
-        /// <summary>Under 13: a parent or guardian is asked before each purchase.</summary>
-        public static bool NeedsParent => Birthday.Child(Profile());
+        /// <summary>Under 16: a parent or guardian is asked before each purchase.</summary>
+        public static bool NeedsParent => Birthday.WithParent(Profile());
         /// <summary>Asks for the parent (the product's key, its price): whether they said yes. The Shop sets it while it's open
-        /// (Screens/Shop/GrownUpView); null: nothing is sold to a player under 13.</summary>
+        /// (Screens/Shop/GrownUpView); null: nothing is sold to a player under 16.</summary>
         public static Func<string, string, Task<bool>> AskParent;
         static async Task Parent(string key)
         {

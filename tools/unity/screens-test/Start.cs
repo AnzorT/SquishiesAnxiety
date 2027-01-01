@@ -205,16 +205,18 @@ static partial class Program
         clock = clock.AddMinutes(2); g = Ask(); Check(Shows(g, "pearl"), "six minutes on: it asks again");
         // the same in Backend/Billing: who's asked, and what a no does (Developer mode's free purchase: no Google Play here)
         string Code(Func<Task> work) { try { work().GetAwaiter().GetResult(); return "ok"; } catch (BillingException e) { return e.Code; } catch (Exception) { return "went on"; } }
-        var kid = new Dictionary<string, object> { ["birthday"] = (yr - 8) + "-01-01" }; var big = new Dictionary<string, object> { ["birthday"] = (yr - 20) + "-01-01" };
+        var kid = new Dictionary<string, object> { ["birthday"] = (yr - 8) + "-01-01" }; var teen = new Dictionary<string, object> { ["birthday"] = (yr - 15) + "-01-01" }; var big = new Dictionary<string, object> { ["birthday"] = (yr - 20) + "-01-01" };
         int asked = 0; bool tester = SquishSquad.DevTools.Tester, free = SquishSquad.DevTools.FreeBuysSwitch; SquishSquad.DevTools.Tester = SquishSquad.DevTools.FreeBuysSwitch = true;
         Billing.Profile = () => kid; Billing.AskParent = null;
-        Check(Code(() => Billing.Buy(null, "u", "gems450")) == "age", "under 13 and nobody to ask: not sold");
+        Check(Code(() => Billing.Buy(null, "u", "gems450")) == "age", "a child and nobody to ask: not sold");
         Billing.AskParent = (k, p) => { asked++; return Task.FromResult(false); };
-        Check(Code(() => Billing.Buy(null, "u", "gems450")) == "cancelled" && asked == 1, "under 13, the parent says no: not sold");
+        Check(Code(() => Billing.Buy(null, "u", "gems450")) == "cancelled" && asked == 1, "a child, the parent says no: not sold");
         Billing.AskParent = (k, p) => { asked++; return Task.FromResult(true); };
-        Check(Code(() => Billing.Buy(null, "u", "gems450")) == "went on" && asked == 2, "under 13, the parent says yes: on it goes");
+        Check(Code(() => Billing.Buy(null, "u", "gems450")) == "went on" && asked == 2, "a child, the parent says yes: on it goes");
+        Billing.Profile = () => teen; asked = 1;
+        Check(Code(() => Billing.Buy(null, "u", "gems450")) == "went on" && asked == 2, "15: a parent is asked too");
         Billing.Profile = () => big;
-        Check(Code(() => Billing.Buy(null, "u", "gems450")) == "went on" && asked == 2, "13 and up: nobody's asked");
+        Check(Code(() => Billing.Buy(null, "u", "gems450")) == "went on" && asked == 2, "a grown player: nobody's asked");
         SquishSquad.DevTools.Tester = tester; SquishSquad.DevTools.FreeBuysSwitch = free; Billing.Profile = () => null; Billing.AskParent = null;
 
         Console.WriteLine("The birthday:");
@@ -226,8 +228,10 @@ static partial class Program
         Check(!Birthday.Due(Born("2015-06-14", null, new Dictionary<string, object> { ["y"] = 2027.0 })) && Birthday.Due(Born("2015-06-14", null, new Dictionary<string, object> { ["y"] = 2026.0 })), "once a year");
         double ms = (Birthday.Now().ToUniversalTime() - new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalMilliseconds;
         Check(Birthday.Price(225, Born("2015-06-14", null, new Dictionary<string, object> { ["until"] = ms + 1000 })) == 113 && Birthday.Price(225, Born("2015-06-14", null, new Dictionary<string, object> { ["until"] = ms - 1 })) == 225, "half price, rounded up, till it ends");
+        foreach (var (b, child, parent) in new[] { ("2014-06-17", true, true), ("2014-06-16", false, true), ("2011-06-17", false, true), ("2011-06-16", false, false) })
+            Check(Birthday.Child(Born(b)) == child && Birthday.WithParent(Born(b)) == parent, $"{b}: a parent for real money {(parent ? "yes" : "no")}, notes to us {(child ? "no" : "yes")}");
         foreach (var (b, child, young) in new[] { ("2015-06-14", true, true), ("2014-06-17", true, true), ("2014-06-16", false, true), ("2011-06-17", false, true), ("2011-06-16", false, false) })
-            Check(SquishSquad.Ui.AdHook.AudienceOf(Born(b)) == (child, young), $"ads for {b}: child {child}, young {young}; real money {(Birthday.Child(Born(b)) ? "with a parent" : "open")}");
+            Check(SquishSquad.Ui.AdHook.AudienceOf(Born(b)) == (child, young), $"ads for {b}: child {child}, young {young}");
         Console.WriteLine(bad == 0 ? "all ok" : bad + " bad");
         return bad;
     }

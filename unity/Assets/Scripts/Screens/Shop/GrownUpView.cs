@@ -1,5 +1,5 @@
 // "Ask a grown-up!" (2027-01-01, the user: under 13 "a prompt that he needs a parent and then a form that confirms that his parent is
-// the one doing the purchase"): what a player under 13 gets for a tap on a real-money price, before Google Play's own payment.
+// the one doing the purchase"; under 16 since later that day): what such a player gets for a tap on a real-money price, before Google Play's own payment.
 //   Ask    a friend's card (FriendCardView): only a parent or guardian can buy this; give them the phone
 //   Form   for the parent: what it is and what it costs, their year of birth on the game's number pad, two boxes to tick,
 //          CONTINUE. OnDone(true): on to Google Play. Nothing typed here is kept or sent anywhere

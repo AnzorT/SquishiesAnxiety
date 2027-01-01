@@ -1,5 +1,5 @@
 // The player's birthday (2027-01-01): asked once, at the start of the game (start.js), and never changed after. From it come
-// their age (which ads they get, and under 13 a parent is asked before buying with real money: the app's Backend/Birthday.cs, the same rules) and
+// their age (which ads they get, and under 16 a parent is asked before buying with real money: the app's Backend/Birthday.cs, the same rules) and
 // the birthday present. Pure: squad.js and index.js read and write.
 //
 //   birthday  'YYYY-MM-DD', written by the server only

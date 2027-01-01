@@ -1,5 +1,5 @@
 // The player's birthday, as functions/birthday.js has it (the server writes it, once: functions/start.js). From it here:
-//   Age        which ads they get (Ui/AdHook.AudienceOf) and, under 13, a parent asked before real money, no ad "personal" and no notes to us
+//   Age        which ads they get (Ui/AdHook.AudienceOf) under 16 a parent asked before real money; under 13 no notes to us
 //   OnSale     the birthday present's half price (functions/birthday.js salePrice: change them together)
 //   Due        whether the present waits (App/FriendCards); the server decides when it's opened
 // No Unity in it: the harnesses use it too.
@@ -11,7 +11,7 @@ namespace SquishSquad.Backend
 {
     public static class Birthday
     {
-        public const int BuysFrom = 13, WindowDays = 7, MinSquadDays = 7, Oldest = 120;
+        public const int ChildTo = 13, BuysFrom = 16, WindowDays = 7, MinSquadDays = 7, Oldest = 120;
         public const int Gems = 500, Coins = 1000, SaleDays = 7;
 
         /// <summary>The day it is for the player, the clock; swappable for tests.</summary>
@@ -44,7 +44,10 @@ namespace SquishSquad.Backend
         }
 
         /// <summary>Under 13: a child, by the rules of Google Play and of most countries.</summary>
-        public static bool Child(IDictionary<string, object> profile) { int a = Age(profile); return a >= 0 && a < BuysFrom; }
+        public static bool Child(IDictionary<string, object> profile) { int a = Age(profile); return a >= 0 && a < ChildTo; }
+        /// <summary>Under 16: real money only with a parent (2027-01-01, was 13: paid chests are random, and the US regulator wants a parent's
+        /// yes to those under 16).</summary>
+        public static bool WithParent(IDictionary<string, object> profile) { int a = Age(profile); return a >= 0 && a < BuysFrom; }
 
         // ---- the present ----------------------------------------------------------------------------------------------
         static double NowMs => (Now().ToUniversalTime() - new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalMilliseconds;

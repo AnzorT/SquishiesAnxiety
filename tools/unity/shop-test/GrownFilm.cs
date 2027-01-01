@@ -1,5 +1,5 @@
 // dotnet tools/unity/shop-test/bin/Release/net8.0/ShopTest.dll grownfilm <out dir> [every ms] [scale]
-//   A player under 13 buys gems, on one clock: the Shop, its Gems tab, a pack tapped, "Ask a grown-up!", the parent's form filled
+//   A player under 16 buys gems, on one clock: the Shop, its Gems tab, a pack tapped, "Ask a grown-up!", the parent's form filled
 //   in, Google Play's payment (not drawn: a plain note stands where its own window opens), the pack smashed open, the gems in the
 //   pill. Frames f00000.png...; FILM_FROM / FILM_UPTO: only those drawn. A ring shows each tap.
 //   FILM_SAY=<words>: a note at the top; FILM_STOP=pay: it ends at the payment.

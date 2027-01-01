@@ -83,7 +83,7 @@ namespace SquishSquad.Screens
             v.PreloadDeals();
             Shop = v;
             _stack = new WithChests(v);
-            // under 13: a parent, before Google Play (Backend/Billing asks; one at a time)
+            // under 16: a parent, before Google Play (Backend/Billing asks; one at a time)
             Billing.AskParent = _asking = (key, price) =>
             {
                 if (_stack.Over != null) return Task.FromResult(false);
