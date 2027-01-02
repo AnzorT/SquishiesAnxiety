@@ -1331,3 +1331,24 @@ Snack Shack, Fruit Patch and Pet Shop: a scene a chest in the gem packs' frame (
 
 **To measure:** the Chests tab in the Shop's tour: the swipe from group to group (eight pictures up at once), the window opened and
 closed on each rarity; and the Shop's opening, which now loads thirteen pictures more behind its loading screen.
+
+## 18. The short tutorial, the little guides, Squish Time's ad buttons (2027-01-02)
+
+Branch: claude/cool-meitner-uin3pc. **Not measured on the phone, and not built in Unity** (neither is available in that session).
+
+The first-run tutorial is its start only (hi, Squish Time, the Shop's chest, Characters by a picture); then tasks ("Reach level 2")
+and a little guide for each thing as it opens (`Screens/Tutorial/Guides.cs`, `App/TutorialGuides.cs`).
+
+- **While nothing is due** the host looks every 20 frames, its camera off and no pieces; in a game other than Squish Time it
+  returns before the profile is read.
+- **The task's bar** is three pieces, and up all through level 1 in Squish Time: its count is written again only when it changes,
+  and its makers and clip are kept. `screens-test alloc scr-tut-own:squish`: 752 bytes a frame, the preview's own list and
+  background included (the pieces' objects, as every screen here).
+- **The pictures** (`Resources/Tutorial/characters`, `house-arrow`, `house-tools`, 1160 x 560): one up at a time, the house's two
+  decoded ahead, all let go as the tutorial's host stops. Two older ones are gone (the games' collage, the Gems page).
+- **Squish Time's buttons** (the TV and x2 / x3 / x4 at the right, the timer under the squishy) are drawn once and moved, as the
+  ones they replace. **Cribfluf's locked button** is one piece, made with the menu at level 1 only.
+- **Ads** aren't shown before level 2 (`AdHook.Hidden`).
+
+**To measure:** PerfLab `tut=0..9` (0 to 2 the start, 3 squad, 4 house, 5 kitchen, 6 bathroom, 7 bedroom, 8 daily, 9 the new games);
+Squish Time at level 1 with the bar up; the house as its guide's pictures come in.

@@ -79,6 +79,7 @@ namespace SquishSquad.Screens
             v.JarSaw = n => { PlayerPrefs.SetFloat(JarSeenKey, (float)n); PlayerPrefs.Save(); };
             // the Deals cards' scenes: loaded behind the loading screen, let go as the Shop closes (Gone)
             v.Preload = SquishSquad.App.ScreenHost.PreloadPictures;
+            v.OnBroke = () => SquishSquad.App.Tutorial.Note("coins");
             v.Decode = SquishSquad.App.ScreenHost.DecodeAhead;   // (who's inside a chest: their stills, as its window opens)
             v.Sells = SquishSquad.Backend.Billing.Sold;
             v.PreloadDeals();

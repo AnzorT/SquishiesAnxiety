@@ -23,7 +23,7 @@ namespace SquishSquad.Games.Squish
         readonly CardOverlay _ask;
         readonly YardUi _ui = new YardUi { Phase = "play" };
         readonly Dictionary<string, ScreenPiece> _mine = new Dictionary<string, ScreenPiece>();
-        string _press; bool _onAsk, _doubled; int _coins;
+        string _press; bool _onAsk, _doubled, _noAd; int _coins;
 
         /// <summary>The coins won since the game (or Play again) began; out to the park; on with the squishing.</summary>
         public Func<int> Won; public Action Out, Again;
@@ -52,11 +52,11 @@ namespace SquishSquad.Games.Squish
 
         void Coins()
         {
-            _coins = Math.Max(0, Won?.Invoke() ?? 0); _doubled = false; _press = null;
+            _coins = Math.Max(0, Won?.Invoke() ?? 0); _doubled = false; _press = null; _noAd = AdHook.Hidden();
             _ui.Phase = "result";
             _ui.Res = new YardUi.Result { Title = "Your coins" };
             _ui.Res.Buttons.Add("Park games"); _ui.Res.Buttons.Add("Play again");
-            AdHook.Ready();   // (its ad starts loading now)
+            if (!_noAd) AdHook.Ready();   // (its ad starts loading now)
             Snd.Play(_coins > 0 ? "sd_confetti" : "sd_timeUp");
         }
 
@@ -67,6 +67,7 @@ namespace SquishSquad.Games.Squish
             {
                 bool free = AdsFree();
                 _ui.Res.Paid(_coins, _doubled, free || AdHook.Ready());
+                if (_noAd) _ui.Res.Ad = 0;   // (level 1: no ×2 yet, AdHook.Hidden)
                 foreach (var d in _gm.ResultAlone(_ui, now))
                 {
                     if (d.Opacity <= 0.003) continue;
@@ -99,7 +100,7 @@ namespace SquishSquad.Games.Squish
 
         void WatchAd()
         {
-            if (_coins <= 0 || _doubled) return;
+            if (_coins <= 0 || _doubled || _noAd) return;
             if (AdsFree()) Twice(); else if (AdHook.Ready()) { Snd.Play("tap"); AdHook.Show(Twice); }
         }
         void Twice()

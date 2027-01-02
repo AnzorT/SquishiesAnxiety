@@ -13,6 +13,9 @@ namespace SquishSquad.Ui
         public static bool Available;
         /// <summary>Whether a rewarded ad is loaded right now.</summary>
         public static Func<bool> Ready = () => false;
+        /// <summary>No ad and no ad's button anywhere yet (2027-01-02, the user: not "once they are in the tutorial phase": till
+        /// level 2, Unlocks.Ads; the menu sets it): no ×2, ×3, ×4, no banner, no ad permission popup.</summary>
+        public static Func<bool> Hidden = () => false;
         /// <summary>Plays the ad; `onEarned` runs after it's closed, only if its reward was earned. Without ads: at once.</summary>
         public static Action<Action> Show = onEarned => onEarned();
         /// <summary>A video's reward was earned (a real ad, watched to the end), after its own `onEarned`: the daily

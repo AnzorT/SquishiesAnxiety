@@ -49,8 +49,15 @@ static class HowToTest
         var halo = new HudBox(g.X + g.W / 2 - gr / 2, g.Y + g.H / 2 - gr / 2, gr, gr);
         Check(Apart(help, L.Gear) && Apart(help, halo), "clear of the gear and its pulsing halo");
         Check(Apart(help, L.Back) && Apart(help, new HudBox(L.Pill.X, L.Pill.Y, 160, L.Pill.H)), "clear of back and the coins' plaque (even at 160 dp)");
-        Check(Apart(help, L.Stage) && Apart(help, L.AdStrip) && Apart(help, L.SettingsHint) && Apart(help, L.SettingsHand), "clear of the stage, the boosts, the settings hint");
+        Check(Apart(help, L.Stage) && Apart(help, L.AdColumn) && Apart(help, L.SettingsHint) && Apart(help, L.SettingsHand), "clear of the stage, the boosts, the settings hint");
         Check(Apart(help, L.CreatureFit(SquishFit.Default.Top, SquishFit.Default.Bottom)), "clear of the 2D creature's box");
+        foreach (var (w, h) in new[] { (832f, 384f), (640f, 360f), (700f, 340f), (960f, 600f), (1000f, 400f) })
+        {
+            var l = new SquishLayout(w, h, (IDictionary<string, object>)Json.Parse(File.ReadAllText(Program.Res("Squish/hud.json"))));
+            var c = l.CreatureFit(SquishFit.Default.Top, SquishFit.Default.Bottom);
+            Check(Apart(l.AdColumn, l.Gear) && Apart(l.AdColumn, l.Timer) && l.Ads[0].Y + l.Ads[0].H <= l.Ads[1].Y && l.AdColumn.Y + l.AdColumn.H <= h && c.Y + c.H * SquishFit.Default.Top / 100 >= 0 && c.Y + c.H * SquishFit.Default.Bottom / 100 <= h,
+                $"{w} x {h}: the boosts' column clear of the gear and the plaque, on the screen; the creature on its floor (to {l.AdColumn.X - (c.X + c.W):0} dp from the column)");
+        }
         Check(help.X >= 0 && help.Y >= 0 && help.X + help.W <= W, "on the screen");
 
         foreach (bool twoD in new[] { false, true })

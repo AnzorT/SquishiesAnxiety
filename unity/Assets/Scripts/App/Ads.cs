@@ -63,7 +63,7 @@ namespace SquishSquad.App
             AdHook.HasChoices = () => _options;
             AdHook.OpenChoices = () => { try { _consent?.Call("options"); } catch (Exception e) { Debug.LogWarning("[Ads] no choices: " + e.Message); } };
             AdHook.AskAgain = () => { _asked = false; };
-            AdHook.BannerAllowed = () => !AdHook.AdsFree(SquishSquad.Menu.CharactersPageLink.Get()?.Profile);
+            AdHook.BannerAllowed = () => !AdHook.Hidden() && !AdHook.AdsFree(SquishSquad.Menu.CharactersPageLink.Get()?.Profile);
             var keeper = new GameObject("banner ad");
             UnityEngine.Object.DontDestroyOnLoad(keeper);
             keeper.AddComponent<BannerKeeper>();
@@ -154,7 +154,7 @@ namespace SquishSquad.App
         static void MenuIdle()
         {
             var p = SquishSquad.Menu.CharactersPageLink.Get()?.Profile;
-            if (p == null || AdHook.AdsFree(p)) return;
+            if (p == null || AdHook.Hidden() || AdHook.AdsFree(p)) return;
             MayAsk();
             if (!_due) return;
             _due = false;

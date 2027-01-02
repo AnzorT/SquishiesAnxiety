@@ -1,22 +1,21 @@
 // The first-run tutorial (TUTORIAL_PLAN.md, agreed with the user 2026-12-15): the player's first friend (Mittens, until 2027-01-01) shows a new player round, step by
-// step, over whatever screen is up. Built so far: step 0 (hi, and the welcome gift: a treasure chest that bursts open
+// step, over whatever screen is up: step 0 (hi, and the welcome gift: a treasure chest that bursts open
 // in a flash, the menu's wallet going from 0 to what the player has), step 1 (PLAY, the Game Park's cards, Squish Time in
-// 2D, earn 100 coins, back out), step 2 (home from the park, the Shop: the groups' chests and their rarities, a Snack
-// Shack Common bought with the 500 coins, its card and copies' bar, COLLECT, home: Characters) and step 3 (the XP for
-// level 2 given, LEVEL UP with Cribfluf's card and the level's 300 coins, the level crest, the games collage: where XP
-// and coins come from, the gems and the Shop's Gems page, CRIBFLUF lit). It ends
-// there (2027-01-01): steps 4 to 8 (the house, kitchen, bath, bedroom, daily challenges) were taken out of a new player's
-// way, each of those is shown by its LEVEL UP card when it opens; they still run in the lab (PerfLab tut=4..8).
+// 2D, earn 100 coins, back out; the park's other games open with the levels) and step 2 (home from the park, the Shop: the
+// groups' chests and their rarities, a Snack Shack Common bought with the 500 coins, its card and copies' bar, COLLECT, home).
+// Then (2027-01-02, the user) the player plays freely: TutorialGuides.cs, the little guides for each thing as it opens and
+// the tasks between them (no XP is given: the levels are earned). The house's, the kitchen's, the bathroom's and the
+// bedroom's guides have their phases here.
 //   Who: a new account (UserData.CreateUserProfile and the server's sign-in with a provider write `tut: "0"`); an old
 //   profile has no `tut` and never gets it. Settings' Replay (developer mode) writes "start": step 0 again, the gift not
 //   paid twice. The step is saved on the profile as it's reached (`tut`), so closing the app goes on from that step's
 //   start; each reward is written with its mark in one write (`tutPaid`), never twice.
-//   While it runs (Running): only what's lit can be tapped (Blocks: the screens that read their own touches skip a press
+//   While it runs (Running; a guide too): only what's lit can be tapped (Blocks: the screens that read their own touches skip a press
 //   that starts anywhere else; the tutorial takes it as "go on"), Android's back does nothing (BlocksBack), and the start
 //   of the day (spin, streak), LEVEL UP, the challenge banner and achievements wait (Holding).
 //   Its own world (x = 80000) and camera (depth 62, over the challenge banner's 61), on only while it shows; its pieces
-//   and their pictures go once it's gone (OPTIMIZATION.md, as App/DailyPopup). PerfLab `tut=N`: offline from step N,
-//   nothing written (to measure it with tools/unity/perf/lab.sh).
+//   and their pictures go once it's gone (OPTIMIZATION.md, as App/DailyPopup). PerfLab `tut=N`: offline from step N
+//   (3 on: the guides of LabGuides), nothing written (to measure it with tools/unity/perf/lab.sh).
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -28,11 +27,9 @@ using UnityEngine;
 
 namespace SquishSquad.App
 {
-    public sealed class Tutorial : MonoBehaviour
+    public sealed partial class Tutorial : MonoBehaviour
     {
         const float Off = 80000;
-        /// <summary>The last step this build runs (TUTORIAL_PLAN's steps: 0 hi and the gift, 1 Squish Time, 2 the Shop, 3 level 2).</summary>
-        public const int LastBuilt = TutorialSteps.LastBuilt;
         public const double GiftCoins = 400, GiftGems = 600, SquishGoal = 100;
         static Tutorial _it;
 
@@ -159,16 +156,29 @@ namespace SquishSquad.App
 
         void Update()
         {
-            if (_step < 0)
+            if (_step < 0 && (!_on || _tasking))
             {
-                int due = _on ? -1 : Due();
+                int due = Due();
                 if (due >= 0) Begin(due);
-                else if (!_on) return;   // (nothing, the rest of the time: one look at the menu and the profile)
+                else if (Time.frameCount >= _lookAt)
+                {
+                    // (a few times a second: the profile's answer is made each call)
+                    _lookAt = Time.frameCount + LookFrames;
+                    var g = GuideDue();
+                    if (g != null) BeginGuide(g);
+                    else { LookTask(); if (_tHand) _tabBox = PointAt("tab"); }
+                }
+                if (_step < 0 && !_on)
+                {
+                    if (_tLabel == null) return;   // (nothing, the rest of the time: one look at the menu and the profile)
+                    Open(); _tasking = true;
+                }
             }
             _clock.Tick(NowMs);
             Poll();
-            Step();
-            if (_step < 0 && !_view.Showing) { Stop(); return; }
+            if (_step >= 0) Step();
+            else if (_tasking) ShowTask();
+            if (_step < 0 && !_view.Showing && !(_tasking && _tLabel != null)) { Stop(); return; }
             _host.Show(_view.Pieces());
         }
 
@@ -178,11 +188,12 @@ namespace SquishSquad.App
             if (Time.frameCount < _quietUntil) return -1;
             var m = MenuScreen.Instance;
             if (m == null || !m.TutorialCanStart) return -1;
-            if (PerfLab.Tut >= 0) return _labDone ? -1 : Math.Min(PerfLab.Tut, 8);   // (4..8: the old house steps, the lab's only)
+            if (PerfLab.Tut >= 0) return _labDone || PerfLab.Tut > TutorialSteps.LastBuilt ? -1 : PerfLab.Tut;   // (3 on: GuideDue)
             return ProfileStep;
         }
 
-        void Begin(int step)
+        // the view and its camera on
+        void Open()
         {
             float w = Screen.width / UiPiece.PxPerDp, h = Screen.height / UiPiece.PxPerDp;
             _clock ??= new Ticker(NowMs);
@@ -191,22 +202,40 @@ namespace SquishSquad.App
             _host ??= new ScreenHost(transform, "tutorial pieces") { BaseOrder = 2 };
             Fit();
             _cam.enabled = true;
-            _on = true;
+            _on = true; _tasking = false; _tLabel = null;
+        }
+
+        void Begin(int step)
+        {
+            Open();
             _step = step;
+            _view.Goal(null, 0, 1);   // (a task's bar)
             if (step == 0) { _walletOpen = false; _paying = false; }
             Debug.Log("[Tutorial] step " + step);
-            Go(step == 0 ? "hi" : step == 1 ? "play" : step == 2 ? (ChestBought ? "chars" : "shop") : step == 3 ? Step3Start() : step == 8 ? "dc-orb" : "crib");
+            Go(step == 0 ? "hi" : step == 1 ? "play" : ChestBought ? "chars" : "shop");
+        }
+
+        // nothing more: what's up goes, the app runs as it was
+        void Over()
+        {
+            var v = _view;
+            _allow = null; _point = null; _guide = null;
+            v.Dim(false); v.Light(null); v.Hand(null, null); v.Say(null); v.ShowGuide(false, v.GuideRight); v.Goal(null, 0, 1); v.Choice(null, null); v.Picture(null);
+            _step = -1; _tasking = false;
+            _quietUntil = Time.frameCount + 180; _stepFrame = -100; _profileStep = -1;
+            if (PerfLab.Tut >= 0) _labDone = true;
         }
 
         void Stop()
         {
-            _on = false;
+            _on = false; _tasking = false;
             _cam.enabled = false;
             _allow = null;
             _host?.Dispose(); _host = null;
             _view = null;
-            ScreenHost.ForgetPictures(TutorialView.CollagePic);
-            ScreenHost.ForgetPictures(TutorialView.GemsShopPic);
+            ScreenHost.ForgetPictures(TutorialView.CharactersPic);
+            ScreenHost.ForgetPictures(TutorialView.ArrowPic);
+            ScreenHost.ForgetPictures(TutorialView.ToolsPic);
             ScreenHost.ForgetPictures(TutorialView.FoodCatPic);
             var hs = MenuScreen.Instance?.House;   // (the house's tutorial hooks let go)
             if (hs != null) { hs.TutorialCarry = null; hs.TutorialNeeds = null; }
@@ -426,82 +455,8 @@ namespace SquishSquad.App
                     _allow = Nothing;
                     v.Dim(false); v.Light(null); v.Hand(null, null); v.Say(null); v.ShowGuide(false, true);
                     break;
-                case "chars":
-                {
-                    _allow = Nothing;
-                    var b = MenuBox("characters");
-                    v.Dim(true); v.Light(b); v.ShowGuide(true, false);
-                    if (b.HasValue) v.Hand(b.Value.Cx, b.Value.Cy); else v.Hand(null, null);
-                    v.Say("The squishies you unlock live in *Characters*. Collect cards to unlock more!");
-                    break;
-                }
 
-                // step 3: the XP for level 2, LEVEL UP, the level crest, the games collage, CRIBFLUF
-                case "xp":
-                {
-                    _allow = Nothing;
-                    var b = MenuBox("level");
-                    v.Dim(true); v.Light(b); v.Hand(null, null); v.ShowGuide(true, false);
-                    v.Say("This is your *level*. Here's a bonus: *200 XP* to reach *level 2*!");
-                    break;
-                }
-                case "xp-wait":
-                    _allow = Nothing;
-                    v.Light(null); v.Say(null); v.ShowGuide(false, true);
-                    ScreenHost.DecodeAhead(new[] { TutorialView.CollagePic });   // (~1 MB: decoded off the main thread meanwhile)
-                    break;
-                case "levelup":
-                case "levelup3":
-                case "levelup4":
-                case "levelup5":    // (the skip's: levels 4 and 5 at once; it had no case, so "skip-wait"'s Nothing kept
-                                    // every tap and COLLECT never got its press, 2026-12-19)
-                case "levelup5b":
-                    // (LEVEL UP reads its own taps: COLLECT pays the level's prize)
-                    _allow = Everything;
-                    v.Dim(false); v.Light(null); v.Hand(null, null); v.Say(null); v.ShowGuide(false, true);
-                    break;
-                case "level":
-                {
-                    _allow = Nothing;
-                    var b = MenuBox("level");
-                    v.Dim(true); v.Light(b); v.Hand(null, null); v.ShowGuide(true, false);
-                    v.Say("Level 2! Every new *level* brings *prizes* and opens new places and games.");
-                    ScreenHost.DecodeAhead(new[] { TutorialView.CollagePic });
-                    break;
-                }
-                case "games":
-                    _allow = Nothing;
-                    v.Dim(true); v.Light(null); v.Hand(null, null); v.ShowGuide(true, true);
-                    v.Collage(true);
-                    v.Say("Level 2 opened *3 new games*! Play them in the *Game Park* for *XP* and *coins*.", true, true);
-                    ScreenHost.DecodeAhead(new[] { TutorialView.GemsShopPic });
-                    break;
-                // the gems (the user, 2026-12-16: "talk about the gems currency and show ... they can purchase them via the
-                // shop with the image of their screen in the shop"): the menu's gems pill, then the Shop's Gems page
-                case "gems":
-                {
-                    var b = PieceBox("pill-gems");
-                    v.Picture(null); v.Dim(true); v.Light(b); v.Hand(null, null); v.ShowGuide(true, false);
-                    v.Say("These are your *gems*! Use them to open *Epic* and *Legendary* chests, or swap them for *coins*.");
-                    break;
-                }
-                case "gems-shop":
-                    v.Light(null); v.ShowGuide(true, true);
-                    v.Picture(TutorialView.GemsShopPic, 1160, 560);
-                    v.Say("Need more *gems*? Get them in the *Shop*, on the *Gems* page!", true, true);
-                    break;
-                case "house":
-                {
-                    _allow = Nothing;
-                    v.Picture(null);
-                    var b = MenuBox("home");
-                    v.Dim(true); v.Light(b); v.ShowGuide(true, b.HasValue && b.Value.Cx < _w / 2);
-                    if (b.HasValue) v.Hand(b.Value.Cx, b.Value.Cy); else v.Hand(null, null);
-                    v.Say("And this is new: *Cribfluf*, your very own house! Tap it whenever you like. Have fun!");
-                    break;
-                }
 
-                // step 4: into Cribfluf, its rooms, the map, the living room's wall, floor and ceiling bought, level 3
                 case "crib":
                 {
                     var b = MenuBox("home");
@@ -511,41 +466,10 @@ namespace SquishSquad.App
                     break;
                 }
                 case "crib-walk":
-                case "map-wait":
-                case "map-out":
                 case "cat-wait":
                     // (the walk in, the map coming up or going, the Catalog opening: nothing over it meanwhile)
                     _allow = Nothing;
                     v.Dim(false); v.Light(null); v.Hand(null, null); v.Say(null); v.ShowGuide(false, true);
-                    break;
-                case "crib-hi":
-                    _allow = Nothing;
-                    v.Dim(true); v.Light(null); v.Hand(null, null); v.ShowGuide(true, true);
-                    v.Say("Welcome to *Cribfluf*, your squad's very own house! This is the *living room*.", true, true);
-                    break;
-                case "crib-rooms":
-                    v.Say("Cribfluf has more *rooms*: the *kitchen*, the *bathroom*, the *bedroom* and more. New *levels* open them!", true, true);
-                    break;
-                case "map":
-                    Point("mapbtn", false);
-                    v.Dim(true); v.ShowGuide(true, true);
-                    v.Say("Tap the *map* to see all of your house.", false, true);
-                    break;
-                case "map-tour":
-                    _allow = Nothing;
-                    v.Dim(false); v.Light(null); v.Hand(null, null); v.ShowGuide(true, true);
-                    v.Say("This is the *map* of your house. Tap a room to go there. A room with a *lock* opens at a new *level*.", true, true);
-                    break;
-                case "map-back":
-                    Point("map:living", false);
-                    v.Dim(true); v.ShowGuide(true, true);
-                    v.Say("Let's go back to the *living room*!", false, true);
-                    break;
-                case "liv":
-                    _allow = Nothing;
-                    v.Dim(true); v.Light(null); v.Hand(null, null); v.ShowGuide(true, true);
-                    v.Say("Your living room needs new *walls*, a *floor* and a *ceiling*. Let's buy them in the *Catalog*!", true, true);
-                    v.Goal("Fix up the living room", UpCount(), Buys.Length);
                     break;
                 case "drawer":
                     Point("tab", false);
@@ -583,25 +507,7 @@ namespace SquishSquad.App
                     v.Dim(false); v.Light(null); v.Hand(null, null); v.Say(null); v.ShowGuide(false, true);
                     GoalNow();
                     break;
-                case "liv-done":
-                    _allow = Nothing;
-                    v.Dim(true); v.Light(null); v.Hand(null, null); v.ShowGuide(true, true);
-                    v.Goal("Fix up the living room", Buys.Length, Buys.Length);
-                    v.Say("Your living room looks great! Here's *300 XP* to reach *level 3*!", true, true);
-                    break;
-                case "xp3-wait":
-                case "xp4-wait":
-                case "xp5-wait":
-                    _allow = Nothing;
-                    v.Light(null); v.Say(null); v.ShowGuide(false, true); v.Goal(null, 0, 1);
-                    break;
-                case "lv3":
-                    _allow = Nothing;
-                    v.Dim(true); v.Light(null); v.Hand(null, null); v.ShowGuide(true, true); v.Goal(null, 0, 1);
-                    v.Say("Level 3 opened your *kitchen*! Let's go and see it.", true, true);
-                    break;
 
-                // step 5: the kitchen's fridge (Feed the Squad opens), the needs card, the food, a meal, then go on or skip
                 case "k-go":
                 {
                     // (the player's squishy goes along on the map's trip: it's in the kitchen for its needs card)
@@ -622,12 +528,8 @@ namespace SquishSquad.App
                 case "s-wait":
                 case "d-wait":
                 case "z-wait":
-                case "m-wait":
-                case "dc-wait":
-                case "dc-out":
                 case "f-wait":
                 case "f-eat":
-                case "rev-wait":
                     // (the map, the Catalog, a game coming or going, a meal being eaten: nothing over it meanwhile)
                     _allow = Nothing;
                     v.Dim(false); v.Light(null); v.Hand(null, null); v.Say(null); v.ShowGuide(false, true);
@@ -635,11 +537,8 @@ namespace SquishSquad.App
                 case "k-hi":
                     _allow = Nothing;
                     v.Dim(true); v.Light(null); v.Hand(null, null); v.ShowGuide(true, true);
-                    v.Say("This is your *kitchen*! Your squad eats here... but there's no *fridge* yet.", true, true);
+                    v.Say("This is your *kitchen*! No *fridge*? My tummy is rumbling! Let's buy one.", true, true);
                     v.Goal("Buy a fridge", 0, 1);
-                    break;
-                case "k-hi2":
-                    v.Say("A fridge opens a new game: *Feed the Squad*! Let's buy one in the *Catalog*.", true, true);
                     break;
                 case "k-unlock":
                     // (NEW GAME UNLOCKED! plays; once its buttons are up, LATER: the game comes after the needs and the food)
@@ -673,9 +572,6 @@ namespace SquishSquad.App
                     v.Say("This is *" + SquadName() + "*'s *Food* bar. It goes down over time, and faster after playing games.", true, true);
                     break;
                 }
-                case "k-needs2":
-                    v.Say("Fill it up by *feeding* " + SquadName() + "! The *Bath* and *Sleep* bars come later, with their own games.", true, true);
-                    break;
                 case "k-food":
                 {
                     var hs = MenuScreen.Instance?.House;
@@ -717,9 +613,6 @@ namespace SquishSquad.App
                                   : "Every squishy *loves* some foods and *dislikes* others.", true, true);
                     break;
                 }
-                case "f-dislike2":
-                    v.Say("A *loved* food fills the bar the most. One it dislikes takes a little *off*!", true, true);
-                    break;
                 case "f-gift":
                 {
                     _fav ??= Favourite();
@@ -742,48 +635,6 @@ namespace SquishSquad.App
                     v.Dim(false); v.Light(null); v.Hand(null, null); v.Say(null); v.ShowGuide(false, true);
                     MenuScreen.Instance?.House?.CloseFeed();
                     break;
-                case "choice":
-                    _allow = Nothing;
-                    v.Dim(true); v.Light(null); v.Hand(null, null); v.ShowGuide(true, true);
-                    v.Say("That's how to look after your squad! Want me to show you more, or skip the rest of the tutorial?", false, true);
-                    v.Choice("Show me more", "Skip tutorial");
-                    break;
-                case "skip":
-                    _allow = Nothing; v.Choice(null, null);
-                    v.Dim(true); v.ShowGuide(true, true);
-                    v.Say("No problem! Here's a head start: *level 5*, a free *bathtub* and a free *bed*!", true, true);
-                    break;
-                case "skip-wait":
-                case "skip-give":
-                    _allow = Nothing;
-                    v.Dim(false); v.Light(null); v.Hand(null, null); v.Say(null); v.ShowGuide(false, true); v.Choice(null, null);
-                    break;
-                case "rev":
-                    // (NEW GAME UNLOCKED! for each game the gifts opened, one after the other: Bubble Scrub, Shh! Sleepover)
-                    _allow = Nothing; _point = "unlock:later"; _pointGrow = true;
-                    v.Dim(false); v.Light(null); v.Hand(null, null); v.Say(null); v.ShowGuide(false, true);
-                    break;
-                case "rev2":
-                    Point("unlock:later", true);
-                    v.ShowGuide(true, false);
-                    v.Say("Tap *LATER*: you can play it any time in its room!", false, true);
-                    break;
-                case "bye":
-                    _allow = Nothing;
-                    v.Dim(true); v.Light(null); v.Hand(null, null); v.ShowGuide(true, true);
-                    v.Say("Have fun exploring! There are hidden secrets in every place... Happy squishing!", true, true);
-                    break;
-                // step 6: level 4, the bathroom's tub (Bubble Scrub opens), the Bath bar, a bath
-                case "xp4":
-                    _allow = Nothing;
-                    v.Dim(true); v.Light(null); v.Hand(null, null); v.ShowGuide(true, true); v.Goal(null, 0, 1); v.Choice(null, null); v.Picture(null);
-                    v.Say("Let's keep going! Here's *400 XP* to reach *level 4*!", true, true);
-                    break;
-                case "lv4":
-                    _allow = Nothing;
-                    v.Dim(true); v.Light(null); v.Hand(null, null); v.ShowGuide(true, true); v.Goal(null, 0, 1);
-                    v.Say("Level 4 opened your *bathroom*! Let's go and see it.", true, true);
-                    break;
                 case "b-go":
                 {
                     var hs = MenuScreen.Instance?.House;
@@ -801,11 +652,8 @@ namespace SquishSquad.App
                 case "b-hi":
                     _allow = Nothing;
                     v.Dim(true); v.Light(null); v.Hand(null, null); v.ShowGuide(true, true);
-                    v.Say("This is your *bathroom*! Squishies get muddy playing... but there's no *tub* yet.", true, true);
+                    v.Say("This is your *bathroom*! We need a *tub*! Let's buy one.", true, true);
                     v.Goal("Buy a tub", 0, 1);
-                    break;
-                case "b-hi2":
-                    v.Say("A tub opens a new game: *Bubble Scrub*! Let's buy one in the *Catalog*.", true, true);
                     break;
                 case "b-sq":
                 {
@@ -827,9 +675,6 @@ namespace SquishSquad.App
                     v.Say("Now there's a *Bath* bar too! It goes down over time, and " + SquadName() + "'s is low.", true, true);
                     break;
                 }
-                case "b-needs2":
-                    v.Say("A bath in *Bubble Scrub* fills it up. Let's give " + SquadName() + " a bath!", true, true);
-                    break;
                 case "b-bath":
                 {
                     var hs = MenuScreen.Instance?.House;
@@ -877,19 +722,9 @@ namespace SquishSquad.App
                 case "b-end":
                     _allow = Nothing;
                     v.Dim(true); v.Light(null); v.Hand(null, null); v.ShowGuide(true, true);
-                    v.Say("Give your squad a *bath* whenever they get muddy. They love it!", true, true);
+                    v.Say("Scrub scrub! Come back whenever someone gets *muddy*.", true, true);
                     break;
                 // step 7: level 5, the bedroom's bed (Shh! Sleepover opens), the Sleep bar, a night
-                case "xp5":
-                    _allow = Nothing;
-                    v.Dim(true); v.Light(null); v.Hand(null, null); v.ShowGuide(true, true); v.Goal(null, 0, 1); v.Choice(null, null); v.Picture(null);
-                    v.Say("You're doing great! Here's *500 XP* to reach *level 5*!", true, true);
-                    break;
-                case "lv5":
-                    _allow = Nothing;
-                    v.Dim(true); v.Light(null); v.Hand(null, null); v.ShowGuide(true, true); v.Goal(null, 0, 1);
-                    v.Say("Level 5 opened your *bedroom*! Let's go and see it.", true, true);
-                    break;
                 case "d-go":
                 {
                     var hs = MenuScreen.Instance?.House;
@@ -907,11 +742,8 @@ namespace SquishSquad.App
                 case "d-hi":
                     _allow = Nothing;
                     v.Dim(true); v.Light(null); v.Hand(null, null); v.ShowGuide(true, true);
-                    v.Say("This is your *bedroom*! Squishies get sleepy after a busy day... but there's no *bed* yet.", true, true);
+                    v.Say("This is your *bedroom*! No *bed* yet? Let's buy one.", true, true);
                     v.Goal("Buy a bed", 0, 1);
-                    break;
-                case "d-hi2":
-                    v.Say("A bed opens a new game: *Shh! Sleepover*! Let's buy one in the *Catalog*.", true, true);
                     break;
                 case "d-sq":
                 {
@@ -933,9 +765,6 @@ namespace SquishSquad.App
                     v.Say("Now there's a *Sleep* bar too! It goes down over time, and " + SquadName() + "'s is low.", true, true);
                     break;
                 }
-                case "d-needs2":
-                    v.Say("A night in *Shh! Sleepover* fills it up. Let's have a sleepover!", true, true);
-                    break;
                 case "d-sleep":
                 {
                     var hs = MenuScreen.Instance?.House;
@@ -1006,62 +835,7 @@ namespace SquishSquad.App
                     v.Dim(true); v.Light(null); v.Hand(null, null); v.ShowGuide(true, true);
                     v.Say("Have a *sleepover* whenever your squad gets sleepy. Sweet dreams!", true, true);
                     break;
-                // step 8: back to the menu, the Daily Challenges, the goodbye ("bye", the skip's)
-                case "m-home":
-                    Point("back", true);
-                    v.Dim(true); v.ShowGuide(true, true); v.Goal(null, 0, 1);
-                    v.Say("That's your whole house! Let's go back to the *menu*. Tap here.", false, true);
-                    break;
-                case "dc-orb":
-                    Point("menu:daily", true);
-                    v.Picture(null); v.Dim(true); v.ShowGuide(true, true); v.Goal(null, 0, 1);
-                    v.Say("One last thing! Tap the *Daily Challenges* button.", false, true);
-                    break;
-                case "dc-hi":
-                case "dc-game":
-                case "dc-crib":
-                case "dc-row":
-                case "dc-chest":
-                {
-                    // (the sheet's parts lit one by one, nothing tapped: a tap goes on)
-                    _allow = Nothing; _point = null;
-                    var part = DcPart(_ph);
-                    var b = part != null ? PointAt("daily:" + part) : null;
-                    v.Dim(true); v.Light(b); v.Hand(null, null); v.ShowGuide(true, _ph != "dc-crib");
-                    v.Say(_ph == "dc-hi" ? "These are your *Daily Challenges*! There are new ones every day."
-                        : _ph == "dc-game" ? "Some are done in the *games*: squish, play, watch a video..."
-                        : _ph == "dc-crib" ? "...and some in your *Crib*, looking after your squad."
-                        : _ph == "dc-row" ? "Finish one, then tap *CLAIM*: every challenge pays *100 coins*!"
-                        : "Claim all *6* to open the *daily chest*: *500 coins* more!", true, true);
-                    break;
-                }
-                case "dc-close":
-                    Point("daily:close", true);
-                    v.Dim(true); v.ShowGuide(true, false);
-                    v.Say("Come back every day for new ones! Tap *X* to close.", false, true);
-                    break;
-
-                case "done":
-                    // (skipped at step 5, or step 8's goodbye: the tutorial over for good)
-                    _allow = null;
-                    v.Dim(false); v.Light(null); v.Hand(null, null); v.Say(null); v.ShowGuide(false, true); v.Goal(null, 0, 1); v.Choice(null, null);
-                    SaveDone();
-                    _step = -1;
-                    _quietUntil = Time.frameCount + 180; _stepFrame = -100;
-                    if (PerfLab.Tut >= 0) _labDone = true;
-                    Debug.Log("[Tutorial] over: done");
-                    break;
-
-                case "end":
-                    // (the steps after this one are the next phases: the app runs as before from here)
-                    _allow = null;
-                    v.Dim(false); v.Light(null); v.Hand(null, null); v.Say(null); v.ShowGuide(false, true); v.Goal(null, 0, 1); v.Choice(null, null);
-                    Save(LastBuilt + 1, null);
-                    _step = -1;
-                    _quietUntil = Time.frameCount + 180; _stepFrame = -100;
-                    if (PerfLab.Tut >= 0) _labDone = true;
-                    Debug.Log("[Tutorial] the built steps are done");
-                    break;
+                default: EnterGuide(ph); break;
             }
         }
 
@@ -1137,7 +911,7 @@ namespace SquishSquad.App
                     break;
                 case "squish-done": if (tap) Go("back"); break;
                 case "back":
-                    if (SquishSquad.Games.Squish.SquishTime.Current == null) { _step = 2; Go("home-park"); }
+                    if (SquishSquad.Games.Squish.SquishTime.Current == null) { if (_step == 1) _step = 2; Go("home-park"); }
                     else Nudge();
                     break;
 
@@ -1145,15 +919,15 @@ namespace SquishSquad.App
                 case "home-park":
                     // (back in the park from the game: its cards come in again first)
                     if (m == null) break;
-                    if (m.Where == MenuView.Place.Home && !m.Busy) Go("shop");
-                    else if (m.ParkSettled && Since > 300) Go("home");
+                    if (m.Where == MenuView.Place.Home && !m.Busy) Go(_step == 4 ? "crib" : "shop");
+                    else if (m.ParkSettled && Since > 300) Go(_step == 4 ? "home" : "more");
                     break;
                 case "home":
                     if (m != null && m.Where != MenuView.Place.Park) Go("home-walk");
                     else Nudge();
                     break;
                 case "home-walk":
-                    if (m != null && m.Where == MenuView.Place.Home && m.TutorialCanStart) Go(ChestBought ? "chars" : "shop");
+                    if (m != null && m.Where == MenuView.Place.Home && m.TutorialCanStart) Go(_step == 4 ? "crib" : ChestBought ? "chars" : "shop");
                     break;
                 case "shop":
                     if (ShopScreen.Current != null) { _onGroup = false; Go("shop-in"); }
@@ -1222,32 +996,8 @@ namespace SquishSquad.App
                     // (the Shop's way out plays over the menu: Characters once it's gone)
                     if (m != null && m.TutorialCanStart && Since > 300) Go("chars");
                     break;
-                case "chars": if (tap) { _step = 3; Go(Step3Start()); } break;
 
-                // step 3
-                case "xp": if (tap) { GiveXp(); Go("xp-wait"); } break;
-                case "xp-wait":
-                {
-                    if (m == null) break;
-                    // (the XP written first: the server's levelClaim reads it; a write that doesn't come back in 8 s: on anyway)
-                    bool written = _xpWrite == null || _xpWrite.IsCompleted;
-                    if ((written && Since > 500) || Since > 8000)
-                    {
-                        if (m.TutorialLevelUp(1, 2)) Go("levelup");
-                        else if (Since > 12000) Go("level");   // (it can't come up: on without it)
-                    }
-                    break;
-                }
-                case "levelup":
-                    if (m != null && !m.LevelUpOpen && !LevelUpScreen.Up && Since > 400 && m.TutorialCanStart) Go("level");
-                    break;
-                case "level": if (tap) Go("games"); break;
-                case "games": if (tap && Since > 500) Go("gems"); break;
-                case "gems": if (tap) Go("gems-shop"); break;
-                case "gems-shop": if (tap && Since > 500) Go("house"); break;
-                case "house": if (tap && Since > 400) Go("done"); break;   // (2027-01-01: over at level 2, was step 4, the house)
 
-                // step 4
                 case "crib":
                     if (m != null && m.Where != MenuView.Place.Home) Go("crib-walk");
                     else Nudge();
@@ -1255,35 +1005,10 @@ namespace SquishSquad.App
                 case "crib-walk":
                 {
                     var hs = m?.House;
-                    if (hs != null && hs.Settled && Since > 600) Go(_step == 8 ? "m-home" : _step == 7 ? Step7In() : _step == 6 ? Step6In() : _step == 5 ? Step5In() : Step4In(hs));
+                    if (hs != null && hs.Settled && Since > 600) Go(_step == 7 ? Step7In() : _step == 6 ? Step6In() : _step == 5 ? Step5In() : "h-hi");
                     else if (m != null && m.Where == MenuView.Place.Home && m.TutorialCanStart && Since > 1500) Go("crib");   // (it didn't open)
                     break;
                 }
-                case "crib-hi": if (HouseGone()) break; if (tap) Go("crib-rooms"); break;
-                case "crib-rooms": if (HouseGone()) break; if (tap) Go("map"); break;
-                case "map":
-                    if (HouseGone()) break;
-                    if (m.House.MapOpen) Go("map-wait");
-                    else { Follow(); Nudge(); }
-                    break;
-                case "map-wait":
-                    if (HouseGone()) break;
-                    if (m.House.MapUp && Since > 300) Go("map-tour");
-                    else if (!m.House.MapOpen && Since > 600) Go("map");
-                    break;
-                case "map-tour": if (HouseGone()) break; if (tap) Go("map-back"); break;
-                case "map-back":
-                    if (HouseGone()) break;
-                    if (!m.House.MapOpen) Go("map-out");
-                    else { Follow(); Nudge(); }
-                    break;
-                case "map-out":
-                    if (HouseGone()) break;
-                    if (m.House.MapOpen) { if (m.House.MapUp) Go("map-back"); break; }   // (another room picked: back to the map)
-                    if (m.House.Room != "living" && m.House.Settled) { Go("map"); break; }
-                    if (m.House.Settled && Since > 500) Go(UpCount() >= Buys.Length ? "liv-done" : "liv");
-                    break;
-                case "liv": if (HouseGone()) break; if (tap) NextBuy(); break;
                 case "drawer":
                     if (HouseGone()) break;
                     if (m.House.CatalogOpen) Go("cat-wait");
@@ -1298,7 +1023,7 @@ namespace SquishSquad.App
                     break;
                 case "cat-wait":
                     if (HouseGone()) break;
-                    if (!m.House.CatalogOpen) { if (Since > 600) NextBuy(); break; }
+                    if (!m.House.CatalogOpen) { if (Since > 600) ItemNext(); break; }
                     if (Since > 700) CatalogNext();
                     break;
                 case "cat-tab":
@@ -1326,28 +1051,9 @@ namespace SquishSquad.App
                     break;
                 case "put-up":
                     if (HouseGone()) break;
-                    if (Since > 1600 && m.House.Settled) NextBuy();
+                    if (Since > 1600 && m.House.Settled) ItemNext();
                     break;
-                case "liv-done": if (HouseGone()) break; if (tap) { GiveXp(3, "xp3"); Go("xp3-wait"); } break;
-                case "xp3-wait":
-                {
-                    if (m == null) break;
-                    bool written = _xpWrite == null || _xpWrite.IsCompleted;
-                    if ((written && Since > 500) || Since > 8000)
-                    {
-                        // (level 3's road prize isn't shown or claimed: it waits on the Level Road, TUTORIAL_PLAN)
-                        if (m.TutorialLevelUp(2, 3, true)) Go("levelup3");
-                        else if (Since > 12000) { m.House?.SetLevel(3); Go("lv3"); }
-                    }
-                    break;
-                }
-                case "levelup3":
-                    if (m != null && !m.LevelUpOpen && !LevelUpScreen.Up && Since > 400) { m.House?.SetLevel(3); Go("lv3"); }
-                    break;
-                // (step 5 follows at once: the kitchen is open)
-                case "lv3": if (tap && Since > 400) { _step = 5; Save(5, null); Go(Step5In()); } break;
 
-                // step 5
                 case "k-go":
                     if (HouseGone()) break;
                     if (m.House.MapOpen) Go("k-wait");
@@ -1364,8 +1070,7 @@ namespace SquishSquad.App
                     if (!m.House.MapOpen) Go("k-wait");
                     else { Follow(); Nudge(); }
                     break;
-                case "k-hi": if (HouseGone() || KitchenGone()) break; if (tap) Go("k-hi2"); break;
-                case "k-hi2": if (HouseGone() || KitchenGone()) break; if (tap) NextBuy(); break;
+                case "k-hi": if (HouseGone() || KitchenGone()) break; if (tap) ItemNext(); break;
                 case "k-unlock":
                     if (HouseGone()) break;
                     if (!m.House.UnlockUp) { if (Since > 300) ItemNext(); }
@@ -1388,9 +1093,8 @@ namespace SquishSquad.App
                 case "k-needs":
                     if (HouseGone() || KitchenGone()) break;
                     if (_view.Lit == null && PointAt("needs") is TutBox nb) _view.Light(nb);   // (the card pops in: lit once it's there)
-                    if (tap && Since > 400) Go("k-needs2");
+                    if (tap && Since > 400) Go("k-food");
                     break;
-                case "k-needs2": if (HouseGone() || KitchenGone()) break; if (tap) Go("k-food"); break;
                 case "k-food": if (HouseGone()) break; if (tap && Since > 500) Go("k-feed"); break;
                 case "k-feed":
                     if (HouseGone()) break;
@@ -1431,84 +1135,14 @@ namespace SquishSquad.App
                     if (FeedGone()) break;
                     if (!m.House.FeedEating && Since > 2200) Go(_eatNext);
                     break;
-                case "f-dislike": if (FeedGone()) break; if (tap) Go("f-dislike2"); break;
-                case "f-dislike2": if (FeedGone()) break; if (tap) Go("f-gift"); break;
+                case "f-dislike": if (FeedGone()) break; if (tap) Go("f-gift"); break;
                 case "f-love": if (FeedGone()) break; if (tap && Since > 400) Go("f-out"); break;
                 case "f-out":
                     if (HouseGone()) break;
-                    if (!m.House.FeedOpen && Since > 400) Go("choice");
+                    if (!m.House.FeedOpen && Since > 400) Go("k-end");
                     else if (Since > 3000) m.House.CloseFeed();
                     break;
-                case "choice":
-                    if (!tap || Since < 500) break;
-                    if (v.ChoiceBox(0).Contains(_tapDp.x, _tapDp.y)) { v.Pick(0); _choseAt = _clock.Now; Go("chose-more"); }
-                    else if (v.ChoiceBox(1).Contains(_tapDp.x, _tapDp.y)) { v.Pick(1); _choseAt = _clock.Now; Go("chose-skip"); }
-                    break;
-                case "chose-more": if (_clock.Now - _choseAt > 350) { v.Choice(null, null); _step = 6; Save(6, null); Go(Step6In()); } break;   // (the button's press seen first)
-                case "chose-skip": if (_clock.Now - _choseAt > 350) Go("skip"); break;
-                case "skip": if (tap && Since > 400) { GiveXp(5, "skip"); Go("skip-wait"); } break;
-                case "skip-wait":
-                {
-                    if (m == null) break;
-                    bool written = _xpWrite == null || _xpWrite.IsCompleted;
-                    if ((written && Since > 500) || Since > 8000)
-                    {
-                        // (levels 4 and 5 shown and claimed: their road prizes paid, TUTORIAL_PLAN's skip)
-                        if (m.TutorialLevelUp(3, 5)) Go("levelup5");
-                        else if (Since > 12000) Go("skip-give");
-                    }
-                    break;
-                }
-                case "levelup5":
-                    if (m != null && !m.LevelUpOpen && !LevelUpScreen.Up && Since > 400) Go("skip-give");
-                    break;
-                case "skip-give":
-                {
-                    if (HouseGone()) break;
-                    m.House.SetLevel(5);
-                    m.House.GiveStarters();
-                    _reveals.Clear(); _reveals.Add("bath"); _reveals.Add("sleepover");
-                    Go("rev-wait");
-                    break;
-                }
-                case "rev-wait":
-                    if (HouseGone()) break;
-                    if (m.House.UnlockUp) break;
-                    if (Since < 500) break;
-                    if (_reveals.Count == 0) { Go("bye"); break; }
-                    var g = _reveals[0]; _reveals.RemoveAt(0);
-                    if (m.House.RevealGame(g, g == "bath" ? "A gift: a bathtub for your bathroom!" : "A gift: a bed for your bedroom!")) Go("rev");
-                    break;
-                case "rev":
-                    if (HouseGone()) break;
-                    if (!m.House.UnlockUp) Go("rev-wait");
-                    else if (PointAt("unlock:later").HasValue) Go("rev2");
-                    break;
-                case "rev2":
-                    if (HouseGone()) break;
-                    if (!m.House.UnlockUp) Go("rev-wait");
-                    else { Follow(); Nudge(); }
-                    break;
-                case "bye": if (tap && Since > 500) Go("done"); break;
 
-                // step 6
-                case "xp4": if (tap && Since > 400) { GiveXp(4, "xp4"); Go("xp4-wait"); } break;
-                case "xp4-wait":
-                {
-                    if (m == null) break;
-                    bool written = _xpWrite == null || _xpWrite.IsCompleted;
-                    if ((written && Since > 500) || Since > 8000)
-                    {
-                        // (level 4 shown and claimed: its road prize, 400 coins, paid: the tub's)
-                        if (m.TutorialLevelUp(3, 4)) Go("levelup4");
-                        else if (Since > 12000) { m.House?.SetLevel(4); Go("lv4"); }
-                    }
-                    break;
-                }
-                case "levelup4":
-                    if (m != null && !m.LevelUpOpen && !LevelUpScreen.Up && Since > 400) { m.House?.SetLevel(4); Go("lv4"); }
-                    break;
-                case "lv4": if (tap && Since > 400) Go(Step6In()); break;
                 case "b-go":
                     if (HouseGone()) break;
                     if (m.House.MapOpen) Go("b-wait");
@@ -1525,8 +1159,7 @@ namespace SquishSquad.App
                     if (!m.House.MapOpen) Go("b-wait");
                     else { Follow(); Nudge(); }
                     break;
-                case "b-hi": if (HouseGone() || BathroomGone()) break; if (tap) Go("b-hi2"); break;
-                case "b-hi2": if (HouseGone() || BathroomGone()) break; if (tap) NextBuy(); break;
+                case "b-hi": if (HouseGone() || BathroomGone()) break; if (tap) ItemNext(); break;
                 case "b-sq":
                 {
                     if (HouseGone() || BathroomGone()) break;
@@ -1539,9 +1172,8 @@ namespace SquishSquad.App
                 case "b-needs":
                     if (HouseGone() || BathroomGone()) break;
                     if (_view.Lit == null && PointAt("needs") is TutBox bb) _view.Light(bb);
-                    if (tap && Since > 400) Go("b-needs2");
+                    if (tap && Since > 400) Go("b-bath");
                     break;
-                case "b-needs2": if (HouseGone() || BathroomGone()) break; if (tap) Go("b-bath"); break;
                 case "b-bath":
                     if (HouseGone()) break;
                     if (m.House.BathOpen) Go("s-wait");
@@ -1586,26 +1218,9 @@ namespace SquishSquad.App
                     if (!m.House.BathOpen && m.House.Settled && Since > 400) Go("b-end");
                     else if (m.House.BathOpen && Since > 3000) m.House.CloseBath();
                     break;
-                case "b-end": if (HouseGone()) break; if (tap && Since > 500) { _step = 7; Save(7, null); Go(Step7In()); } break;
+                case "b-end": if (HouseGone()) break; if (tap && Since > 500) Finish(); break;
 
                 // step 7
-                case "xp5": if (tap && Since > 400) { GiveXp(5, "xp5"); Go("xp5-wait"); } break;
-                case "xp5-wait":
-                {
-                    if (m == null) break;
-                    bool written = _xpWrite == null || _xpWrite.IsCompleted;
-                    if ((written && Since > 500) || Since > 8000)
-                    {
-                        // (level 5 shown and claimed: its road prize, 30 gems, paid; the bedroom on its cards)
-                        if (m.TutorialLevelUp(4, 5)) Go("levelup5b");
-                        else if (Since > 12000) { m.House?.SetLevel(5); Go("lv5"); }
-                    }
-                    break;
-                }
-                case "levelup5b":
-                    if (m != null && !m.LevelUpOpen && !LevelUpScreen.Up && Since > 400) { m.House?.SetLevel(5); Go("lv5"); }
-                    break;
-                case "lv5": if (tap && Since > 400) Go(Step7In()); break;
                 case "d-go":
                     if (HouseGone()) break;
                     if (m.House.MapOpen) Go("d-wait");
@@ -1622,8 +1237,7 @@ namespace SquishSquad.App
                     if (!m.House.MapOpen) Go("d-wait");
                     else { Follow(); Nudge(); }
                     break;
-                case "d-hi": if (HouseGone() || BedroomGone()) break; if (tap) Go("d-hi2"); break;
-                case "d-hi2": if (HouseGone() || BedroomGone()) break; if (tap) NextBuy(); break;
+                case "d-hi": if (HouseGone() || BedroomGone()) break; if (tap) ItemNext(); break;
                 case "d-sq":
                 {
                     if (HouseGone() || BedroomGone()) break;
@@ -1636,9 +1250,8 @@ namespace SquishSquad.App
                 case "d-needs":
                     if (HouseGone() || BedroomGone()) break;
                     if (_view.Lit == null && PointAt("needs") is TutBox db) _view.Light(db);
-                    if (tap && Since > 400) Go("d-needs2");
+                    if (tap && Since > 400) Go("d-sleep");
                     break;
-                case "d-needs2": if (HouseGone() || BedroomGone()) break; if (tap) Go("d-sleep"); break;
                 case "d-sleep":
                     if (HouseGone()) break;
                     if (m.House.SleepOpen) Go("z-wait");
@@ -1685,51 +1298,9 @@ namespace SquishSquad.App
                     if (!m.House.SleepOpen && m.House.Settled && Since > 400) Go("d-end");
                     else if (m.House.SleepOpen && Since > 3000) m.House.CloseSleep();
                     break;
-                case "d-end": if (HouseGone()) break; if (tap && Since > 500) { _step = 8; Save(8, null); Go("m-home"); } break;
+                case "d-end": if (HouseGone()) break; if (tap && Since > 500) Finish(); break;
 
-                // step 8
-                case "m-home":
-                    if (m == null) break;
-                    if (m.House == null) Go("m-wait");
-                    else { Follow(); Nudge(); }
-                    break;
-                case "m-wait":
-                    if (m == null) break;
-                    if (m.House == null && m.TutorialCanStart && Since > 600) Go("dc-orb");
-                    else if (m.House != null && m.House.Settled && Since > 3000) Go("m-home");   // (it didn't go)
-                    break;
-                case "dc-orb":
-                    if (m == null) break;
-                    if (m.DailyOpen) Go("dc-wait");
-                    else if (m.House != null) Go("m-home");
-                    else { Follow(); Nudge(); }
-                    break;
-                case "dc-wait":
-                    if (m == null) break;
-                    if (m.DailyUp && Since > 400) Go("dc-hi");
-                    else if (!m.DailyOpen && Since > 600) Go("dc-orb");
-                    break;
-                case "dc-hi":
-                case "dc-game":
-                case "dc-crib":
-                case "dc-row":
-                case "dc-chest":
-                {
-                    if (m == null) break;
-                    if (!m.DailyOpen) { Go("dc-orb"); break; }
-                    var part = DcPart(_ph);
-                    if (part != null && _view.Lit == null && PointAt("daily:" + part) is TutBox dcb) _view.Light(dcb);   // (the sheet in: lit once it's there)
-                    if (tap && Since > 500) Go(_ph == "dc-hi" ? "dc-game" : _ph == "dc-game" ? "dc-crib" : _ph == "dc-crib" ? "dc-row" : _ph == "dc-row" ? "dc-chest" : "dc-close");
-                    break;
-                }
-                case "dc-close":
-                    if (m == null) break;
-                    if (!m.DailyOpen) Go("dc-out");
-                    else { Follow(); Nudge(); }
-                    break;
-                case "dc-out":
-                    if (m != null && !m.DailyOpen && m.TutorialCanStart && Since > 400) Go("bye");
-                    break;
+                default: StepGuide(tap); break;
             }
         }
 
@@ -1744,12 +1315,6 @@ namespace SquishSquad.App
         TutBox? MenuBox(string tap)
         {
             var r = MenuScreen.Instance?.TutorialRect(tap);
-            return r.HasValue ? Dp(r.Value) : (TutBox?)null;
-        }
-
-        TutBox? PieceBox(string id)
-        {
-            var r = MenuScreen.Instance?.TutorialPieceRect(id);
             return r.HasValue ? Dp(r.Value) : (TutBox?)null;
         }
 
@@ -1788,19 +1353,7 @@ namespace SquishSquad.App
         }
         static bool ChestBought => TutorialSteps.ChestPaid(CharactersPageLink.Get()?.Profile);
 
-        // where step 3 starts (again, after a restart): the XP not given yet, LEVEL UP not collected yet, or after it
-        static string Step3Start()
-        {
-            var p = CharactersPageLink.Get()?.Profile;
-            if (PerfLab.Tut >= 0 || p == null || !TutorialSteps.XpPaid(p)) return "xp";
-            return TutorialSteps.LevelClaimed(p, 2) ? "level" : "xp-wait";
-        }
-
-        // ---- step 4's: the house ------------------------------------------------------------------------------------------
-        // what the living room gets, in the order bought (the cheapest of each: TUTORIAL_PLAN), and its Catalog tab
-        static readonly (string id, string cat, string what, int cost)[] Buys =
-            { ("LIV-001", "Walls", "wallpaper", 30), ("LIV-005", "Floor", "floor", 45), ("LIV-009", "Ceiling", "ceiling", 70) };
-        int _buy;
+        // ---- the house's guides --------------------------------------------------------------------------------------------
         bool _catSeen;
         double _drawerAt = -1;
         string _point;   // what the phase lights in the house (HouseScreen.TutorialRect), followed as it moves
@@ -1832,41 +1385,27 @@ namespace SquishSquad.App
             if (what.StartsWith("feed:")) { var f = hs?.FeedBox(what.Substring(5)); return f.HasValue ? new TutBox(f.Value.x, f.Value.y, f.Value.w, f.Value.h) : (TutBox?)null; }
             if (what.StartsWith("bath:")) { var f = hs?.BathBoxOf(what.Substring(5)); return f.HasValue ? new TutBox(f.Value.x, f.Value.y, f.Value.w, f.Value.h) : (TutBox?)null; }
             if (what.StartsWith("daily:")) { var f = MenuScreen.Instance?.DailyBox(what.Substring(6)); return f.HasValue ? new TutBox(f.Value.x, f.Value.y, f.Value.w, f.Value.h) : (TutBox?)null; }
-            if (what.StartsWith("menu:")) { var r0 = MenuScreen.Instance?.TutorialRect(what.Substring(5)); return r0.HasValue ? Dp(r0.Value) : (TutBox?)null; }
+            if (what.StartsWith("menu:") || what.StartsWith("piece:"))
+            {
+                // (only with the menu itself up: its buttons keep their places under a screen)
+                var ms = MenuScreen.Instance;
+                if (ms == null || !ms.AtHome) return null;
+                var r0 = what[0] == 'm' ? ms.TutorialRect(what.Substring(5)) : ms.TutorialPieceRect(what.Substring(6));
+                return r0.HasValue ? Dp(r0.Value) : (TutBox?)null;
+            }
+            if (what == "park:card") return CardBox();
+            if (what == "shop:find") return ShopScreen.Current?.Shop?.FindBox;
+            if (what.StartsWith("shop:")) return ShopBox(what.Substring(5));
             if (what.StartsWith("sleep:")) { var f = hs?.SleepBoxOf(what.Substring(6)); return f.HasValue ? new TutBox(f.Value.x, f.Value.y, f.Value.w, f.Value.h) : (TutBox?)null; }
             var r = hs?.TutorialRect(what);
             return r.HasValue ? Dp(r.Value) : (TutBox?)null;
         }
 
-        // where step 4 goes on, in the house (again, after a restart): the XP given, all three up, or the tour
-        static string Step4In(SquishSquad.House.View.HouseScreen hs)
-        {
-            var p = CharactersPageLink.Get()?.Profile;
-            if (PerfLab.Tut < 0 && p != null && TutorialSteps.Paid(p, "xp3")) return "lv3";
-            return UpCount() >= Buys.Length ? "liv-done" : "crib-hi";
-        }
-        static int UpCount()
-        {
-            var hs = MenuScreen.Instance?.House; int n = 0;
-            if (hs != null) foreach (var b in Buys) if (hs.IsUp(b.id)) n++;
-            return n;
-        }
-        // the next of the three not up yet: the Catalog's way to it, or the room done
-        void NextBuy()
-        {
-            var hs = MenuScreen.Instance?.House;
-            _buy = -1;
-            for (int i = 0; i < Buys.Length; i++) if (hs == null || !hs.IsUp(Buys[i].id)) { _buy = i; break; }
-            if (_step >= 5) { ItemNext(); return; }
-            if (_buy < 0) { Go("liv-done"); return; }
-            if (hs != null && hs.CatalogOpen) CatalogNext();
-            else Go(hs != null && hs.DrawerOpen ? "cat-btn" : "drawer");
-        }
         // in the Catalog: its tab, its card, its Buy, its Put it up
         void CatalogNext()
         {
             var hs = MenuScreen.Instance?.House;
-            if (hs == null || (_buy < 0 && _step < 5)) return;
+            if (hs == null) return;
             if (hs.UnlockUp) { Go("k-unlock"); return; }   // (step 5's fridge bought: its NEW GAME UNLOCKED! over the Catalog)
             var (id, cat, _, _) = Cur;
             if (hs.CatalogDetail == id) Go(hs.Owns(id) ? "cat-put" : "cat-buy");
@@ -1886,7 +1425,7 @@ namespace SquishSquad.App
         {
             var hs = MenuScreen.Instance?.House;
             if (hs == null || hs.CatalogOpen) return false;
-            NextBuy();
+            ItemNext();
             return true;
         }
 
@@ -1898,7 +1437,7 @@ namespace SquishSquad.App
         static readonly (string id, string cat, string what, int cost) Tub = ("BTH-015", "Furniture", "tub", 125);
         // (step 7's bed: the cheapest, BED-015, Furniture, 125 coins: 305 -> 180; it holds one)
         static readonly (string id, string cat, string what, int cost) Bed = ("BED-015", "Furniture", "bed", 125);
-        (string id, string cat, string what, int cost) Cur => _step == 7 ? Bed : _step == 6 ? Tub : _step == 5 ? Fridge : Buys[Math.Max(0, _buy)];
+        (string id, string cat, string what, int cost) Cur => _step == 7 ? Bed : _step == 6 ? Tub : Fridge;
         string ItemGoal => _step == 7 ? "Buy a bed" : _step == 6 ? "Buy a tub" : "Buy a fridge";
         // the room the item goes in, its phases' first letter (k-, b-, d-)
         string ItemRoom => _step == 7 ? "bedroom" : _step == 6 ? "bathroom" : "kitchen";
@@ -1906,27 +1445,20 @@ namespace SquishSquad.App
         // (a need opens full when its game does: the step shows it low, to fill: TUTORIAL_PLAN)
         const double FoodLow = 40, BathLow = 30, SleepLow = 25;
         bool _bathTold, _sleepTold;
-        void GoalNow()
-        {
-            if (_step >= 5) _view.Goal(ItemGoal, MenuScreen.Instance?.House?.Owns(Cur.id) == true ? 1 : 0, 1);
-            else _view.Goal("Fix up the living room", UpCount(), Buys.Length);
-        }
+        void GoalNow() => _view.Goal(ItemGoal, MenuScreen.Instance?.House?.Owns(Cur.id) == true ? 1 : 0, 1);
         string _food1, _fav, _eatNext = "f-dislike";
         bool _favGiven;
         int _given0;
-        double _choseAt;
-        readonly List<string> _reveals = new List<string>();
 
-        // where step 5 goes on (again, after a restart): the skip's gifts, the fridge, its game, or the way to the kitchen
+        // the kitchen's guide, in the house: the way to the kitchen, the fridge, or what comes after it
         string Step5In()
         {
             var hs = MenuScreen.Instance?.House;
-            var p = CharactersPageLink.Get()?.Profile;
-            if (PerfLab.Tut < 0 && p != null && TutorialSteps.Paid(p, "skip")) return hs == null ? "crib" : "skip-give";
             if (hs == null) return "crib";
             if (hs.Room != "kitchen") return "k-go";
+            if (hs.NeedMet("kitchen")) return "k-sq";   // (a fridge already, any: bought before the guide)
             if (!hs.Owns(Fridge.id)) return "k-hi";
-            if (!hs.IsUp(Fridge.id)) return "k-hi2";
+            if (!hs.IsUp(Fridge.id)) return "cat-go";
             return "k-sq";
         }
         // the fridge's (step 6: the tub's) way: bought and up (the squishy and its needs card next), or the Catalog's way to it
@@ -1938,6 +1470,7 @@ namespace SquishSquad.App
             if (hs.IsUp(Cur.id)) { Go(ItemPre + "-sq"); return; }
             if (hs.Room != ItemRoom) { Go(ItemPre + "-go"); return; }
             if (hs.CatalogOpen) CatalogNext();
+            else if (!_gaveCoins && !hs.Owns(Cur.id) && hs.Coins != null && hs.Coins() < Cur.cost) Go("i-coins");   // (the user: "make sure they have enough money")
             else Go(hs.DrawerOpen ? "cat-btn" : "drawer");
         }
         // left the kitchen (the map, a door): back to it
@@ -1949,18 +1482,15 @@ namespace SquishSquad.App
             return true;
         }
         // ---- step 6's: the bathroom -------------------------------------------------------------------------------------
-        // where step 6 goes on (again, after a restart): the XP, LEVEL UP, the way to the bathroom, the tub, or its bath
+        // the bathroom's guide: the way there, the tub, or its bath
         string Step6In()
         {
             var hs = MenuScreen.Instance?.House;
-            var p = CharactersPageLink.Get()?.Profile;
             if (hs == null) return "crib";
-            if (PerfLab.Tut < 0 && p != null && !TutorialSteps.Paid(p, "xp4")) return "xp4";
-            if (PerfLab.Tut < 0 && p != null && !TutorialSteps.LevelClaimed(p, 4)) return "xp4-wait";
-            if (PerfLab.Tut >= 0 && hs.Level < 4) return "xp4";
             if (hs.Room != "bathroom") return "b-go";
+            if (hs.NeedMet("bathroom")) return "b-sq";
             if (!hs.Owns(Tub.id)) return "b-hi";
-            if (!hs.IsUp(Tub.id)) return "b-hi2";
+            if (!hs.IsUp(Tub.id)) return "cat-go";
             return "b-sq";
         }
         // left the bathroom (the map, a door): back to it
@@ -1982,18 +1512,15 @@ namespace SquishSquad.App
         }
 
         // ---- step 7's: the bedroom ---------------------------------------------------------------------------------------
-        // where step 7 goes on (again, after a restart): the XP, LEVEL UP, the way to the bedroom, the bed, or its night
+        // the bedroom's guide: the way there, the bed, or its night
         string Step7In()
         {
             var hs = MenuScreen.Instance?.House;
-            var p = CharactersPageLink.Get()?.Profile;
             if (hs == null) return "crib";
-            if (PerfLab.Tut < 0 && p != null && !TutorialSteps.Paid(p, "xp5")) return "xp5";
-            if (PerfLab.Tut < 0 && p != null && !TutorialSteps.LevelClaimed(p, 5)) return "xp5-wait";
-            if (PerfLab.Tut >= 0 && hs.Level < 5) return "xp5";
             if (hs.Room != "bedroom") return "d-go";
+            if (hs.NeedMet("bedroom")) return "d-sq";
             if (!hs.Owns(Bed.id)) return "d-hi";
-            if (!hs.IsUp(Bed.id)) return "d-hi2";
+            if (!hs.IsUp(Bed.id)) return "cat-go";
             return "d-sq";
         }
         // left the bedroom (the map, a door): back to it
@@ -2013,9 +1540,6 @@ namespace SquishSquad.App
             Go(hs.Room == "bedroom" ? "d-sleep" : "d-go");
             return true;
         }
-        // ---- step 8's: the Daily Challenges' part each line lights (null: the sheet as a whole, unlit)
-        static string DcPart(string ph) => ph == "dc-game" ? "game" : ph == "dc-crib" ? "crib" : ph == "dc-row" ? "row" : ph == "dc-chest" ? "chest" : null;
-
         // Shh! Sleepover's page: the step that points on it (null: none, wait)
         string ZPhase(SquishSquad.Games.Sleep.SleepFlowView.Page? pg)
         {
@@ -2063,7 +1587,7 @@ namespace SquishSquad.App
             return best;
         }
 
-        TutBox? CardBox()
+        static TutBox? CardBox()
         {
             var r = MenuScreen.Instance?.ParkCardRect();
             return r.HasValue ? Dp(r.Value) : (TutBox?)null;
@@ -2098,30 +1622,9 @@ namespace SquishSquad.App
                 f["totalEarned"] = Backend.FieldValue.Increment(GiftCoins);
                 _paying = true;
             }
+            // (Settings' Replay: every guide again)
+            if (TutorialSteps.ReplayAsked(p.Profile)) { NewPlayer(); f["guides"] = new Dictionary<string, object>(); }
             _ = p.Fb.Data.UpdateProfile(p.Uid, f);
-        }
-
-        // step 3's XP: what takes the player to level 2 (XpToReach(2), 200 from none; the Squish Time game's XP counted
-        // in), with its mark, in one write (never twice). The server's levelClaim then pays level 2's prize (300 coins).
-        System.Threading.Tasks.Task _xpWrite;
-        // (step 4's likewise: level 3, XpToReach(3) 500, 300 more; its road prize held: TutorialLevelUp's `held`)
-        void GiveXp(int level = 2, string mark = "xp2")
-        {
-            _xpWrite = null;
-            var p = CharactersPageLink.Get();
-            if (PerfLab.Tut >= 0 || p?.Fb == null || string.IsNullOrEmpty(p.Uid) || p.Profile == null || TutorialSteps.Paid(p.Profile, mark)) return;
-            double need = Math.Max(0, Math.Ceiling(HudValues.XpToReach(level) - HudValues.PxpOf(p.Profile)));
-            var f = p.Fb.Data.XpFields(p.Profile, need, HudValues.PlayerLevel(HudValues.PxpOf(p.Profile)).level < level ? level : (double?)null);
-            f["tutPaid." + mark] = true;
-            _xpWrite = p.Fb.Data.UpdateProfile(p.Uid, f);
-        }
-
-        // the tutorial over (skipped at step 5): "done"
-        void SaveDone()
-        {
-            var p = CharactersPageLink.Get();
-            if (PerfLab.Tut >= 0 || p?.Fb == null || string.IsNullOrEmpty(p.Uid)) return;
-            _ = p.Fb.Data.UpdateProfile(p.Uid, new Dictionary<string, object> { { "tut", "done" } });
         }
 
         // the step reached (nothing written offline / in the lab)

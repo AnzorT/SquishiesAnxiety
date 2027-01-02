@@ -165,7 +165,7 @@ namespace SquishSquad.House.View
             {
                 _sim = new HouseCreatures(_room.Save, new HouseWalk(walkJson));
                 _sim.SetMoves(walkJson);
-                _sim.Toast = t => { if (_hud != null) Toast(t); };
+                _sim.Toast = t => { if (t == "Not enough coins") SquishSquad.App.Tutorial.Note("coins"); if (_hud != null) Toast(t); };
                 _sim.WeatherNow = () => season;   // (today's weather: config/weather, else the month)
                 _sim.HasFront = id => _room.Fronts.TryGetValue(id, out var f) && f;
                 _sim.Saved = () => { if (entered) Save(); else saveAsked = true; };
@@ -932,6 +932,19 @@ namespace SquishSquad.House.View
             if (_sim.RnIsOn(r)) return true;
             return _sim.S.H.Obj("rooms")?[_sim.S.D.RMap(r.Str("room"))] is List<object> L && L.Exists(o => o is JObj j && j.Str("t") == "R:" + id);
         }
+        /// <summary>The room has what its game needs: a fridge, a tub, a bed (any one; the tutorial's).</summary>
+        public bool NeedMet(string room) => room == "kitchen" ? HouseFood.FeedOpen(_sim.S) : room == "bathroom" ? SquishSquad.House.HouseBath.Open(_sim.S) : SquishSquad.House.HouseBedroom.SleepoverOpen(_sim.S);
+
+        /// <summary>How many different things bought for a room are the player's (the decorate task's).</summary>
+        public int BoughtFor(string room)
+        {
+            if (_sim == null) return 0;
+            int n = 0;
+            if (_sim.S.H.Obj("rOwn") is JObj ro) foreach (var k in ro.Keys) if (HouseJson.Truthy(ro[k]) && For(k, room)) n++;
+            if (_sim.S.H.Obj("owned") is JObj ow) foreach (var k in ow.Keys) if (k.StartsWith("R:", StringComparison.Ordinal) && ow.Num(k) > 0 && For(k.Substring(2), room)) n++;
+            return n;
+        }
+        bool For(string id, string room) { var r = _sim.S.D.Row(id); return r != null && r.Num("cost") > 0 && _sim.S.D.RMap(r.Str("room")) == room; }
         /// <summary>The level the Catalog sells to: the player's now (it's read when the house is made; a level the
         /// tutorial gives in the house is the Catalog's at once).</summary>
         public void SetLevel(int level)
@@ -1029,6 +1042,9 @@ namespace SquishSquad.House.View
             double now = Now; double[] b = null;
             if (what == "mapbtn") b = _sim.Map || _sim.Shop ? null : _map.ButtonBox();
             else if (what == "back") b = BackOn ? BackBox() : null;
+            else if (what == "gather") b = _sim.Map && _map.Up(now) ? HouseMapView.GatherBox : null;
+            else if (what == "yardbtn") b = YardBtnOn && _unlock == null ? YardBox() : null;
+            else if (what == "clubbtn") b = ClubBtnOn && _unlock == null ? ClubBox() : null;
             else if (what == "tab" || what == "catalog")
             {
                 HouseHud.Rect r = null;

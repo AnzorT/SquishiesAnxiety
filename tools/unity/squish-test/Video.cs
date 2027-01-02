@@ -92,8 +92,8 @@ static class VideoTest
         double mult = SquishRules.CoinMultiplier(profile, DateTime.Now), balance = 0, earned = 0, bumpAt = -1e9;
         string sky = SquishSky.Svg(W, H), coin = SquishPlayArt.Coin(SquishPlayArt.CoinSize), ring = SquishHudArt.Ring((float)SquishRules.RippleMax, 3, "rgba(255,111,189,0.7)");
         var hud = new List<(string svg, HudBox b, float margin)> { (X("back"), L.Back, 6), (X("gear"), L.Gear, 6), (X("gear-glyph"), L.GearGlyph, 6), (SquishHowTo.Orb(L.Help.W, L.Help.H), L.Help, 6) };
-        string strip = SquishPlayArt.Strip(L.AdStrip.W, L.AdStrip.H, false), tv = SquishPlayArt.Tv(SquishPlayArt.AdTv);
-        var ads = Enumerable.Range(0, 3).Select(i => SquishPlayArt.AdLook(SquishPlayArt.AdLabel(i, -1), L.AdButtonW)).ToArray();
+        string tv = SquishPlayArt.Tv(SquishPlayArt.AdTv);
+        var ads = Enumerable.Range(0, 3).Select(i => SquishPlayArt.AdLook(SquishPlayArt.AdLabel(i))).ToArray();
         // ripples, +N stickers, flying coins (SquishTime's Grant2D / Banked / SpawnCoins / PlaceCoins)
         var ripT = new double[] { -1e9, -1e9, -1e9 }; var ripAt = new (double x, double y)[3]; int nextRip = 0;
         var stT = new double[] { -1e9, -1e9, -1e9 }; var stAt = new (double x, double y)[3]; var stN = new int[3]; int nextSt = 0;
@@ -269,7 +269,6 @@ static class VideoTest
                         var st = SquishHudArt.Sticker(Math.Max(1, stN[i])); SquishHudArt.FloatRow(st, out _, out var sx, out var sy, out _, out _);
                         VideoKit.Piece(sb, st.Markup(), null, null, st.W, st.H, 8, Affine.Translate(L.Stage.X + stAt[i].x - 40 + sx, L.Stage.Y + stAt[i].y - 60 + ty + sy), Lerp(t, new[] { 0, 0.15, 0.75, 1 }, new double[] { 0, 1, 1, 0 }), null);
                     }
-                    Put(strip, L.AdStrip, 6);
                     foreach (var (svg, b, margin) in hud) Put(svg, b, margin);
                     var pill = SquishPlayArt.Pill(Math.Floor(balance + 0.5), out var pw); Put(pill, new HudBox(L.Pill.X, L.Pill.Y, pw, SquishPlayArt.PillH), 6);
                     double bump = Math.Max(0, 1 - (now - bumpAt) / 220);

@@ -148,6 +148,7 @@ namespace SquishSquad.Screens
             {
                 if (_queue.Count == 0 || (Paused?.Invoke() ?? false) || (Holding?.Invoke() ?? false) || UnlockScreen.Up || LevelUpScreen.Up) return;
                 var (e, more) = _queue.Dequeue();
+                Tutorial.Note("achievement");
                 float w = Screen.width / UiPiece.PxPerDp, h = Screen.height / UiPiece.PxPerDp;
                 _view = new AchievementUnlockView(e, w, h, _queue.Count > 0 ? AchievementUnlockView.SHORT : AchievementUnlockView.FULL, more);
                 // (its pieces: made for the moments in a row, gone after them, their pictures with them, OPTIMIZATION.md;

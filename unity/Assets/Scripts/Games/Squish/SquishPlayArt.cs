@@ -2,8 +2,9 @@
 // frame (OPTIMIZATION.md):
 //   - the coins: a wooden plaque (Squishdoku's, SdArt.Plaque) with the coin and the player's whole balance; the coins
 //     earned fly to it from the finger, one picture per coin (Coin), and the count goes up as each lands;
-//   - the ×2 / ×3 / ×4 coin boosts: three gold buttons with a TV (a rewarded ad) side by side at the bottom, on a strip
-//     that suits the background (wood over the 2D playroom, frosted glass over the 3D sky);
+//   - the ×2 / ×3 / ×4 coin boosts (2027-01-02, the user: "on the right side of the screen, in a column", looking as the
+//     button that doubles the coins): three gold pills with a TV (a rewarded ad); while one runs, a wooden plaque at the
+//     bottom of the screen says which and how long is left (Timer: drawn once a boost; its bar and clock once a second);
 //   (3D or 2D is picked before the screen opens: SquishPick.cs.)
 // No UnityEngine: tools/unity/squish-test draws them with the reference rasteriser.
 using System;
@@ -52,16 +53,45 @@ namespace SquishSquad.Games.Squish
             return s.Markup;
         }
 
-        // ---- the boosts' row ----
-        // (2026-12-19, the user: the boosts' strip shorter and as wide as the screen: the buttons' face 5 above and below
-        // its label (was 9), the strip 5 round them (was 10 above), 5 off the edge (was 8); the three share the width)
-        public const float AdW = 150, AdGap = 12, AdTv = 22, StripPad = 14, StripPadV = 5, StripBottom = 5, AdPadV = 5;
-        static readonly string[] AdWords = { "×2 WATCH AD", "×3 WATCH AD", "×4 LONG AD" };
+        // ---- the boosts' column ----
+        public const float AdW = 104, AdGap = 14, AdTv = 30;
+        static readonly string[] AdWords = { "×2", "×3", "×4" };
+        /// <summary>The i-th boost's label: its multiplier (the TV beside it says it's an ad).</summary>
+        public static string AdLabel(int i) => AdWords[i];
+        public static CardArt.ButtonLook AdLook(string label) => new CardArt.ButtonLook("coin", label, 22, 8, 8, AdW) { IconW = AdTv };
+        /// <summary>The glow behind the one that's running, GlowPad round its button.</summary>
+        public const float GlowPad = 10;
+        public static string AdGlow(float w, float h)
+        {
+            var s = new UiSvg(w + 2 * GlowPad, h + 2 * GlowPad);
+            s.Box(0, 0, w + 2 * GlowPad, h + 2 * GlowPad, new BoxStyle { Background = "rgba(255,240,140,0.35)", Radius = h });
+            s.Box(5, 5, w + 2 * GlowPad - 10, h + 2 * GlowPad - 10, new BoxStyle { Background = "rgba(255,244,160,0.85)", Radius = h });
+            return s.Markup;
+        }
 
-        /// <summary>The i-th boost's label: its multiplier and WATCH AD, or while it runs, its seconds left.</summary>
-        public static string AdLabel(int i, int secondsLeft = -1) => secondsLeft >= 0 ? $"×{i + 2} ON  0:{secondsLeft:00}" : AdWords[i];
-
-        public static CardArt.ButtonLook AdLook(string label, float w = AdW) => new CardArt.ButtonLook("coin", label, 14, 4, AdPadV, w) { IconW = AdTv };
+        // ---- the running boost's plaque ----
+        public const float TimerW = 300, TimerH = 46, TimerBottom = 10, TimeX = 130, TimeW = 158;
+        static readonly TextStyle TimeText = new TextStyle { Font = "Fredoka_700Bold", Size = 19, Color = "#5b3418" };
+        /// <summary>"×3 COINS" on its wooden plaque (TimerW x TimerH + 4).</summary>
+        public static string Timer(int i)
+        {
+            var s = new UiSvg(TimerW, TimerH + 4);
+            Plaque(s, 0, 0, TimerW, TimerH, TimerH / 2);
+            var t = new CardArt.Title(AdWords[i] + " COINS", 19, "gold") { Outline = 2.5f };
+            s.Raw(Inner(t.Markup(), 16, (TimerH - t.H) / 2 - 1));
+            return s.Markup;
+        }
+        /// <summary>The part that changes, a second at a time: the draining bar and "0:47" (TimeW x TimerH, TimeX along the plaque).</summary>
+        public static string Time(int secs, int of = 60)
+        {
+            var s = new UiSvg(TimeW, TimerH);
+            const float bx = 2, bw = 98;
+            s.Box(bx, 16, bw, 13, new BoxStyle { Background = "rgba(70,40,15,0.55)", Radius = 6.5f });
+            float f = Math.Max(0, Math.Min(1, secs / (float)of));
+            if (f > 0) s.Box(bx + 2, 18, Math.Max(9, (bw - 4) * f), 9, new BoxStyle { Gradient = new[] { "#ffe680", "#ffb31a" }, Radius = 4.5f });
+            s.Text($"{secs / 60}:{secs % 60:00}", 110, (TimerH - UiSvg.LineBox(TimeText)) / 2 - 1, TimeText);
+            return s.Markup;
+        }
 
         /// <summary>A boost's button (its lip and gold face; the TV is a picture of its own, rocking: Tv).</summary>
         public static string AdButton(CardArt.ButtonLook look)
@@ -78,21 +108,6 @@ namespace SquishSquad.Games.Squish
             const string ring = "#8a4a00"; double k = size / 64.0;
             return new UiSvg(size, size).Raw($"<g transform=\"translate(0 {UiSvg.F((float)(0.13 * size))}) scale({UiSvg.F((float)k)})\"><path d=\"M22 6 L32 14 L42 4\" fill=\"none\" stroke=\"{ring}\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>" +
                 $"<rect x=\"3\" y=\"13\" width=\"58\" height=\"38\" rx=\"9\" fill=\"#ffffff\" stroke=\"{ring}\" stroke-width=\"5\"/><path d=\"M26 22 L42 32 L26 42 Z\" fill=\"#d88b29\" stroke=\"#d88b29\" stroke-width=\"3\" stroke-linejoin=\"round\"/></g>").Markup;
-        }
-
-        /// <summary>The strip behind the three: wood over the playroom (2D), frosted glass over the sky (3D).</summary>
-        public static string Strip(float w, float h, bool wood)
-        {
-            // (2026-12-15, the user: on the screen's bottom edge with no frame there, as if rising from below - more room for
-            // the creature): drawn taller than its box, so its bottom border and corners fall off the edge
-            var s = new UiSvg(w, h);
-            if (wood) Plaque(s, 0, 0, w, h + 40, 22);
-            else
-            {
-                s.Box(0, 0, w, h + 40, new BoxStyle { Gradient = new[] { "rgba(255,255,255,0.55)", "rgba(255,255,255,0.32)" }, Radius = 22, BorderWidth = 2, BorderColor = "rgba(255,255,255,0.95)" });
-                s.Box(10, 4, w - 20, 2, new BoxStyle { Background = "rgba(255,255,255,0.8)", Radius = 1 });
-            }
-            return s.Markup;
         }
 
         // ---- PLAY's question: 3D or 2D (SquishPick.cs) ----

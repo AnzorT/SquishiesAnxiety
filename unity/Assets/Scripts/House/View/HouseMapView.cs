@@ -41,7 +41,7 @@ namespace SquishSquad.House.View
         public Action OnGather;
         // (under the level chip, at the frame's right)
         const float GW = 96, GH = 30;
-        static double[] GatherBox => new[] { 852 + HouseFrame.MX - 16 - GW, 50 - HouseFrame.MY, GW, GH };
+        public static double[] GatherBox => new[] { 852 + HouseFrame.MX - 16 - GW, 50 - HouseFrame.MY, GW, GH };
         // the button's two looks, each drawn once (kept functions: nothing made a frame)
         static readonly Func<(string, float, float)> GatherOn = () =>
         {

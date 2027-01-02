@@ -27,8 +27,8 @@ static class PlayShot
         return Images[href] = (w, h, px);
     }
 
-    /// <summary>The HUD over the stage (2026-12-15): back, the coins' plaque, the gear, the boosts' row.</summary>
-    public static void Hud(StringBuilder sb, SquishLayout L, bool twoD, double coins, int boostOn = -1)
+    /// <summary>The HUD over the stage (2026-12-15): back, the coins' plaque, the gear, the boosts' column (none at level 1: `boosts` false), the running one's plaque.</summary>
+    public static void Hud(StringBuilder sb, SquishLayout L, bool twoD, double coins, int boostOn = -1, bool boosts = true)
     {
         string N(string svg, HudBox b) => SquishHudArt.Nest(svg, b.X, b.Y, "");
         sb.Append(N(X("back"), L.Back));
@@ -36,13 +36,19 @@ static class PlayShot
         sb.Append(N(SquishPlayArt.Coin(SquishPlayArt.CoinSize), L.PillCoin));
         sb.Append(N(X("gear"), L.Gear));
         sb.Append(N(X("gear-glyph"), L.GearGlyph));
-        sb.Append(N(SquishPlayArt.Strip(L.AdStrip.W, L.AdStrip.H, twoD), L.AdStrip));
+        if (!boosts) return;
         for (int i = 0; i < 3; i++)
         {
-            sb.Append(N(SquishPlayArt.AdButton(SquishPlayArt.AdLook(SquishPlayArt.AdLabel(i, i == boostOn ? 47 : -1), L.AdButtonW)), L.Ads[i]));
+            sb.Append($"<g opacity=\"{(boostOn >= 0 && i != boostOn ? "0.55" : "1")}\">");
+            const float gp = SquishPlayArt.GlowPad; var ab = L.Ads[i];
+            if (i == boostOn) sb.Append(N(SquishPlayArt.AdGlow(ab.W, ab.H), new HudBox(ab.X - gp, ab.Y - gp, 0, 0)));
+            sb.Append(N(SquishPlayArt.AdButton(SquishPlayArt.AdLook(SquishPlayArt.AdLabel(i))), ab));
             var t = L.AdTvs[i];
-            sb.Append($"<g transform=\"rotate({(i - 1) * 7} {t.X + t.W / 2} {t.Y + t.H / 2})\">" + N(SquishPlayArt.Tv(t.W), t) + "</g>");
+            sb.Append($"<g transform=\"rotate({(i - 1) * 7} {t.X + t.W / 2} {t.Y + t.H / 2})\">" + N(SquishPlayArt.Tv(t.W), t) + "</g></g>");
         }
+        if (boostOn < 0) return;
+        sb.Append(N(SquishPlayArt.Timer(boostOn), L.Timer));
+        sb.Append(N(SquishPlayArt.Time(47), L.TimerLeft));
     }
 
     public static int Run(string outPng)

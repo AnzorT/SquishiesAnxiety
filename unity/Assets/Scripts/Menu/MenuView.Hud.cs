@@ -54,18 +54,18 @@ namespace SquishSquad.Menu
             float gearX = (hudW - HudArt.RowEdge - HudArt.OrbD) * u, dailyX = gearX - pitch, trophyX = dailyX - pitch;
             // the tabs, left to right
             var tabs = new List<MenuLayout.Piece>();
-            // (2027-01-01, the user: CRIBFLUF is hidden till it opens, the daily challenges till theirs; the menu is built
-            // again at a new level, MenuScreen.SetPlayer)
+            // (2027-01-01, the user: the daily challenges are hidden till they open; 2027-01-02: CRIBFLUF is there from the
+            // start, locked: BuildLockedHome; the menu is built again at a new level, MenuScreen.SetPlayer)
             bool house = Screens.Unlocks.Open(Screens.Unlocks.House), daily = Screens.Unlocks.Open(Screens.Unlocks.Daily);
             if (!daily) trophyX = dailyX;
-            foreach (var p in _layout.hud) if (!p.world && p.id != null && p.id.StartsWith("tab-") && (house || p.tap != "home")) tabs.Add(p);
+            foreach (var p in _layout.hud) if (!p.world && p.id != null && p.id.StartsWith("tab-")) tabs.Add(p);
             tabs.Sort((a, b) => a.hit[0].CompareTo(b.hit[0]));
             var tabDx = new Dictionary<string, float>();
             float x = HudArt.RowEdge * u;
             foreach (var t in tabs) { tabDx[t.id] = x - t.hit[0]; x += t.hit[2] + HudArt.RowGap * u; }
             foreach (var p in _layout.hud)
             {
-                if (p.world || (!house && p.tap == "home")) continue;
+                if (p.world) continue;
                 if (p.id == "orb-trophy")
                 {
                     yield return Moved(p, trophyX - p.hit[0], p.id, p.res, p.tap);
@@ -80,7 +80,7 @@ namespace SquishSquad.Menu
                     // (2026-12-29) HOUSE DESIGN beside it: a roller painting a house (Screens/Looks)
                     yield return Moved(p, dailyX - p.hit[0], "orb-design", null, "design", pitch);
                 }
-                else if (p.id != null && tabDx.TryGetValue(p.id, out var dx)) yield return Moved(p, dx, p.id, p.res, p.tap);
+                else if (p.id != null && tabDx.TryGetValue(p.id, out var dx)) yield return Moved(p, dx, p.id, house || p.tap != "home" ? p.res : null, p.tap);
                 else yield return p;
             }
         }
@@ -128,10 +128,31 @@ namespace SquishSquad.Menu
             }
         }
 
+        // CRIBFLUF before its level: the tab drawn locked (HudArt.LockedTab) where its picture would be, once; a tap on it says
+        // when it opens (MenuScreen.OnTap)
+        UiPiece _lockedHome;
+        void BuildLockedHome()
+        {
+            if (Screens.Unlocks.Open(Screens.Unlocks.House)) return;
+            var piece = _pieces.Find(p => p.Data.tap == "home" && p.Data.id != null && p.Data.id.StartsWith("tab-"));
+            if (piece == null) return;
+            var ht = _layout.hudText;
+            float K = ht != null && ht.k > 0 ? ht.k : HudArt.K, dpr = _layout.reference.dpr, ppd = UiPiece.PxPerDp, scale = K * dpr * _f / ppd;
+            _lockedHome = UiPiece.Create(piece.Pivot, "cribfluf locked", piece.Order);
+            var svg = HudArt.LockedTab("CRIBFLUF", Screens.Unlocks.House, piece.Data.hit[2] / (K * dpr), piece.Data.hit[3] / (K * dpr), scale);
+            _lockedHome.SetSvg(svg.Markup, svg.W, svg.H, HudArt.OrbPad * scale);
+            var at = Map(piece.Data, new Vector2(piece.Data.hit[0], piece.Data.hit[1])) / ppd;
+            var pivot = piece.PivotPx / ppd;
+            _lockedHome.Transform = Affine.Translate(at.x - pivot.x, at.y - pivot.y);
+            _lockedHome.Opacity = _hudAlpha;
+            _lockedHome.Apply();
+        }
+
         void BuildHud()
         {
             UiPiece.PxPerDp = _h / _layout.reference.dp[1];
             BuildOrbs();
+            BuildLockedHome();
             var ht = _layout.hudText;
             if (ht == null || ht.pills == null) return;   // an export from before the drawn HUD: the pictures as they are
             _coinsIcon = _pieces.Find(p => p.Data.id == "pill-coins");
@@ -204,6 +225,7 @@ namespace SquishSquad.Menu
             if (_dailyOrb != null) { _dailyOrb.Opacity = _hudAlpha; _dailyOrb.Apply(); }
             if (_inviteOrb != null) { _inviteOrb.Opacity = _hudAlpha; _inviteOrb.Apply(); }
             if (_designOrb != null) { _designOrb.Opacity = _hudAlpha; _designOrb.Apply(); }
+            if (_lockedHome != null) { _lockedHome.Opacity = _hudAlpha; _lockedHome.Apply(); }
             if (_coinsPill == null) return;
             _coinsPill.Transform = Held(_coinsIcon) * Affine.Translate(_coinsAt.x, _coinsAt.y);
             _gemsPill.Transform = Held(_gemsIcon) * Affine.Translate(_gemsAt.x, _gemsAt.y);
@@ -266,8 +288,8 @@ namespace SquishSquad.Menu
 
         void DisposeHud()
         {
-            foreach (var p in new[] { _coinsPill, _gemsPill, _crestText, _crestArt, _gearOrb, _dailyOrb, _inviteOrb, _designOrb }) if (p != null) Kill(p.gameObject);
-            _coinsPill = _gemsPill = _crestText = _crestArt = _gearOrb = _dailyOrb = _inviteOrb = _designOrb = null;
+            foreach (var p in new[] { _coinsPill, _gemsPill, _crestText, _crestArt, _gearOrb, _dailyOrb, _inviteOrb, _designOrb, _lockedHome }) if (p != null) Kill(p.gameObject);
+            _coinsPill = _gemsPill = _crestText = _crestArt = _gearOrb = _dailyOrb = _inviteOrb = _designOrb = _lockedHome = null;
         }
     }
 }

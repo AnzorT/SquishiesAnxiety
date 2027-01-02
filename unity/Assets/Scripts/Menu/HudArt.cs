@@ -195,6 +195,30 @@ namespace SquishSquad.Menu
             s.Raw($"<path fill-rule=\"evenodd\" d=\"{big} {hole(0, -3)}\" fill=\"rgba(20,0,60,0.35)\" filter=\"url(#{blur})\"/></g>");
         }
 
+        // ---- CRIBFLUF before it opens ------------------------------------------------------------------------------------
+        static readonly TextStyle LockedName = new TextStyle { Font = "Fredoka_700Bold", Size = 11.5f, LetterSpacing = 0.5f, Color = "#cbb9a6" };
+        static readonly TextStyle LockedLevel = new TextStyle { Font = "Fredoka_700Bold", Size = 10.5f, LetterSpacing = 0.3f, Color = "#ffd75e" };
+        /// <summary>A tab that isn't open yet (2027-01-02, the user: "before they reach level 2, I want it to be locked. Make
+        /// sure it's locked"; it was hidden): a dark wooden button the tab's size (`w` x `h` HUD px) with a padlock, its name
+        /// and the level, drawn once.</summary>
+        public static UiSvg LockedTab(string name, int level, float w, float h, float scale = K)
+        {
+            var s = new UiSvg(w * scale, h * scale);
+            s.Open($"transform=\"scale({F(scale)})\"");
+            Body(s, w, h, PillBorder, 999, 22, "rgba(20,10,4,0.16)",
+                new[] { "#7d6350", "#634c3c", "#4c392c" }, new[] { 0f, 0.55f, 1f },
+                new[] { "#a78d78", "#80654f", "#5a4434" }, new[] { 0f, 0.5f, 1f });
+            string lv = Screens.Unlocks.Label(level);
+            const float lockW = 16, gap = 6;
+            float tw = Math.Max(UiSvg.BoxWidth(name, LockedName), UiSvg.BoxWidth(lv, LockedLevel)), x = (w - lockW - gap - tw) / 2;
+            s.Raw(ParkLock.Padlock(x + lockW / 2, h / 2 + 1.5, lockW / 58.0));
+            float lh = UiSvg.LineBox(LockedName), y = (h - 2 * lh * 0.84f) / 2 - lh * 0.06f;
+            s.Text(name, x + lockW + gap, y, LockedName, tw, 0.5f);
+            s.Text(lv, x + lockW + gap, y + lh * 0.84f, LockedLevel, tw, 0.5f);
+            s.Close();
+            return s;
+        }
+
         // ---- the orb buttons (.mm-orb.mm-p, REDESIGN_V8 wood) ------------------------------------------------------------
         // 40 across: the ink ring and lip and the soft drop (the pills' box-shadows), the rim gradient in a 3 px border,
         // the knob radial-gradient(circle at 34% 28%, ...) in the padding box; its icon 26 x 26 in the middle (as the

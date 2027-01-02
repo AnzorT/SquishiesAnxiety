@@ -11,6 +11,27 @@ static class RulesTest
 {
     static double D(object o) => o is double d ? d : 0;
 
+    /// <summary>`xp`: what a squish pays (no app needed): at level 1 each is 1 XP, so 200 of them are level 2 whatever came
+    /// first; from then on 1 per 5, 200 a day.</summary>
+    public static int Xp()
+    {
+        int bad = 0; void Is(string what, double got, double want) { bool ok = got == want; if (!ok) bad++; Console.WriteLine($"{(ok ? "ok  " : "BAD ")}{what}: {got}"); }
+        const string day = "2027-01-02";
+        var p = new Dictionary<string, object>(); int n = 0;
+        void Squish()
+        {
+            n++;
+            var b = SquishRules.BumpDaily(p, "squish", 1, day);
+            p["daily"] = b.Daily; p["pxp"] = SquishRules.PxpOf(p) + b.Xp;
+        }
+        while (SquishRules.LevelOf(SquishRules.PxpOf(p)) < 2 && n < 5000) Squish();
+        Is("squishes from nothing to level 2", n, 200);
+        double at2 = SquishRules.PxpOf(p); for (int i = 0; i < 100; i++) Squish();
+        Is("XP of the next 100 the same day (today's 200 steps of 5 counted from the day's first)", SquishRules.PxpOf(p) - at2, 20);
+        Is("coins earned pay no XP", SquishRules.BumpDaily(new Dictionary<string, object>(), "earn", 50, day).Xp, 0);
+        return bad;
+    }
+
     public static int Run(string dir)
     {
         var r = (IDictionary<string, object>)Json.Parse(File.ReadAllText(Path.Combine(dir, "rules.json")));
@@ -32,7 +53,9 @@ static class RulesTest
             var mine = SquishRules.BumpDaily(profile, (string)b["ev"], D(b["n"]), (string)b["date"]);
             string a = Json.Write(((IDictionary<string, object>)o["update"])["daily"]), m = Json.Write(mine.Daily);
             var jsDone = ((IList<object>)o["completed"]).Cast<string>().ToList();
-            bool same = Canon(a) == Canon(m) && jsDone.SequenceEqual(mine.Completed) && D(o["xp"]) == mine.Xp;
+            // (2027-01-02: at level 1 every squish is 1 XP, the app's own 1 per 5 from level 2)
+            double jsXp = (string)b["ev"] == "squish" && SquishRules.LevelOf(SquishRules.PxpOf(profile)) <= 1 ? D(b["n"]) : D(o["xp"]);
+            bool same = Canon(a) == Canon(m) && jsDone.SequenceEqual(mine.Completed) && jsXp == mine.Xp;
             if (!same) { bb++; if (bb <= 3) Console.WriteLine($"  bump differs: js {a} {string.Join("|", jsDone)} {o["xp"]} / port {m} {string.Join("|", mine.Completed)} {mine.Xp}"); }
         }
         Console.WriteLine($"bumpDaily: {nb} cases, {bb} differ");

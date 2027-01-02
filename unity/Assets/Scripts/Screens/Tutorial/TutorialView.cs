@@ -196,11 +196,16 @@ namespace SquishSquad.Screens
         readonly Ease _goalOp = new Ease(0);
         string _goalLabel;
         double _goalNow, _goalOf = 1, _goalShown, _goalBumpAt = -1e9;
-        /// <summary>A goal at the top of the screen ("Earn 100 coins"): how far along of how many (null: it goes).</summary>
-        public void Goal(string label, double now, double of)
+        bool _goalStar;
+        float _goalY = 8;
+        /// <summary>A goal at the top of the screen ("Earn 100 coins"): how far along of how many (null: it goes).
+        /// `star`: a star on it (a level, a task), not a coin; `y`: its top (8; lower on the menu, under the buttons).</summary>
+        public void Goal(string label, double now, double of, bool star = false, float y = 8)
         {
             if (label == null) { _goalOp.Go(0, Now, 200); return; }
+            if (label != _goalLabel) { _goalShown = now; _goalNow = now; }   // (another goal: from where it is)
             if (now > _goalNow) _goalBumpAt = Now;
+            _goalStar = star; _goalY = y;
             _goalLabel = label; _goalNow = Math.Min(now, of); _goalOf = of;
             _goalOp.Go(1, Now, 260);
         }
@@ -266,7 +271,8 @@ namespace SquishSquad.Screens
             _choiceA = a; _choiceB = b; _choiceAt = Now; _picked = -1;
             _lookA = new CardArt.ButtonLook("gold", a.ToUpperInvariant(), 20, 26, 10);
             _lookB = new CardArt.ButtonLook("white", b.ToUpperInvariant(), 20, 26, 10);
-            float w = Math.Max(Math.Max(_lookA.W, _lookB.W), 220);
+            // (a narrow window, 16:9 and tablets: as wide as fits left of the guide)
+            float w = Math.Max(Math.Max(_lookA.W, _lookB.W), Math.Min(220, (W * 0.66f - ChoiceGap - 12) / 2));
             _lookA.Width = _lookB.Width = w;
             ChoiceW = w; ChoiceH = _lookA.H;
             _choiceOp.Go(1, Now, 260);
@@ -275,7 +281,7 @@ namespace SquishSquad.Screens
         /// <summary>Where button `i` (0: a, 1: b) is (dp).</summary>
         // (left of the middle: the guide and his bubble stand at the right, ~0.69 W on; the pair ends ~0.65 W on the A15)
         float ChoiceCx => Math.Max(ChoiceGap / 2 + ChoiceW + 12, Math.Min(W * 0.36f, W * 0.66f - ChoiceGap / 2 - ChoiceW));
-        public TutBox ChoiceBox(int i) => new TutBox(i == 0 ? ChoiceCx - ChoiceGap / 2 - ChoiceW : ChoiceCx + ChoiceGap / 2, H * 0.5f, ChoiceW, ChoiceH);
+        public TutBox ChoiceBox(int i) => new TutBox(i == 0 ? ChoiceCx - ChoiceGap / 2 - ChoiceW : ChoiceCx + ChoiceGap / 2, W < 800 ? H * 0.7f : H * 0.5f, ChoiceW, ChoiceH);   // (narrow: under his bubble)
         /// <summary>The button pressed (it squeezes once).</summary>
         public void Pick(int i) { _picked = i; _pickAt = Now; Audio.Snd.Play("tap"); }
 
@@ -535,44 +541,59 @@ namespace SquishSquad.Screens
             return s;
         }
 
+        Func<UiSvg> _goalBody, _goalCount, _goalFill;
+        string _goalN; double _goalNAt, _goalNOf;
+        float[] _goalClip;
         void GoalPieces(List<ScreenPiece> list, double now)
         {
             float a = (float)_goalOp.At(now);
             if (a <= 0.01f || _goalLabel == null) return;
-            float x = (W - GoalW) / 2, y = 8 + (float)((1 - a) * -20);
+            float x = (W - GoalW) / 2, y = _goalY + (float)((1 - a) * -20);
             double bump = now - _goalBumpAt;
             double k = bump < 260 ? 1 + 0.06 * Math.Sin(bump / 260 * Math.PI) : 1;
             var m = Affine.Translate(x, y) * About(GoalW, GoalH, Affine.ScaleBy(k, k));
-            list.Add(_kept.Piece("tut-goal", _goalLabel, () => GoalBody(_goalLabel), 0, 0, a, m, 6));
+            // (up all through level 1 in Squish Time: nothing made a frame, the count written again only as it changes)
+            _goalBody ??= () => GoalBody(_goalLabel, _goalStar); _goalCount ??= () => GoalCount(_goalN); _goalFill ??= GoalFill;
+            list.Add(_kept.Piece("tut-goal", _goalLabel, _goalBody, 0, 0, a, m, 6));
             // the fill: drawn once full, cut to its share (eased)
             _goalShown += (_goalNow - _goalShown) * 0.18;
             if (Math.Abs(_goalNow - _goalShown) < 0.01) _goalShown = _goalNow;
             float share = (float)Math.Max(0, Math.Min(1, _goalShown / _goalOf));
             if (share > 0.004f)
             {
-                var fp = _kept.Piece("tut-goal-fill", "1", GoalFill, 0, 0, a, m * Affine.Translate(BarX, BarY), 1);
-                if (k == 1) fp.Clip = new[] { x + BarX - 1, y + BarY - 1, BarW * share + 1, BarH + 2, BarH / 2 };
+                var fp = _kept.Piece("tut-goal-fill", "1", _goalFill, 0, 0, a, m * Affine.Translate(BarX, BarY), 1);
+                if (k == 1)
+                {
+                    // (still: the same clip)
+                    float cy = y + BarY - 1, cw = BarW * share + 1;
+                    if (_goalClip == null || _goalClip[1] != cy || _goalClip[2] != cw) _goalClip = new[] { x + BarX - 1, cy, cw, BarH + 2, BarH / 2 };
+                    fp.Clip = _goalClip;
+                }
                 list.Add(fp);
             }
-            string n = Prof.JsStr(Math.Floor(_goalNow)) + "/" + Prof.JsStr(_goalOf);
-            list.Add(_kept.Piece("tut-goal-n", n, () => GoalCount(n), 0, 0, a, m * Affine.Translate(GoalW - 84, 6), 2));
+            double whole = Math.Floor(_goalNow);
+            if (_goalN == null || whole != _goalNAt || _goalOf != _goalNOf) { _goalNAt = whole; _goalNOf = _goalOf; _goalN = Prof.JsStr(whole) + "/" + Prof.JsStr(_goalOf); }
+            list.Add(_kept.Piece("tut-goal-n", _goalN, _goalCount, 0, 0, a, m * Affine.Translate(GoalW - 84, 6), 2));
         }
 
         static readonly TextStyle GoalT = T(Black, 14, INK);
         static readonly TextStyle GoalN = T(Black, 12, "#a0703e");
 
-        static UiSvg GoalBody(string label)
+        static UiSvg GoalBody(string label, bool star)
         {
             var s = new UiSvg(GoalW, GoalH);
             s.Box(0, 3, GoalW, GoalH - 3, new BoxStyle { Radius = 16, Background = INK });
             s.Box(0, 0, GoalW, GoalH - 3, new BoxStyle { Radius = 16, Background = INK });
             s.Box(2.2f, 2.2f, GoalW - 4.4f, GoalH - 7.4f, new BoxStyle { Radius = 14, Gradient = new[] { "#fffdf6", "#ffeec8" } });
-            s.Image(DailySheetView.CoinPic, 9, 8, 33, 33);
+            if (star) s.Raw("<g transform=\"translate(25.5 24)\"><path d=\"" + StarPath + "\" fill=\"#6b3410\" stroke=\"#6b3410\" stroke-width=\"5\" stroke-linejoin=\"round\"/><path d=\"" + StarPath + "\" fill=\"#ffc928\" stroke=\"#ffc928\" stroke-width=\"1.5\" stroke-linejoin=\"round\"/><ellipse cx=\"-3.6\" cy=\"-4\" rx=\"2.6\" ry=\"1.7\" fill=\"#fff8d8\" transform=\"rotate(-32 -3.6 -4)\"/></g>");
+            else s.Image(DailySheetView.CoinPic, 9, 8, 33, 33);
             s.Text(label, BarX, 8, GoalT);
             s.Box(BarX - 1.5f, BarY - 1.5f, BarW + 3, BarH + 3, new BoxStyle { Radius = 8, Background = "#c9a477" });
             s.Box(BarX, BarY, BarW, BarH, new BoxStyle { Radius = BarH / 2, Background = "#f1dfc0" });
             return s;
         }
+
+        const string StarPath = "M0 -12.5L3.7 -4.6L12 -3.7L5.9 2.1L7.6 10.6L0 6.4L-7.6 10.6L-5.9 2.1L-12 -3.7L-3.7 -4.6Z";
 
         static UiSvg GoalFill()
         {
@@ -596,11 +617,11 @@ namespace SquishSquad.Screens
             (64, 62, 30, false), (94, 64, 30, false), (40, 66, 26, false), (120, 66, 26, false), (82, 58, 28, true), (110, 58, 24, true), (50, 58, 24, true),
         };
         static readonly (float x, float y, double phase, float s)[] Twinkles = { (-6, 40, 0, 1), (166, 30, 0.35, 0.8f), (150, 120, 0.6, 0.9f), (2, 118, 0.8, 0.7f), (128, -4, 0.2, 0.75f) };
-        // ---- a picture on the dim (step 3: the games collage, the Shop's Gems page) ------------------------------------------
-        /// <summary>The collage of twelve game cards (tools/unity/tutorial/xp-collage.py), 1240 x 760 px, ~1.3 MB as bytes.</summary>
-        public const string CollagePic = "Tutorial/xp-games.png";
-        /// <summary>The Shop's Gems page in a frame, its Gems tab ringed (tools/unity/tutorial/gems-shop.py), 1160 x 560 px.</summary>
-        public const string GemsShopPic = "Tutorial/gems-shop.png";
+        // ---- a picture on the dim (the Characters page, the house's drawer, the food's tab) ------------------------------------------
+        /// <summary>The Characters page in a frame (tools/unity/tutorial/screens.py, as the two after it), 1160 x 560 px.</summary>
+        public const string CharactersPic = "Tutorial/characters.png";
+        /// <summary>The living room, the drawer's arrow ringed; and the drawer up, RENOVATE and CATALOG.</summary>
+        public const string ArrowPic = "Tutorial/house-arrow.png", ToolsPic = "Tutorial/house-tools.png";
         /// <summary>The Kitchen's Catalog on its Food tab, the tab ringed (tools/unity/tutorial/food-catalog.py), 1160 x 560 px.</summary>
         public const string FoodCatPic = "Tutorial/food-catalog.png";
         // (each decoded ahead by the host, DecodeAhead, and let go as it goes: OPTIMIZATION.md)
@@ -618,8 +639,6 @@ namespace SquishSquad.Screens
             if (_pic != null && _pic != pic && _picAt >= 0) Forget?.Invoke(_pic);
             _pic = pic; _picW = w; _picH = h; _picAt = Now; _picEnd = -1;
         }
-        /// <summary>The games collage (Picture(CollagePic)), or none.</summary>
-        public void Collage(bool on) { if (on) Picture(CollagePic, 1240, 760); else if (_pic == CollagePic) Picture(null); }
         bool PicUp => _picAt >= 0;
 
         void PicturePieces(List<ScreenPiece> list, double now)

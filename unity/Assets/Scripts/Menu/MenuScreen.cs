@@ -97,6 +97,7 @@ namespace SquishSquad.Menu
         void Awake()
         {
             Instance = this;
+            SquishSquad.Ui.AdHook.Hidden = () => !SquishSquad.Screens.Unlocks.Open(SquishSquad.Screens.Unlocks.Ads);
             SquishSquad.Screens.Unlocks.Level = PlayerLevel;   // (what's open everywhere: the games, the house, the Shop)
             // (a release build's OnGUI has only the toast, drawn with GUI.*: no layout pass; 2026-11-29)
             if (!DevTools) useGUILayout = false;
@@ -137,6 +138,35 @@ namespace SquishSquad.Menu
         public bool Busy => _game != null || _bones != null || _levelUp != null;
         /// <summary>In the park, the cards in and still (their coming-in transitions done).</summary>
         public bool ParkSettled => _view != null && _view.Where == MenuView.Place.Park && _game == null && _view.Carousel != null && _view.Carousel.Model.Settled(NowMs);
+        /// <summary>On the menu at home with nothing over it (on the way in or out of a screen too).</summary>
+        public bool AtHome => _view != null && _view.Where == MenuView.Place.Home && _game == null && _page == null && _bones == null;
+        /// <summary>The day's start (the spin, the streak) is over.</summary>
+        public bool DayStarted => _dailyChecked;
+        /// <summary>The highest level whose LEVEL UP has been shown.</summary>
+        public int LevelShown
+        {
+            get
+            {
+                var p = CharactersPageLink.Get()?.Profile;
+                return System.Math.Max(_levelShown, p != null && p.TryGetValue("lvSeen", out var o) && o is System.IConvertible ? (int)System.Convert.ToDouble(o, System.Globalization.CultureInfo.InvariantCulture) : 0);
+            }
+        }
+        /// <summary>A page over the menu (Characters, the Level Road).</summary>
+        public bool PageUp => _page != null;
+        /// <summary>A screen over the menu a guide has a line for ("design", "invite"), in and still; null: none.</summary>
+        public string ScreenUp => _game is SquishSquad.Screens.LookPickerScreen l && l.Settled ? "design" : _game is SquishSquad.Screens.InviteScreen i && i.Settled ? "invite" : null;
+        /// <summary>In the park: this game's card slides to the middle.</summary>
+        public void ParkGo(string id) { int i = ParkIndex(id); if (i >= 0) _view.Carousel.Model.Go(i, NowMs); }
+        public bool ParkAt(string id) { int i = ParkIndex(id); return i >= 0 && _view.Carousel.Model.Cur == i; }
+        int ParkIndex(string id)
+        {
+            var c = _view?.Carousel;
+            if (c == null || _view.Where != MenuView.Place.Park) return -1;
+            for (int i = 0; i < c.Count; i++) if (c.Game(i).id == id) return i;
+            return -1;
+        }
+        /// <summary>The Daily Spin, asked for by its guide: looked at again as at the day's start.</summary>
+        public void SpinNow() => _dailyChecked = false;
         /// <summary>The coin and gem pills' top-left, dp.</summary>
         public (Vector2 coins, Vector2 gems)? PillsDp => _view?.PillsDp;
         /// <summary>The HUD's coins as shown.</summary>
@@ -473,6 +503,7 @@ namespace SquishSquad.Menu
         {
             BeforeGame();
             var p = CharactersPageLink.Get();
+            SquishSquad.App.Tutorial.Opened("daily");
             var s = SquishSquad.Screens.DailySheetScreen.Create(transform, ProfileOrEmpty(p), p?.Fb, p?.Uid);
             s.OnExit = () => CloseScreen(s);
             s.OnToast = t => ShowToast(t);
@@ -730,6 +761,7 @@ namespace SquishSquad.Menu
             if (measuring || SquishSquad.Screens.ScreenWrites.SpinDue(p.Profile, now))
             {
                 BeforeGame();
+                SquishSquad.App.Tutorial.Opened("spin");
                 var s = SquishSquad.Screens.SpinScreen.Create(transform, p.Profile, measuring ? null : p.Fb);
                 s.OnExit = () => { CloseScreen(s); StreakIntro(p); };
                 _game = s;
@@ -846,8 +878,8 @@ namespace SquishSquad.Menu
 
         // ---- the LEVEL UP screen (Screens/LevelUp, App.js's level-up card) --------------------------------------------------
         // Over any screen (the user, 2026-12-08: "the level up can be done from any screen"), once the intro, the day's spin
-        // and streak are done: when the player's level is past the one they last saw (profile.lvSeen, at least 3: the first
-        // levels come in the tutorial), the new level's crest and what the levels between brought; COLLECT pays (the coins
+        // and streak are done: when the player's level is past the one they last saw (profile.lvSeen; from level 2 on since
+        // 2027-01-02: it's earned by playing, no longer given in the tutorial), the new level's crest and what the levels between brought; COLLECT pays (the coins
         // and gems fly in, the chests open) and then the screen that was up is back as it was. lvSeen is written as it
         // comes up (markLevelSeen). The screen under it is paused (switched off: no touches, no back, drawn as it was); the
         // menu under it keeps ticking and leaves it the touches.
@@ -860,7 +892,7 @@ namespace SquishSquad.Menu
         public static void DevLevelSet(int level) => _levelShown = level;
         /// <summary>(2026-12-19) Another player signed in (App/AppFlow): the levels shown this launch were the last
         /// player's; this one's lvSeen decides (a level-10 player signing out held a new player's LEVEL UPs back to 11).</summary>
-        public static void NewPlayer() { _levelShown = 0; IslandLook.NewPlayer(); }
+        public static void NewPlayer() { _levelShown = 0; SquishSquad.App.Tutorial.NewPlayer(); IslandLook.NewPlayer(); }
 
         /// <summary>Whether it can come up now: not over the intro, the start of the day (spin, streak), a game being built
         /// under its stand-in, a screen's closing cover, or the menu on its way somewhere (it waits for those).</summary>
@@ -877,7 +909,7 @@ namespace SquishSquad.Menu
             int perf = SquishSquad.App.PerfLab.LevelUp;
             bool perfDue = perf >= 2 && !_perfLevelUpShown;
             // (every frame: nothing more, nothing made, till the level is past the one shown)
-            if (!perfDue && (!_dailyChecked || _player == null || !_player.HasXp || _player.Level <= System.Math.Max(2, _levelShown))) return;
+            if (!perfDue && (!_dailyChecked || _player == null || !_player.HasXp || _player.Level <= System.Math.Max(1, _levelShown))) return;
             if (!LevelUpCanShow()) return;
             if (perfDue)
             {
@@ -890,7 +922,7 @@ namespace SquishSquad.Menu
             var p = CharactersPageLink.Get();
             if (p?.Profile == null) return;
             double seenRaw = p.Profile.TryGetValue("lvSeen", out var o) && o is System.IConvertible ? System.Convert.ToDouble(o, System.Globalization.CultureInfo.InvariantCulture) : 0;
-            int seen = System.Math.Max(System.Math.Max(2, (int)System.Math.Floor(seenRaw)), _levelShown);
+            int seen = System.Math.Max(System.Math.Max(1, (int)System.Math.Floor(seenRaw)), _levelShown);
             _levelShown = seen;   // (seen before: not looked at again till the level goes past it)
             if (level <= seen) return;
             _levelShown = level;
@@ -927,20 +959,6 @@ namespace SquishSquad.Menu
             _levelUnder = null;
         }
 
-        /// <summary>The tutorial's LEVEL UP (TUTORIAL_PLAN step 3: the XP it gave took the player to `to`): over the menu at
-        /// home, the levels after `from` claimed as ever (offline and in the lab: a test, nothing paid). False: it can't come
-        /// up now.</summary>
-        public bool TutorialLevelUp(int from, int to, bool held = false)
-        {
-            // (over the menu, or over the house: the house stands still under it, OpenLevelUp)
-            if (_levelUp != null || _bones != null || (_game != null && !(_game is SquishSquad.House.View.HouseScreen)) || _page != null || _view == null || _view.IntroOn) return false;
-            var p = CharactersPageLink.Get();
-            bool test = SquishSquad.App.PerfLab.Tut >= 0 || p?.Fb == null || string.IsNullOrEmpty(p.Uid);
-            _levelShown = System.Math.Max(_levelShown, to);
-            if (!test) _ = p.Fb.Data.MarkLevelSeen(p.Uid, to);
-            OpenLevelUp(from, to, test, held);
-            return true;
-        }
         /// <summary>The LEVEL UP screen is up.</summary>
         public bool LevelUpOpen => _levelUp != null;
         /// <summary>The Daily Challenges sheet is open / in and still, where its parts are (the tutorial's step 8).</summary>
@@ -1175,6 +1193,7 @@ namespace SquishSquad.Menu
             var c = _view.Carousel;
             var g = c.Game(i);
             c.Remember(i);
+            SquishSquad.App.Tutorial.Opened(g.id);
             if (g.id == "stack") { OpenStack(); return; }
             if (g.id == "sort") { OpenSort(); return; }
             if (g.id == "squishdoku") { OpenSquishdoku(); return; }

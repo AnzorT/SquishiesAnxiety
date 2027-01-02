@@ -14,6 +14,8 @@ namespace SquishSquad.Screens
         public const int Soon = 999;
 
         public const int House = 2, Spin = 2, AdChest = 2;
+        /// <summary>Ads and their buttons (Ui/AdHook.Hidden).</summary>
+        public const int Ads = 2;
         public const int Jar = 4, Streak = 4, Offers = 6;
         public const int Daily = 5, Gather = 5, Blitz = 9;
 

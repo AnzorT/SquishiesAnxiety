@@ -61,15 +61,15 @@ static partial class Program
             }
             // (render only, 2026-12-15) the first-run tutorial (Screens/Tutorial/TutorialView) over the A15's menu / park
             // screenshots, a part each, as App/Tutorial drives it: Mittens's still stands in for his live rig
+            case string q when q.StartsWith("scr-tut-g:") || q.StartsWith("scr-tut-own:"): return GuidePreview(q, t);
             case "scr-tut-all": { var tp = TutPreview.All(W, H, t); tp._clockNow = () => t.Now; return tp; }
-            case "scr-tut-step3": { var tp = TutPreview.Step3(W, H, t); tp._clockNow = () => t.Now; return tp; }
             case "scr-tut-step4": { var tp = TutPreview.Step4(W, H, t); tp._clockNow = () => t.Now; return tp; }
             case "scr-tut-step5": { var tp = TutPreview.Step5(W, H, t); tp._clockNow = () => t.Now; return tp; }
             case "scr-tut-step6": { var tp = TutPreview.Step6(W, H, t); tp._clockNow = () => t.Now; return tp; }
             case "scr-tut-step7": { var tp = TutPreview.Step7(W, H, t); tp._clockNow = () => t.Now; return tp; }
             case "scr-tut-step8": { var tp = TutPreview.Step8(W, H, t, now); tp._clockNow = () => t.Now; return tp; }
             case "scr-tut-hi": case "scr-tut-gift": case "scr-tut-play": case "scr-tut-cards": case "scr-tut-pick": case "scr-tut-goal": case "scr-tut-back":
-            case "scr-tut-xp": case "scr-tut-games": case "scr-tut-gems": case "scr-tut-gemshop": case "scr-tut-house":
+            case "scr-tut-house":
                 return TutPreview.Make(preview, W, H, t);
             // (2027-01-01) the start of the game (Screens/Start/StartView), each question and its moments, and the cards a friend
             // brings (FriendCardView); a slot's rig is its still here
@@ -261,31 +261,6 @@ static partial class Program
                     for (int i = 1; i <= 8; i++) { int n = i * 5; t.SetTimeout(() => v.Goal("Earn 100 coins", n, 100), 300 + i * 150); }
                     break;
                 // step 3 (2026-12-16): the level crest, the games collage, CRIBFLUF (menu.json's tap boxes, px / 2.8125)
-                case "scr-tut-xp":
-                {
-                    p.Coins = "100"; p.Gems = "600";
-                    var b = new TutBox(1982.75f / 2.8125f, 766.72f / 2.8125f, 324.27f / 2.8125f, 296.79f / 2.8125f);
-                    v.Dim(true); v.Light(b); v.ShowGuide(true, false);
-                    t.SetTimeout(() => v.Say("This is your *level*. Here's a bonus: *200 XP* to reach *level 2*!"), 300);
-                    break;
-                }
-                case "scr-tut-games":
-                    p.Coins = "400"; p.Gems = "600";
-                    v.Dim(true); v.ShowGuide(true, true); v.Collage(true);
-                    t.SetTimeout(() => v.Say("Earn *XP* and *coins* by playing games!", true, true), 300);
-                    break;
-                case "scr-tut-gems":
-                {
-                    p.Coins = "400"; p.Gems = "600";
-                    v.Dim(true); v.Light(GemsPill); v.ShowGuide(true, false);
-                    t.SetTimeout(() => v.Say("These are your *gems*! Use them to open *Epic* and *Legendary* chests, or swap them for *coins*."), 300);
-                    break;
-                }
-                case "scr-tut-gemshop":
-                    p.Coins = "400"; p.Gems = "600";
-                    v.Dim(true); v.ShowGuide(true, true); v.Picture(TutorialView.GemsShopPic, 1160, 560);
-                    t.SetTimeout(() => v.Say("Need more *gems*? Get them in the *Shop*, on the *Gems* page!", true, true), 300);
-                    break;
                 case "scr-tut-house":
                 {
                     p.Coins = "400"; p.Gems = "600";
@@ -444,50 +419,6 @@ static partial class Program
             return p;
         }
 
-        // step 3 end to end on one clock, as App/Tutorial drives it: the crest, the XP, LEVEL UP 1 -> 2 (its COLLECT tapped,
-        // paid 600 ms after), the crest at level 2, the games collage, the gems pill, the Shop's Gems page, CRIBFLUF. TUT_BG1 / TUT_BG2: the menu screenshot with
-        // the level 1 / 2 crest (default: the screenshot as it is).
-        public static TutPreview Step3(float w, float h, Ticker t)
-        {
-            var v = new TutorialView(w, h, t);
-            string bg1 = Environment.GetEnvironmentVariable("TUT_BG1") ?? "../../Reference/menu-a15", bg2 = Environment.GetEnvironmentVariable("TUT_BG2") ?? bg1;
-            var p = new TutPreview { V = v, W = w, H = h, Bg = bg1, Coins = "0", Gems = "600" };
-            void At(double ms, Action a) => t.SetTimeout(a, ms);
-            var crest = new TutBox(1982.75f / 2.8125f, 766.72f / 2.8125f, 324.27f / 2.8125f, 296.79f / 2.8125f);
-            var house = new TutBox(60.46f / 2.8125f, 38.47f / 2.8125f, 309.76f / 2.8125f, 82.44f / 2.8125f);
-            // LEVEL UP's cards: level 2's road prize and its unlocks (levelpass.json, as LevelUnlocks.Cards)
-            var lp = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Program.Res("LevelPass/levelpass.json"))).RootElement;
-            var cards = new List<LevelUpView.Card>();
-            foreach (var key in new[] { "coins-300", "room-cribfluf" })
-                foreach (var c in lp.GetProperty("cards").EnumerateArray())
-                    if (c.GetProperty("key").GetString() == key) cards.Add(new LevelUpView.Card { Picture = "LevelPass/" + c.GetProperty("res").GetString() + ".png" });
-            v.Dim(true); v.Light(crest); v.ShowGuide(true, false);
-            At(300, () => v.Say("This is your *level*. Here's a bonus: *200 XP* to reach *level 2*!"));
-            At(4600, () => { v.Dim(false); v.Light(null); v.Say(null); v.ShowGuide(false, false); });
-            At(5300, () =>
-            {
-                var lu = new LevelUpView(1, 2, cards, true, w, h, t) { Coins = 0, Gems = 600, ExpectCoins = 300 };
-                lu.OnCollect = () => t.SetTimeout(() => lu.Paid(300, 0, false), 600);
-                lu.OnFlown = lu.Close;   // (no chests: as LevelUpFlow)
-                lu.OnDone = _ =>
-                {
-                    p.LU = null; p.Bg = bg2; p.Coins = "300";
-                    double d = t.Now;
-                    Console.WriteLine("LEVEL UP done at " + d);
-                    t.SetTimeout(() => { v.Dim(true); v.Light(crest); v.ShowGuide(true, false); v.Say("Level 2! Every new *level* brings *prizes* and opens new places and games."); }, 500);
-                    t.SetTimeout(() => { v.Light(null); v.ShowGuide(true, true); v.Collage(true); v.Say("Earn *XP* and *coins* by playing games!", true, true); }, 5200);
-                    t.SetTimeout(() => v.Say("There are over *12 games* to explore in *Squish Squad*!", true, true), 9200);
-                    t.SetTimeout(() => { v.Picture(null); v.Light(GemsPill); v.ShowGuide(true, false); v.Say("These are your *gems*! Use them to open *Epic* and *Legendary* chests, or swap them for *coins*."); }, 13700);
-                    t.SetTimeout(() => { v.Light(null); v.ShowGuide(true, true); v.Picture(TutorialView.GemsShopPic, 1160, 560); v.Say("Need more *gems*? Get them in the *Shop*, on the *Gems* page!", true, true); }, 19700);
-                    t.SetTimeout(() => { v.Picture(null); v.Light(house); v.ShowGuide(true, true); v.Hand(house.Cx, house.Cy); v.Say("And level 2 opened *Cribfluf*: your very own house!"); }, 25700);
-                    t.SetTimeout(() => { v.Dim(false); v.Light(null); v.Hand(null, null); v.Say(null); v.ShowGuide(false, true); }, 29800);
-                };
-                p.LU = lu;
-            });
-            // COLLECT, once it's up (LEVEL UP's crest, name and cards come in first: ~4 s)
-            At(5300 + 5200, () => { if (p.LU == null) return; var (bx, by) = p.LU.ButtonMid; p.LU.Down(bx, by); p.LU.Up(bx, by); });
-            return p;
-        }
         // step 4 end to end, as App/Tutorial drives it, over the house as tools/unity/house-test tutshots draws it (TUT_HOUSE:
         // the composed screens, b-*.png, 2340 x 1080): Cribfluf's welcome, its rooms, the map and back, the Catalog's
         // wall, floor and ceiling bought and put up, the 300 XP, LEVEL UP 2 -> 3 held (the kitchen and Feed the Squad, no

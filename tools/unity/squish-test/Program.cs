@@ -24,6 +24,7 @@ static class Program
             case "frames": return FramesTest.Run(args[1], args.Length > 2 ? args[2] : null);
             case "shader": return ShaderTest.Run(args[1]);
             case "rules": return RulesTest.Run(args[1]);
+            case "xp": return RulesTest.Xp();
             case "hud": return HudTest.Run(args[1]);
             case "playshot": return PlayShot.Run(args[1]);
             case "howto": return HowToTest.Run(args[1]);

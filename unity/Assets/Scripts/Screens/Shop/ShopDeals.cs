@@ -242,6 +242,11 @@ namespace SquishSquad.Screens
                 var p = built[k];
                 float w = widths[k];
                 if (_jarFind && p.kind == "offer" && Prof.Str(p.o["kind"]) == "jar") ScrollDeals(x + _scrollX - (SW - w) / 2);
+                if (Find != null && (p.kind == "offer" ? Prof.Str(p.o["kind"]) : p.kind) == Find)
+                {
+                    ScrollDeals(x + _scrollX - (SW - w) / 2);
+                    FindBox = new TutBox(x * K, y * K, w * K, (SH - y - 12) * K);
+                }
                 if (x + w > -20 && x < SW + 20)
                 {
                     if (p.kind == "streak") Streak(list, x, y);

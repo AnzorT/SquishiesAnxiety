@@ -199,6 +199,9 @@ namespace SquishSquad.Screens
 
         // ---- filled in Developer mode (2026-12-27; ShopScreen.FillJar) ----
         bool _jarFind;   // the row scrolls to the jar (Deals)
+        /// <summary>Deals' row keeps this card in the middle (a guide's: "jar", "streak"; null: none), and where it stands, dp.</summary>
+        public string Find;
+        public TutBox? FindBox { get; private set; }
         /// <summary>The jar is about to be seen filling from `from`: it stands with that in it, in the middle of the row, its
         /// pop-up's pictures on their way.</summary>
         public void JarWaits(double from)

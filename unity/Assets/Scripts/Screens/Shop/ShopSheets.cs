@@ -32,6 +32,7 @@ namespace SquishSquad.Screens
 
         void OpenSheet(Sheet s)
         {
+            if (s.Type == "broke" && s.Cur == "coins") OnBroke?.Invoke();
             _sheet = s;
             _sheetScroll = 0;
             _sheetSvg = null;

@@ -97,12 +97,16 @@ namespace SquishSquad.Menu
             float room = SignW - 2 * 40, tw = UiSvg.BoxWidth(text, st);
             if (lockW + gap + tw > room) { st.Size *= (room - lockW - gap) / tw; tw = UiSvg.BoxWidth(text, st); }
             float x = (SignW - (lockW + gap + tw)) / 2, mid = (SignH - 6) / 2f;
-            s.Raw($"<g transform=\"translate({F(x + lockW / 2)} {F(mid + 2)})\">" +
-                  $"<path d=\"M-17 -6 V-21 A17 17 0 0 1 17 -21 V-6\" fill=\"none\" stroke=\"{Dark}\" stroke-width=\"15\"/><path d=\"M-17 -6 V-21 A17 17 0 0 1 17 -21 V-6\" fill=\"none\" stroke=\"#cfd6dc\" stroke-width=\"7\"/>" +
-                  $"<rect x=\"-29\" y=\"-9\" width=\"58\" height=\"46\" rx=\"11\" fill=\"#ffc53a\" stroke=\"{Dark}\" stroke-width=\"5\"/><rect x=\"-22\" y=\"-3\" width=\"44\" height=\"8\" rx=\"4\" fill=\"#ffe596\"/>" +
-                  $"<circle cx=\"0\" cy=\"13\" r=\"6\" fill=\"{Dark}\"/><rect x=\"-2.5\" y=\"14\" width=\"5\" height=\"13\" rx=\"2.5\" fill=\"{Dark}\"/></g>");
+            s.Raw(Padlock(x + lockW / 2, mid + 2));
             s.Text(text, x + lockW + gap, mid - UiSvg.LineBox(st) / 2, st);
         }
+
+        /// <summary>The padlock (58 x 84 at `k` 1), its middle at x, y (CRIBFLUF's button till it opens has it too: HudArt.LockedTab).</summary>
+        public static string Padlock(double x, double y, double k = 1) =>
+            $"<g transform=\"translate({F(x)} {F(y)}) scale({k.ToString("0.####", CultureInfo.InvariantCulture)})\">" +
+                  $"<path d=\"M-17 -6 V-21 A17 17 0 0 1 17 -21 V-6\" fill=\"none\" stroke=\"{Dark}\" stroke-width=\"15\"/><path d=\"M-17 -6 V-21 A17 17 0 0 1 17 -21 V-6\" fill=\"none\" stroke=\"#cfd6dc\" stroke-width=\"7\"/>" +
+                  $"<rect x=\"-29\" y=\"-9\" width=\"58\" height=\"46\" rx=\"11\" fill=\"#ffc53a\" stroke=\"{Dark}\" stroke-width=\"5\"/><rect x=\"-22\" y=\"-3\" width=\"44\" height=\"8\" rx=\"4\" fill=\"#ffe596\"/>" +
+                  $"<circle cx=\"0\" cy=\"13\" r=\"6\" fill=\"{Dark}\"/><rect x=\"-2.5\" y=\"14\" width=\"5\" height=\"13\" rx=\"2.5\" fill=\"{Dark}\"/></g>";
 
         /// <summary>The sign's picture for a level ("LEVEL 4"; Unlocks.Soon: "COMING SOON").</summary>
         public static string SignOf(int level) => Sign + (level >= Screens.Unlocks.Soon ? "COMING SOON" : "LEVEL " + level.ToString(CultureInfo.InvariantCulture));

@@ -3,7 +3,7 @@
 #   to go to the catalog and show image of their location", the user, 2026-12-16): the Kitchen's Catalog on its Food tab
 #   as the Unity code draws it for a new player after the fridge (house-test `tutshots`: kcat-food.svg over the kitchen
 #   kit-1.png, put together at the A15's 2340 x 1080 by the film's composer), in a cream frame with rounded corners and a
-#   soft shadow, its Food tab ringed in gold (as gems-shop.py's Gems tab).
+#   soft shadow, its Food tab ringed in gold.
 #   Writes Resources/Tutorial/food-catalog.png.bytes (1160 x 560 px: ~412 x 199 dp at the A15's 2.8125 px a dp).
 import os, sys
 from PIL import Image, ImageDraw, ImageFilter

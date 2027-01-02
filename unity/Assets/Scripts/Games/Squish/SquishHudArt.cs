@@ -23,18 +23,18 @@ namespace SquishSquad.Games.Squish
     /// <summary>The screen's layout in dp for a screen w x h (landscape), from the A15's measured boxes (hud.json).</summary>
     public sealed class SquishLayout
     {
-        // (2026-12-15, the user's list #21: no side panel now; the gear at the screen's top right, the boosts in a row at
-        // the bottom, the stage centred on the whole width above them)
+        // (2026-12-15, the user's list #21: no side panel now; the gear at the screen's top right, the stage centred on the
+        // whole width; 2027-01-02: the boosts in a column under the gear, the running one's plaque at the bottom)
         public const float GearSize = 42, GearRight = 14, Edge = 14;
         /// <summary>HOW TO PLAY's "?" orb (HowToOverlay.HelpOrb, 62 x 66, drawn as wide as the gear), left of the gear.</summary>
-        public const float HelpW = GearSize, HelpH = GearSize * 66f / 62, HelpGap = 14;
+        public const float HelpW = GearSize, HelpH = GearSize * 66f / 62, HelpGap = 14, AdTop = 92;
         public readonly float W, H, StageSize, StageAreaW;
-        /// <summary>Each boost button's width (the three share the screen's width).</summary>
-        public readonly float AdButtonW;
         /// <summary>The creature drawn this much of as big as it goes (2026-12-19, the user: "about 10% smaller"), 2D and 3D.</summary>
         public const float CreatureScale = 0.9f;
-        public readonly HudBox Stage, Back, Pill, PillCoin, Gear, GearGlyph, GearHalo, SettingsHand, SettingsHint, Settings, Punish, CloseX, AdStrip, Help;
+        public readonly HudBox Stage, Back, Pill, PillCoin, Gear, GearGlyph, GearHalo, SettingsHand, SettingsHint, Settings, Punish, CloseX, AdColumn, Help, Timer, TimerLeft;
         public readonly HudBox[] HintHands = new HudBox[2], HintLabels = new HudBox[2], HintRings = new HudBox[2];
+        /// <summary>The floor the creature stands on, dp down the screen.</summary>
+        public float Floor => H - 10;
         /// <summary>The ×2 / ×3 / ×4 boosts' buttons (each its whole picture: face and lip), and their TVs.</summary>
         public readonly HudBox[] Ads = new HudBox[3], AdTvs = new HudBox[3];
         /// <summary>The 2D creature's box (its rig's 0-100 box, on the playroom's floor).</summary>
@@ -43,12 +43,12 @@ namespace SquishSquad.Games.Squish
 
         /// <summary>Squish 2D's creature as big as it goes (the user, 2026-12-15: "as big as possible in height, the width
         /// following"): the rig's square box sized so the creature itself (`top`..`bottom` of the box at rest, SquishFit)
-        /// runs from CreatureTop under the screen's top to just above the ad row, centred; never wider than the screen.</summary>
+        /// runs from CreatureTop under the screen's top to the floor, centred; never wider than the screen.</summary>
         public HudBox CreatureFit(float top, float bottom)
         {
-            float room = AdStrip.Y - 4 - CreatureTop, cs = room * 100 / Math.Max(40, bottom - top);
-            cs = Math.Min(cs, W - 2 * Edge) * CreatureScale;   // (its feet where they were: on the floor above the row)
-            float y = AdStrip.Y - 4 - bottom / 100 * cs;
+            float room = Floor - CreatureTop, cs = room * 100 / Math.Max(40, bottom - top);
+            cs = Math.Min(cs, W - 2 * Edge) * CreatureScale;   // (its feet on the floor)
+            float y = Floor - bottom / 100 * cs;
             return new HudBox((float)Math.Round((W - cs) / 2), y, cs, cs);
         }
         public const float CreatureTop = 8;
@@ -61,27 +61,23 @@ namespace SquishSquad.Games.Squish
                 var a = (IList<object>)kv.Value;
                 A15[kv.Key] = new HudBox(F(a[0]), F(a[1]), F(a[2]), F(a[3]));
             }
-            // the bottom row: three boosts side by side on their strip, the strip the screen's width (2026-12-19, the user:
-            // "its width match parent"), the three sharing it
-            float rowW = w - 2 * SquishPlayArt.StripPad;
-            AdButtonW = (float)Math.Floor((rowW - 2 * SquishPlayArt.AdGap) / 3);
-            var look = SquishPlayArt.AdLook(SquishPlayArt.AdLabel(0), AdButtonW);
-            float bw = look.RingW, bh = look.H;
-            rowW = 3 * bw + 2 * SquishPlayArt.AdGap;
-            // (the strip sits on the screen's bottom edge, open there: SquishPlayArt.Strip; the buttons StripBottom above the edge)
-            float rx = (w - rowW) / 2, ry = h - SquishPlayArt.StripBottom - bh;
-            AdStrip = new HudBox(0, ry - SquishPlayArt.StripPadV, w, h - (ry - SquishPlayArt.StripPadV));
+            // the boosts: a column down the right edge, under the gear (its halo's room), the three with AdGap between
+            var look = SquishPlayArt.AdLook(SquishPlayArt.AdLabel(0));
+            float bw = look.RingW, bh = look.H, rx = w - Edge - bw, ry = AdTop, step = bh + SquishPlayArt.AdGap;
+            if (ry + 2 * step + bh > h - Edge) step = (h - Edge - bh - ry) / 2;   // (a very short screen: closer together)
+            AdColumn = new HudBox(rx, ry, bw, 2 * step + bh);
             var (tx, ty) = look.IconAt(SquishPlayArt.AdTv);
             for (int i = 0; i < 3; i++)
             {
-                Ads[i] = new HudBox(rx + i * (bw + SquishPlayArt.AdGap), ry, bw, bh);
+                Ads[i] = new HudBox(rx, ry + i * step, bw, bh);
                 AdTvs[i] = new HudBox(Ads[i].X + tx, Ads[i].Y + ty, SquishPlayArt.AdTv, SquishPlayArt.AdTv);
             }
-            // STAGE_SIZE: from the top to the row's strip, capped for tablets; centred across the screen (the card's feet
-            // just above the strip)
-            StageSize = (float)Math.Round(Math.Min((float)Math.Round(Math.Min(w, AdStrip.Y - 4)), 420) * CreatureScale);
+            Timer = new HudBox((w - SquishPlayArt.TimerW) / 2, h - SquishPlayArt.TimerBottom - SquishPlayArt.TimerH, SquishPlayArt.TimerW, SquishPlayArt.TimerH + 4);
+            TimerLeft = new HudBox(Timer.X + SquishPlayArt.TimeX, Timer.Y, SquishPlayArt.TimeW, SquishPlayArt.TimerH);
+            // STAGE_SIZE: the screen's height, capped for tablets; centred across the screen
+            StageSize = (float)Math.Round(Math.Min((float)Math.Round(Math.Min(w, Floor)), 420) * CreatureScale);
             StageAreaW = w;
-            Stage = new HudBox((float)Math.Round((w - StageSize) / 2), Math.Max(10, (AdStrip.Y + 6 - StageSize) / 2), StageSize, StageSize);
+            Stage = new HudBox((float)Math.Round((w - StageSize) / 2), Math.Max(10, (Floor + 10 - StageSize) / 2), StageSize, StageSize);
             var s15 = A15["stage"];
             // top left: the back orb and the coins' plaque beside it
             Back = A15["back"];

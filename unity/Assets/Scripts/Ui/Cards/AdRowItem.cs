@@ -43,8 +43,8 @@ namespace SquishSquad.Ui.Cards
 
         public AdOffer(double coins) { Coins = coins; }
 
-        /// <summary>One for `coins`, or null when there's nothing to double.</summary>
-        public static AdOffer For(double coins) => coins > 0 ? new AdOffer(coins) : null;
+        /// <summary>One for `coins`, or null when there's nothing to double (or ads aren't shown yet: AdHook.Hidden).</summary>
+        public static AdOffer For(double coins) => coins > 0 && !AdHook.Hidden() ? new AdOffer(coins) : null;
     }
 
     /// <summary>A row of buttons with the ×2 at `adAt` among them (gap `gap`, each at most as wide as it's built and all

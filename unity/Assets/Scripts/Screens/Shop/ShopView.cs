@@ -71,6 +71,8 @@ namespace SquishSquad.Screens
         public Action OnBack;
         /// <summary>A one-time offer seen for the first time (its window starts): id, ms.</summary>
         public Action<string, double> OnSeenOffer;
+        /// <summary>Not enough coins (the guide that says where to earn more: App/TutorialGuides).</summary>
+        public Action OnBroke;
         /// <summary>A rewarded video before the ad chest: true once it's watched to the end (null: no ads in this build).
         /// ShopScreen sets it to App/Ads' rewarded video (2026-12-16; it was never set before, so WATCH only said "no video").</summary>
         public Func<Task<bool>> ShowAd;

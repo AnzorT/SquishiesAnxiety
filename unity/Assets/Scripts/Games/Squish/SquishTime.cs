@@ -63,6 +63,8 @@ namespace SquishSquad.Games.Squish
         public static event Action<int> Earned;
         /// <summary>Up and playable (its loading cover gone).</summary>
         public bool Ready => _L != null && _load == null;
+        /// <summary>The player squishing, nothing open over it (the tutorial's: level 2 reached here).</summary>
+        public bool Idle => Ready && enabled && !_punishOpen && !_settingsOpen && !(_howTo?.Open ?? false) && !LeaveUp && _kickAt < 0;
         /// <summary>The back orb's box (screen dp).</summary>
         public SquishSquad.Screens.TutBox? BackBox => _L == null ? (SquishSquad.Screens.TutBox?)null : new SquishSquad.Screens.TutBox(_L.Back.X, _L.Back.Y, _L.Back.W, _L.Back.H);
         /// <summary>Whether a point (screen dp) is on the HUD (back, the settings gear, the "?", the video strip) or an open card.</summary>
@@ -98,7 +100,7 @@ namespace SquishSquad.Games.Squish
         double _coinMultiplier = 1;
 
         // the HUD
-        UiPiece _sky, _back, _pill, _pillCoin, _gear, _gearGlyph, _help, _strip;
+        UiPiece _sky, _back, _pill, _pillCoin, _gear, _gearGlyph, _help;
         // HOW TO PLAY (its card's pieces made when it first opens; _howDown: a press on it, till it's lifted)
         SquishSquad.Games.Shared.HowToOverlay _howTo;
         SquishSquad.Ui.Cards.CardPieces _howPieces;
@@ -114,6 +116,9 @@ namespace SquishSquad.Games.Squish
         Vector2 _leaveAt;
         bool LeaveUp => _leave != null && _leave.Up;
         readonly UiPiece[] _ads = new UiPiece[3], _adTvs = new UiPiece[3];
+        UiPiece _adGlow, _timer, _timerLeft;   // (the running boost's glow, its plaque at the bottom, the bar and clock on it)
+        /// <summary>The ×2 / ×3 / ×4 show: not before ads do (AdHook.Hidden: level 1), unless one is running.</summary>
+        bool Boosts => !SquishSquad.Ui.AdHook.Hidden() || _boostIdx >= 0;
         readonly List<UiPiece> _ripples = new List<UiPiece>(), _stickers = new List<UiPiece>();
         readonly AnimatedValue[] _rippleT = new AnimatedValue[3], _coinT = new AnimatedValue[3];
         readonly Vector2[] _rippleAt = new Vector2[3], _coinAt = new Vector2[3];
@@ -129,10 +134,10 @@ namespace SquishSquad.Games.Squish
         readonly bool[] _flyOn = new bool[FlyN];
         int _nextFly;
         double _balance, _pillShown = double.NaN, _bumpAt = double.NegativeInfinity;
-        // the ×N boost running (its button's index, its end on the clock) and the seconds its button shows
+        // the ×N boost running (its button's index, its end on the clock), the one its plaque is drawn for, its seconds shown
         int _boostIdx = -1, _boostMult = 1;
         double _boostEnds;
-        readonly int[] _adSecs = { -2, -2, -2 };
+        int _timerFor = -1, _timerSecs = -1;
         /// <summary>2D: the creature's own rig in the playroom (else the 3D card on the sky).</summary>
         public bool TwoD { get; private set; }
         CreatureView _live;
@@ -521,14 +526,16 @@ namespace SquishSquad.Games.Squish
             _gear = Piece("gear", 10, X("gear"), _L.Gear); yield return true;
             _gearGlyph = Piece("gear glyph", 11, X("gear-glyph"), _L.GearGlyph); yield return true;
             _help = Piece("help", 10, SquishHowTo.Orb(_L.Help.W, _L.Help.H), _L.Help); yield return true;
-            // the boosts' row: its strip (wood on the playroom, frosted glass on the sky), the three, their TVs
-            _strip = Piece("boosts' strip", 9, SquishPlayArt.Strip(_L.AdStrip.W, _L.AdStrip.H, TwoD), _L.AdStrip); yield return true;
+            // the boosts' column: the three with their TVs (drawn once), the running one's glow; its plaque is drawn as one starts
             for (int i = 0; i < 3; i++)
             {
-                _ads[i] = UiPiece.Create(transform, "boost " + i, 10);
-                SetAd(i, -1);
+                _ads[i] = Piece("boost " + i, 10, SquishPlayArt.AdButton(SquishPlayArt.AdLook(SquishPlayArt.AdLabel(i))), _L.Ads[i], 4);
                 _adTvs[i] = Piece("boost tv " + i, 11, SquishPlayArt.Tv(SquishPlayArt.AdTv), _L.AdTvs[i], 4); yield return true;
             }
+            var g0 = _L.Ads[0]; const float gp = SquishPlayArt.GlowPad;
+            _adGlow = Piece("boost glow", 9, SquishPlayArt.AdGlow(g0.W, g0.H), new HudBox(g0.X - gp, g0.Y - gp, g0.W + 2 * gp, g0.H + 2 * gp), 2);
+            _timer = UiPiece.Create(transform, "boost's plaque", 10); _timerLeft = UiPiece.Create(transform, "boost's time", 11);
+            _adGlow.Visible = _timer.Visible = _timerLeft.Visible = false;
             // the settings card (hidden) with its switches and choices
             _setCard = Piece("settings", 100, X("settings"), _L.Settings, 24); yield return true;
             for (int i = 0; i < 5; i++) _toggles[i] = UiPiece.Create(transform, "toggle " + i, 101);
@@ -563,14 +570,28 @@ namespace SquishSquad.Games.Squish
             _pill.Transform = Affine.Translate(_L.Pill.X, _L.Pill.Y);
         }
 
-        // a boost's button: WATCH AD, or while it runs its seconds left (drawn when that changes: once a second)
-        void SetAd(int i, int secs)
+        // the running boost's plaque at the bottom: drawn as a boost starts, its bar and clock once a second; popping up and
+        // dropping away off the screen's bottom (moved only)
+        void PlaceTimer(double now)
         {
-            if (_adSecs[i] == secs) return;
-            _adSecs[i] = secs;
-            var look = SquishPlayArt.AdLook(SquishPlayArt.AdLabel(i, secs), _L.AdButtonW);
-            _ads[i].SetSvg(SquishPlayArt.AdButton(look), look.RingW, look.H, 4);
+            bool on = _boostIdx >= 0;
+            if (on)
+            {
+                int secs = (int)Math.Ceiling((_boostEnds - now) / 1000);
+                if (_timerFor != _boostIdx) { _timerFor = _boostIdx; _timer.SetSvg(SquishPlayArt.Timer(_boostIdx), _L.Timer.W, _L.Timer.H, 6); }
+                if (_timerSecs != secs) { _timerSecs = secs; _timerLeft.SetSvg(SquishPlayArt.Time(secs), _L.TimerLeft.W, _L.TimerLeft.H, 2); }
+            }
+            if (on != _timerOn) { _timerOn = on; _timerAt = now; }
+            double t = Math.Min(1, (now - _timerAt) / TimerMs), e = 1 - (1 - t) * (1 - t) * (1 - t), up = on ? e : 1 - e;
+            bool show = _timerFor >= 0 && up > 0;
+            _timer.Visible = _timerLeft.Visible = show;
+            if (!show) return;
+            float dy = (float)((1 - up) * (_L.Timer.H + SquishPlayArt.TimerBottom + 8));
+            _timer.Transform = Affine.Translate(_L.Timer.X, _L.Timer.Y + dy);
+            _timerLeft.Transform = Affine.Translate(_L.TimerLeft.X, _L.TimerLeft.Y + dy);
         }
+        const double TimerMs = 320;
+        bool _timerOn; double _timerAt = double.NegativeInfinity;
 
         // N coins earned at a screen point: up to FlyN pictures pop out there one after another and slide to the plaque,
         // each carrying its share of the N (a coin still flying when its picture's wanted lands at once)
@@ -744,13 +765,24 @@ namespace SquishSquad.Games.Squish
             _back.Transform = Pressed("back", _L.Back);
             _gear.Transform = Pressed("gear", _L.Gear);
             _help.Transform = Pressed("help", _L.Help);
-            // the boosts: pressed, their TVs rocking (HintArt.TvTurn's, each a little after the last), the one running
-            // counting its seconds down
+            // the boosts: pressed, their TVs rocking (HintArt.TvTurn's, each a little after the last); while one runs it glows
+            // and the other two are faded, its time on the plaque at the bottom
             double now = _tk.Now;
             if (_boostIdx >= 0 && now >= _boostEnds) _boostIdx = -1;
+            bool boosts = Boosts;
+            _adGlow.Visible = _boostIdx >= 0;
+            if (_boostIdx >= 0)
+            {
+                const float gp = SquishPlayArt.GlowPad; var gb = _L.Ads[_boostIdx];
+                _adGlow.Transform = Affine.Translate(gb.X - gp, gb.Y - gp);
+                _adGlow.Opacity = (float)(0.8 + 0.2 * Math.Sin(now / 1400 * 2 * Math.PI));
+            }
+            PlaceTimer(now);
             for (int i = 0; i < 3; i++)
             {
-                SetAd(i, i == _boostIdx ? (int)Math.Ceiling((_boostEnds - now) / 1000) : -1);
+                _ads[i].Visible = _adTvs[i].Visible = boosts;
+                if (!boosts) continue;
+                _ads[i].Opacity = _adTvs[i].Opacity = _boostIdx >= 0 && i != _boostIdx ? 0.55f : 1;
                 var ab = _L.Ads[i];
                 var press = Pressed("ad-" + i, ab);
                 _ads[i].Transform = press;
@@ -837,7 +869,7 @@ namespace SquishSquad.Games.Squish
             if (_L.Back.Contains(p.x, p.y)) return "back";
             if (_L.Gear.Contains(p.x, p.y)) return "gear";
             if (_L.Help.Contains(p.x, p.y)) return "help";
-            for (int i = 0; i < 3; i++) if (_L.Ads[i].Contains(p.x, p.y)) return "ad-" + i;
+            if (Boosts) for (int i = 0; i < 3; i++) if (_L.Ads[i].Contains(p.x, p.y)) return "ad-" + i;
             return null;
         }
 
@@ -930,7 +962,7 @@ namespace SquishSquad.Games.Squish
 
         static bool PopupHit(Vector2 p) => SquishSquad.App.DailyPopup.Hit(p.x, p.y);
 
-        bool HudHit(Vector2 p) => _L.Back.Contains(p.x, p.y) || _L.Gear.Contains(p.x, p.y) || _L.Help.Contains(p.x, p.y) || _L.AdStrip.Contains(p.x, p.y);
+        bool HudHit(Vector2 p) => _L.Back.Contains(p.x, p.y) || _L.Gear.Contains(p.x, p.y) || _L.Help.Contains(p.x, p.y) || (Boosts && _L.AdColumn.Contains(p.x, p.y));
 
         // ---- 2D: the finger on the rig (a tap pokes, a long press holds and squishes: CreatureTouch) ----
         void Grant2D(Vector2 p, double now)
@@ -1306,7 +1338,7 @@ namespace SquishSquad.Games.Squish
             if (_L.Back.Contains(p.x, p.y)) { Leave(); return; }
             if (_L.Gear.Contains(p.x, p.y)) { DismissSettingsHint(); SetSettings(true); return; }
             if (_L.Help.Contains(p.x, p.y)) { OpenHowTo(false); return; }
-            for (int i = 0; i < 3; i++) if (_L.Ads[i].Contains(p.x, p.y)) { AskBoost(i); return; }
+            if (Boosts) for (int i = 0; i < 3; i++) if (_L.Ads[i].Contains(p.x, p.y)) { AskBoost(i); return; }
         }
 
         // ---- HOW TO PLAY ------------------------------------------------------------------------------------------------------

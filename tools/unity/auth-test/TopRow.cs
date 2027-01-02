@@ -4,7 +4,8 @@
 // (before) and now, drawn from the Unity code (HudArt's pills and orbs; the tabs and the trophy are the exported
 // pictures) over the reference menu (unity/Reference/menu-a15.png) with its own top row painted out (<dir>/bare.png,
 // made by the python lines printed when it's missing).
-//   dotnet run -c Release --project tools/unity/auth-test -- toprow <dir>   -> <dir>/toprow-before.png, toprow-after.png
+//   dotnet run -c Release --project tools/unity/auth-test -- toprow <dir>   -> <dir>/toprow-before.png, toprow-after.png,
+//   toprow-level1.png (2027-01-02: Cribfluf locked, the daily orb not there yet)
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -34,8 +35,9 @@ static class TopRow
         var refPills = new Dictionary<string, float[]>();
         foreach (var p in ht.GetProperty("pills").EnumerateArray()) refPills[p.GetProperty("id").GetString()] = R(p.GetProperty("pill"));
         string coins = "100", gems = "600";
-        foreach (bool after in new[] { false, true })
+        foreach (int shot in new[] { 0, 1, 2 })
         {
+            bool after = shot > 0, first = shot == 2;
             // where each goes (reference px: its dx; the pills' x in HUD px)
             var dx = new Dictionary<string, float>();
             float cx, gx, cw, gw, py;
@@ -70,11 +72,20 @@ static class TopRow
                 var img = new UiSvg(rect[2] / Dpr, rect[3] / Dpr).Image("Menu/" + res, 0, 0, rect[2] / Dpr, rect[3] / Dpr);
                 pieces.Add(new ScreenPiece { Id = id + (after ? "a" : "b"), Svg = img.Markup, W = img.W, H = img.H, Margin = 0 }.At((rect[0] + (float)Math.Round(rdx)) / Dpr, rect[1] / Dpr));
             }
-            foreach (var t in new[] { "tab-home", "tab-characters", "tab-shop" }) Pic(t, hud[t].res, dx[t]);
+            foreach (var t in new[] { "tab-home", "tab-characters", "tab-shop" }) if (!first || t != "tab-home") Pic(t, hud[t].res, dx[t]);
+            if (first)
+            {
+                // MenuView.Hud.BuildLockedHome, and the trophy at the daily orb's place
+                var hit = hud["tab-home"].hit;
+                var tab = HudArt.LockedTab("CRIBFLUF", SquishSquad.Screens.Unlocks.House, hit[2] / u, hit[3] / u, k);
+                pieces.Add(new ScreenPiece { Id = "locked", Svg = tab.Markup, W = tab.W, H = tab.H, Margin = HudArt.OrbPad * k }.At((hit[0] + dx["tab-home"]) / Dpr, hit[1] / Dpr));
+                dx["orb-trophy"] = dx["orb-daily"];
+            }
             Pic("orb-trophy", hud["orb-trophy"].res, dx["orb-trophy"]);
             // the gear and the daily orb: drawn (HudArt.Orb), their 40 x 40 box the piece's tap box
             foreach (var (id, icon, from) in new[] { ("orb-settings", HudArt.OrbIcons.Gear("og"), "orb-settings"), ("orb-daily", HudArt.OrbIcons.Daily("od"), "orb-trophy") })
             {
+                if (first && id == "orb-daily") continue;
                 var orb = HudArt.Orb(icon, k);
                 var hit = hud[from].hit;
                 pieces.Add(new ScreenPiece { Id = id, Svg = orb.Markup, W = orb.W, H = orb.H, Margin = HudArt.OrbPad * k }.At((hit[0] + dx[id]) / Dpr, hit[1] / Dpr));
@@ -102,7 +113,7 @@ static class TopRow
             var composed = Pieces.Compose(pieces, 832, 384);
             svg.Append(composed.Substring(composed.IndexOf('>') + 1).Replace("</svg>", ""));
             svg.Append("</svg>");
-            var name = after ? "toprow-after" : "toprow-before";
+            var name = first ? "toprow-level1" : after ? "toprow-after" : "toprow-before";
             Png.Write(Path.Combine(dir, name + ".png"), 2340, 1080, Program.Draw(svg.ToString().Replace("width=\"832\" height=\"384\" viewBox", "width=\"2340\" height=\"1080\" viewBox"), 2340, 1080));
             Console.WriteLine($"{name}.png: tabs {F(hud["tab-home"].hit[0] + dx["tab-home"])} ... gear {F(hud["orb-settings"].hit[0] + dx["orb-settings"])} (reference px); pills at {F(cx)}, {F(gx)} HUD px");
         }

@@ -54,6 +54,7 @@ static partial class Program
         }
         if (mode == "bench") return Bench(args[1], double.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture), double.Parse(args[3], System.Globalization.CultureInfo.InvariantCulture));
         if (mode == "start") return StartCheck();
+        if (mode == "guides") return GuidesCheck();
         if (mode == "achcheck") return AchCheck();
         if (mode == "unlock") return Unlock(args[1], args[2], args.Length > 3 ? args[3] : "scr-spin", args.Length > 4 ? int.Parse(args[4]) : 30, args.Length > 5 && args[5] == "short");
         if (mode == "badges") return Badges(args[1], args.Length > 2 ? float.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture) : 1, args.Skip(3).ToArray());
@@ -168,7 +169,7 @@ static partial class Program
         var f = Res(href + ".png");
         // (RES_PNG: a folder with PNG copies of the JPEGs, which this can't read: the houses behind the start, the leaving)
         if (!File.Exists(f) && Environment.GetEnvironmentVariable("RES_PNG") is string extra) f = Path.Combine(extra, href + ".png");
-        if (!File.Exists(f)) f = Res(href + ".bytes");   // (a picture kept as bytes: "Tutorial/xp-games.png" is xp-games.png.bytes)
+        if (!File.Exists(f)) f = Res(href + ".bytes");   // (a picture kept as bytes: "Tutorial/characters.png" is characters.png.bytes)
         if (!File.Exists(f)) return (0, 0, null);
         var (w, h, rgba) = Png.Read(f);
         var px = new float[w * h * 4];

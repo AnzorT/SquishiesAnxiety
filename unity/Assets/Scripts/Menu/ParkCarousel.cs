@@ -88,6 +88,7 @@ namespace SquishSquad.Menu
         }
 
         public ParkLayout.Game Game(int i) => _layout.games[i];
+        public int Count => _layout.games.Length;
 
         public void Tick(double now)
         {

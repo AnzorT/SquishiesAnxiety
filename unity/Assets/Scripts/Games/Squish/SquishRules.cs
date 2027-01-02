@@ -301,8 +301,10 @@ namespace SquishSquad.Games.Squish
             };
             var after = DailyRows(next, date);
             var completed = after.Where((r, i) => r.Claimable && !before[i].Claimable).Select(r => r.Title).ToList();
+            // (2027-01-02, agreed with the user: no free XP in the tutorial, so at level 1, with Squish Time the only game
+            // open, every squish is 1 XP and level 2 is 200 squishes away; 1 per squishEvery from level 2)
             double Steps(double k) => Math.Min(SquishDay, Math.Floor(k / SquishEvery));
-            double xp = ev == "squish" ? Steps(had + n) - Steps(had) : 0;
+            double xp = ev != "squish" ? 0 : LevelOf(PxpOf(profile)) <= 1 ? n : Steps(had + n) - Steps(had);
             return new Bump
             {
                 Daily = new Dictionary<string, object> { ["date"] = date, ["prog"] = prog, ["claimed"] = s.Claimed, ["chest"] = s.Chest },
